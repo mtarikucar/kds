@@ -24,8 +24,11 @@ function hhmmFromNow(deltaMin: number): { date: Date; time: string } {
   const d = new Date();
   const t = new Date(d.getTime() + deltaMin * 60_000);
   const time = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-  // date row is midnight-anchored like the service expects
-  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // date row anchored at UTC midnight of the local calendar day — exactly how
+  // reservations are STORED (`new Date(dto.date)`) and how the service keys
+  // its {today, tomorrow} window. NOT process-local new Date(y, m, d).
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const date = new Date(`${ymd}T00:00:00.000Z`);
   return { date, time };
 }
 
@@ -157,9 +160,10 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
   });
 
   // These two cases use fake timers pinned to local noon so the HH:mm ↔
-  // midnight-anchored-date math is deterministic and never crosses midnight.
+  // date-row math is deterministic and never crosses midnight. The date row
+  // is UTC-midnight anchored (storage convention: `new Date(dto.date)`).
   describe('with clock pinned to noon', () => {
-    const TODAY = new Date(2026, 5, 14); // midnight-anchored date row
+    const TODAY = new Date('2026-06-14T00:00:00.000Z'); // @db.Date storage anchor
     beforeEach(() => {
       jest.useFakeTimers();
       jest.setSystemTime(new Date(2026, 5, 14, 12, 0, 0)); // 12:00 local

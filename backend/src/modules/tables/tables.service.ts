@@ -43,6 +43,20 @@ export interface UpcomingReservation {
   startsAt: string; // ISO datetime — frontend can compute "in N minutes"
 }
 
+/**
+ * UTC midnight of the current UTC calendar day. Reservation.date is `@db.Date`
+ * written as `new Date("YYYY-MM-DD")` (UTC midnight), so any `date` comparison
+ * must anchor in UTC too — otherwise a non-UTC server pod (e.g.
+ * TZ=Europe/Istanbul) computes process-local midnight, which serializes to the
+ * prior UTC day and shifts the whole window by the offset.
+ */
+function startOfUtcToday(): Date {
+  const now = new Date();
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+  );
+}
+
 @Injectable()
 export class TablesService {
   constructor(
@@ -225,10 +239,13 @@ export class TablesService {
   ): Promise<(T & { upcomingReservation: UpcomingReservation | null })[]> {
     if (tables.length === 0) return [] as any;
 
+    // Anchor today/tomorrow to UTC midnight (see startOfUtcToday) so the
+    // `date IN (...)` filter matches the UTC-midnight @db.Date storage
+    // regardless of the server pod's TZ.
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = startOfUtcToday();
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
     // Per-tenant pre-start hold window. Single row lookup — keep it
     // unwrapped here rather than passing through every call site.
@@ -441,7 +458,15 @@ export class TablesService {
       // cross-branch rename.
       const claim = await tx.table.updateMany({
         where: { id, ...branchScope(scope) },
-        data: updateTableDto,
+        data: {
+          ...updateTableDto,
+          // Same auto-hold detach as updateStatus(): an admin editing the
+          // status to OCCUPIED/AVAILABLE releases the scheduler's hold pointer.
+          ...(updateTableDto.status === TableStatus.OCCUPIED ||
+          updateTableDto.status === TableStatus.AVAILABLE
+            ? { reservationHoldId: null }
+            : {}),
+        },
       });
       if (claim.count === 0) {
         throw new NotFoundException("Table not found");
@@ -512,9 +537,20 @@ export class TablesService {
       // must also be scope-bound so a future refactor that drops the
       // findFirst (or the ConflictException early-return) can't regress
       // into a cross-branch status overwrite.
+      // A user explicitly moving a table to OCCUPIED (seated) or AVAILABLE
+      // (freed) consumes/releases any scheduler auto-hold, so detach
+      // reservationHoldId in the same write. Otherwise the reservation release
+      // tick still sees the pointer and can later flip a now-seated table back
+      // to AVAILABLE (marking the reservation NO_SHOW under a live guest).
       const claim = await tx.table.updateMany({
         where: { id, ...branchScope(scope) },
-        data: { status: updateStatusDto.status },
+        data: {
+          status: updateStatusDto.status,
+          ...(updateStatusDto.status === TableStatus.OCCUPIED ||
+          updateStatusDto.status === TableStatus.AVAILABLE
+            ? { reservationHoldId: null }
+            : {}),
+        },
       });
       if (claim.count === 0) throw new NotFoundException("Table not found");
       return tx.table.findFirstOrThrow({
@@ -555,6 +591,25 @@ export class TablesService {
       if (activeOrders > 0) {
         throw new ConflictException("Cannot delete table with active orders");
       }
+
+      // Don't silently strand a booking. Reservation.table is onDelete:
+      // SetNull, so deleting a table with a live reservation quietly unassigns
+      // it (the guest arrives to no table). Block the delete — parity with the
+      // active-orders guard — so the operator moves/cancels the booking first.
+      const upcomingReservations = await tx.reservation.count({
+        where: {
+          tableId: id,
+          tenantId: scope.tenantId,
+          status: { in: ["PENDING", "CONFIRMED", "SEATED"] },
+          date: { gte: startOfUtcToday() },
+        },
+      });
+      if (upcomingReservations > 0) {
+        throw new ConflictException(
+          "Cannot delete table with upcoming reservations. Reassign or cancel them first.",
+        );
+      }
+
       // Compound WHERE on the delete (defense-in-depth — same as update/
       // updateStatus). deleteMany returns count rather than throwing so a
       // missing row is explicit; we re-raise as 404 to preserve the API.
