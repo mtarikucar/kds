@@ -8,6 +8,7 @@ import {
   project,
   upsertProduct,
 } from "./helpers/e2e-entitlements";
+import { ALACARTE_CATALOG_BY_CODE } from "../src/modules/marketplace/alacarte-catalog.const";
 
 /**
  * The licence rule, end to end, on a real database through the real guard
@@ -232,33 +233,49 @@ describe("Licensing gate (HTTP, real DB, real guards)", () => {
  * which is the whole argument for collapsing three products into one. Second,
  * that Semt is refused at the DTO before any config row can exist, because
  * the enum now contains it and @IsEnum would have waved it straight through.
+ *
+ * The fixture is sourced from the REAL catalog (`ALACARTE_CATALOG_BY_CODE`),
+ * not a hand-written literal. A hand-rolled `{ code: "delivery_platforms",
+ * grants: {...} }` here would keep passing even if Görev 1's catalog entry
+ * were reverted to three separate SKUs — this suite exists to prove that
+ * change, so surviving its reversal is a bug in the test, not a feature.
+ * Verified with a mutation round-trip (task-12-report.md — Görev 12 fix
+ * round, Finding 1): renaming the catalog code and dropping "migros" from
+ * its grant list each turned this suite red, confirming the coupling is
+ * real, not incidental.
  */
 describe("Delivery bundle (HTTP, real DB, real guards)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let tenant: Awaited<ReturnType<typeof seedLiveTenant>>;
   let token: string;
+  let catalogEntry: NonNullable<
+    ReturnType<typeof ALACARTE_CATALOG_BY_CODE.get>
+  >;
 
   beforeAll(async () => {
     ({ app, prisma } = await bootHttpApp());
     await resetDb(prisma);
     tenant = await seedLiveTenant(prisma);
     await grantLicence(prisma, tenant.tenantId);
+
+    const entry = ALACARTE_CATALOG_BY_CODE.get("delivery_platforms");
+    if (!entry) {
+      throw new Error(
+        "ALACARTE_CATALOG has no 'delivery_platforms' entry — the bundle " +
+          "this whole suite exists to prove has been reverted or renamed.",
+      );
+    }
+    catalogEntry = entry;
+
     const bundle = await upsertProduct(prisma, {
-      code: "delivery_platforms",
-      name: "Paket Servis Entegrasyonları",
-      kind: "integration",
-      priceCents: 249_900,
-      grants: {
-        "integration.delivery": [
-          "yemeksepeti",
-          "getir",
-          "trendyol_yemek",
-          "migros",
-        ],
-        "feature.deliveryIntegration": true,
-      },
-      requiresLicense: true,
+      code: catalogEntry.code,
+      name: catalogEntry.name,
+      kind: catalogEntry.kind,
+      billing: catalogEntry.billing,
+      priceCents: catalogEntry.priceCents,
+      grants: catalogEntry.grants,
+      requiresLicense: catalogEntry.requiresLicense,
     });
     await ownProduct(prisma, tenant.tenantId, bundle.id);
     await project(app, tenant.tenantId);
@@ -274,13 +291,16 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
       .get("/api/v1/entitlements/me")
       .set("Authorization", `Bearer ${token}`)
       .expect(200);
-    // The engine folds integration.* with UNION and returns them sorted.
-    expect(res.body.integrations["integration.delivery"]).toEqual([
-      "getir",
-      "migros",
-      "trendyol_yemek",
-      "yemeksepeti",
-    ]);
+    // Expected list is DERIVED from the catalog entry, not hand-copied — the
+    // engine folds integration.* with UNION and returns it sorted, so the
+    // catalog's own (unsorted, source) vendor list is sorted the same way
+    // before comparing.
+    const expectedVendors = [
+      ...(catalogEntry.grants["integration.delivery"] as string[]),
+    ].sort();
+    expect(res.body.integrations["integration.delivery"]).toEqual(
+      expectedVendors,
+    );
     // `features` is keyed by the FULL grant key, not a short name: the engine
     // writes `features[g.key]` (entitlement-engine.ts:61) and production
     // consumers read it the same way (tenants.service.ts:89
@@ -307,12 +327,37 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
       .expect(400);
   });
 
-  it("accepts a Migros config — the observable proof that the package covers it", async () => {
+  it("accepts a Migros config, and separately confirms Migros is a granted vendor", async () => {
+    // This 201 proves only that MIGROS is a valid
+    // @IsIn(AVAILABLE_DELIVERY_PLATFORMS) value and that the domain-wide
+    // delivery gate is open. It does NOT prove the package covers Migros
+    // specifically: DeliveryConfigService.create() has no per-vendor
+    // entitlement check, and by design (delivery-gate.spec.ts, DEF-3)
+    // @RequiresIntegration("delivery") passes any tenant who owns ANY
+    // delivery vendor, not Migros in particular — a tenant entitled to only
+    // the three retired SKUs would get the same 201 here. There is no
+    // observable difference at THIS endpoint between "bundle-entitled" and
+    // "old three-SKU-entitled".
     await request(app.getHttpServer())
       .post("/api/delivery-platforms/configs")
       .set("Authorization", `Bearer ${token}`)
       .set("X-Branch-Id", tenant.branchId)
       .send({ platform: "MIGROS", credentials: { apiKey: "x" } })
       .expect(201);
+
+    // The actual, catalog-sourced proof that the package covers Migros: the
+    // grant itself, read back from the entitlement endpoint and checked
+    // against the same catalog entry the fixture was built from (not a
+    // hand-copied literal).
+    const res = await request(app.getHttpServer())
+      .get("/api/v1/entitlements/me")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(res.body.integrations["integration.delivery"]).toContain(
+      "migros",
+    );
+    expect(
+      catalogEntry.grants["integration.delivery"] as string[],
+    ).toContain("migros");
   });
 });
