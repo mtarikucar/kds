@@ -365,7 +365,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
         "QR menü, self-servis ödeme, tek dokunuşluk POS ve mutfak ekranı; masadan, paketten ve Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek'ten gelen tüm siparişler tek akışta buluşur.",
     },
     intro:
-      "Fast food işletmesinde her şey öğle ve akşam patlamasında belli olur: kasada uzayan kuyruk, mutfakta biriken fişler, aynı anda üç farklı teslimat platformundan çalan siparişler ve 'bu neydi, kimindi' karmaşası. HummyTummy tam bu yoğunluk için tasarlandı. Müşteri masadaki QR koddan sipariş verir, self-servis ekranda PayTR ile online öder; kasadaki personel hızlı POS ile en çok satan ürünleri tek dokunuşta seçer. Masadan, paketten ve teslimat platformlarından gelen her sipariş şubenin tek mutfak ekranında geliş sırasına göre toplanır, hazırlanıyor ve hazır durumlarıyla takip edilir. Tek hesaptan tüm şubelerinizin cirosunu, en çok satan ürünlerini ve saatlik yoğunluğunu kural tabanlı raporlarla görürsünüz — kağıt fiş, dağınık tablet ve yanlış anlaşılan sipariş devri kapanır.",
+      "Fast food işletmesinde her şey öğle ve akşam patlamasında belli olur: kasada uzayan kuyruk, mutfakta biriken fişler, aynı anda dört farklı teslimat platformundan çalan siparişler ve 'bu neydi, kimindi' karmaşası. HummyTummy tam bu yoğunluk için tasarlandı. Müşteri masadaki QR koddan sipariş verir, self-servis ekranda PayTR ile online öder; kasadaki personel hızlı POS ile en çok satan ürünleri tek dokunuşta seçer. Masadan, paketten ve teslimat platformlarından gelen her sipariş şubenin tek mutfak ekranında geliş sırasına göre toplanır, hazırlanıyor ve hazır durumlarıyla takip edilir. Tek hesaptan tüm şubelerinizin cirosunu, en çok satan ürünlerini ve saatlik yoğunluğunu kural tabanlı raporlarla görürsünüz — kağıt fiş, dağınık tablet ve yanlış anlaşılan sipariş devri kapanır.",
     why: [
       "Yoğun saatte hız: QR menü, self-servis ödeme ve hızlı POS birlikte kuyruğu eritir",
       "Sipariş doğruluğu: seçim müşteriden dijital olarak mutfağa düşer, yanlış anlaşılan sipariş biter",
@@ -506,7 +506,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri sisteme otomatik düşüyor mu?",
-        a: "Evet. Üç platformun siparişleri tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Teslimat, platformların kendi kuryeleriyle yürür; sistem kendi kurye atama veya canlı harita takibi yapmaz.",
+        a: "Evet. Dört platformun siparişleri tek pakette, tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Teslimat, platformların kendi kuryeleriyle yürür; sistem kendi kurye atama veya canlı harita takibi yapmaz.",
       },
       {
         q: "Mutfak ekranı istasyon istasyon mu çalışıyor (ızgara, paket ayrı)?",
@@ -604,7 +604,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
   "bulut-mutfak": {
     blocks: [
       {
-        title: "Üç platformun siparişi tek akışta birleşir",
+        title: "Dört platformun siparişi tek pakette, tek akışta birleşir",
         body: "Bulut mutfağın en büyük derdi, mutfağın bir köşesinde yan yana dizili tabletler ve her platformun ayrı ekranıdır. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir panelde toplar. Personelin bir tabletten diğerine koşup siparişi deftere kopyalamasına gerek kalmaz; her sipariş hangi platformdan geldiği, ne zaman girildiği ve hangi aşamada olduğu net biçimde tek akışta görünür.",
         bullets: [
           "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak aynı sipariş akışına düşer",
@@ -671,7 +671,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
       title:
         "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek — hepsi tek mutfak panelinde",
       subtitle:
-        "Sadece teslimat üzerine çalışan bulut mutfaklar için: üç platformun siparişini tek ekranda birleştirin, mutfağı hızlandırın, stok ve raporları tek yerden yönetin.",
+        "Sadece teslimat üzerine çalışan bulut mutfaklar için: dört platformun siparişini tek pakette, tek ekranda birleştirin, mutfağı hızlandırın, stok ve raporları tek yerden yönetin.",
     },
     intro:
       "HummyTummy, masası ve salonu olmayan, işini tamamen teslimat üzerine kuran bulut mutfaklar için tasarlandı. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir ekranda toplar; ayrı ayrı tabletler arasında koşmayı, siparişi elle deftere yazmayı ve yoğun saatteki platform kargaşasını ortadan kaldırır. Aynı mutfaktan birden fazla sanal marka işletiyor olsanız bile her siparişin hangi platformdan geldiğini, ne zaman girildiğini ve mutfağın hangi aşamada olduğunu tek bakışta görürsünüz. Siparişler anlık olarak mutfak ekranına düşer, satışla birlikte stok azalır ve platform ile marka bazında raporlar tek yerde birikir — böylece tüm dikkatinizi tek işe, siparişi hızlı ve doğru hazırlamaya verirsiniz.",
