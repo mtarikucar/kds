@@ -367,8 +367,39 @@ describe("à-la-carte catalog migration", () => {
     // re-quotes, the row drops out, the 1-kuruş tolerance blows and provision
     // is REFUSED with the card already charged (checkout.service.ts:233-243).
     // There is no automatic refund rail, so the migration must refuse to run.
+    //
+    // Scoped to the DO block and pinned to the THRESHOLD. A file-spanning
+    // /"checkout_intents"[\s\S]*RAISE EXCEPTION/ passes just as happily when
+    // the guard is neutered to `IF n > 999999999 THEN` — a guard that can
+    // never fire is worse than none, because the file still reads protected.
     const exec = executableSql(readFileSync(BUNDLE_UP, "utf8"));
-    expect(exec).toMatch(/"checkout_intents"[\s\S]*RAISE EXCEPTION/);
+    const doBlock = exec.slice(exec.indexOf("DO $$"), exec.indexOf("END $$;"));
+    expect(doBlock).toContain('FROM "checkout_intents"');
+    expect(doBlock).toMatch(/IF\s+n\s*>\s*0\s+THEN\s+RAISE EXCEPTION/);
+  });
+
+  it("aborts on open cycles too close to the anniversary to be rebuilt", () => {
+    // The mirror of the intent guard. Statement 4 deliberately leaves open
+    // cycles whose anniversary is inside a day, because nextAnniversary()
+    // jumps to NEXT year once today >= the anniversary and the generator can
+    // never put them back. But LEAVING them is not harmless: the frozen cart
+    // still names a retired SKU, quote.service drops the archived line, the
+    // buyer is charged the reduced total, confirmAndProvision provisions the
+    // reduced cart, and the bundle row 3c just created is never renewed —
+    // past_due, then expired at grace. That is precisely the failure the
+    // ownership transfer exists to prevent, displaced by a day plus grace.
+    // So the deploy STOPS instead of trusting someone to have run a query.
+    //
+    // The two thresholds must stay complementary — `>` in the DELETE, `<=`
+    // here — so every open unpaid cycle is either removed or blocks the
+    // deploy, and none is silently left behind.
+    const exec = executableSql(readFileSync(BUNDLE_UP, "utf8"));
+    const doBlock = exec.slice(exec.indexOf("DO $$"), exec.indexOf("END $$;"));
+    expect(doBlock).toContain('FROM "renewal_cycles"');
+    expect(doBlock).toMatch(
+      /"anniversaryAt"\s*<=\s*NOW\(\)\s*\+\s*INTERVAL\s+'1 day'/,
+    );
+    expect(doBlock).toMatch(/IF\s+due_n\s*>\s*0\s+THEN\s+RAISE EXCEPTION/);
   });
 
   it("only deletes renewal cycles the 06:00 generator can rebuild", () => {
@@ -376,8 +407,14 @@ describe("à-la-carte catalog migration", () => {
     // >= the anniversary, so deleting an already-due open cycle destroys both
     // the invoice and the only trigger lapseUnpaidCycles has.
     const exec = executableSql(readFileSync(BUNDLE_UP, "utf8"));
+    // Pinned to the REAL threshold. /"anniversaryAt"\s*>\s*NOW\(\)/ alone
+    // still passes when the protection is rewritten to
+    // `> NOW() - INTERVAL '10 years'`, which deletes every open cycle there
+    // is — the precise regression this test exists to catch.
     const del = exec.slice(exec.indexOf('DELETE FROM "renewal_cycles"'));
-    expect(del).toMatch(/"anniversaryAt"\s*>\s*NOW\(\)/);
+    expect(del).toMatch(
+      /"anniversaryAt"\s*>\s*NOW\(\)\s*\+\s*INTERVAL\s+'1 day'/,
+    );
   });
 
   it("never deletes a marketplace_addons row from the bundle up", () => {
@@ -403,6 +440,14 @@ describe("à-la-carte catalog migration", () => {
     expect(up).toMatch(/INSERT INTO "audit_logs"[\s\S]*migratedPriorStatus/);
     expect(down).toContain("migratedPriorStatus");
     expect(down).not.toMatch(/SET "status" = 'published'/);
+
+    // ...and it reverts ONLY what the up actually wrote. The stamp alone
+    // cannot tell "the up archived it" from "the up archived it and an
+    // operator then moved it to draft"; without this guard the rollback
+    // overwrites that operator decision and re-publishes the row into the
+    // store. A rollback that rewrites operator state is not a faithful
+    // inverse.
+    expect(down).toMatch(/AND m\."status" = 'archived'/);
   });
 
   it("restores the dedupe timestamps instead of nulling them", () => {

@@ -57,6 +57,12 @@ UPDATE "tenant_addons" t
 --    Kaynak: up'ın 2a adımında audit_logs'a yazdığı `migratedPriorStatus`.
 --    `IS DISTINCT FROM` sayesinde damgadaki değer zaten yazılıysa satır hiç
 --    güncellenmez.
+--    `m."status" = 'archived'` ŞARTI, başlıktaki "operatörün elle değiştirdiği
+--    statüyü ezmez" sözünün gerçekten tutulduğu yerdir. Damga tek başına
+--    "up arşivledi" ile "up arşivledi, SONRA operatör 'draft'a çekti" arasını
+--    ayıramaz; bu şart olmadan rollback operatörün kararını ezip satırı
+--    mağazaya geri yayımlar. Down yalnız up'ın FİİLEN yazdığı değeri geri alır:
+--    satır hâlâ 'archived' değilse ona dokunulmaz.
 UPDATE "marketplace_addons" m
    SET "status" = a."previousData" ->> 'migratedPriorStatus',
        "updatedAt" = NOW()
@@ -65,6 +71,7 @@ UPDATE "marketplace_addons" m
    AND a."entityId" = m."id"
    AND m."code" IN ('delivery_yemeksepeti', 'delivery_getir', 'delivery_trendyol_yemek')
    AND (a."previousData" ->> 'migratedPriorStatus') IS NOT NULL
+   AND m."status" = 'archived'
    AND m."status" IS DISTINCT FROM (a."previousData" ->> 'migratedPriorStatus');
 
 -- 3b. Damgayı temizle. Down "yalnız up'ın eklediğini kaldırır" kuralı gereği bu

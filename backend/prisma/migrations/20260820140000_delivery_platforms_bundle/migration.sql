@@ -1,4 +1,4 @@
--- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NULL-safe per-(tenantId, branchId) NOT EXISTS bundle check (IS NOT DISTINCT FROM) so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
+-- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing: two counts, one over checkout_intents and one over renewal_cycles, each aborting via RAISE EXCEPTION), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NULL-safe per-(tenantId, branchId) NOT EXISTS bundle check (IS NOT DISTINCT FROM) so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
 --
 -- Paket servis: üç SKU -> tek paket.
 --
@@ -30,9 +30,25 @@
 --    quote.service.ts:81-85'te sessizce düşüyor, 1 kuruş toleransı aşılıyor
 --    (:233-243) ve PayTR tahsilatı yapılmışken provision REDDEDİLİYOR.
 --    Otomatik iade rayı YOK.
+--
+--    İKİNCİ SAYIM, birincisinin AYNADAKİ hali. 4. adım yalnız yıl dönümü 1
+--    günden UZAK olan açık döngüleri siliyor; yakın olanları BİLEREK bırakıyor,
+--    çünkü üretici onları geri koyamaz (nextAnniversary() gelecek yıla atlar).
+--    Ama "bırakmak" zararsız değil: donuk sepet arşivli SKU'yu taşır,
+--    quote.service.ts:81-85 kalemi düşürür, müşteri EKSİK tutarı öder,
+--    confirmAndProvision eksik sepeti provision eder ve 3c'nin az önce açtığı
+--    paket satırı HİÇ yenilenmez -> past_due -> grace sonunda expired. Yani
+--    mülkiyet geçişinin önlemek için var olduğu hata, en fazla bir gün + grace
+--    kadar ötelenmiş olarak geri gelir.
+--    Bu yüzden burada da UYARI değil ABORT var: bu satırlar elle mutabık
+--    kılınmadan deploy DURUR. "Birinin pre-deploy sorgusunu çalıştırmayı
+--    hatırlaması"na bağlı bir koruma, koruma değildir.
 -- ---------------------------------------------------------------------------
 DO $$
-DECLARE n int;
+DECLARE
+  n           int;
+  due_n       int;
+  due_tenants text;
 BEGIN
   SELECT count(*) INTO n
     FROM "checkout_intents" ci
@@ -46,6 +62,21 @@ BEGIN
          );
   IF n > 0 THEN
     RAISE EXCEPTION 'ABORT: % adet uçuşta checkout intent emekliye ayrılan bir teslimat SKU''suna referans veriyor. Hepsi settle olduktan veya süresi dolduktan sonra tekrar çalıştır (INTENT_TTL_HOURS=48).', n;
+  END IF;
+
+  SELECT count(*), string_agg(DISTINCT rc."tenantId", ', ')
+    INTO due_n, due_tenants
+    FROM "renewal_cycles" rc
+   WHERE rc."status" = 'open'
+     AND rc."paymentRef" IS NULL
+     AND rc."anniversaryAt" <= NOW() + INTERVAL '1 day'
+     AND EXISTS (
+           SELECT 1
+             FROM jsonb_array_elements(rc."cartJson" -> 'items') AS it
+            WHERE it ->> 'code' IN ('delivery_yemeksepeti', 'delivery_getir', 'delivery_trendyol_yemek')
+         );
+  IF due_n > 0 THEN
+    RAISE EXCEPTION 'ABORT: % adet AÇIK yenileme döngüsü emekliye ayrılan bir teslimat SKU''suna referans veriyor ve yıl dönümüne 1 günden az kaldı. 4. adım bunları silmez (üretici geri koyamaz), bırakılırsa müşteri eksik tutarı öder ve paket satırı hiç yenilenmeden expired olur. Etkilenen kiracılar: %. Bu döngüleri elle mutabık kıl (öde, iptal et ya da cartJson kalemini ''delivery_platforms'' yap), sonra tekrar çalıştır.', due_n, due_tenants;
   END IF;
 END $$;
 
@@ -238,7 +269,11 @@ UPDATE "tenant_addons"
 --    dönümü gelmiş/geçmiş bir open döngüyü silmek hem faturayı yok eder hem de
 --    lapseUnpaidCycles'ın (renewal-scheduler.service.ts:144-153) tek tetikleyicisini
 --    siler: bayat TenantAddOn satırları hiç 'expired' olmaz ve kiracı ödediği her
---    yetkiyi SÜRESİZ BEDAVA kullanmaya devam eder. O satırlar ELLE mutabık kılınır.
+--    yetkiyi SÜRESİZ BEDAVA kullanmaya devam eder.
+--    Burada BIRAKILAN satırlar başıboş kalmaz: 0. adımın ikinci sayımı tam olarak
+--    bu kümeyi (<= NOW() + 1 gün) sayar ve varsa migration'ı REDDEDER. İki eşik
+--    bilerek tümleyendir — `>` burada, `<=` orada — yani açık/ödenmemiş her
+--    döngü ya silinir ya da deploy'u durdurur; hiçbiri sessizce kalmaz.
 -- ---------------------------------------------------------------------------
 DELETE FROM "renewal_cycles" rc
  WHERE rc."status" = 'open'
