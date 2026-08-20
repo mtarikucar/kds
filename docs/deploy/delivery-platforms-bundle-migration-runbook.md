@@ -74,7 +74,8 @@ maddesi altındaki 3. sayım). Veri kurtarılabilir — kapatılan her satırın
     SELECT ta."id", ta."tenantId", ta."branchId",
            ta."pricingMeta"->>'migratedPriorStatus'      AS prior_status,
            ta."pricingMeta"->>'migratedPriorCancelledAt'  AS prior_cancelled_at,
-           ta."pricingMeta"->>'migratedPriorEndedAt'      AS prior_ended_at
+           ta."pricingMeta"->>'migratedPriorEndedAt'      AS prior_ended_at,
+           ta."currentPeriodEnd"
       FROM "tenant_addons" ta
      WHERE ta."pricingMeta" ? 'migratedPriorStatus';
 

@@ -97,7 +97,8 @@ BEGIN
   END IF;
 
   -- ÜÇÜNCÜ SAYIM: aynı (tenantId, branchId) altında emekliye ayrılan üç SKU'dan
-  -- ikisini veya daha fazlasını 'active' tutan kiracılar. Yalnız RAISE NOTICE —
+  -- ikisini veya daha fazlasını 'active' veya 'past_due' tutan kiracılar — 3b'nin
+  -- kendi predicate'iyle birebir aynı (satır 250). Yalnız RAISE NOTICE —
   -- yukarıdaki iki guard'ın aksine ABORT ETMEZ; rasyonel yukarıdaki blok
   -- yorumunda. Salt-okunur: yalnızca SELECT + RAISE, hiçbir şey yazmaz.
   SELECT count(DISTINCT dup."tenantId"), string_agg(DISTINCT dup."tenantId", ', ')
@@ -106,13 +107,13 @@ BEGIN
       SELECT ta."tenantId"
         FROM "tenant_addons" ta
         JOIN "marketplace_addons" m ON m."id" = ta."addOnId"
-       WHERE ta."status" = 'active'
+       WHERE ta."status" IN ('active', 'past_due')
          AND m."code" IN ('delivery_yemeksepeti', 'delivery_getir', 'delivery_trendyol_yemek')
        GROUP BY ta."tenantId", ta."branchId"
       HAVING count(*) >= 2
     ) dup;
   IF dup_n > 0 THEN
-    RAISE NOTICE 'UYARI (deploy DURMAZ): % kiracı aynı şubede emekliye ayrılan üç teslimat SKU''sundan ikisini veya daha fazlasını ''active'' durumda tutuyor. 3b adımı bu satırlardan yalnızca en uzağa ödenmiş olanı pakete taşıyor, kalanını ''cancelled'' yapıyor ve kapatılan satırın kalan ödenmiş günleri için hiçbir kredi ya da iade üretmiyor — bu kiracıların her biri mükerrer satırının kalan ödenmiş günlerini kaybediyor. Kayıp geri kazanılabilir: kapatılan satırın önceki durumu pricingMeta.migratedPrior* damgasında duruyor ve runbook bunun mutabakat sorgusunu içeriyor. Etkilenen kiracılar: %.', dup_n, dup_tenants;
+    RAISE NOTICE 'UYARI (deploy DURMAZ): % kiracı aynı şubede emekliye ayrılan üç teslimat SKU''sundan ikisini veya daha fazlasını ''active'' veya ''past_due'' durumda tutuyor. 3b adımı bu satırlardan yalnızca en uzağa ödenmiş olanı pakete taşıyor, kalanını ''cancelled'' yapıyor ve kapatılan satırın kalan ödenmiş günleri için hiçbir kredi ya da iade üretmiyor — bu kiracıların her biri mükerrer satırının kalan ödenmiş günlerini kaybediyor. Kayıp geri kazanılabilir: kapatılan satırın önceki durumu pricingMeta.migratedPrior* damgasında duruyor ve runbook bunun mutabakat sorgusunu içeriyor. Etkilenen kiracılar: %.', dup_n, dup_tenants;
   END IF;
 END $$;
 
