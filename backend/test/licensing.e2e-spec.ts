@@ -294,7 +294,12 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
     // Expected list is DERIVED from the catalog entry, not hand-copied — the
     // engine folds integration.* with UNION and returns it sorted, so the
     // catalog's own (unsorted, source) vendor list is sorted the same way
-    // before comparing.
+    // before comparing. This proves the catalog->entitlement-engine PLUMBING
+    // (whatever the catalog grants arrives sorted and correctly keyed) — it
+    // canNOT catch catalog CONTENT loss on its own, because a vendor quietly
+    // dropped from the catalog would just be dropped from `expectedVendors`
+    // too and the comparison would still pass. Content-pinning for all four
+    // vendors lives in the hardcoded loop in the MIGROS test below.
     const expectedVendors = [
       ...(catalogEntry.grants["integration.delivery"] as string[]),
     ].sort();
@@ -327,7 +332,7 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
       .expect(400);
   });
 
-  it("accepts a Migros config, and separately confirms Migros is a granted vendor", async () => {
+  it("accepts a Migros config, and separately confirms all four vendors are still granted", async () => {
     // This 201 proves only that MIGROS is a valid
     // @IsIn(AVAILABLE_DELIVERY_PLATFORMS) value and that the domain-wide
     // delivery gate is open. It does NOT prove the package covers Migros
@@ -345,19 +350,27 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
       .send({ platform: "MIGROS", credentials: { apiKey: "x" } })
       .expect(201);
 
-    // The actual, catalog-sourced proof that the package covers Migros: the
-    // grant itself, read back from the entitlement endpoint and checked
-    // against the same catalog entry the fixture was built from (not a
-    // hand-copied literal).
+    // The actual, catalog-sourced CONTENT pin: four HARDCODED vendor names,
+    // not derived from the same catalog entry the fixture was built from.
+    // The "grants all four vendors" test above derives its expectation from
+    // the catalog, so it would silently adapt if a vendor vanished from the
+    // catalog's grant list — it proves plumbing, not content. These four
+    // literals are what actually catch that: if ANY of the four silently
+    // disappears from `delivery_platforms`' grants, one of these lines goes
+    // red regardless of what the catalog itself now says.
     const res = await request(app.getHttpServer())
       .get("/api/v1/entitlements/me")
       .set("Authorization", `Bearer ${token}`)
       .expect(200);
-    expect(res.body.integrations["integration.delivery"]).toContain(
-      "migros",
-    );
-    expect(
-      catalogEntry.grants["integration.delivery"] as string[],
-    ).toContain("migros");
+    for (const vendor of ["yemeksepeti", "getir", "trendyol_yemek", "migros"]) {
+      expect(res.body.integrations["integration.delivery"]).toContain(
+        vendor,
+      );
+    }
+    for (const vendor of ["yemeksepeti", "getir", "trendyol_yemek", "migros"]) {
+      expect(
+        catalogEntry.grants["integration.delivery"] as string[],
+      ).toContain(vendor);
+    }
   });
 });
