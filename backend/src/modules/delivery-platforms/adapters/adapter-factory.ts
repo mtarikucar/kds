@@ -20,7 +20,7 @@ export class AdapterFactory {
   ) {}
 
   getAdapter(platform: string): PlatformAdapter {
-    // Single choke point for all 11 call sites (schedulers, webhook
+    // Single choke point for all 16 call sites (schedulers, webhook
     // controller, config/menu/order/moderation/test services). A platform we
     // have declared but not built yet answers 503, not 500 — and NOT the
     // `default:` Error below, which stays reserved for values we never heard

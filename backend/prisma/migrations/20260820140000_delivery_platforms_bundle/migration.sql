@@ -1,4 +1,4 @@
--- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing: two counts, one over checkout_intents and one over renewal_cycles, each aborting via RAISE EXCEPTION), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NULL-safe per-(tenantId, branchId) NOT EXISTS bundle check (IS NOT DISTINCT FROM) so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
+-- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing: three counts, one over checkout_intents and one over renewal_cycles, each ABORTING via RAISE EXCEPTION because proceeding would charge a card and provision nothing, plus a third over tenant_addons/marketplace_addons that only RAISE NOTICEs — a disclosed, recoverable accounting loss, not a card-charged-nothing-provisioned failure, so it does not abort), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NULL-safe per-(tenantId, branchId) NOT EXISTS bundle check (IS NOT DISTINCT FROM) so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
 --
 -- Paket servis: üç SKU -> tek paket.
 --
@@ -43,12 +43,29 @@
 --    Bu yüzden burada da UYARI değil ABORT var: bu satırlar elle mutabık
 --    kılınmadan deploy DURUR. "Birinin pre-deploy sorgusunu çalıştırmayı
 --    hatırlaması"na bağlı bir koruma, koruma değildir.
+--
+--    ÜÇÜNCÜ SAYIM farklı bir kategoridedir ve BURADA ABORT ETMEZ. 3b adımı,
+--    aynı (tenantId, branchId) altında emekliye ayrılan üç SKU'dan ikisini
+--    veya daha fazlasını 'active' tutan bir kiracının fazlalık satır(lar)ını
+--    hiçbir kredi/iade üretmeden 'cancelled' yapar — kiracı iki kez ödemiştir,
+--    kapatılan satırın kalan ödenmiş günleri pricingMeta.migratedPrior*
+--    damgasında kaybolmadan ama GÖRÜNMEZ şekilde durur; hiçbir şey bunu
+--    kimseye söylemez. Yukarıdaki iki sayımdan FARKI şu: onlar devam etmenin
+--    bir kartı çekip hiçbir şey provision ETMEMESİ anlamına geldiği, uçuş-içi
+--    ve kurtarılamaz bir hatayı önlüyor — o yüzden ABORT ediyorlar. Bu
+--    üçüncüsü zaten gerçekleşmiş, damgadan kurtarılabilir ve tutarı bilinen
+--    bir muhasebe kaybını BİLDİRİYOR — kredi/iade üretmek migration'ın değil,
+--    ürün kararının işi (bu görevin kapsamı DEĞİL). Bütün deploy'u bu yüzden
+--    durdurmak orantısızdır; operatöre SÖYLENİR, deploy DURDURULMAZ — runbook
+--    mutabakat sorgusunu içerir.
 -- ---------------------------------------------------------------------------
 DO $$
 DECLARE
   n           int;
   due_n       int;
   due_tenants text;
+  dup_n       int;
+  dup_tenants text;
 BEGIN
   SELECT count(*) INTO n
     FROM "checkout_intents" ci
@@ -77,6 +94,25 @@ BEGIN
          );
   IF due_n > 0 THEN
     RAISE EXCEPTION 'ABORT: % adet AÇIK yenileme döngüsü emekliye ayrılan bir teslimat SKU''suna referans veriyor ve yıl dönümüne 1 günden az kaldı. 4. adım bunları silmez (üretici geri koyamaz), bırakılırsa müşteri eksik tutarı öder ve paket satırı hiç yenilenmeden expired olur. Etkilenen kiracılar: %. Bu döngüleri elle mutabık kıl (öde, iptal et ya da cartJson kalemini ''delivery_platforms'' yap), sonra tekrar çalıştır.', due_n, due_tenants;
+  END IF;
+
+  -- ÜÇÜNCÜ SAYIM: aynı (tenantId, branchId) altında emekliye ayrılan üç SKU'dan
+  -- ikisini veya daha fazlasını 'active' tutan kiracılar. Yalnız RAISE NOTICE —
+  -- yukarıdaki iki guard'ın aksine ABORT ETMEZ; rasyonel yukarıdaki blok
+  -- yorumunda. Salt-okunur: yalnızca SELECT + RAISE, hiçbir şey yazmaz.
+  SELECT count(DISTINCT dup."tenantId"), string_agg(DISTINCT dup."tenantId", ', ')
+    INTO dup_n, dup_tenants
+    FROM (
+      SELECT ta."tenantId"
+        FROM "tenant_addons" ta
+        JOIN "marketplace_addons" m ON m."id" = ta."addOnId"
+       WHERE ta."status" = 'active'
+         AND m."code" IN ('delivery_yemeksepeti', 'delivery_getir', 'delivery_trendyol_yemek')
+       GROUP BY ta."tenantId", ta."branchId"
+      HAVING count(*) >= 2
+    ) dup;
+  IF dup_n > 0 THEN
+    RAISE NOTICE 'UYARI (deploy DURMAZ): % kiracı aynı şubede emekliye ayrılan üç teslimat SKU''sundan ikisini veya daha fazlasını ''active'' durumda tutuyor. 3b adımı bu satırlardan yalnızca en uzağa ödenmiş olanı pakete taşıyor, kalanını ''cancelled'' yapıyor ve kapatılan satırın kalan ödenmiş günleri için hiçbir kredi ya da iade üretmiyor — bu kiracıların her biri mükerrer satırının kalan ödenmiş günlerini kaybediyor. Kayıp geri kazanılabilir: kapatılan satırın önceki durumu pricingMeta.migratedPrior* damgasında duruyor ve runbook bunun mutabakat sorgusunu içeriyor. Etkilenen kiracılar: %.', dup_n, dup_tenants;
   END IF;
 END $$;
 

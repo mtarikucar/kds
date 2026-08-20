@@ -362,6 +362,38 @@ describe("à-la-carte catalog migration", () => {
     );
   });
 
+  it("stamps the closed dedupe row's prior state before cancelling it", () => {
+    // down.sql's restore (statement 1) has exactly ONE source of truth for
+    // the pre-migration status/cancelledAt/endedAt of a row that 3b closes:
+    // this jsonb_build_object stamp, written in the SAME UPDATE that sets
+    // "status" = 'cancelled'. If this stamp is ever dropped from 3b, the up
+    // still runs clean (nothing here reads it back), every other tripwire in
+    // this file stays green, and a rollback later leaves the row PERMANENTLY
+    // cancelled with no data left to reconstruct from — the exact failure
+    // the down.sql restore exists to prevent, introduced one migration
+    // earlier where nothing catches it.
+    //
+    // Scoped to the 3b UPDATE itself (from its "status" = 'cancelled' SET
+    // clause to the statement's closing `;`) rather than the whole file, so a
+    // mutation that deletes just the pricingMeta stamp — leaving the
+    // "status"/"cancelledAt"/"endedAt" SETs intact — cannot be masked by
+    // some other jsonb_build_object elsewhere (statement 2a's audit_logs
+    // insert also mentions 'migratedPriorStatus', but against a DIFFERENT
+    // column on a DIFFERENT table).
+    const up = executableSql(readFileSync(BUNDLE_UP, "utf8"));
+    const stmt3bStart = up.indexOf('SET "status" = \'cancelled\'');
+    const stmt3b = up.slice(stmt3bStart, up.indexOf(";", stmt3bStart) + 1);
+    expect(stmt3b).toMatch(
+      /jsonb_build_object\(\s*'migratedPriorStatus',\s*r\.prior_status/,
+    );
+    expect(stmt3b).toMatch(
+      /'migratedPriorCancelledAt',\s*to_jsonb\(r\.prior_cancelled_at\)/,
+    );
+    expect(stmt3b).toMatch(
+      /'migratedPriorEndedAt',\s*to_jsonb\(r\.prior_ended_at\)/,
+    );
+  });
+
   it("guards the bundle up against in-flight checkout intents", () => {
     // A paid-but-unprovisioned intent names an archived SKU; settlement
     // re-quotes, the row drops out, the 1-kuruş tolerance blows and provision
@@ -454,9 +486,52 @@ describe("à-la-carte catalog migration", () => {
     // A faithful inverse writes the pre-migration cancelledAt/endedAt back
     // from the stamp. The negative lookahead matters: NULLIF(...) legitimately
     // starts with NULL, and a bare /= NULL/ would flag the correct code.
+    //
+    // Scoped to statement 1 (the dedupe-timestamp restore, up to its closing
+    // `;`) rather than the whole file. A bare toContain("migratedPriorCancelledAt")
+    // is satisfied by the SAME statement's pricingMeta key-strip expression
+    // (`- 'migratedPriorCancelledAt'`, a jsonb `-` delete-key, a few lines
+    // below the SET this test is meant to guard) — so deleting the two SET
+    // clauses below and leaving only the key-strip still reads "contains the
+    // string" and passes. Anchoring on the `->>` text-extraction operator
+    // pins it to the actual restore assignment, which is the only place in
+    // the file that operator is paired with these two key names.
     const down = executableSql(readFileSync(BUNDLE_DOWN, "utf8"));
-    expect(down).toContain("migratedPriorCancelledAt");
-    expect(down).toContain("migratedPriorEndedAt");
-    expect(down).not.toMatch(/"cancelledAt"\s*=\s*NULL(?![A-Z])/);
+    const stmt1Start = down.indexOf('UPDATE "tenant_addons" t');
+    const stmt1 = down.slice(stmt1Start, down.indexOf(";", stmt1Start) + 1);
+    expect(stmt1).toMatch(
+      /"cancelledAt"\s*=\s*NULLIF\(t\."pricingMeta"\s*->>\s*'migratedPriorCancelledAt',\s*'null'\)::timestamp/,
+    );
+    expect(stmt1).toMatch(
+      /"endedAt"\s*=\s*NULLIF\(t\."pricingMeta"\s*->>\s*'migratedPriorEndedAt',\s*'null'\)::timestamp/,
+    );
+    expect(stmt1).not.toMatch(/"cancelledAt"\s*=\s*NULL(?![A-Z])/);
+  });
+
+  it("collapses an emptied pricingMeta back to NULL instead of leaving {} behind", () => {
+    // up always writes pricingMeta via COALESCE(t."pricingMeta", '{}'::jsonb)
+    // || …, so a row whose pricingMeta was NULL before the migration carries
+    // a real jsonb object afterwards. Stripping the migration's own keys back
+    // out at rollback then leaves an empty object, `{}`, not the original
+    // NULL — a rolled-back row would no longer be byte-for-byte identical to
+    // its pre-migration self. The NULLIF(…, '{}'::jsonb) wrapper is the only
+    // thing that turns that empty object back into NULL, and BOTH restore
+    // statements need their own copy of it (statement 1 rewrites the dedupe
+    // stamp away, statement 2 rewrites the migratedFrom stamp away) — a
+    // mutation dropping the wrapper from just one of the two must not be
+    // maskable by the other, so each is asserted against its OWN sliced
+    // statement rather than the file as a whole.
+    const down = executableSql(readFileSync(BUNDLE_DOWN, "utf8"));
+
+    const stmt1Start = down.indexOf('UPDATE "tenant_addons" t');
+    const stmt1End = down.indexOf(";", stmt1Start) + 1;
+    const stmt1 = down.slice(stmt1Start, stmt1End);
+    expect(stmt1).toMatch(/"pricingMeta"\s*=\s*NULLIF\([\s\S]*?'\{\}'::jsonb\)/);
+
+    const stmt2Start = down.indexOf('UPDATE "tenant_addons" t', stmt1End);
+    const stmt2 = down.slice(stmt2Start, down.indexOf(";", stmt2Start) + 1);
+    expect(stmt2).toMatch(
+      /"pricingMeta"\s*=\s*NULLIF\(t\."pricingMeta"\s*-\s*'migratedFrom',\s*'\{\}'::jsonb\)/,
+    );
   });
 });

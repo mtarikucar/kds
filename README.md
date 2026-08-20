@@ -38,9 +38,9 @@ A modern cloud-based restaurant POS system built with NestJS, React, and Postgre
   - Email notifications and invoice PDFs
 - ✅ **Recipe/BOM & Cost Control** - Recipes, recipe costing, stock deduction, counts,
   waste logs, purchase orders/invoices, suppliers, reorder suggestions
-- ✅ **Delivery Platform Integrations** - Yemeksepeti, Getir and Trendyol Yemek orders
-  flow into the POS and kitchen (a Migros adapter also exists in code but is not in
-  the sold catalog)
+- ✅ **Delivery Platform Integrations** - Yemeksepeti, Getir, Trendyol Yemek and Migros
+  Yemek orders flow into the POS and kitchen, sold as a single `delivery_platforms`
+  bundle covering all four
 - ✅ **e-Document & Fiscal** - e-Invoice/e-Archive via Nilvera (plus Paraşüt, Logo,
   Foriba adapters), ÖKC/fiscal core, Z-Reports
 - ✅ **Advanced Analytics** - Analytics module with scheduled aggregation; daily sales
@@ -632,7 +632,7 @@ For issues and questions:
 - [x] Email Notifications
 - [x] Invoice PDF Generation
 - [x] Docker Deployment
-- [x] Delivery partner integrations (Yemeksepeti, Getir, Trendyol Yemek)
+- [x] Delivery partner integrations (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek)
 - [x] Advanced inventory (recipes/BOM, costing, purchasing)
 - [x] Multi-location support (free branch hub; extra branches are a paid capacity add-on)
 - [x] Loyalty & referral

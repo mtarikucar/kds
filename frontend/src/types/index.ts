@@ -1089,9 +1089,10 @@ export interface PlanFeatures {
   reservationSystem: boolean;
   /** Paid — "Personel" module (`module_personnel`). */
   personnelManagement: boolean;
-  /** Paid — set by any delivery-platform integration product (Yemeksepeti,
-   *  Getir, Trendyol Yemek). Which vendors are actually connected lives in
-   *  `EffectiveFeatures.integrations.delivery`, not here. */
+  /** Paid — set by the single `delivery_platforms` bundle (v3.6.8; replaced
+   *  three separately-sold per-platform products). Covers Yemeksepeti, Getir,
+   *  Trendyol Yemek and Migros Yemek. Which vendors are actually connected
+   *  lives in `EffectiveFeatures.integrations.delivery`, not here. */
   deliveryIntegration: boolean;
   /** FREE core — the POS / tab screen. `<FeatureGate feature="posAccess">`
    *  still wraps the /pos route, but the free baseline grants this to every

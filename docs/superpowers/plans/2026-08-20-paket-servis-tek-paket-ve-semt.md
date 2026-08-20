@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-08-20-paket-servis-tek-paket-ve-semt-design.md`
 
+**Runbook:** `docs/deploy/delivery-platforms-bundle-migration-runbook.md` — tam, güncel
+(11 maddelik) operatör deploy prosedürü. Adım 6'daki gövde-içi metin bunun kısaltılmış,
+tarihsel bir kopyasıdır; PR açılırken (ya da rollback öncesi) her zaman bu tracked dosyaya
+bak, `.superpowers/sdd/` altındaki görev raporlarına değil — onlar gitignored'dur ve
+worktree ile birlikte kaybolur.
+
 ## Global Constraints
 
 - **Bu plan `/home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle` worktree'sinde, `feat/delivery-platforms-bundle` dalında koşar.** Plandaki her mutlak yol bu köke göredir; ana checkout (`/home/tarik/Projects/kds`) başka bir dalda ve iki canlı oturum tarafından kullanılıyor — oraya hiçbir komut yöneltilmez.
