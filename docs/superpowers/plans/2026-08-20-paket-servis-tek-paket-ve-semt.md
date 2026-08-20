@@ -12,6 +12,7 @@
 
 ## Global Constraints
 
+- **Bu plan `/home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle` worktree'sinde, `feat/delivery-platforms-bundle` dalında koşar.** Plandaki her mutlak yol bu köke göredir; ana checkout (`/home/tarik/Projects/kds`) başka bir dalda ve iki canlı oturum tarafından kullanılıyor — oraya hiçbir komut yöneltilmez.
 - **Tek paket:** `delivery_platforms`, **249.900 kuruş (₺2.499, KDV DAHİL)**, `kind: "integration"`, `billing: "annual"`, `requiresLicense: true`, `deps: []`, `sortOrder: 20`.
 - **Grants tam olarak:** `{"integration.delivery":["yemeksepeti","getir","trendyol_yemek","migros"],"feature.deliveryIntegration":true}` — vendor id sırası bu, bu sırayla pinlenir.
 - **Üç eski kod ARŞİVLENİR, asla silinmez** (`status='archived'`) ve `RETIRED_ADDON_CODES`'a eklenir: `delivery_yemeksepeti`, `delivery_getir`, `delivery_trendyol_yemek`.
@@ -25,8 +26,8 @@
 - **Fabrika kapısı `platform in PLATFORM_AVAILABILITY` ile daraltılır.** Koşulsuz `!isPlatformAvailable(platform)` yazılırsa `adapter-factory.spec.ts:49-59`'daki iki mevcut test (`"Unknown delivery platform: DOORDASH"`, `"Unknown delivery platform: "`) kırılır.
 - **Lisans fiyatı ₺4.900 (490.000 kuruş) ve DOĞRUDUR** — bu değişiklik lisansa dair hiçbir sayıya dokunmaz. Görev brifinglerinde geçen "₺2.990 / 299_000" bayattır.
 - Kullanıcıya görünen her yeni metin **beş dile** (`tr`, `en`, `ru`, `ar`, `uz`) **gerçek çeviriyle** eklenir. Türkçe `defaultValue` parity'yi geçirir ama dört dile Türkçe gösterir — bu repoda daha önce yaşandı.
-- **Backend testi:** `cd /home/tarik/Projects/kds/backend && npx jest <path>`. **Lint doğrulaması `npm run lint:ci`** — `npm run lint` `--fix` uygular ve hatayı gizler. Tipler: `cd backend && npx tsc --noEmit`.
-- **Frontend testi:** `cd /home/tarik/Projects/kds/frontend && npx vitest run <path>`. Tipler: `cd frontend && npx tsc --noEmit -p tsconfig.json`.
+- **Backend testi:** `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest <path>`. **Lint doğrulaması `npm run lint:ci`** — `npm run lint` `--fix` uygular ve hatayı gizler. Tipler: `cd backend && npx tsc --noEmit`.
+- **Frontend testi:** `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run <path>`. Tipler: `cd frontend && npx tsc --noEmit -p tsconfig.json`.
 - **Repo kökünden kapılar:** `node scripts/check-i18n-parity.mjs`, `node scripts/check-i18n-value-drift.mjs --gate-new scripts/i18n-value-drift-baseline.json`, `node scripts/check-contract-drift.mjs`.
 - Boru hattı kullanırken **`set -o pipefail`** — yoksa `$?` `tail`'in kodudur.
 - **Merge sırası: BU PR → kartlı vardiya → 3D baskı.** `alacarte-catalog-migration.spec.ts` katlama mekanizmasının ve `introduced` hesabının **tek biçimi** bu PR'da belirlenir; kartlı vardiya yalnız `FOLLOW_UP_SQL`'e damga sırasına göre bir satır ekler, hesabı yeniden yazmaz. 3D baskı bu dosyaya hiç dokunmaz.
@@ -69,7 +70,8 @@
 | `frontend/src/features/licensing/CatalogStore.tsx` | Yerel `SemtComingSoonRow`; `integration` bölümünün ilk `<li>`'si **ve** `grouped.size === 0` erken dönüşü. |
 | `frontend/src/i18n/locales/{tr,en,ru,ar,uz}/settings.json` | `onlineOrders.platformDescriptions.SEMT`, `onlineOrders.availability.{comingSoon,comingSoonNote}`. |
 | `frontend/src/i18n/locales/{tr,en,ru,ar,uz}/licensing.json` | `store.semt.{title,description,badge}`. |
-| `frontend/src/marketing/data/{faq.ts,integrations.ts,modules.ts,moduleContent.generated.ts}` · `frontend/src/pages/LandingPage.tsx` · `frontend/src/App.tsx` | "her platform ayrı satılır" iddialarının tek pakete çevrilmesi + Semt "yakında". |
+| `frontend/src/marketing/data/{faq.ts,integrations.ts,modules.ts,moduleContent.generated.ts}` · `frontend/src/pages/LandingPage.tsx` | "her platform ayrı satılır" iddialarının tek pakete çevrilmesi + Semt "yakında" (Görev 9). |
+| `frontend/src/App.tsx` | Online-orders `FeatureGate` yorumunun tek pakete göre düzeltilmesi — **Görev 7** düzenler ve commit'ler, Görev 9 değil. |
 | `docs/PAZARLAMACI_REHBERI.md` · `docs/SISTEM_TANITIMI.md` · `presentation/HummyTummy_Presentation_{TR,EN}.md` · `landing/**` | Fiyat ve toplam düzeltmeleri (D1-D5). |
 | `developer/pages/{tr,en}/**` · `help/pages/{tr,en}/**` | 4 + 18 portal yüzeyi (D6-D7). |
 | `backend/SUBSCRIPTION_SYSTEM.md` · `docs/api/hummytummy-v1.md` · `backend/src/modules/entitlements/integration-coverage.ts` · `backend/src/modules/delivery-platforms/controllers/delivery-platforms.controller.ts` · `backend/prisma/seeds/seed-marketplace.ts` | Üç kod adı geçen kod-içi ve backend doküman yorumları. |
@@ -85,12 +87,12 @@
 - Modify: `backend/prisma/seeds/seed-marketplace.ts` (satır 992-995 yorum)
 - Modify: `backend/src/modules/entitlements/integration-coverage.ts` (satır 11-12)
 - Modify: `backend/src/modules/delivery-platforms/controllers/delivery-platforms.controller.ts` (satır 28-35)
-- Modify: `backend/SUBSCRIPTION_SYSTEM.md` (satır 104)
+- Modify: `backend/SUBSCRIPTION_SYSTEM.md` (satır 103 `module` satırı ve satır 104 `integration` satırı)
 - Modify: `docs/api/hummytummy-v1.md` (satır 157-158)
 - Test: `backend/src/modules/marketplace/catalog-validation.spec.ts`, `backend/src/modules/device-mesh/kds-tablet-limit.spec.ts`
 
 **Interfaces:**
-- Consumes: yok (ilk görev). Mevcut tipler: `AlaCarteProduct` (`alacarte-catalog.const.ts:22-43`), yardımcı `t(tr, en, ru, ar, uz)` (satır 45-57) — her argüman `[name, description]` ikilisi.
+- Consumes: yok (ilk görev). Mevcut tipler: `AlaCarteProduct` (`alacarte-catalog.const.ts:22-43`), yardımcı `t(tr, en, ru, ar, uz)` (satır 46-58) — her argüman `[name, description]` ikilisi.
 - Produces (sonraki görevler bunlara dayanır):
   - `ALACARTE_CATALOG` içinde `code: "delivery_platforms"`, `name: "Paket Servis Entegrasyonları"`, `kind: "integration"`, `billing: "annual"`, `priceCents: 249_900`, `requiresLicense: true`, `deps: []`, `sortOrder: 20`
   - `grants["integration.delivery"] = ["yemeksepeti", "getir", "trendyol_yemek", "migros"]` (bu sırayla), `grants["feature.deliveryIntegration"] = true`
@@ -124,7 +126,7 @@
 
 - [ ] **Adım 2: Testi çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts`
 
 Beklenen: FAIL — `● the shipped à-la-carte catalog › ships exactly one delivery product covering all four platforms`,
 `Expected: ["delivery_platforms"]` / `Received: ["delivery_yemeksepeti", "delivery_getir", "delivery_trendyol_yemek"]`.
@@ -187,7 +189,7 @@ Beklenen: FAIL — `● the shipped à-la-carte catalog › ships exactly one de
 
 - [ ] **Adım 4: Testi çalıştır ve yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts`
 
 Beklenen: PASS. Aynı dosyadaki dört regresyon nöbetçisi de yeşil kalmalı: `"has unique codes and unique sort orders"` (sortOrder 20 artık tekil, 21/22 boşaldı), `"carries copy in all five supported locales"`, `"prices every annual product above the PayTR minimum"`, `"every product satisfies the catalog invariants"`.
 
@@ -217,14 +219,14 @@ export const RETIRED_ADDON_CODES = [
 
 - [ ] **Adım 6: Emeklilik nöbetçilerini çalıştır**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts src/modules/device-mesh/kds-tablet-limit.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/catalog-validation.spec.ts src/modules/device-mesh/kds-tablet-limit.spec.ts`
 
 Beklenen: PASS. `"does not resurrect a retired code"` üç yeni kodun katalogda **olmadığını**, `kds-tablet-limit.spec.ts:29-37` ise `ADDONS` (= `ALACARTE_CATALOG`) içinde bulunmadığını doğrular.
 
 - [ ] **Adım 7: İlk yeşil noktayı commit'le**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/src/modules/marketplace/alacarte-catalog.const.ts \
         backend/src/modules/marketplace/catalog-validation.spec.ts
 git commit -m "feat(delivery): üç teslimat SKU'su tek 2.499 TL'lik pakete indi"
@@ -263,7 +265,7 @@ git commit -m "feat(delivery): üç teslimat SKU'su tek 2.499 TL'lik pakete indi
 
 - [ ] **Adım 10: Controller'ın DEF-3 yorumundaki üç kodu düzelt**
 
-`backend/src/modules/delivery-platforms/controllers/delivery-platforms.controller.ts` satır 33-34'teki
+`backend/src/modules/delivery-platforms/controllers/delivery-platforms.controller.ts` satır 32-33'teki
 
 ```ts
 // INTEGRATION_COVERED_BY_FEATURE) — so a BASIC tenant who buys
@@ -277,9 +279,23 @@ git commit -m "feat(delivery): üç teslimat SKU'su tek 2.499 TL'lik pakete indi
 // delivery_platforms actually unlocks this
 ```
 
-- [ ] **Adım 11: `SUBSCRIPTION_SYSTEM.md` katalog tablosunu düzelt**
+- [ ] **Adım 11: `SUBSCRIPTION_SYSTEM.md` katalog tablosunu düzelt (İKİ satır)**
 
-`backend/SUBSCRIPTION_SYSTEM.md` satır 104'teki `integration` satırını şununla değiştir (paralel v3.6.7 işiyle uyumlu: `fiscal_efatura` artık arşivli, listede yer almaz):
+Bu tablo "satılabilir kodlar"ı listeliyor; iki satırı da arşivlenmiş SKU'lardan arındır (spec §5 B14 `priority_support`'u da açıkça istiyor).
+
+**a) Satır 103, `module` satırı.** `priority_support` **v3.6.7'de arşivlendi** (`RETIRED_ADDON_CODES`'ta, `ALACARTE_CATALOG`'dan çıkarıldı — `alacarte-catalog.const.ts:361-362` bunu yorumda söylüyor) ama bu satır onu hâlâ satılır gibi gösteriyor. Mevcut satır:
+
+```md
+| `module` | `advanced_reports`, `module_inventory`, `module_reservations`, `module_personnel`, `module_ai_studio`, `api_access`, `module_external_display`, `priority_support` |
+```
+
+şununla değişir (tek fark: sondaki `, `priority_support`` kalkar):
+
+```md
+| `module` | `advanced_reports`, `module_inventory`, `module_reservations`, `module_personnel`, `module_ai_studio`, `api_access`, `module_external_display` |
+```
+
+**b) Satır 104, `integration` satırı.** Şununla değiştir (paralel v3.6.7 işiyle uyumlu: `fiscal_efatura` artık arşivli, listede yer almaz):
 
 ```md
 | `integration` | `delivery_platforms` (v3.6.8: üç `delivery_*` SKU'sunun yerini aldı), `fiscal_hugin`, `caller_id_integration`, `sms_integration` |
@@ -303,19 +319,21 @@ git commit -m "feat(delivery): üç teslimat SKU'su tek 2.499 TL'lik pakete indi
 
 - [ ] **Adım 13: Drift tripwire'ının kırmızıya döndüğünü GÖR — bu Görev 2'nin başarısız testidir**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
 
-Beklenen: FAIL, **2 test**:
-1. `● à-la-carte catalog migration › upserts exactly the products in the catalog constant` — bileşik migration hâlâ üç eski kodu satıyor, sabit ise `delivery_platforms` diyor.
-2. `● à-la-carte catalog migration › carries the same kind, billing and PRICE as the constant` — `TypeError: Cannot read properties of undefined (reading 'code')`, çünkü `ALACARTE_CATALOG_BY_CODE.get("delivery_yemeksepeti")` artık `undefined`.
+Beklenen: FAIL, **tam olarak 3 test** — 9 testin 3'ü kırmızı, 6'sı yeşil kalır. Üçünün de adı ve onu **hangi görevin hangi adımının** onardığı aşağıda; bunlardan fazlası ya da azı çıkarsa düzenlemende bir hata vardır, ama bu üçü **beklenen** kırmızıdır:
 
-**Bu kırmızı bilinçlidir ve Görev 2'nin giriş koşuludur.** "Testi düzeltmek" YASAK: uygulanmış migration'ı düzenlemek `prisma migrate deploy` checksum'unu kırar. Görev 2 yeni bir takip migration'ı yazar ve katlamayı genişletir.
+1. `● à-la-carte catalog migration › upserts exactly the products in the catalog constant` — bileşik migration hâlâ üç eski kodu satıyor, sabit ise `delivery_platforms` diyor. **Onaran: Görev 2 Adım 1 + Adım 2** (yeni migration `FOLLOW_UP_SQL`'e girer, `insertedLater` katlaması paketi `effective`'e sokar) **+ Adım 7** (SQL üç eski kodu arşivler, `archivedLater` onları `effective`'den düşürür).
+2. `● à-la-carte catalog migration › carries the same kind, billing and PRICE as the constant` — `TypeError: Cannot read properties of undefined (reading 'code')`, çünkü `effective` hâlâ `delivery_yemeksepeti`'yi taşıyor ve `ALACARTE_CATALOG_BY_CODE.get("delivery_yemeksepeti")` artık `undefined`. **Onaran: aynı adımlar (Görev 2 Adım 1 + 2 + 7).**
+3. `● à-la-carte catalog migration › deletes in the down exactly the codes the up introduced` — `expect(deleteBlock).toContain("'delivery_platforms'")` patlar: bugünkü `introduced` hesabı (dosya satır 271-273) kodları **katalog sabitinden** türetiyor, dolayısıyla `delivery_platforms` listeye giriyor ve TABAN migration'ın `down.sql`'inde aranıyor — oysa taban migration o satırı hiç oluşturmadı, silemez de. **Onaran: Görev 2 Adım 3** (`introduced` taban migration'ın kendi `parsed` çıktısından hesaplanır).
+
+**Bu üç kırmızı bilinçlidir ve Görev 2'nin giriş koşuludur.** "Testi düzeltmek" YASAK: uygulanmış migration'ı düzenlemek `prisma migrate deploy` checksum'unu kırar. Görev 2 yeni bir takip migration'ı yazar ve katlamayı genişletir.
 
 - [ ] **Adım 14: Tip ve lint kapılarını geç, commit'le**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && npx tsc --noEmit && npm run lint:ci
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx tsc --noEmit && npm run lint:ci
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/prisma/seeds/seed-marketplace.ts \
         backend/src/modules/entitlements/integration-coverage.ts \
         backend/src/modules/delivery-platforms/controllers/delivery-platforms.controller.ts \
@@ -494,7 +512,7 @@ Satır 271-273'teki
 
 - [ ] **Adım 5: Testi çalıştır — dosya yokluğundan patlamalı**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
 
 Beklenen: FAIL — suite hiç başlamadan `ENOENT: no such file or directory, open '…/prisma/migrations/20260820140000_delivery_platforms_bundle/migration.sql'` (dosya `describe` gövdesinde `readFileSync(p, "utf8")` ile okunuyor).
 
@@ -784,20 +802,30 @@ DELETE FROM "renewal_cycles" rc
 --    önce zaten bir cancelledAt'i olabilir ve onu silmek down'ı sadık bir ters
 --    işlem olmaktan çıkarır. to_jsonb(NULL) 'null' ürettiği için NULLIF ile
 --    tekrar NULL'a çevrilir.
+--    pricingMeta'nın DIŞ NULLIF'i de aynı sadakat kuralının parçası: up
+--    `COALESCE(t."pricingMeta", '{}'::jsonb) || …` yazdığı için NULL bir
+--    pricingMeta damgalanırken `{}` doğar. Anahtarları çıkarmak geriye boş bir
+--    nesne bırakır ve satır artık up öncesiyle bayt-bayt AYNI olmaz (spec §6.3
+--    adım 3b bunu şart koşuyor). `NULLIF(<ifade>, '{}'::jsonb)` boş sonucu
+--    tekrar NULL'a çevirir; başka anahtar taşıyan satırlar etkilenmez.
 UPDATE "tenant_addons" t
    SET "status" = t."pricingMeta" ->> 'migratedPriorStatus',
        "cancelledAt" = NULLIF(t."pricingMeta" ->> 'migratedPriorCancelledAt', 'null')::timestamp,
        "endedAt"     = NULLIF(t."pricingMeta" ->> 'migratedPriorEndedAt', 'null')::timestamp,
-       "pricingMeta" = ((((t."pricingMeta" - 'migratedPriorStatus')
-                          - 'migratedPriorCancelledAt')
-                          - 'migratedPriorEndedAt')
-                          - 'migratedFrom')
+       "pricingMeta" = NULLIF(
+                         ((((t."pricingMeta" - 'migratedPriorStatus')
+                            - 'migratedPriorCancelledAt')
+                            - 'migratedPriorEndedAt')
+                            - 'migratedFrom'),
+                         '{}'::jsonb)
  WHERE t."pricingMeta" ? 'migratedPriorStatus';
 
 -- 2. Taşınan satırları özgün SKU'larına geri yaz.
+--    pricingMeta yine NULLIF'li: damga çıkınca geriye boş nesne kalıyorsa
+--    kolon up öncesindeki NULL'una döner.
 UPDATE "tenant_addons" t
    SET "addOnId" = m."id",
-       "pricingMeta" = t."pricingMeta" - 'migratedFrom'
+       "pricingMeta" = NULLIF(t."pricingMeta" - 'migratedFrom', '{}'::jsonb)
   FROM "marketplace_addons" m
  WHERE m."code" = t."pricingMeta" ->> 'migratedFrom'
    AND t."pricingMeta" ? 'migratedFrom'
@@ -848,14 +876,14 @@ DELETE FROM "renewal_cycles" rc
 
 - [ ] **Adım 11: Tripwire suite'ini çalıştır ve tamamen yeşil gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/alacarte-catalog-migration.spec.ts`
 
 Beklenen: PASS, **17 passed / 17 total** (9 mevcut + 8 yeni). Kırmızı dönerse sebep bu görevdeki düzenlemendir — "zaten kırıktı" mazereti yoktur; suite bu daldan devralınırken 9/9 yeşildi.
 
 Kırmızıysa ilk bakılacak yer: `parseUpserts` regex'i INSERT'i yakalayamamış olabilir. Doğrula:
 
 ```bash
-cd /home/tarik/Projects/kds/backend && node -e "
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && node -e "
 const {readFileSync}=require('fs');
 const sql=readFileSync('prisma/migrations/20260820140000_delivery_platforms_bundle/migration.sql','utf8');
 const re=/gen_random_uuid\(\)::text, '([a-z0-9_]+)',[\s\S]*?\n\s+'(\w+)', '(\w+)', (\d+), 'TRY',\n[\s\S]*?::jsonb, (?:ARRAY\[[^\]]*\]::TEXT\[\]), '(\w+)', (true|false),/g;
@@ -867,8 +895,8 @@ Beklenen çıktı: `[ [ 'delivery_platforms', 'integration', 'annual', '249900',
 - [ ] **Adım 12: Tip + lint kapısı ve commit**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && npx tsc --noEmit && npm run lint:ci
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx tsc --noEmit && npm run lint:ci
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/prisma/migrations/20260820140000_delivery_platforms_bundle \
         backend/src/modules/marketplace/alacarte-catalog-migration.spec.ts
 git commit -m "feat(delivery): paket migration'ı — arşivle, sahipliği taşı, uçuştaki ödemeleri kilitle"
@@ -893,7 +921,7 @@ git commit -m "feat(delivery): paket migration'ı — arşivle, sahipliği taş�
 ```bash
 docker run --rm -d --name mig-probe -e POSTGRES_PASSWORD=probe -p 55432:5432 postgres:16
 until docker exec mig-probe pg_isready -U postgres >/dev/null 2>&1; do :; done
-cd /home/tarik/Projects/kds/backend
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend
 DATABASE_URL='postgresql://postgres:probe@localhost:55432/postgres?schema=public' npx prisma migrate deploy
 ```
 Beklenen: tüm migration'lar `applied`, aralarında `20260820140000_delivery_platforms_bundle`.
@@ -901,7 +929,7 @@ Beklenen: tüm migration'lar `applied`, aralarında `20260820140000_delivery_pla
 Kısaltma için (bu görevin geri kalanında kullanılır):
 ```bash
 export PSQL='docker exec -i mig-probe psql -U postgres -d postgres -v ON_ERROR_STOP=1'
-export MIG=/home/tarik/Projects/kds/backend/prisma/migrations/20260820140000_delivery_platforms_bundle
+export MIG=/home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend/prisma/migrations/20260820140000_delivery_platforms_bundle
 ```
 
 - [ ] **Adım 2: Katalog son-durumunu doğrula (§6.3 adım 1)**
@@ -915,7 +943,7 @@ Beklenen: `delivery_getir | archived`, `delivery_platforms | published | 249900 
 - [ ] **Adım 3: Seed'in migration ile aynı sonucu verdiğini doğrula**
 
 ```bash
-cd /home/tarik/Projects/kds/backend
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend
 DATABASE_URL='postgresql://postgres:probe@localhost:55432/postgres?schema=public' npx ts-node prisma/seeds/seed-marketplace.ts
 docker exec -i mig-probe psql -U postgres -d postgres -c \
   "SELECT code,status,\"priceCents\" FROM marketplace_addons WHERE code LIKE 'delivery%' ORDER BY code"
@@ -1003,9 +1031,12 @@ docker exec -i mig-probe psql -U postgres -d postgres -c \
   "SELECT id, \"addOnId\", status, \"cancelledAt\", \"endedAt\", \"pricingMeta\" FROM tenant_addons WHERE \"tenantId\"='t-probe' ORDER BY id"
 docker exec -i mig-probe psql -U postgres -d postgres -c \
   "SELECT code,status FROM marketplace_addons WHERE code LIKE 'delivery%' ORDER BY code"
+docker exec -i mig-probe psql -U postgres -d postgres -c \
+  "SELECT count(*) AS not_null_pricing_meta FROM tenant_addons WHERE \"tenantId\"='t-probe' AND \"pricingMeta\" IS NOT NULL"
 ```
 Beklenen:
-- İki `tenant_addons` satırı **adım 7'de kaydettiğin çıktının aynısı** — `addOnId`, `status`, `cancelledAt` (NULL), `endedAt` (NULL) dahil; `pricingMeta`'da hiçbir `migrated*` anahtarı kalmamış.
+- İki `tenant_addons` satırı **adım 7'de kaydettiğin çıktının aynısı** — `addOnId`, `status`, `cancelledAt` (NULL), `endedAt` (NULL) dahil.
+- `pricingMeta` **yeniden NULL**, boş `{}` DEĞİL: son sorgu `not_null_pricing_meta = 0` döndürmeli. Fikstür satırları `pricingMeta`'sız (NULL) doğuyor; up onları `COALESCE(…, '{}') || damga` ile yazıyor, bu yüzden down'ın damgayı çıkarması tek başına `{}` bırakır ve tur bayt-bayt kapanmaz. Bunu Görev 2'nin down'ındaki `NULLIF(<ifade>, '{}'::jsonb)` sarmalayıcısı kapatıyor (spec §6.3 adım 3b "bayt-bayt aynı" diyor ve spec bağlayıcıdır). `0` yerine `2` görürsen down'daki NULLIF eksik ya da yanlış yere konmuştur — çıktıyı "kabul edilebilir sapma" sayma, `down.sql`'i düzelt ve **bu görevi baştan koştur**.
 - Üç eski kod `published`, `delivery_platforms` satırı **yok** (hiçbir `tenant_addons` satırı onu göstermediği için `NOT EXISTS` korumasından geçti).
 
 - [ ] **Adım 10: Down'ı ikinci kez çalıştır (§6.3 adım 5)**
@@ -1064,7 +1095,7 @@ Beklenen: yalnız `rc-past` durur; `rc-future` silinmiştir. `rc-past` silinseyd
 docker rm -f mig-probe
 docker run --rm -d --name mig-probe -e POSTGRES_PASSWORD=probe -p 55432:5432 postgres:16
 until docker exec mig-probe pg_isready -U postgres >/dev/null 2>&1; do :; done
-cd /home/tarik/Projects/kds/backend
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend
 DATABASE_URL='postgresql://postgres:probe@localhost:55432/postgres?schema=public' npx prisma migrate deploy
 docker exec -i mig-probe psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$MIG/down.sql"
 docker exec -i mig-probe psql -U postgres -d postgres -c \
@@ -1082,7 +1113,7 @@ Beklenen: `delivery_getir` **hâlâ `archived`** (up öncesi statüsüne döndü
 
 ```bash
 docker rm -f mig-probe
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git commit --allow-empty -m "test(delivery): paket migration'ı up->down->up turu tek kullanımlık Postgres'te doğrulandı"
 ```
 
@@ -1099,9 +1130,9 @@ Bir bulgu çıktıysa (herhangi bir adım beklenenden saparsa) önce `migration.
 - Modify: `backend/src/modules/delivery-platforms/adapters/adapter-factory.spec.ts` (ekleme; satır 49-59 **değişmez**)
 - Modify: `backend/src/modules/delivery-platforms/dto/create-platform-config.dto.ts` (satır 15-17)
 - Modify: `backend/src/modules/delivery-platforms/dto/platform-config.dto.spec.ts` (ekleme)
-- Modify: `backend/src/modules/delivery-platforms/services/delivery-test.service.ts` (satır 66-71)
+- Modify: `backend/src/modules/delivery-platforms/services/delivery-test.service.ts` (satır 67-71 — satır 66 `simulateOrder` imzasıdır, dokunulmaz)
 - Modify: `backend/src/modules/delivery-platforms/services/delivery-test.service.spec.ts` (ekleme)
-- Modify: `backend/prisma/schema.prisma` (satır 3032, 3099, 3141 — **yalnız yorum**)
+- Modify: `backend/prisma/schema.prisma` (satır 919, 3032, 3099, 3141 — **yalnız yorum**)
 
 **Interfaces:**
 - Consumes: yok (Görev 1-3'ten bağımsız; katalogla teması Görev 5'te kurulur).
@@ -1156,7 +1187,7 @@ import {
 
 - [ ] **Adım 2: Testi çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/constants/platform.enum.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/constants/platform.enum.spec.ts`
 
 Beklenen: FAIL — derleme hatası `TS2305: Module '"./platform.enum"' has no exported member 'PLATFORM_AVAILABILITY'`.
 
@@ -1209,12 +1240,12 @@ export function isPlatformAvailable(platform: string): boolean {
 
 - [ ] **Adım 4: Testi çalıştır ve yeşili gör, commit'le**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/constants/platform.enum.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/constants/platform.enum.spec.ts`
 
 Beklenen: PASS. Mevcut `"uses value===name for the platform enums"` ve `"enumerates the supported delivery platforms"` (satır 22-26, `arrayContaining` olduğu için SEMT'ten etkilenmez) değişmeden geçmeli.
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/src/modules/delivery-platforms/constants/platform.enum.ts \
         backend/src/modules/delivery-platforms/constants/platform.enum.spec.ts
 git commit -m "feat(delivery): Semt sözlüğe eklendi, PLATFORM_AVAILABILITY haritası"
@@ -1248,7 +1279,7 @@ import { ServiceUnavailableException } from "@nestjs/common";
 
 - [ ] **Adım 6: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/adapters/adapter-factory.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/adapters/adapter-factory.spec.ts`
 
 Beklenen: FAIL — `● AdapterFactory › fails closed for a coming-soon platform (no adapter exists)`,
 `Expected constructor: ServiceUnavailableException` / `Received constructor: Error` (`Unknown delivery platform: SEMT`).
@@ -1287,9 +1318,9 @@ Dosyanın geri kalanı (`case` dalları ve `default: throw new Error(...)`) **ay
 
 - [ ] **Adım 8: Çalıştır ve yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/adapters/adapter-factory.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/adapters/adapter-factory.spec.ts`
 
-Beklenen: PASS, **8 passed / 8 total**. Mevcut `"throws for an unknown platform"` (`Unknown delivery platform: DOORDASH`) ve `"throws for an empty platform string"` (`Unknown delivery platform: `) **değişmeden** geçmeli — geçmiyorsa kapıyı `platform in PLATFORM_AVAILABILITY` ile daraltmadın.
+Beklenen: PASS, **9 passed / 9 total** (dosyada bugün **7** test var — satır 26, 30, 34, 38, 42, 49, 55 — Adım 5 iki tane ekliyor). Mevcut `"throws for an unknown platform"` (`Unknown delivery platform: DOORDASH`) ve `"throws for an empty platform string"` (`Unknown delivery platform: `) **değişmeden** geçmeli — geçmiyorsa kapıyı `platform in PLATFORM_AVAILABILITY` ile daraltmadın.
 
 - [ ] **Adım 9: Katman 1 (DTO) için başarısız testi yaz**
 
@@ -1306,7 +1337,7 @@ Beklenen: PASS, **8 passed / 8 total**. Mevcut `"throws for an unknown platform"
 
 - [ ] **Adım 10: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/dto/platform-config.dto.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/dto/platform-config.dto.spec.ts`
 
 Beklenen: FAIL — `● CreatePlatformConfigDto › rejects a coming-soon platform on config create`, `Expected: true / Received: false` (`@IsEnum(DeliveryPlatform)` SEMT'i kabul ediyor).
 
@@ -1337,12 +1368,12 @@ import {
 - [ ] **Adım 12: Çalıştır, yeşili gör, iki kapıyı commit'le**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/dto/platform-config.dto.spec.ts src/modules/delivery-platforms/adapters/adapter-factory.spec.ts
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/dto/platform-config.dto.spec.ts src/modules/delivery-platforms/adapters/adapter-factory.spec.ts
 ```
 Beklenen: iki suite de PASS.
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/src/modules/delivery-platforms/adapters/adapter-factory.ts \
         backend/src/modules/delivery-platforms/adapters/adapter-factory.spec.ts \
         backend/src/modules/delivery-platforms/dto/create-platform-config.dto.ts \
@@ -1368,13 +1399,13 @@ git commit -m "feat(delivery): yakında platformlar için DTO ve adaptör fabrik
 
 - [ ] **Adım 14: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/services/delivery-test.service.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/services/delivery-test.service.spec.ts`
 
 Beklenen: FAIL — `● DeliveryTestService › rejects a coming-soon platform before touching the config`; `configService.findOneInternal` çağrılmış (`Object.values(DeliveryPlatform).includes("SEMT")` artık `true`), test `expect(...).not.toHaveBeenCalled()`'da patlar.
 
 - [ ] **Adım 15: Simülatör doğrulamasını daralt**
 
-`backend/src/modules/delivery-platforms/services/delivery-test.service.ts` satır 66-71'i şununla değiştir (mesaj **bilerek** `Unknown delivery platform` olarak kalıyor — simülatör bir operatör aracıdır, "yakında" ile "yanlış yazdın" ayrımını taşımaz):
+`backend/src/modules/delivery-platforms/services/delivery-test.service.ts` satır **67-71**'i (yalnız `if (…) { throw … }` bloğu; **satır 66 `async simulateOrder(tenantId: string, platform: string) {` imzasıdır ve DEĞİŞMEZ**) şununla değiştir (mesaj **bilerek** `Unknown delivery platform` olarak kalıyor — simülatör bir operatör aracıdır, "yakında" ile "yanlış yazdın" ayrımını taşımaz):
 
 ```ts
     if (
@@ -1393,15 +1424,15 @@ import {
 } from "../constants/platform.enum";
 ```
 
-`DeliveryPlatform` bu dosyada başka yerde kullanılmıyorsa import listesinden çıkar; `npm run lint:ci` bunu söyler.
+`DeliveryPlatform` importunu **ÇIKARMA** — `delivery-test.service.ts:186` onu `platform as DeliveryPlatform` olarak kullanıyor ve bu adımda yazdığın kod da kullanıyor. Silersen `npx tsc --noEmit` kırılır. (Bu satır önceden "kullanılmıyorsa çıkar" diyordu; ön-uçuş taraması gereksiz bir silmeye davet ettiğini gösterdi.)
 
 - [ ] **Adım 16: Çalıştır, yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/delivery-platforms/services/delivery-test.service.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/delivery-platforms/services/delivery-test.service.spec.ts`
 
 Beklenen: PASS — hem yeni test hem de mevcut `'rejects an unknown platform before touching the config'` (DOORDASH).
 
-- [ ] **Adım 17: Şema yorumlarını güncelle (migration GEREKMEZ)**
+- [ ] **Adım 17: Şema yorumlarını güncelle (migration GEREKMEZ) — DÖRT ayna**
 
 `backend/prisma/schema.prisma` satır 3032, 3099 ve 3141'deki üç yorumu şununla değiştir:
 
@@ -1409,18 +1440,32 @@ Beklenen: PASS — hem yeni test hem de mevcut `'rejects an unknown platform bef
   platform  String // YEMEKSEPETI, GETIR, TRENDYOL, MIGROS, SEMT (SEMT: coming_soon, config yazılamaz)
 ```
 
-(3141'deki alan `platform       String` hizalamasını korur.) **Prisma enum'u yok, CHECK constraint yok** — bu yalnız yorumdur, `prisma migrate` çıktısı üretmez. Doğrula:
+(3141'deki alan `platform       String` hizalamasını korur.)
+
+**Dördüncü ayna: satır 919, `Order.source`.** Aynı platform listesini taşıyor ve Görev 6 Adım 3 bunun frontend eşleniğini (`frontend/src/types/index.ts:674`) SEMT'li hâle getiriyor — backend tarafı güncellenmezse iki yorum çelişir. Mevcut satır:
+
+```prisma
+  source          String? // YEMEKSEPETI, GETIR, TRENDYOL, MIGROS (NULL = internal/POS order)
+```
+
+şununla değişir:
+
+```prisma
+  source          String? // YEMEKSEPETI, GETIR, TRENDYOL, MIGROS, SEMT (NULL = internal/POS order)
+```
+
+**Prisma enum'u yok, CHECK constraint yok** — bunların hepsi yalnız yorumdur, `prisma migrate` çıktısı üretmez. Doğrula:
 
 ```bash
-cd /home/tarik/Projects/kds/backend && npx prisma format && git diff --stat prisma/schema.prisma
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx prisma format && git diff --stat prisma/schema.prisma
 ```
-Beklenen: yalnız üç satır değişmiş.
+Beklenen: yalnız **dört** satır değişmiş.
 
 - [ ] **Adım 18: Modül genelinde tam tarama ve commit**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && set -o pipefail && npx jest src/modules/delivery-platforms && npx tsc --noEmit && npm run lint:ci
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && set -o pipefail && npx jest src/modules/delivery-platforms && npx tsc --noEmit && npm run lint:ci
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/src/modules/delivery-platforms/services/delivery-test.service.ts \
         backend/src/modules/delivery-platforms/services/delivery-test.service.spec.ts \
         backend/prisma/schema.prisma
@@ -1489,15 +1534,15 @@ describe("delivery bundle <-> platform dictionary", () => {
 
 - [ ] **Adım 2: Çalıştır ve yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npx jest src/modules/marketplace/delivery-bundle.spec.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx jest src/modules/marketplace/delivery-bundle.spec.ts`
 
 Beklenen: PASS, 2 passed / 2 total. Kırmızı dönerse iki olasılık var: (a) Görev 1'deki vendor sırası farklı yazılmış, (b) Görev 4'te `AVAILABLE_DELIVERY_PLATFORMS` filtresi Semt'i elemiyor. İkisi de bu testin yakalaması gereken gerçek hatadır — testi gevşetme, kaynağı düzelt.
 
 - [ ] **Adım 3: Commit**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && npx tsc --noEmit && npm run lint:ci
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npx tsc --noEmit && npm run lint:ci
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/src/modules/marketplace/delivery-bundle.spec.ts
 git commit -m "test(delivery): paketin vendor id'leri ile platform sözlüğü arasındaki köprü pinlendi"
 ```
@@ -1508,7 +1553,7 @@ git commit -m "test(delivery): paketin vendor id'leri ile platform sözlüğü a
 
 **Files:**
 - Modify: `frontend/src/types/index.ts` (satır 674 yorumu; satır 692-697 enum)
-- Modify: `scripts/check-contract-drift.mjs` (satır 43-47 sabitler; satır 48-81 `CHECKS`)
+- Modify: `scripts/check-contract-drift.mjs` (satır 43-46 sabitler; satır 48-82 `CHECKS`)
 - Modify: `frontend/src/components/delivery-platforms/platformDisplay.ts` (satır 17-38 harita; dosya sonu)
 - Modify: `frontend/src/components/pos/PendingOrdersPanel.tsx` (satır 15 import; satır 25 `PLATFORM_FILTERS`)
 - Create: `frontend/src/components/delivery-platforms/platformDisplay.test.ts`
@@ -1523,7 +1568,7 @@ git commit -m "test(delivery): paketin vendor id'leri ile platform sözlüğü a
 
 - [ ] **Adım 1: Drift muhafızını önce yaz — bu, aynanın başarısız testidir**
 
-`scripts/check-contract-drift.mjs` satır 43-47'ye yeni sabiti ekle:
+`scripts/check-contract-drift.mjs` satır 43-46'daki (dört satırlık) sabit bloğunu şununla değiştir — yeni sabit araya girer:
 
 ```js
 const BACKEND_ROLES = "backend/src/common/constants/roles.enum.ts";
@@ -1593,7 +1638,7 @@ ve satır 674'teki yorumu güncelle:
 
 - [ ] **Adım 4: Muhafızı çalıştır ve yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds && node scripts/check-contract-drift.mjs`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && node scripts/check-contract-drift.mjs`
 
 Beklenen: PASS — `DeliveryPlatform ✓` dahil altı sözleşme de eşleşiyor, çıkış kodu 0.
 
@@ -1636,7 +1681,7 @@ describe('platformDisplay', () => {
 
 - [ ] **Adım 6: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/components/delivery-platforms/platformDisplay.test.ts`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/components/delivery-platforms/platformDisplay.test.ts`
 
 Beklenen: FAIL — `Error: No "ORDERABLE_PLATFORM_KEYS" export is defined on the "./platformDisplay" mock` benzeri bir çözümleme hatası; en azından `PLATFORM_DISPLAY.SEMT` `undefined` olduğu için ilk test `expected undefined to be defined` ile patlar.
 
@@ -1692,14 +1737,14 @@ const PLATFORM_FILTERS = ['ALL', ...ORDERABLE_PLATFORM_KEYS];
 - [ ] **Adım 9: Çalıştır, yeşili gör, tipleri ve muhafızı doğrula, commit'le**
 
 ```bash
-cd /home/tarik/Projects/kds/frontend && npx vitest run src/components/delivery-platforms/platformDisplay.test.ts
-cd /home/tarik/Projects/kds/frontend && npx tsc --noEmit -p tsconfig.json
-cd /home/tarik/Projects/kds && node scripts/check-contract-drift.mjs
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/components/delivery-platforms/platformDisplay.test.ts
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx tsc --noEmit -p tsconfig.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && node scripts/check-contract-drift.mjs
 ```
 Beklenen: test PASS (2/2), tsc temiz, drift muhafızı 0 ile çıkar.
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add frontend/src/types/index.ts \
         scripts/check-contract-drift.mjs \
         frontend/src/components/delivery-platforms/platformDisplay.ts \
@@ -1715,7 +1760,7 @@ git commit -m "feat(delivery): frontend Semt aynası, DeliveryPlatform drift muh
 **Files:**
 - Modify: `frontend/src/pages/settings/DeliveryPlatformsSettingsPage.tsx` (satır 10)
 - Modify: `frontend/src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx` (satır 48; yeni test)
-- Modify: `frontend/src/components/delivery-platforms/PlatformCard.tsx` (satır 18-19 import; 71-96 `PLATFORM_INFO`; 105 civarı; 150/178/226 handler'lar; 293-300 header; 325-345 toggle)
+- Modify: `frontend/src/components/delivery-platforms/PlatformCard.tsx` (satır 18-19 import; 71-96 `PLATFORM_INFO`; 105 civarı; 150/178/226 handler'lar; 294-297 header `<div>`'i; 325-345 toggle)
 - Modify: `frontend/src/components/delivery-platforms/PlatformCard.test.tsx` (hoisted mock'a `createMutateAsync` + yeni `describe`)
 - Modify: `frontend/src/App.tsx` (satır 736-737 yorumu)
 - Modify: `frontend/src/i18n/locales/{tr,en,ru,ar,uz}/settings.json`
@@ -1756,7 +1801,7 @@ Aynı beş dosyaya `onlineOrders` altına **yeni** bir `availability` nesnesi ek
 - [ ] **Adım 2: i18n kapılarını çalıştır**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 node scripts/check-i18n-parity.mjs
 node scripts/check-i18n-value-drift.mjs --gate-new scripts/i18n-value-drift-baseline.json
 ```
@@ -1786,7 +1831,7 @@ Beklenen: ikisi de 0 ile çıkar. Value-drift kırmızıysa **baseline'ı şişi
 
 - [ ] **Adım 4: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx`
 
 Beklenen: FAIL — `renders a card for each known platform`, `Expected: [… , "SEMT"]` / `Received: ["GETIR","YEMEKSEPETI","TRENDYOL","MIGROS"]`; ayrıca `passes SEMT through with no config row` `expected [...] to contain 'SEMT'`.
 
@@ -1802,9 +1847,9 @@ const ALL_PLATFORMS = ['GETIR', 'YEMEKSEPETI', 'TRENDYOL', 'MIGROS', 'SEMT'];
 
 - [ ] **Adım 6: Çalıştır, yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx`
 
-Beklenen: PASS, 5 passed / 5 total.
+Beklenen: PASS, **6 passed / 6 total** (dosyada bugün 5 test var — satır 32, 38, 44, 51, 64 — Adım 3 bir tane daha ekliyor).
 
 - [ ] **Adım 7: `PlatformCard`'ın yakında davranışı için başarısız testleri yaz**
 
@@ -1871,35 +1916,61 @@ describe('PlatformCard coming-soon (Semt)', () => {
     expect(screen.queryByText('onlineOrders.autoAccept')).toBeNull();
   });
 
-  it('never reaches createConfig, through the toggle or the header', () => {
-    // Two paths, two assertions. `fireEvent.click` on a DISABLED button does
-    // not fire onClick at all, so the toggle line alone proves little — it is
-    // the header click that actually exercises the `if (comingSoon) return;`
-    // guard in handleToggleEnabled/handleSave, because the header is a live
-    // div whose onClick runs and must no-op.
+  it('refuses to create a config even when the disabled attribute is bypassed', () => {
+    // BOTH guards, and both are falsifiable.
+    //
+    // Guard 1 is `disabled={comingSoon}` on the toggle: a human cannot reach
+    // the handler at all. Asserting only that would be enough for the UI, but
+    // it says nothing about the handler guard — and `fireEvent.click` on a
+    // DISABLED button never fires onClick, so a click assertion on its own is
+    // VACUOUS (it passes with `if (comingSoon) return;` deleted).
+    //
+    // Guard 2 is `if (comingSoon) return;` in handleToggleEnabled. To reach it
+    // we strip the DOM attribute first — exactly the programmatic path the
+    // guard exists for. This is not theatre: SEMT has no REQUIRED_CREDENTIALS
+    // entry, so `[].every(...)` makes hasCredentials TRUE, and without the
+    // guard handleToggleEnabled would go straight to createConfig.mutateAsync
+    // and POST a config for a platform with no adapter (the backend answers
+    // 400, so the user would see a raw failure).
     render(<PlatformCard platform="SEMT" />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'onlineOrders.aria.enablePlatform' }),
-    );
-    fireEvent.click(screen.getByRole('heading', { level: 3 }));
+    const toggle = screen.getByRole('button', {
+      name: 'onlineOrders.aria.enablePlatform',
+    }) as HTMLButtonElement;
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+
+    toggle.disabled = false; // bypass guard 1, so guard 2 is the only thing left
+    fireEvent.click(toggle);
+
     expect(h.createMutateAsync).not.toHaveBeenCalled();
     expect(h.updateMutateAsync).not.toHaveBeenCalled();
     expect(h.createMutate).not.toHaveBeenCalled();
     expect(h.updateMutate).not.toHaveBeenCalled();
-    // And nothing opened that could take credentials.
+    // Not even the "fill in your credentials" branch runs.
+    expect(h.toastError).not.toHaveBeenCalled();
     expect(screen.queryByText('onlineOrders.autoAccept')).toBeNull();
   });
 
-  it('still creates a config for a live platform — the guard is not a blanket off-switch', () => {
-    // Control case. Without it, the assertions above would pass even if the
-    // guard accidentally short-circuited every platform.
-    render(<PlatformCard platform="MIGROS" />);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'onlineOrders.aria.enablePlatform' }),
+  it('the SAME control still mutates for a live platform — the guard is not a blanket off-switch', () => {
+    // Control case, and it must actually MUTATE: without it the test above
+    // would pass even if the guard short-circuited every platform (or if the
+    // toggle were disabled for everyone). A Migros card with stored
+    // credentials and isEnabled: false reaches updateConfig.mutateAsync.
+    render(
+      <PlatformCard
+        platform="MIGROS"
+        config={baseConfig({ platform: 'MIGROS', isEnabled: false })}
+      />,
     );
-    // No credentials yet, so the card asks for them instead of posting — the
-    // point is that it REACHED handleToggleEnabled's body at all.
-    expect(h.toastError).toHaveBeenCalledWith('onlineOrders.fillCredentials');
+    const toggle = screen.getByRole('button', {
+      name: 'onlineOrders.aria.enablePlatform',
+    }) as HTMLButtonElement;
+    expect(toggle).toBeEnabled();
+    fireEvent.click(toggle);
+    expect(h.updateMutateAsync).toHaveBeenCalledWith({
+      platform: 'MIGROS',
+      isEnabled: true,
+    });
   });
 
   it('marks the header with data-availability for the four live platforms too', () => {
@@ -1916,11 +1987,13 @@ describe('PlatformCard coming-soon (Semt)', () => {
 });
 ```
 
-> Not: bu suite `useTranslation` mock'u anahtarları aynen döndürür (`t: (k) => k`), bu yüzden `aria-label` da `onlineOrders.aria.enablePlatform` olarak okunur — mevcut mock interpolasyon argümanını yok sayar.
+> Not: bu suite `useTranslation` mock'u anahtarları aynen döndürür (`t: (k) => k`), bu yüzden `aria-label` da `onlineOrders.aria.enablePlatform` olarak okunur — mevcut mock interpolasyon argümanını yok sayar. `baseConfig(...)` yardımcısı dosyada zaten var (satır 65-77) ve `hasCredentials: true` veriyor; MIGROS kontrol vakası bu yüzden `fillCredentials` dalına düşmeden `updateConfig.mutateAsync`'e ulaşır.
+>
+> ⚠️ **Bu iki testin şartı:** `if (comingSoon) return;` guard'ı silinirse `'refuses to create a config even when the disabled attribute is bypassed'` **KIRMIZI dönmek ZORUNDA**; `disabled={comingSoon}` silinirse aynı testin `toBeDisabled()` iddiası kırmızı dönmek zorunda; guard'ı toptan kapatıcı yaparsan MIGROS kontrol vakası kırmızı dönmek zorunda. Adım 13 bunu **fiilen** doğrular — "herhâlde yakalar" diye geçme.
 
 - [ ] **Adım 8: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/components/delivery-platforms/PlatformCard.test.tsx`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/components/delivery-platforms/PlatformCard.test.tsx`
 
 Beklenen: FAIL — ilk test `TypeError: Cannot read properties of undefined (reading 'bgColor')`, çünkü `PLATFORM_INFO['SEMT']` yok (B12). Bu, drift muhafızının neden zorunlu olduğunun canlı kanıtıdır.
 
@@ -1966,7 +2039,7 @@ import { PLATFORM_AVAILABILITY } from '../../types';
 
 - [ ] **Adım 11: Header'ı, rozeti, notu ve toggle'ı yaz**
 
-Header `<div>`'ini (satır ~293-300) şununla değiştir:
+Header `<div>` açılış etiketini (satır **294-297**; satır 293 `{/* Header */}` yorumu yerinde kalır) şununla değiştir:
 
 ```tsx
       <div
@@ -2035,11 +2108,25 @@ Chevron'u da yalnız bağlanabilir platformlarda göster:
 
 - [ ] **Adım 12: Çalıştır ve yeşili gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/components/delivery-platforms/PlatformCard.test.tsx`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/components/delivery-platforms/PlatformCard.test.tsx`
 
 Beklenen: PASS — yeni **beş** test (dördü Semt, biri MIGROS kontrol vakası) **ve** mevcut sandbox-fail-closed testleri (MIGROS / GETIR / YEMEKSEPETI / TRENDYOL) değişmeden.
 
-- [ ] **Adım 13: `App.tsx`'teki yanlışa dönmüş yorumu düzelt**
+- [ ] **Adım 13: Guard'ı GEÇİCİ olarak sil ve testin gerçekten kırmızıya döndüğünü gör**
+
+Yeşil bir test, yakaladığını iddia ettiği hatayı gerçekten yakaladığını kanıtlamaz. Bu adım onu kanıtlar; **atlanamaz** ve üç mikro-deney de koşulur (her biri tek bir düzenleme, hemen geri alınır):
+
+1. `PlatformCard.tsx`'te `handleToggleEnabled`'ın ilk satırındaki `if (comingSoon) return;` guard'ını **sil**, testi koştur:
+   `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/components/delivery-platforms/PlatformCard.test.tsx`
+   Beklenen: **FAIL** — `● refuses to create a config even when the disabled attribute is bypassed`, `expected "spy" not to be called` (`h.createMutateAsync` çağrılmış olur). Guard'ı **geri koy**, testin yeşile döndüğünü gör.
+2. Toggle butonundaki `disabled={comingSoon}` özniteliğini **sil**, koştur.
+   Beklenen: **FAIL** — aynı testin `expect(toggle).toBeDisabled()` iddiası. Geri koy, yeşili gör.
+3. `const comingSoon = …` ifadesini `const comingSoon = true;` yap (guard'ı toptan kapatıcıya çevir), koştur.
+   Beklenen: **FAIL** — `● the SAME control still mutates for a live platform`, `h.updateMutateAsync` hiç çağrılmamış olur. Geri koy, yeşili gör.
+
+Üç deneyden biri **yeşil** kalıyorsa o iddia boştur: testi düzelt (guard'ı değil), sonra bu adımı baştan koştur. Bitirdiğinde `git diff frontend/src/components/delivery-platforms/PlatformCard.tsx` yalnız Adım 9-11'in eklediklerini göstermeli — deney kalıntısı **kalmamalı**.
+
+- [ ] **Adım 14: `App.tsx`'teki yanlışa dönmüş yorumu düzelt**
 
 `frontend/src/App.tsx` satır 736-737:
 
@@ -2055,17 +2142,17 @@ Beklenen: PASS — yeni **beş** test (dördü Semt, biri MIGROS kontrol vakası
                          fiyat/isim tek satırdan çözülür. */
 ```
 
-- [ ] **Adım 14: Tam frontend kapısı ve commit**
+- [ ] **Adım 15: Tam frontend kapısı ve commit**
 
 ```bash
-cd /home/tarik/Projects/kds/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx src/components/delivery-platforms
-cd /home/tarik/Projects/kds/frontend && npx tsc --noEmit -p tsconfig.json
-node scripts/check-i18n-parity.mjs
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx src/components/delivery-platforms
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx tsc --noEmit -p tsconfig.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && node scripts/check-i18n-parity.mjs
 ```
-Beklenen: hepsi temiz.
+Beklenen: hepsi temiz. (Üçüncü satırın kendi `cd`'si **zorunlu**: önceki iki satır `frontend/`'dedir ve `check-i18n-parity.mjs` orada yoktur — `frontend/scripts/` yalnız `optimize-marketing-images.mjs` içerir, komut `MODULE_NOT_FOUND` verirdi. Kapı repo kökünden koşar; Görev 6 Adım 9 ve Görev 8 Adım 7 aynı deseni kullanıyor.)
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add frontend/src/pages/settings/DeliveryPlatformsSettingsPage.tsx \
         frontend/src/pages/settings/DeliveryPlatformsSettingsPage.test.tsx \
         frontend/src/components/delivery-platforms/PlatformCard.tsx \
@@ -2222,7 +2309,7 @@ describe('CatalogStore — Semt coming-soon row', () => {
 
 - [ ] **Adım 3: Çalıştır ve kırmızıyı gör**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/features/licensing/CatalogStore.semt.test.tsx`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/features/licensing/CatalogStore.semt.test.tsx`
 
 Beklenen: FAIL — dört testin ilk üçü `Unable to find an element by: [data-testid="semt-coming-soon"]` ile patlar.
 
@@ -2291,16 +2378,16 @@ ve bölüm döngüsündeki `<ul …>`'un **ilk çocuğu** olarak (satır 209 civ
 - [ ] **Adım 6: Çalıştır, yeşili gör, mevcut suite'i de koştur**
 
 ```bash
-cd /home/tarik/Projects/kds/frontend && npx vitest run src/features/licensing
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/features/licensing
 ```
 Beklenen: `CatalogStore.semt.test.tsx` 4/4 PASS **ve** mevcut `CatalogStore.test.tsx` değişmeden yeşil (Semt satırı bir `<li>` ekler ama hiçbir fiyat/toplam iddiasına dokunmaz).
 
 - [ ] **Adım 7: i18n ve tip kapıları, commit**
 
 ```bash
-cd /home/tarik/Projects/kds && node scripts/check-i18n-parity.mjs && node scripts/check-i18n-value-drift.mjs --gate-new scripts/i18n-value-drift-baseline.json
-cd /home/tarik/Projects/kds/frontend && npx tsc --noEmit -p tsconfig.json
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && node scripts/check-i18n-parity.mjs && node scripts/check-i18n-value-drift.mjs --gate-new scripts/i18n-value-drift-baseline.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx tsc --noEmit -p tsconfig.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add frontend/src/features/licensing/CatalogStore.tsx \
         frontend/src/features/licensing/CatalogStore.semt.test.tsx \
         frontend/src/i18n/locales/tr/licensing.json \
@@ -2317,10 +2404,10 @@ git commit -m "feat(store): mağazada satın alınamaz Semt bilgi kartı (dolu v
 
 **Files:**
 - Modify: `frontend/src/marketing/data/faq.ts` (satır 32)
-- Modify: `frontend/src/marketing/data/integrations.ts` (satır 42-68)
+- Modify: `frontend/src/marketing/data/integrations.ts` (satır 42-67 `brands` dizisi; satır 68 `noIntegration:` **aralığın dışında, dokunulmaz**)
 - Modify: `frontend/src/marketing/data/modules.ts` (satır 253)
 - Modify: `frontend/src/pages/LandingPage.tsx` (satır 89)
-- Modify: `frontend/src/marketing/data/moduleContent.generated.ts` (satır 1-2 başlık notu; 1147, 1153-1154, 1156, 1215)
+- Modify: `frontend/src/marketing/data/moduleContent.generated.ts` (satır 1-2 başlık notu; 1146-1147 `subtitle`; 1153-1154; 1156; **1205 `advantages` maddesi**; 1215)
 - Test: `frontend/src/marketing/data/moduleContent.test.ts` + tam `npx vitest run src/marketing`
 
 **Interfaces:**
@@ -2337,7 +2424,7 @@ git commit -m "feat(store): mağazada satın alınamaz Semt bilgi kartı (dolu v
 
 - [ ] **Adım 2: `integrations.ts`'te dört markanın notunu güncelle ve Semt'i ekle**
 
-`frontend/src/marketing/data/integrations.ts` satır 42-68 arasındaki `brands` dizisini şununla değiştir:
+`frontend/src/marketing/data/integrations.ts` satır **42-67** arasındaki `brands` dizisini şununla değiştir (`brands: [` **42**, kapanış `],` **67**; **satır 68 `noIntegration:` anahtarıdır ve aralığın DIŞINDADIR** — 68'i de silersen komşu anahtarı bozarsın):
 
 ```ts
     brands: [
@@ -2393,7 +2480,7 @@ git commit -m "feat(store): mağazada satın alınamaz Semt bilgi kartı (dolu v
   "Yemeksepeti/Getir/Trendyol/Migros tek panelde, Semt yakında",
 ```
 
-- [ ] **Adım 4: `moduleContent.generated.ts`'in dört bayat iddiasını elle düzelt**
+- [ ] **Adım 4: `moduleContent.generated.ts`'in BEŞ bayat iddiasını elle düzelt**
 
 Dosya başlığı "AUTO-GENERATED … regenerate" diyor; deep-dive workflow'unu yeniden koşturmak **kapsam dışıdır** (§9 A6 takip işi olarak kayıtlı). Satır 1-2'yi şununla değiştir:
 
@@ -2403,7 +2490,7 @@ Dosya başlığı "AUTO-GENERATED … regenerate" diyor; deep-dive workflow'unu 
 // v3.6.8: teslimat paketi satırları elle düzeltildi (regenerate ederken koru).
 ```
 
-Satır 1146 `subtitle` (üç platform sayan):
+Satır **1146-1147** (1146 = `subtitle:` anahtarı, 1147 = üç platform sayan dize; ikisi birlikte değişir):
 
 ```ts
       subtitle:
@@ -2423,6 +2510,18 @@ Satır 1156 (bullets'ın ilk maddesi):
           "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek için gerçek üretim adaptörleri",
 ```
 
+Satır 1205 (`advantages` dizisinin ilk maddesi — **beşinci** bayat iddia; düzeltilmezse aynı sayfada "Dört teslimat platformu…" başlığının altında "Üç teslimat platformu…" avantajı görünür). Mevcut satır:
+
+```ts
+      "Üç teslimat platformu tek panelde, tablet karmaşasına son",
+```
+
+şununla değişir:
+
+```ts
+      "Dört teslimat platformu tek panelde, tek pakette, tablet karmaşasına son",
+```
+
 Satır 1215 (SSS cevabı):
 
 ```ts
@@ -2431,15 +2530,15 @@ Satır 1215 (SSS cevabı):
 
 - [ ] **Adım 5: Pazarlama suite'ini çalıştır**
 
-Çalıştır: `cd /home/tarik/Projects/kds/frontend && npx vitest run src/marketing`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run src/marketing`
 
 Beklenen: PASS. `moduleContent.test.ts` 17 modülün tamamını render eder; bir tırnak/kaçış hatası burada patlar.
 
 - [ ] **Adım 6: Tip kapısı ve commit**
 
 ```bash
-cd /home/tarik/Projects/kds/frontend && npx tsc --noEmit -p tsconfig.json
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx tsc --noEmit -p tsconfig.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add frontend/src/marketing/data/faq.ts \
         frontend/src/marketing/data/integrations.ts \
         frontend/src/marketing/data/modules.ts \
@@ -2455,9 +2554,9 @@ git commit -m "docs(marketing): teslimat metinleri tek pakete çevrildi, Semt ya
 **Files:**
 - Modify: `docs/PAZARLAMACI_REHBERI.md` (satır 84-86, satır 91)
 - Modify: `docs/SISTEM_TANITIMI.md` (satır 90)
-- Modify: `presentation/HummyTummy_Presentation_TR.md` (satır 575-577, 643-644, 646)
-- Modify: `presentation/HummyTummy_Presentation_EN.md` (satır 576-578, 640-641, 642, 704, 707, 827)
-- Modify: `landing/src/i18n/messages/{tr,en,ru,ar,uz}.json` (`platforms.items` dizisi, ~695-752), `landing/public/llms.txt` (satır 5, 11)
+- Modify: `presentation/HummyTummy_Presentation_TR.md` (satır 575-577, 643-644, 647)
+- Modify: `presentation/HummyTummy_Presentation_EN.md` (satır 576-578, 640-641, 643, 704, 707, 827)
+- Modify: `landing/src/i18n/messages/{tr,en,ru,ar,uz}.json` (satır 692 `subtitle`, satır 693-710 `platforms.items` dizisi, satır 752 SSS cevabı), `landing/public/llms.txt` (satır 5, 11)
 - Test: aşağıdaki grep kapıları
 
 **Interfaces:**
@@ -2513,7 +2612,7 @@ Satır 643-644'teki iki satır (`| Yemeksepeti | 2.490₺/yıl |` + `| Getir | 2
 | Paket Servis (dört platform) | 2.499₺/yıl |
 ```
 
-Satır 646'daki toplam `12.360₺/yıl` → **`9.879₺/yıl`** (4.900 + 2.499 + 1.490 + 990).
+Satır **647**'deki toplam `| **Toplam** | **12.360₺/yıl** |` → **`9.879₺/yıl`** (4.900 + 2.499 + 1.490 + 990). (Satır 646 `| SMS | 990₺/yıl |`'dır — toplam satırı 647'dedir; spec §3 E5 / §5 D3'ün "646" çıpası bayattır.)
 
 **₺4.900 lisans rakamları bu dosyada zaten doğrudur — düzeltme.**
 
@@ -2521,7 +2620,7 @@ Satır 646'daki toplam `12.360₺/yıl` → **`9.879₺/yıl`** (4.900 + 2.499 +
 
 - Satır 576-578'deki üç satır tek satıra: `| Delivery Platforms (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek) | ₺2.499/year |`
 - Satır 640-641'deki iki satır tek satıra: `| Delivery Platforms (all four) | ₺2.499 |`
-- Satır 642 toplamı `₺15.070` → **`₺12.589`** (4.900 + 3.900 + 2.499 + 1.290)
+- Satır **643** toplamı (`| **Total, first full year** | **₺15.070** |`) → **`₺12.589`** (4.900 + 3.900 + 2.499 + 1.290). Satır 642 `| Advanced Reports & Analytics | ₺1.290 |`'dır — spec'in "642" çıpası bayattır, **dokunma**.
 - Satır 704: "Each platform is a separate ₺2.490/year integration — buy only the ones you sell on" → `All four platforms come in one ₺2.499/year package`
 - Satır 707: "₺4.900 maintenance & support + ₺2.490 per platform" → `₺4.900 maintenance & support + ₺2.499 for all delivery platforms`
 - Satır 827: "delivery-platform integrations are ₺2.490/year each" → `the delivery-platform package is ₺2.499/year for all four`
@@ -2530,13 +2629,33 @@ Satır 646'daki toplam `12.360₺/yıl` → **`9.879₺/yıl`** (4.900 + 2.499 +
 
 `landing/` içinde teslimat **fiyatı yoktur** (grep ile doğrulandı: `2.490`/`249000` eşleşmesi sıfır). Yalnız marka listeleri var.
 
-Beş `landing/src/i18n/messages/<loc>.json` dosyasında `platforms.items` dizisinin **sonuna** beşinci girdiyi ekle (her dilde kendi dilinde):
+Beş `landing/src/i18n/messages/<loc>.json` dosyasında **üç** nokta düzenlenir; üçü de beş dosyada da **aynı satır numaralarındadır** (`platforms` nesnesi 690-712).
+
+**(a) Satır 693-710, `platforms.items` dizisinin sonuna beşinci girdiyi ekle** (her dilde kendi dilinde):
 
 - tr: `{ "name": "Semt", "description": "Semt entegrasyonu yakında — hazır olduğunda ücretsiz açılacak." }`
 - en: `{ "name": "Semt", "description": "The Semt integration is coming soon — it will be enabled free of charge when ready." }`
 - ru: `{ "name": "Semt", "description": "Интеграция Semt скоро — она будет включена бесплатно, когда будет готова." }`
 - ar: `{ "name": "Semt", "description": "تكامل Semt قريبًا — سيتم تفعيله مجانًا عندما يصبح جاهزًا." }`
 - uz: `{ "name": "Semt", "description": "Semt integratsiyasi tez orada — tayyor bo'lganda bepul yoqiladi." }`
+
+**(b) Satır 692, `platforms.subtitle` — beş dilde de "DÖRT" diyor.** Beşinci girdiyi ekleyip bu satırı bırakırsan sayfa beş kart gösterip "dört platform" der. Satırın tamamı şununla değişir:
+
+- tr: `"subtitle": "Türkiye'nin dört büyük yemek platformu kutudan çıktığı gibi bağlanır; Semt entegrasyonu yakında.",`
+- en: `"subtitle": "Türkiye's four major food platforms connect out of the box; the Semt integration is coming soon.",`
+- ru: `"subtitle": "Четыре крупнейшие платформы доставки Турции подключаются сразу; интеграция Semt — скоро.",`
+- ar: `"subtitle": "أكبر أربع منصات طعام في تركيا تتصل مباشرة، وتكامل Semt قريبًا.",`
+- uz: `"subtitle": "Turkiyaning to'rtta yirik taom platformasi darhol ulanadi; Semt integratsiyasi tez orada.",`
+
+**(c) Satır 752, "Hangi platformlarla entegrasyon var?" SSS cevabı** — dört markayı sayıyor, beşincisi eklenince çelişir. Satırın tamamı şununla değişir:
+
+- tr: `"a": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek. Siparişler otomatik alınır ve tek ekranda birleşir. Semt entegrasyonu yakında, ücretsiz."`
+- en: `"a": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek. Orders are received automatically and merged into one screen. The Semt integration is coming soon, free of charge."`
+- ru: `"a": "Yemeksepeti, Getir Yemek, Trendyol Yemek и Migros Yemek. Заказы принимаются автоматически и объединяются на одном экране. Интеграция Semt — скоро и бесплатно."`
+- ar: `"a": "Yemeksepeti وGetir Yemek وTrendyol Yemek وMigros Yemek. تُستقبل الطلبات تلقائيًا وتتجمع على شاشة واحدة. وتكامل Semt قريبًا ومجانًا."`
+- uz: `"a": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek. Buyurtmalar avtomatik qabul qilinadi va bitta ekranda birlashadi. Semt integratsiyasi tez orada, bepul."`
+
+⚠️ (a) beş dosyanın da satır sayısını **4 artırır** (yeni nesne 4 satır; bir önceki `}` virgül alır). (b) satır 692'dedir, yani (a)'nın üstünde — etkilenmez. (c) satır 752 ise (a)'dan sonra **756**'ya kayar; satır numarasına değil, `"q": "Hangi platformlarla entegrasyon var?"` / `"Which platforms are integrated?"` sorusunun hemen altındaki `"a"` alanına göre bul.
 
 `landing/public/llms.txt` satır 11'de dört markanın sayıldığı cümlenin sonuna ekle: `Semt integration coming soon (free).` Satır 5'e **dokunma** (arama sorgusu listesi, marka envanteri değil).
 
@@ -2545,7 +2664,7 @@ Beş `landing/src/i18n/messages/<loc>.json` dosyasında `platforms.items` dizisi
 Filtre **marka adına** göre yapılır, "api" kelimesine göre DEĞİL: `| Fiyat | ₺2.490,00 |` gibi bir satır `api_access` bölümüne ait olsa bile kendi üzerinde "api" yazmaz, o yüzden kelime filtresi yanlış pozitif üretir.
 
 ```bash
-cd /home/tarik/Projects/kds && set -o pipefail
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && set -o pipefail
 grep -rn "2\.490\|2,490" docs/SISTEM_TANITIMI.md docs/PAZARLAMACI_REHBERI.md presentation/ \
   | grep -iE "yemeksepeti|getir|trendyol|migros|teslimat|delivery|paket servis|per platform|her biri"
 ```
@@ -2566,14 +2685,14 @@ Beklenen: **çıktı yok** — "platform başına" anlatısının `docs/` içind
 `HummyTummy-Ozellikler-Sunumu.pdf` (repo kökü) `presentation/` kaynaklarından üretilmiş **bayat bir ikilidir** ve otomasyonu yoktur. Adım 4-5'ten sonra yeniden üretilmesi gerekir; bu **elle yapılacak iş** olarak PR açıklamasına yazılır:
 
 ```bash
-cd /home/tarik/Projects/kds && ls -la HummyTummy-Ozellikler-Sunumu.pdf
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && ls -la HummyTummy-Ozellikler-Sunumu.pdf
 ```
 PR gövdesine şu satırı ekle: `[ ] HummyTummy-Ozellikler-Sunumu.pdf presentation/ kaynaklarından yeniden üretilecek (otomasyon yok, elle iş).`
 
 - [ ] **Adım 9: Commit**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add docs/PAZARLAMACI_REHBERI.md docs/SISTEM_TANITIMI.md \
         presentation/HummyTummy_Presentation_TR.md \
         presentation/HummyTummy_Presentation_EN.md \
@@ -2589,14 +2708,14 @@ git commit -m "docs(pricing): iç dokümanlar, sunumlar ve landing tek pakete ve
 
 **Files:**
 - Modify: `developer/pages/tr/developer/marketplace-api.mdx` (satır 141-143), `developer/pages/en/developer/marketplace-api.mdx` (satır 142-144)
-- Modify: `developer/pages/tr/reference/plan-matrix.mdx` (satır 108-110 + hemen ardındaki `<Callout type="info">`), `developer/pages/en/reference/plan-matrix.mdx` (satır 109-111 + Callout)
+- Modify: `developer/pages/tr/reference/plan-matrix.mdx` (satır 108-110 + `<Callout type="info">` **116-123**), `developer/pages/en/reference/plan-matrix.mdx` (satır 109-111 + Callout **117-123**) — Callout teslimat satırlarının **hemen ardında değil**; arada `fiscal_efatura`/`fiscal_hugin`/`caller_id`/`sms` satırları var
 - Modify: `help/pages/tr/plans/index.mdx` (86-88) · `help/pages/en/plans/index.mdx` (88-90)
 - Modify: `help/pages/tr/plans/choosing-and-upgrading.mdx` (31, 54) · `help/pages/en/plans/choosing-and-upgrading.mdx` (30, 53)
 - Modify: `help/pages/tr/plans/feature-matrix.mdx` (48) · `help/pages/en/plans/feature-matrix.mdx` (48)
 - Modify: `help/pages/tr/marketplace/index.mdx` (70-72) · `help/pages/en/marketplace/index.mdx` (68-70)
-- Modify: `help/pages/tr/marketplace/products.mdx` (173-212) · `help/pages/en/marketplace/products.mdx` (175-210)
+- Modify: `help/pages/tr/marketplace/products.mdx` (üç bölüm 173-207; kapanış Callout'u 209-212, silinecek cümle :211) · `help/pages/en/marketplace/products.mdx` (üç bölüm 175-209; kapanış Callout'u 211-215, silinecek cümle :213-214)
 - Modify: `help/pages/tr/marketplace/purchase-flow.mdx` (76-77) · `help/pages/en/marketplace/purchase-flow.mdx` (76-77)
-- Modify: `help/pages/tr/admin-guide/online-orders.mdx` (12, 19-20) · `help/pages/en/admin-guide/online-orders.mdx` (12, 19-20)
+- Modify: `help/pages/tr/admin-guide/online-orders.mdx` (12, Callout gövdesi 19-22) · `help/pages/en/admin-guide/online-orders.mdx` (12, Callout gövdesi 19-22) — düzeltilecek cümle **:21'e taşıyor**, yalnız 19-20 düzenlenirse yarım kalır
 - Modify: `help/pages/tr/admin-guide/index.mdx` (71) · `help/pages/en/admin-guide/index.mdx` (71)
 - Modify: `help/pages/tr/admin-guide/settings.mdx` (37) · `help/pages/en/admin-guide/settings.mdx` (37)
 - Test: aşağıdaki grep kapıları
@@ -2605,7 +2724,7 @@ git commit -m "docs(pricing): iç dokümanlar, sunumlar ve landing tek pakete ve
 - Consumes (Görev 1): kod `delivery_platforms`, fiyat **₺2.499 / `249900`**, dört vendor id (`yemeksepeti`, `getir`, `trendyol_yemek`, `migros`), grant anahtarları `integration.delivery` + `feature.deliveryIntegration`, `requiresLicense: true`, dep yok.
 - Produces: yok.
 
-> ⚠️ `help/pages/{tr,en}/marketplace/products.mdx` **üç PR'ın da düzenlediği** bir dosyadır: bu PR `tr:173-212`'yi tek bölüme **daraltıyor**, kartlı vardiya `tr:95`'ten sonra yeni bölüm açıyor, 3D baskı `tr:343/:345`'e yeni bölüm ekliyor. Bu PR daralttığı an sonraki her mutlak satır numarası kayar — sonra merge olan PR kendi çıpalarını **içerik eşlemesiyle** yeniden çözer.
+> ⚠️ `help/pages/{tr,en}/marketplace/products.mdx` **üç PR'ın da düzenlediği** bir dosyadır: bu PR `tr:173-207`'yi tek bölüme **daraltıyor**, kartlı vardiya `tr:95`'ten sonra yeni bölüm açıyor, 3D baskı `tr:343/:345`'e yeni bölüm ekliyor. Bu PR daralttığı an sonraki her mutlak satır numarası kayar — sonra merge olan PR kendi çıpalarını **içerik eşlemesiyle** yeniden çözer.
 
 - [ ] **Adım 1: Developer portalı — `marketplace-api.mdx` (iki dil)**
 
@@ -2637,15 +2756,36 @@ Kolon sayısını mevcut tablo başlığıyla eşleştir — üç eski kod **sil
 | `delivery_platforms` | ₺2.499/yıl | `integration.delivery` += `yemeksepeti`, `getir`, `trendyol_yemek`, `migros`; `feature.deliveryIntegration` | ✅ |
 ```
 
-Hemen ardındaki `<Callout type="info">` ("Üç `delivery_*` ürünü aynı `integration.delivery` anahtarına yazar…") şununla değişir:
+Ardından gelen `<Callout type="info">` — **satır 116-123**, teslimat satırlarının hemen altında DEĞİL (arada 111-114'te `fiscal_efatura`/`fiscal_hugin`/`caller_id_integration`/`sms_integration` satırları var). Callout'un ilk üç satırı (`Üç delivery_* ürünü aynı integration.delivery anahtarına yazar…`) değişir; **son iki cümle (`fiscal_hugin`'in `plan:PRO` bağımlılığı hakkındaki 120-122. satırlar) OLDUĞU GİBİ KORUNUR** — bu değişiklikle ilgisi yoktur ve düşürülürse içerik kaybı olur. Callout'un tamamı şu hâle gelir:
 
 ```md
 <Callout type="info">
-Teslimat artık **tek** ürün: `delivery_platforms` `integration.delivery` anahtarına dört vendor id'sini birden yazar. UNION katlaması hâlâ geçerlidir ama artık yalnız `fiscal_*` ailesinde gözlemlenir (lisansın `["efatura"]`'sı ile `fiscal_hugin`'in `["hugin"]`'i birleşir). Teslimat kapısı zaten alan-geneliydi (`@RequiresIntegration("delivery")`, sağlayıcı taşımaz) — tek paket satılanı gerçekte teslim edilenle hizalar.
+  Teslimat artık **tek** ürün: `delivery_platforms` `integration.delivery`
+  anahtarına dört vendor id'sini birden yazar. UNION katlaması hâlâ geçerlidir
+  ama artık yalnız `fiscal_*` ailesinde gözlemlenir (lisansın `["efatura"]`'sı
+  ile `fiscal_hugin`'in `["hugin"]`'i birleşir). Teslimat kapısı zaten
+  alan-geneliydi (`@RequiresIntegration("delivery")`, sağlayıcı taşımaz) — tek
+  paket satılanı gerçekte teslim edilenle hizalar.
+  `fiscal_hugin`'in eski `plan:PRO` bağımlılığı **kaldırıldı** — planlar
+  emekliye ayrıldığı için katalog doğrulaması artık `plan:` önekli her
+  bağımlılığı yazma anında reddediyor.
 </Callout>
 ```
 
-`developer/pages/en/reference/plan-matrix.mdx` satır 109-111 ve Callout için aynısının İngilizcesi ("All three `delivery_*` products write to the same…" cümlesi yerine tek ürün + UNION yalnız `fiscal_*` anlatısı).
+`developer/pages/en/reference/plan-matrix.mdx` satır 109-111 tek satıra iner ve Callout'u **satır 117-123**'tedir; aynı kural: yalnız ilk üç satır değişir, `fiscal_hugin`/`plan:PRO` cümleleri (121-122) **korunur**:
+
+```md
+<Callout type="info">
+  Delivery is now a **single** product: `delivery_platforms` writes all four
+  vendor ids into `integration.delivery` at once. The UNION fold still applies
+  but is now only observable in the `fiscal_*` family (the licence's
+  `["efatura"]` merges with `fiscal_hugin`'s `["hugin"]`). The delivery route
+  gate was always domain-wide (`@RequiresIntegration("delivery")`, carrying no
+  provider) — one package aligns what we sell with what we actually deliver.
+  `fiscal_hugin`'s old `plan:PRO` dependency is **gone** — plans are retired, so
+  catalog validation now rejects any `plan:`-prefixed dep at write time.
+</Callout>
+```
 
 - [ ] **Adım 3: Help — `plans/index.mdx` (iki dil)**
 
@@ -2683,7 +2823,7 @@ en: `| Delivery integration | Delivery Platform Integrations (Yemeksepeti · Get
 
 - [ ] **Adım 7: Help — `marketplace/products.mdx` üç ürün bölümü tek bölüme (iki dil)**
 
-`help/pages/tr/marketplace/products.mdx` satır 173-212 arasındaki üç bölümü (`### Yemeksepeti Entegrasyonu`, `### Getir Entegrasyonu`, `### Trendyol Yemek Entegrasyonu` — her biri kendi `| Fiyat | ₺2.490,00 |` satırıyla, sırasıyla `:181`, `:193`, `:205`) **tek** bölümle değiştir:
+`help/pages/tr/marketplace/products.mdx` satır **173-207** arasındaki üç bölümü (`### Yemeksepeti Entegrasyonu` :173, `### Getir Entegrasyonu` :185, `### Trendyol Yemek Entegrasyonu` :197 — her biri kendi `| Fiyat | ₺2.490,00 |` satırıyla, sırasıyla `:181`, `:193`, `:205`) **tek** bölümle değiştir. **Kapanış Callout'u 209-212 aralıktan HARİÇTİR** — silinmez, yalnız aşağıda söylenen cümlesi çıkarılır:
 
 ```md
 ### Paket Servis Entegrasyonları
@@ -2699,9 +2839,36 @@ en: `| Delivery integration | Delivery Platform Integrations (Yemeksepeti · Get
 Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak POS ve mutfağa düşer. Dört platform tek pakette; platform başına ayrı ücret yoktur. **Semt** entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.
 ```
 
-Bölümün kapanış `<Callout>`'undaki **"Her platform ayrı bir kalemdir ve ayrı fiyatlanır."** cümlesini **sil**.
+Kapanış `<Callout>`'u (**209-212**) yerinde kalır; içindeki **`Her platform ayrı bir kalemdir ve ayrı fiyatlanır.`** cümlesi (satır **211**'in sonu) **silinir**. Callout şu hâle gelir:
 
-`help/pages/en/marketplace/products.mdx` satır 175-210 için aynı sadeleştirme (fiyat `₺2,499.00`), ve kapanış Callout'undaki **"…each platform is a separate line item…"** cümlesini **sil**.
+```md
+<Callout type="info">
+  Dört platformun tamamı aynı anda kullanılabilir; siparişler yan yana tek bir
+  akışta toplanır.
+</Callout>
+```
+
+(İlk cümledeki "Üç teslimat entegrasyonunu da" ifadesi de bayattır — üç ürün tek pakete indiği için "dört platformun tamamı" olur.)
+
+`help/pages/en/marketplace/products.mdx` satır **175-209** (`### Yemeksepeti Integration` :175, `### Getir Integration` :187, `### Trendyol Yemek Integration` :199) için aynı sadeleştirme (fiyat `₺2,499.00`).
+
+Kapanış Callout'u burada **211-215**'tedir ve silinecek cümle **iki satıra yayılır (:213-214)**. Dosyadaki **birebir** metin şudur — planın önceki taslağındaki "each platform is a separate line item" dizesi repoda **hiç geçmez** (`grep -rn "separate line item" help/pages` → 0 eşleşme), onu arama:
+
+```
+  collected side by side into a single flow. Each platform is its own item and is
+  priced separately.
+```
+
+`Each platform is its own item and is priced separately.` cümlesi silinir, Callout şu hâle gelir:
+
+```md
+<Callout type="info">
+  You can use all four platforms at the same time; the orders are collected side
+  by side into a single flow.
+</Callout>
+```
+
+(Buradaki "all three delivery integrations" ifadesi de bayattır — tek pakette dört platform var.)
 
 Diğer `₺2.490,00` satırları (`tr:133` / `en:135` — `api_access`) **DOĞRUDUR, dokunma**.
 
@@ -2712,15 +2879,33 @@ Cümledeki **teslimat** ibaresini sil; birikme kuralı `fiscal_*` için doğru k
 tr: `Entegrasyonlar (e-Fatura, ÖKC, Çağrı-ID, SMS) → hepsi yan yana birikir; aynı anda birden çok entegrasyon kullanabilirsiniz. Teslimat artık tek pakettir: `delivery_platforms` dört platformu birden açar.`
 en: `Integrations (e-invoice, fiscal printer, caller-ID, SMS) → they stack; you can run several at once. Delivery is now a single package: `delivery_platforms` unlocks all four platforms.`
 
-- [ ] **Adım 9: Help — `admin-guide/online-orders.mdx` :12 ve :19-20 (iki dil)**
+- [ ] **Adım 9: Help — `admin-guide/online-orders.mdx` :12 ve Callout gövdesi :19-22 (iki dil)**
 
 `tr:12` → `**Gereksinim:** `deliveryIntegration` — **Paket Servis Entegrasyonları** (₺2.499/yıl, dört platform; lisans ön koşuluyla).`
 `en:12` → `**Requires:** `deliveryIntegration` — the **Delivery Platform Integrations** package (₺2,499/year, all four platforms; licence prerequisite).`
 
-`:19-20` Callout'undaki "Katalogda … ayrı ayrı satılır" / "…sold separately…" cümlesi:
+⚠️ **Callout gövdesi 19-22'dir, 19-20 DEĞİL.** Değiştirilecek cümle **:21'e taşıyor** ve o satır aynı zamanda **korunması gereken** son cümlenin başladığı yerdir (tr: `lisans ön koşuluyla). Bir kartı açıp…`, en: `licence as a prerequisite). Until you open a card…`). Yalnız 19-20 düzenlenirse hem eski cümlenin kuyruğu hem de yeni cümlenin başı ortada kalır. Gövdenin **tamamını** (19-22) aşağıdakiyle değiştir; `<Callout type="info">` (:18) ve `</Callout>` (:23) satırlarına dokunma.
 
-tr: `Katalogda tek bir kalem vardır: Paket Servis Entegrasyonları (₺2.499/yıl). Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek bu tek pakette gelir. Semt yakında, ücretsiz.`
-en: `The catalogue carries a single line: Delivery Platform Integrations (₺2,499/year). Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek all come in that one package. Semt is coming soon, free.`
+tr (19-22 yerine):
+
+```md
+  Her platform ayrı bir kartla yapılandırılır. Katalogda tek bir kalem vardır:
+  **Paket Servis Entegrasyonları** (2.499 ₺/yıl, lisans ön koşuluyla) —
+  Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek bu tek pakette gelir.
+  **Semt** yakında, ücretsiz. Bir kartı açıp kimlik bilgisi girmediğiniz ve
+  entegrasyonu açmadığınız sürece o platformdan **hiçbir sipariş alınmaz**.
+```
+
+en (19-22 yerine):
+
+```md
+  Each platform is configured on its own card. The catalogue carries a single
+  line: **Delivery Platform Integrations** (₺2,499/year, with the licence as a
+  prerequisite) — Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek all come
+  in that one package. **Semt** is coming soon, free. Until you open a card,
+  enter credentials and turn the integration on, **no orders are received**
+  from that platform.
+```
 
 - [ ] **Adım 10: Help — `admin-guide/index.mdx:71` ve `admin-guide/settings.mdx:37` (iki dil)**
 
@@ -2737,7 +2922,7 @@ en → `| Online Ordering (delivery platforms) | `deliveryIntegration` | Deliver
 Kapı 1 — marka adına göre filtrele, "api" kelimesine göre DEĞİL. `help/pages/tr/marketplace/products.mdx:133`'teki satır tam olarak `| Fiyat | ₺2.490,00 |`'dır: `api_access` bölümüne aittir ama satırın kendisinde "api" geçmez, dolayısıyla kelime filtresi onu yanlış pozitif olarak raporlar.
 
 ```bash
-cd /home/tarik/Projects/kds && set -o pipefail
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle && set -o pipefail
 grep -rn "2\.490\|2,490" help/pages developer/pages \
   | grep -iE "yemeksepeti|getir|trendyol|migros|teslimat|delivery|paket servis"
 ```
@@ -2750,13 +2935,24 @@ grep -rn "### Yemeksepeti Entegrasyonu\|### Getir Entegrasyonu\|### Trendyol Yem
 ```
 Beklenen: **çıktı yok** — üçü de `### Paket Servis Entegrasyonları` / `### Delivery Platform Integrations` içinde eridi.
 
-Kapı 3 — "platform başına" anlatısının kalıntısı yok.
+Kapı 3 — "platform başına" anlatısının kalıntısı yok. **İki komut**, ikisi de yalnız satır İÇERİĞİNE bakar.
+
+⚠️ İkinci filtreyi **marka adına** göre yazma: `grep -rn` çıktısı `dosya:satır:içerik` biçimindedir ve ikinci `grep` **yolu da görür**. `developer/pages/en/integrations/delivery-platforms.mdx` **yolunda** "delivery" geçtiği için o dosyanın iki tamamen teknik satırı (`:33` "one config per platform → one branch", `:73` "unique per platform + restaurant id") her koşuda kırmızı raporlanır — bu, öz-denetim maddesi 8'in kapattığını sandığı hatanın aynısıdır. Bayat fiyat jetonu (`2.490` / `2,490`) ve bayat cümlenin kendisi ise yolda **bulunamaz**, yalnız içerikte bulunur.
+
+Kapı 3a — "platform başına" ifadesi **bayat fiyatla aynı satırda**:
 
 ```bash
-grep -rniE "her biri|ayrı ayrı satılır|separate line item|each platform is a separate|per platform|\(each\)" help/pages developer/pages \
-  | grep -iE "delivery|teslimat|yemeksepeti|getir|trendyol|migros"
+grep -rniE "her biri|ayrı ayrı satılır|separate line item|each platform is a separate|per platform|platform başına|\(each\)" help/pages developer/pages \
+  | grep -E "2\.490|2,490"
 ```
-Beklenen: **çıktı yok**.
+Beklenen: **çıktı yok**. (Bugün 10 satır dönüyor: `online-orders.mdx:12` ve `:20` (tr), `admin-guide/index.mdx:71` (tr+en), `admin-guide/settings.mdx:37` (tr+en), `choosing-and-upgrading.mdx:30/31`, `feature-matrix.mdx:48` (tr+en) — hepsi Adım 4/5/9/10'un düzenlediği satırlar.)
+
+Kapı 3b — fiyatsız iki bayat cümle (birebir dizeleriyle; en'deki cümle iki satıra yayıldığı için yalnız ilk yarısı aranır):
+
+```bash
+grep -rn "Her platform ayrı bir kalemdir\|is its own item" help/pages developer/pages
+```
+Beklenen: **çıktı yok**. (Bugün `help/pages/tr/marketplace/products.mdx:211` ve `help/pages/en/marketplace/products.mdx:213` dönüyor — ikisi de Adım 7'de siliniyor.)
 
 Kapı 4 — bayat paket toplamı yok.
 
@@ -2775,7 +2971,7 @@ Beklenen: en az `developer/pages/tr/developer/marketplace-api.mdx`, `developer/p
 - [ ] **Adım 12: Commit**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add developer/pages help/pages
 git commit -m "docs(portal): geliştirici ve yardım portallarında teslimat tek pakete indi"
 ```
@@ -2858,7 +3054,13 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
       "trendyol_yemek",
       "yemeksepeti",
     ]);
-    expect(res.body.features.deliveryIntegration).toBe(true);
+    // `features` is keyed by the FULL grant key, not a short name: the engine
+    // writes `features[g.key]` (entitlement-engine.ts:61) and production
+    // consumers read it the same way (tenants.service.ts:89
+    // `set.features["feature.customBranding"]`, partner-key.guard.ts:71
+    // `set.features["feature.externalDisplay"]`). `res.body.features
+    // .deliveryIntegration` is always undefined and the assertion would fail.
+    expect(res.body.features["feature.deliveryIntegration"]).toBe(true);
   });
 
   it("opens the delivery settings route", async () => {
@@ -2891,28 +3093,28 @@ describe("Delivery bundle (HTTP, real DB, real guards)", () => {
 
 - [ ] **Adım 2: e2e'yi çalıştır**
 
-Çalıştır: `cd /home/tarik/Projects/kds/backend && npm run test:e2e -- licensing`
+Çalıştır: `cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && npm run test:e2e -- licensing`
 
 Beklenen: PASS. `seedLiveTenant`'ın döndürdüğü alan adı `branchId` değilse (helper `backend/test/helpers/e2e-db.ts:165`'te tanımlı) doğru alan adını oradan oku ve testte onu kullan — uydurma.
 
 - [ ] **Adım 3: Backend tam taraması**
 
 ```bash
-cd /home/tarik/Projects/kds/backend && set -o pipefail && npx jest --silent && npx tsc --noEmit && npm run lint:ci
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/backend && set -o pipefail && npx jest --silent && npx tsc --noEmit && npm run lint:ci
 ```
 Beklenen: hepsi yeşil. `npm run lint` **kullanma** — `--fix` uygular ve hatayı gizler.
 
 - [ ] **Adım 4: Frontend tam taraması**
 
 ```bash
-cd /home/tarik/Projects/kds/frontend && npx vitest run && npx tsc --noEmit -p tsconfig.json
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle/frontend && npx vitest run && npx tsc --noEmit -p tsconfig.json
 ```
 Beklenen: hepsi yeşil.
 
 - [ ] **Adım 5: Sözleşme ve i18n kapıları**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 node scripts/check-contract-drift.mjs
 node scripts/check-i18n-parity.mjs
 node scripts/check-i18n-value-drift.mjs --gate-new scripts/i18n-value-drift-baseline.json
@@ -2984,7 +3186,7 @@ katlama mekanizmasının ve `introduced` hesabının sahibi bu PR'dır.
 - [ ] **Adım 8: Son commit**
 
 ```bash
-cd /home/tarik/Projects/kds
+cd /home/tarik/Projects/kds/.claude/worktrees/delivery-platforms-bundle
 git add backend/test/licensing.e2e-spec.ts
 git commit -m "test(delivery): paketin dört vendor'ü açtığı ve Semt'in 400 aldığı gerçek DB üzerinde kanıtlandı"
 ```
@@ -3057,9 +3259,9 @@ git commit -m "test(delivery): paketin dört vendor'ü açtığı ve Semt'in 400
 4. **Migration damgası çakışması — çözüldü.** Ağaçta çok-ülkeli işten gelen `20260820130000_widen_money_decimal_precision` var; spec bunu bilmiyordu ve bu migration'a da `20260820130000` veriyordu. Çakışma **yeniden numaralandırmayla** kapatıldı: klasör `20260820140000_delivery_platforms_bundle` oldu ve yeni damga altı spec+plan dosyasında da güncellendi. Sıralama şansına (Prisma'nın klasörleri ada göre sıralamasına) dayanan eski gerekçe kaldırıldı; artık iki damga farklıdır. Zincirin kalanı bir basamak kaydı: kartlı vardiya `150000`/`160000`, 3D baskı `170000`.
 5. **e2e helper alan adı belirsizliği.** `tenant.branchId` `seedLiveTenant`'ın dönüşünden okunuyor; Görev 12 Adım 2 uygulayıcıya alan adını helper'dan **okumasını** (uydurmamasını) söylüyor.
 6. **`IsEnum` / `DeliveryPlatform` ölü importları.** DTO ve `delivery-test.service.ts` daraltıldıktan sonra eski import kullanılmayabilir; Görev 4 Adım 11 ve 15 bunu açıkça söylüyor, aksi hâlde `lint:ci` `no-unused-vars` ile patlardı.
-7. **Görev 1'in bilinçli kırmızısı belgelendi.** Katalog sabiti değişince `alacarte-catalog-migration.spec.ts` zorunlu olarak kırmızıya döner. Bu, gizlenmek yerine Görev 1 Adım 13'te **iki testin tam adı ve hata metniyle** kayda geçirildi ve Görev 2'nin giriş koşulu ilan edildi; Görev 2 Adım 5 ise kendi başarısız testini (`ENOENT`) ayrıca üretiyor.
-8. **İki doküman grep kapısı yanlış pozitif üretiyordu.** İlk yazımda süpürme kapıları `| grep -iv "api\|webhook"` ile filtreleniyordu, ama `help/pages/tr/marketplace/products.mdx:133` satırı tam olarak `| Fiyat | ₺2.490,00 |`'dır — `api_access` bölümüne aittir, satırın kendisinde "api" geçmez, dolayısıyla kapı her koşuda kırmızı raporlardı ve uygulayıcı doğru bir satırı "düzeltmeye" giderdi. Görev 10 Adım 7 ve Görev 11 Adım 11 **marka adına göre** filtreleyecek biçimde yeniden yazıldı, ve Görev 11'e üç ürün başlığının gerçekten eridiğini kanıtlayan ikinci bir kapı eklendi (çıplak fiyat satırlarını yakalar).
-9. **`createConfig.mutateAsync`'e iddia edilemiyordu.** `PlatformCard.test.tsx`'in `mutationStub`'ı her render'da taze bir `mutateAsync` üretiyor; `handleToggleEnabled` ise `mutate` değil `mutateAsync` çağırıyor. İlk yazımdaki "never calls createConfig" testi bu yüzden **boş bir iddiaydı** (hiçbir platformda çağrılmayan bir fn'i kontrol ediyordu). Görev 7 Adım 7 mock'a hoisted bir `createMutateAsync` ekliyor, gerçek yolu (header tıklaması, canlı bir `div`) kullanıyor, ve guard'ın toptan kapatıcı olmadığını kanıtlayan bir **MIGROS kontrol vakası** ekliyor.
+7. **Görev 1'in bilinçli kırmızısı belgelendi — ve sayısı düzeltildi.** Katalog sabiti değişince `alacarte-catalog-migration.spec.ts` zorunlu olarak kırmızıya döner. İlk yazımda "2 test" deniyordu; gerçek sayı **3**'tür — `introduced` hesabı bugün kodları katalog sabitinden türettiği için (`alacarte-catalog-migration.spec.ts:271-273`) `"deletes in the down exactly the codes the up introduced"` de kırılır. Görev 1 Adım 13 artık **üç testin tam adını**, hata metnini ve **her birini hangi görev/adımın onardığını** yazıyor (1 ve 2 → Görev 2 Adım 1+2+7, 3 → Görev 2 Adım 3); Görev 2 Adım 5 ise kendi başarısız testini (`ENOENT`) ayrıca üretiyor.
+8. **İki doküman grep kapısı yanlış pozitif üretiyordu.** İlk yazımda süpürme kapıları `| grep -iv "api\|webhook"` ile filtreleniyordu, ama `help/pages/tr/marketplace/products.mdx:133` satırı tam olarak `| Fiyat | ₺2.490,00 |`'dır — `api_access` bölümüne aittir, satırın kendisinde "api" geçmez, dolayısıyla kapı her koşuda kırmızı raporlardı ve uygulayıcı doğru bir satırı "düzeltmeye" giderdi. Görev 10 Adım 7 ve Görev 11 Adım 11 **marka adına göre** filtreleyecek biçimde yeniden yazıldı, ve Görev 11'e üç ürün başlığının gerçekten eridiğini kanıtlayan ikinci bir kapı eklendi (çıplak fiyat satırlarını yakalar). **İkinci tur:** marka filtresinin kendisi Görev 11'de yanlış pozitif üretiyordu — `grep -rn` çıktısı dosya **yolunu** da taşıyor ve `developer/pages/en/integrations/delivery-platforms.mdx` yolundaki "delivery" kelimesi o dosyanın iki teknik satırını (`:33`, `:73`) her koşuda kırmızı yapıyordu. Kapı 3 bu yüzden **satır içeriğine** bağlandı: 3a bayat fiyat jetonuna (`2.490`/`2,490`), 3b iki bayat cümlenin birebir dizesine bakıyor; ikisi de doğru bir ağaçta sıfır satır döndürüyor (repoda koşularak doğrulandı). Görev 10'un tarama kökünde marka adı taşıyan bir yol olmadığı için oradaki desen olduğu gibi kaldı.
+9. **"never reaches createConfig" testi iki kez boş çıktı; ikincisinde gerçekten onarıldı.** İlk sorun: `PlatformCard.test.tsx`'in `mutationStub`'ı her render'da taze bir `mutateAsync` üretiyor, `handleToggleEnabled` ise `mutate` değil `mutateAsync` çağırıyor — yani iddia edilen fn hiçbir zaman çağrılan fn değildi. Görev 7 Adım 7 mock'a **hoisted bir `createMutateAsync`** ekleyerek bunu kapattı. İkinci sorun daha sinsiydi: testin "gerçek yol" saydığı **header tıklaması hiçbir handler'ı çağırmıyor** — `PlatformCard.tsx:294-297`'deki header `<div>`'in `onClick`'i yalnız `setExpanded(!expanded)` yapar; toggle ise `disabled` olduğu için `fireEvent.click` `onClick`'i hiç ateşlemez. Dört mutasyon iddiası bu yüzden guard **silinse de** geçiyordu. Test yeniden yazıldı: DOM'daki `disabled` bayrağı **kasten kaldırılıp** kontrol doğrudan ateşleniyor (guard'ın var olma sebebi olan programatik yol), böylece `if (comingSoon) return;` silinirse `createMutateAsync` çağrılır ve test kırmızı döner. Yanına, aynı kontrolün canlı bir platformda **gerçekten mutasyon yaptığını** kanıtlayan bir **MIGROS kontrol vakası** kondu (`updateMutateAsync` `{platform:'MIGROS', isEnabled:true}` ile çağrılır) — guard'ın toptan kapatıcıya dönüşmesi de böylece yakalanıyor. Ve **Görev 7 Adım 13** artık üç guard'ı tek tek geçici olarak silip testin fiilen kırmızıya döndüğünü doğrulatıyor: yeşil bir test, yakaladığını iddia ettiği hatayı yakaladığının kanıtı değildir.
 10. **Üç "dokunulmayacak" yüzey açıkça yazıldı.** Spec bunları dağınık yerlerde söylüyordu; Global Constraints'e tek blokta toplandı: `seed-demo.ts:1711-1718` (SEMT demo config'i üretilmez), `catalog-validation.ts:242-250` (sıfır-fiyat doğrulayıcısı), `update-platform-config.dto.ts`, ve `entitlement-keys.const.ts` (§3 C1 — yeni anahtar yok, 14 noktalı feature-flag senkronu **uygulanmaz**).
 11. **§4.2'nin son paragrafı hiçbir göreve düşmüyordu.** "Projektör kaynağı kayar, 03:15 reconcile bayat kaynağı süpürür, elle reproject gerekmez" bilgisi bir kod adımı değil bir **deploy bilgisi**; Görev 12 Adım 6'daki PR gövdesine 4. madde olarak eklendi.
 
