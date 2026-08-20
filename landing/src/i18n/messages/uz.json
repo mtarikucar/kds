@@ -689,7 +689,7 @@
     },
     "platforms": {
       "title": "Integratsiyalangan platformalar",
-      "subtitle": "Turkiyaning to'rtta yirik taom platformasi darhol ulanadi.",
+      "subtitle": "Turkiyaning to'rtta yirik taom platformasi darhol ulanadi; Semt integratsiyasi tez orada.",
       "items": [
         {
           "name": "Yemeksepeti",
@@ -706,6 +706,10 @@
         {
           "name": "Migros Yemek",
           "description": "Migros Yemek buyurtmalari ham o'sha hovuzga qo'shiladi va oshxonaga avtomatik uzatiladi."
+        },
+        {
+          "name": "Semt",
+          "description": "Semt integratsiyasi tez orada — tayyor bo'lganda bepul yoqiladi."
         }
       ],
       "note": "Platforma integratsiyalari ixtiyoriy pullik modullar; asosiy tizim (POS, oshxona ekrani, menyu, QR menyu) bepul."
@@ -749,7 +753,7 @@
         },
         {
           "q": "Qaysi platformalar bilan integratsiya bor?",
-          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek. Buyurtmalar avtomatik qabul qilinadi va bitta ekranda birlashadi."
+          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek. Buyurtmalar avtomatik qabul qilinadi va bitta ekranda birlashadi. Semt integratsiyasi tez orada, bepul."
         },
         {
           "q": "Buyurtmalar oshxonaga qanday yetadi?",

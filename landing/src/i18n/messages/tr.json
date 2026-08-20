@@ -689,7 +689,7 @@
     },
     "platforms": {
       "title": "Entegre platformlar",
-      "subtitle": "Türkiye'nin dört büyük yemek platformu, kutudan çıktığı gibi bağlanır.",
+      "subtitle": "Türkiye'nin dört büyük yemek platformu kutudan çıktığı gibi bağlanır; Semt entegrasyonu yakında.",
       "items": [
         {
           "name": "Yemeksepeti",
@@ -706,6 +706,10 @@
         {
           "name": "Migros Yemek",
           "description": "Migros Yemek siparişleri de aynı havuzda birleşir, mutfağa otomatik iletilir."
+        },
+        {
+          "name": "Semt",
+          "description": "Semt entegrasyonu yakında — hazır olduğunda ücretsiz açılacak."
         }
       ],
       "note": "Platform entegrasyonları isteğe bağlı ücretli modüllerdir; çekirdek sistem (POS, mutfak ekranı, menü, QR menü) ücretsizdir."
@@ -749,7 +753,7 @@
         },
         {
           "q": "Hangi platformlarla entegrasyon var?",
-          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek. Siparişler otomatik alınır ve tek ekranda birleşir."
+          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek. Siparişler otomatik alınır ve tek ekranda birleşir. Semt entegrasyonu yakında, ücretsiz."
         },
         {
           "q": "Siparişler mutfağa nasıl iletiliyor?",
