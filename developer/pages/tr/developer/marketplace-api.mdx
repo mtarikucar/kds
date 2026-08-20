@@ -164,9 +164,11 @@ için gösterilir; public katalog payload'ının parçası değildir. Ayrıntıl
 <Callout type="info">
   `extra_branch` tek satın almada hem **limit** (SUM) hem **feature** (OR) grant'i
   taşır: `{ "limit.maxBranches": 1, "feature.multiLocation": true }`. Çoklu şube
-  arayüzü zaten ücretsizdir; ücretli olan ikinci şubenin kendisidir. Üç
-  `delivery_*` ürünü de `integration.delivery` anahtarına yazar ve union edilir;
-  yanlarındaki `feature.deliveryIntegration` bayrağı OR ile katlanır.
+  arayüzü zaten ücretsizdir; ücretli olan ikinci şubenin kendisidir.
+  `delivery_platforms` aynı iki grant türünü tek satın almada birleştirir:
+  `integration.delivery` grant'i **union'lanır** (dört vendor id'si —
+  `yemeksepeti`, `getir`, `trendyol_yemek`, `migros` — tek seferde diziye
+  girer) ve yanındaki `feature.deliveryIntegration` bayrağı **OR** ile katlanır.
 </Callout>
 
 Emekliye ayrılmış kodlar (`kds_extra_screen`, `kds_extra_station`,
@@ -175,6 +177,11 @@ kullanılamaz ve `TenantAddOn.addOnId` `onDelete: Restrict` taşır. Üçü de h
 kodun okumadığı `limit.kdsScreens` / `limit.kdsStations` / `limit.tablets`
 anahtarlarını veriyordu; à-la-carte modeli cihaz kapasitesi fiyatlamasını
 tamamen bıraktı.
+
+Aynı kural eski teslimat kodlarını da emekliye ayırdı: `delivery_yemeksepeti`,
+`delivery_getir` ve `delivery_trendyol_yemek` v3.6.8'de arşivlendi ve
+`delivery_platforms` içine alındı (yukarıdaki katalog tablosuna bakın) — bu
+kodlar da aynı şekilde yeniden kullanılamaz.
 
 ## Ürün satın al (checkout intent)
 

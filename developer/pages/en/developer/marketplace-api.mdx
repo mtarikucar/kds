@@ -166,9 +166,11 @@ see the [Entitlement Matrix](/en/reference/plan-matrix).
   `extra_branch` carries both a **limit** (SUM) and a **feature** (OR) grant in a
   single purchase: `{ "limit.maxBranches": 1, "feature.multiLocation": true }`.
   The multi-branch UI is already free; what is paid for is the second branch
-  itself. All three `delivery_*` products write to `integration.delivery` and are
-  union-ed, and the `feature.deliveryIntegration` flag alongside them folds with
-  OR.
+  itself. `delivery_platforms` pairs the same two grant kinds in a single
+  purchase: its `integration.delivery` grant is **union-ed** (all four vendor
+  ids — `yemeksepeti`, `getir`, `trendyol_yemek`, `migros` — land in the array
+  at once), and the `feature.deliveryIntegration` flag it carries alongside
+  folds with **OR**.
 </Callout>
 
 Retired codes (`kds_extra_screen`, `kds_extra_station`, `extra_tablet`) are
@@ -177,6 +179,11 @@ Retired codes (`kds_extra_screen`, `kds_extra_station`, `extra_tablet`) are
 `limit.kdsScreens` / `limit.kdsStations` / `limit.tablets` — keys no enforcement
 code has ever read — and the à-la-carte model drops device-capacity pricing
 entirely.
+
+The same rule retired the old delivery codes: `delivery_yemeksepeti`,
+`delivery_getir` and `delivery_trendyol_yemek` were archived in v3.6.8 and
+folded into `delivery_platforms` (see the catalogue table above) — those codes
+are equally unreusable.
 
 ## Buy a product (checkout intent)
 
