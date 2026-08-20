@@ -777,7 +777,7 @@ Aylığa bölündüğünde yaklaşık **1.006₺**. Kullanıcı, masa, ürün ve
 - ✓ Menü mühendisliği raporu hangi ürünün kâr ettirdiğini gösterir
 - ✓ Vardiya planlama ve puantaj tek yerden yönetilir
 
-**Yazılım maliyeti: 7.750₺/yıl** (Lisans + Stok & Maliyet + Gelişmiş Rapor + Personel + Rezervasyon).
+**Yazılım maliyeti: 12.070₺/yıl** (Lisans + Stok & Maliyet + Gelişmiş Rapor + Personel + Rezervasyon).
 
 ## Senaryo 3: Restoran Zinciri — 5 şube
 
