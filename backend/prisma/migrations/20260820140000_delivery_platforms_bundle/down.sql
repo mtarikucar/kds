@@ -37,6 +37,12 @@ UPDATE "tenant_addons" t
  WHERE t."pricingMeta" ? 'migratedPriorStatus';
 
 -- 2. Taşınan satırları özgün SKU'larına geri yaz.
+--    SATIR BAZINDA, kiracı bazında DEĞİL: her satır kendi `migratedFrom`
+--    damgasını taşır ve join `m."code"` üzerinden kurulur, dolayısıyla up'ın
+--    (tenantId, branchId) başına bıraktığı HER paket satırı kendi özgün SKU'suna
+--    döner. İki şubesi için ayrı ayrı ödemiş bir kiracıda iki satır vardır ve
+--    ikisi de ayrı ayrı geri alınır — bunu "kiracı başına tek satır" varsayan
+--    bir forma sadeleştirmek B şubesini paket satırında asılı bırakır.
 --    pricingMeta yine NULLIF'li: damga çıkınca geriye boş nesne kalıyorsa
 --    kolon up öncesindeki NULL'una döner.
 UPDATE "tenant_addons" t

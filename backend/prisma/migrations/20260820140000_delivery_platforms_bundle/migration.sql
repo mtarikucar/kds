@@ -1,4 +1,4 @@
--- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NOT EXISTS bundle check so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
+-- @doctor:idempotent verified=a read-only pre-flight guard (statement 0, writes nothing), one INSERT ... ON CONFLICT (code) DO UPDATE (status excluded), one NOT EXISTS-guarded prior-status stamp into audit_logs (statement 2a, written once per addon row), one status-guarded UPDATE on marketplace_addons, and ownership moves on tenant_addons guarded by the pre-move addOnId plus a NULL-safe per-(tenantId, branchId) NOT EXISTS bundle check (IS NOT DISTINCT FROM) so a second run matches nothing. Deletes only OPEN, UNPAID renewal_cycles whose anniversaryAt is still in the FUTURE — exactly the set the 06:00 UTC generator recreates.
 --
 -- Paket servis: üç SKU -> tek paket.
 --
@@ -152,6 +152,18 @@ UPDATE "tenant_addons" t
 --     demek, Getir'i altı ay sonra alan kiracının ÖDEDİĞİ GÜNLERİ yakmak olur.
 --     Önceki status VE zaman damgaları geri alınabilsin diye pricingMeta'ya
 --     yazılır — down bunları NULL'lamaz, geri yazar.
+--
+--     KAPSAM (tenantId, branchId) — yalnız tenantId DEĞİL. Projektör grant'i
+--     SATIR BAZINDA yayıyor (plan-projector.service.ts:306
+--     `scope: ta.branchId ? "branch" : "tenant"`) ve CartItemAddOn.branchId her
+--     add-on kaleminde taşınabiliyor (quote.service.ts:105,
+--     checkout.service.ts:485). Sadece tenantId'ye göre bölmek, teslimatı İKİNCİ
+--     şubesi için AYRICA satın almış bir kiracının o şubedeki satırını kapatır
+--     ve şube ÖDEDİĞİ erişimi sessizce kaybeder — mülkiyet geçişinin önlemek
+--     için var olduğu hatanın ta kendisi. PARTITION BY, GROUP BY ile aynı
+--     eşitlik kurallarını kullanır: branchId'si NULL olan (kiracı geneli)
+--     satırlar TEK bir bölüm olarak toplanır, dolayısıyla onlar tekilleşmeye
+--     devam eder.
 WITH old AS (
   SELECT "id" FROM "marketplace_addons"
    WHERE "code" IN ('delivery_yemeksepeti', 'delivery_getir', 'delivery_trendyol_yemek')
@@ -161,7 +173,7 @@ WITH old AS (
          ta."cancelledAt" AS prior_cancelled_at,
          ta."endedAt"     AS prior_ended_at,
          ROW_NUMBER() OVER (
-           PARTITION BY ta."tenantId"
+           PARTITION BY ta."tenantId", ta."branchId"
            ORDER BY ta."currentPeriodEnd" DESC NULLS LAST,
                     ta."activatedAt" ASC,
                     ta."id" ASC
@@ -184,10 +196,16 @@ UPDATE "tenant_addons" t
  WHERE t."id" = r."id"
    AND r.rn > 1;
 
--- 3c. Hayatta kalan satır pakete taşınır — ama kiracıda ZATEN bir paket satırı
---     varsa TAŞINMAZ. (tenantId, addOnId) unique olmadığı için ikinci bir satır
---     yenileme sepetine ikinci kez ₺2.499 yazardı; kısmi rollback / yeniden
---     çalıştırma bunu gerçekten üretir.
+-- 3c. Hayatta kalan satır(lar) pakete taşınır — ama AYNI (tenantId, branchId)
+--     için ZATEN bir paket satırı varsa TAŞINMAZ. (tenantId, addOnId) unique
+--     olmadığı için aynı şubeye düşen ikinci bir satır yenileme sepetine ikinci
+--     kez ₺2.499 yazardı; kısmi rollback / yeniden çalıştırma bunu gerçekten
+--     üretir.
+--     Guard 3b ile AYNI kapsamda: şube başına BİR paket satırı serbest (iki
+--     şubesi için ayrı ayrı ödemiş kiracı ikisini de korur), aynı şubeye İKİNCİ
+--     satır yasak. `=` değil `IS NOT DISTINCT FROM`, çünkü NULL = NULL → NULL
+--     (true değil) olur ve kiracı-geneli satırlarda guard sessizce açılıp
+--     mükerrer satır üretirdi.
 UPDATE "tenant_addons"
    SET "addOnId" = (SELECT "id" FROM "marketplace_addons" WHERE "code" = 'delivery_platforms')
  WHERE "status" IN ('active', 'past_due')
@@ -199,6 +217,7 @@ UPDATE "tenant_addons"
          SELECT 1
            FROM "tenant_addons" x
           WHERE x."tenantId" = "tenant_addons"."tenantId"
+            AND x."branchId" IS NOT DISTINCT FROM "tenant_addons"."branchId"
             AND x."addOnId" = (SELECT "id" FROM "marketplace_addons" WHERE "code" = 'delivery_platforms')
             AND x."status" IN ('active', 'past_due')
        );

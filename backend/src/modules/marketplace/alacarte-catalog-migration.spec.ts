@@ -55,6 +55,14 @@ const BUNDLE_UP = FOLLOW_UP_SQL.find((f) =>
 )!;
 const BUNDLE_DOWN = BUNDLE_UP.replace("migration.sql", "down.sql");
 
+// Every migration ships as a reversible up/down PAIR, so the down files are
+// derived from the same list rather than kept as a second one that can drift
+// out of step with it. A follow-up that ships no `down.sql` fails the suite at
+// readFileSync — deliberately: the pair is mandatory, not optional.
+const FOLLOW_UP_DOWN_SQL = FOLLOW_UP_SQL.map((f) =>
+  f.replace("migration.sql", "down.sql"),
+);
+
 interface ParsedRow {
   code: string;
   kind: string;
@@ -141,6 +149,7 @@ describe("à-la-carte catalog migration", () => {
   const parsed = parseUpserts(sql);
 
   const followUps = FOLLOW_UP_SQL.map((p) => readFileSync(p, "utf8"));
+  const followUpDowns = FOLLOW_UP_DOWN_SQL.map((p) => readFileSync(p, "utf8"));
   const reprices = new Map(
     followUps.flatMap((f) => [...parseRepricing(f).entries()]),
   );
@@ -308,7 +317,10 @@ describe("à-la-carte catalog migration", () => {
   it("keeps every follow-up migration on snake_case table names", () => {
     // A hand-written migration that says "TenantAddOn" takes 42P01 in
     // production and passes every test that runs against a db-push database.
-    for (const f of followUps) {
+    // The DOWN files are swept too: a PascalCase name there stays invisible
+    // until a production ROLLBACK runs it, which is the worst possible moment
+    // to discover it — the rollback then dies half-applied.
+    for (const f of [...followUps, ...followUpDowns]) {
       expect(executableSql(f)).not.toMatch(
         /"MarketplaceAddOn"|"TenantAddOn"|"Tenant"|"RenewalCycle"|"CheckoutIntent"|"AuditLog"/,
       );
@@ -326,6 +338,28 @@ describe("à-la-carte catalog migration", () => {
     expect(exec).toMatch(/UPDATE "tenant_addons"[\s\S]*SET "addOnId"/);
     expect(exec).toContain("'migratedFrom'");
     expect(exec).toMatch(/DELETE FROM "renewal_cycles"[\s\S]*'open'/);
+  });
+
+  it("dedupes per (tenantId, branchId) so a second branch keeps what it paid for", () => {
+    // Partitioning by tenantId ALONE cancels the delivery row a tenant bought
+    // separately for its second branch, and the projector grants row by row
+    // (plan-projector.service.ts:306 — scope: ta.branchId ? "branch" :
+    // "tenant"), so that branch silently loses access it PAID for. That is the
+    // exact failure the ownership transfer exists to prevent, so it must not
+    // be re-introduced one level down. PARTITION BY uses GROUP BY's equality
+    // rules, so tenant-wide (branchId IS NULL) rows still collapse into one
+    // partition and still dedupe.
+    const exec = executableSql(readFileSync(BUNDLE_UP, "utf8"));
+    expect(exec).toMatch(/PARTITION BY\s+ta\."tenantId",\s*ta\."branchId"/);
+
+    // The 3c guard has to match that scope: one bundle row per branch, never a
+    // second for the SAME branch. IS NOT DISTINCT FROM, not `=`: NULL = NULL is
+    // NULL rather than true, so `=` would let a duplicate through on every
+    // tenant-wide row.
+    const guard = exec.slice(exec.indexOf('SET "addOnId"'));
+    expect(guard).toMatch(
+      /x\."branchId"\s+IS NOT DISTINCT FROM\s+"tenant_addons"\."branchId"/,
+    );
   });
 
   it("guards the bundle up against in-flight checkout intents", () => {
