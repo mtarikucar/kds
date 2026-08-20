@@ -66,3 +66,21 @@ export function getPlatformDisplay(source: string): PlatformDisplay {
 export const ORDERABLE_PLATFORM_KEYS: string[] = Object.keys(
   PLATFORM_DISPLAY,
 ).filter((p) => PLATFORM_AVAILABILITY[p] !== 'coming_soon');
+
+/**
+ * Whether this platform may be mutated at all right now — created, updated,
+ * enabled, or probed. `coming_soon` platforms have no adapter: the backend
+ * answers 400 on POST /delivery-platforms/configs and 503 from the adapter
+ * factory, so the UI must never offer, or honour, an action that can only
+ * fail.
+ *
+ * Single source of truth for every guard in PlatformCard — the toggle's
+ * `disabled` attribute, the header's expand guard, and each mutating
+ * handler's own early return — so they read the same decision instead of
+ * three separately-derived booleans that could drift apart. Exported (not
+ * inlined) so it is unit-testable on its own, independent of React
+ * rendering or event dispatch.
+ */
+export function canConfigurePlatform(platform: string): boolean {
+  return PLATFORM_AVAILABILITY[platform] !== 'coming_soon';
+}

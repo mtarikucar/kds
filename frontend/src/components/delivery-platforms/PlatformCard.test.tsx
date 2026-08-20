@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import type { DeliveryPlatformConfig } from '../../types';
+import { PLATFORM_AVAILABILITY } from '../../types';
 
 /**
  * SANDBOX-FAIL-CLOSED in the UI: for platforms with no real sandbox endpoint
@@ -26,6 +27,12 @@ const h = vi.hoisted(() => ({
   sendTestOrderMutate: vi.fn(),
   syncMenuMutate: vi.fn(),
   toastError: vi.fn(),
+  // Mocked so a single test can make render-time and click-time disagree
+  // (see the coming-soon describe block below) without touching React or the
+  // DOM at all. Its default implementation (set in beforeEach) mirrors the
+  // real predicate exactly, so every OTHER test behaves as if this were the
+  // genuine, unmocked function.
+  canConfigurePlatform: vi.fn(),
 }));
 
 const mutationStub = (mutate: ReturnType<typeof vi.fn>) => ({
@@ -53,6 +60,13 @@ vi.mock('../../features/delivery-platforms/deliveryPlatformsApi', () => ({
 
 vi.mock('../../features/branches/branchesApi', () => ({
   useListBranches: () => ({ data: [] }),
+}));
+
+// PlatformCard imports nothing else from this module, so a full replacement
+// is safe. See the h.canConfigurePlatform comment above for why this is
+// mocked at all.
+vi.mock('./platformDisplay', () => ({
+  canConfigurePlatform: h.canConfigurePlatform,
 }));
 
 vi.mock('sonner', () => ({
@@ -90,29 +104,14 @@ beforeEach(() => {
   );
   h.createMutateAsync.mockResolvedValue(undefined);
   h.updateMutateAsync.mockResolvedValue(undefined);
-});
-
-// React 18 refuses to dispatch onClick (and the other handlers listed in
-// react-dom's `shouldPreventMouseEvent`) to an interactive element whose
-// LAST-RENDERED `disabled` prop is true — it reads its own internal props
-// cache on the node, not the live DOM `disabled` attribute or the event
-// itself. That makes `element.disabled = false` a no-op for reaching a
-// React onClick handler: fireEvent.click, native `.click()`, and a raw
-// `dispatchEvent(new MouseEvent('click'))` are all silently swallowed. To
-// test an in-handler guard (like `if (comingSoon) return;`) independent of
-// the `disabled` attribute that (correctly, and unbeatably from the DOM)
-// already blocks it, we have to call the captured onClick prop directly off
-// React's props cache, bypassing its event-dispatch gate entirely.
-function invokeReactOnClick(element: HTMLElement) {
-  const propsKey = Object.keys(element).find((k) =>
-    k.startsWith('__reactProps$'),
+  // Default: behave exactly like the real predicate (mockReset above wiped
+  // the implementation too). Tests that need render-time and click-time to
+  // disagree override this with a single mockReturnValueOnce — everything
+  // else falls through to this real behaviour untouched.
+  h.canConfigurePlatform.mockImplementation(
+    (platform: string) => PLATFORM_AVAILABILITY[platform] !== 'coming_soon',
   );
-  if (!propsKey) {
-    throw new Error('React props key not found on element');
-  }
-  const props = (element as unknown as Record<string, any>)[propsKey];
-  props.onClick({ stopPropagation: () => {} });
-}
+});
 
 function renderExpanded(platform: string, config?: DeliveryPlatformConfig) {
   render(<PlatformCard platform={platform} config={config} />);
@@ -275,48 +274,44 @@ describe('PlatformCard coming-soon (Semt)', () => {
     expect(screen.queryByText('onlineOrders.autoAccept')).toBeNull();
   });
 
-  it('refuses to create a config even when the disabled attribute is bypassed', () => {
-    // BOTH guards, and both are falsifiable.
+  it('refuses to create a config even if the toggle rendered enabled — the handler re-checks, it does not just trust the render-time snapshot', () => {
+    // Guard 1 is `disabled={comingSoon}` on the toggle — covered by the two
+    // tests above (`toBeDisabled()` / `aria-disabled`). A human cannot reach
+    // the handler through it. That says nothing on its own about Guard 2:
+    // `if (!canConfigurePlatform(platform)) return;`, the first line of
+    // handleToggleEnabled. This is not theatre — SEMT has no
+    // REQUIRED_CREDENTIALS entry, so `[].every(...)` makes hasCredentials
+    // TRUE, and without this line handleToggleEnabled would go straight to
+    // createConfig.mutateAsync and POST a config for a platform with no
+    // adapter (the backend answers 400).
     //
-    // Guard 1 is `disabled={comingSoon}` on the toggle: a human cannot reach
-    // the handler at all. Asserting only that would be enough for the UI, but
-    // it says nothing about the handler guard.
+    // Proving Guard 2 independently of Guard 1 previously reached into
+    // React's internal fiber props cache to invoke onClick directly,
+    // bypassing React's own disabled-click suppression — durable in effect
+    // (the reviewer independently reproduced all three guard-deletion
+    // failures against it) but coupled to an unstable, undocumented React
+    // internal (`__reactProps$*`) that a future React major could rename.
     //
-    // Guard 2 is `if (comingSoon) return;` in handleToggleEnabled. This is not
-    // theatre: SEMT has no REQUIRED_CREDENTIALS entry, so `[].every(...)`
-    // makes hasCredentials TRUE, and without the guard handleToggleEnabled
-    // would go straight to createConfig.mutateAsync and POST a config for a
-    // platform with no adapter (the backend answers 400, so the user would
-    // see a raw failure).
-    //
-    // Reaching guard 2 in isolation turned out to need more than stripping
-    // the DOM `disabled` attribute: React 18 tracks each interactive
-    // element's last-rendered `disabled` prop internally (see
-    // `shouldPreventMouseEvent` in react-dom) and refuses to invoke onClick
-    // for it regardless of the LIVE DOM state — confirmed empirically:
-    // `toggle.disabled = false` followed by `fireEvent.click`, a native
-    // `.click()`, and a raw `dispatchEvent(new MouseEvent('click'))` all
-    // failed to reach the handler (0 calls), because React's own event
-    // delegation reads its internal props cache, not the DOM attribute. So a
-    // DOM-only "bypass" can't exercise guard 2 at all — it would make this
-    // assertion pass unconditionally, guard or no guard, which is exactly the
-    // vacuous-test failure mode this suite exists to avoid.
-    //
-    // Instead we call the captured `onClick` prop directly off React's own
-    // props cache on the node (`__reactProps$*`), which is exactly how a
-    // future caller reusing this handler outside the disabled button (a
-    // different trigger, a stale ref, a keyboard shortcut) could reach it
-    // despite the disabled UI. This actually invokes the same function the
-    // button's onClick executes — it does not touch fireEvent/DOM dispatch at
-    // all, so React's disabled-click suppression is irrelevant to it.
+    // Replaced with vitest's public mocking API instead: canConfigurePlatform
+    // is mocked (see h.canConfigurePlatform / vi.mock('./platformDisplay')
+    // above) with a default implementation that mirrors the real predicate
+    // exactly, so every OTHER test in this file sees real behaviour. HERE we
+    // override just the FIRST call with `true` — simulating an
+    // availability flag that looked open the instant this card mounted, so
+    // the toggle renders genuinely enabled (no attribute hacking) and the
+    // click reaches the handler through the normal DOM event path. The
+    // handler's OWN guard then calls canConfigurePlatform again — that
+    // SECOND call falls through to the real, unmocked-for-this-call
+    // behaviour, which correctly says SEMT is coming-soon. If Guard 2 is
+    // deleted, nothing stops the handler here and the mutation fires.
+    h.canConfigurePlatform.mockReturnValueOnce(true);
     render(<PlatformCard platform="SEMT" />);
     const toggle = screen.getByRole('button', {
       name: 'onlineOrders.aria.enablePlatform',
     }) as HTMLButtonElement;
-    expect(toggle).toBeDisabled();
-    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    expect(toggle).toBeEnabled(); // the render-time override took effect
 
-    invokeReactOnClick(toggle);
+    fireEvent.click(toggle);
 
     expect(h.createMutateAsync).not.toHaveBeenCalled();
     expect(h.updateMutateAsync).not.toHaveBeenCalled();

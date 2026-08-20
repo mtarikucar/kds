@@ -17,7 +17,7 @@ import PlatformStatusBadge from './PlatformStatusBadge';
 import PlatformCredentialsForm from './PlatformCredentialsForm';
 import Badge from '../ui/Badge';
 import type { DeliveryPlatformConfig } from '../../types';
-import { PLATFORM_AVAILABILITY } from '../../types';
+import { canConfigurePlatform } from './platformDisplay';
 import {
   useUpdatePlatformConfig,
   useCreatePlatformConfig,
@@ -117,7 +117,12 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
   // A coming-soon platform is a shop-window entry, not a connectable one: the
   // backend answers 400 on POST /delivery-platforms/configs and 503 from the
   // adapter factory. The UI must not offer an action that can only fail.
-  const comingSoon = PLATFORM_AVAILABILITY[platform] === 'coming_soon';
+  // This snapshot drives rendering (badge, note, disabled styling, the
+  // header's expand guard); the three mutating handlers below call
+  // canConfigurePlatform(platform) again themselves rather than trusting
+  // this closed-over value, so each has its own live, independently
+  // testable check.
+  const comingSoon = !canConfigurePlatform(platform);
   const [expanded, setExpanded] = useState(false);
   const [credentials, setCredentials] = useState<Record<string, any>>(
     (config?.credentials as Record<string, any>) || {},
@@ -163,7 +168,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
   const hasRealSandbox = platformHasRealSandbox(platform);
 
   const handleToggleEnabled = async () => {
-    if (comingSoon) return;
+    if (!canConfigurePlatform(platform)) return;
     if (!config) {
       if (!hasCredentials) {
         toast.error(t('onlineOrders.fillCredentials'));
@@ -192,7 +197,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
   };
 
   const handleSave = async () => {
-    if (comingSoon) return;
+    if (!canConfigurePlatform(platform)) return;
     if (!config) {
       await createConfig.mutateAsync({
         platform,
@@ -241,7 +246,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
   };
 
   const handleTestConnection = async () => {
-    if (comingSoon) return;
+    if (!canConfigurePlatform(platform)) return;
     if (!hasCredentials) {
       toast.error(t('onlineOrders.fillCredentialsFirst'));
       return;

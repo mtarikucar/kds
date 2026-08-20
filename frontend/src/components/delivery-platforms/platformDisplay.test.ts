@@ -3,6 +3,7 @@ import {
   PLATFORM_DISPLAY,
   ORDERABLE_PLATFORM_KEYS,
   getPlatformDisplay,
+  canConfigurePlatform,
 } from './platformDisplay';
 
 describe('platformDisplay', () => {
@@ -26,5 +27,21 @@ describe('platformDisplay', () => {
       'TRENDYOL',
       'MIGROS',
     ]);
+  });
+});
+
+describe('canConfigurePlatform', () => {
+  // Direct, DOM-free proof of the underlying decision every PlatformCard
+  // guard consults: no React, no rendering, no event dispatch — a plain
+  // function call. This is the durable replacement for reaching into React's
+  // internal fiber props cache to prove the same thing indirectly.
+  it('refuses Semt — coming soon, no adapter', () => {
+    expect(canConfigurePlatform('SEMT')).toBe(false);
+  });
+
+  it('allows every platform with a live adapter', () => {
+    for (const platform of ['YEMEKSEPETI', 'GETIR', 'TRENDYOL', 'MIGROS']) {
+      expect(canConfigurePlatform(platform)).toBe(true);
+    }
   });
 });
