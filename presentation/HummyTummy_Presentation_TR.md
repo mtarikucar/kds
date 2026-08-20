@@ -631,9 +631,9 @@ Aşağıdakiler öneridir, zorunluluk değil. İstediğiniz kalemi istediğiniz 
 | **Toplam** | **10.090₺/yıl** (aylığa bölündüğünde ~841₺) |
 
 ### 📞 Paket servis ve online sipariş ağırlıklı işletme
-**Profil:** Yemeksepeti/Getir/Trendyol siparişleri, telefonla sipariş, kurye.
+**Profil:** Yemeksepeti/Getir/Trendyol/Migros siparişleri, telefonla sipariş, kurye.
 
-**Öneri:** Bakım, Destek ve Güncelleme + kullandığınız pazaryeri entegrasyonları + Çağrı-ID + SMS
+**Öneri:** Bakım, Destek ve Güncelleme + Paket Servis Entegrasyonları + Çağrı-ID + SMS
 
 | Kalem | Fiyat |
 |---|---:|
@@ -728,7 +728,7 @@ Aylığa bölündüğünde yaklaşık **1.006₺**. Kullanıcı, masa, ürün ve
 
 **Profil:** 5 lokasyon, merkezi yönetim, pazaryeri siparişleri, e-belge zorunluluğu.
 
-**Seçim:** Bakım, Destek ve Güncelleme + 4 Ek Şube + Gelişmiş Rapor + Stok & Maliyet + Personel + 3 pazaryeri entegrasyonu (e-Fatura ve öncelikli destek zaten dahil)
+**Seçim:** Bakım, Destek ve Güncelleme + 4 Ek Şube + Gelişmiş Rapor + Stok & Maliyet + Personel + Paket Servis Entegrasyonları (e-Fatura ve öncelikli destek zaten dahil)
 
 | Kalem | Yıllık |
 |---|---:|
@@ -737,10 +737,10 @@ Aylığa bölündüğünde yaklaşık **1.006₺**. Kullanıcı, masa, ürün ve
 | Gelişmiş Rapor & Analitik | 1.290₺ |
 | Stok & Maliyet | 3.900₺ |
 | Personel | 990₺ |
-| Yemeksepeti + Getir + Trendyol Yemek | 7.470₺ |
-| **Toplam** | **34.510₺/yıl** |
+| Paket Servis (dört platform) | 2.499₺ |
+| **Toplam** | **29.539₺/yıl** |
 
-5 şube için şube başına yaklaşık **6.902₺/yıl**. Bu tutar toplam personel, masa, ürün ve sipariş hacminden bağımsızdır.
+5 şube için şube başına yaklaşık **5.908₺/yıl**. Bu tutar toplam personel, masa, ürün ve sipariş hacminden bağımsızdır.
 
 **Neyi ölçebilir hale gelirsiniz:** şubeler arası performans karşılaştırması, konsolide kâr-zarar, şubeler arası stok transferi, kanal bazlı (salon / paket / pazaryeri) ciro dağılımı.
 
@@ -786,12 +786,12 @@ Aylığa bölündüğünde yaklaşık **1.006₺**. Kullanıcı, masa, ürün ve
 **HummyTummy ile ne değişir:**
 - ✓ Tüm şubeler tek panelden izlenir, şubeler arası performans karşılaştırılır
 - ✓ Konsolide kâr-zarar tablosu tek raporda toplanır
-- ✓ Yemeksepeti / Getir / Trendyol Yemek siparişleri otomatik POS ve mutfağa düşer
+- ✓ Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik POS ve mutfağa düşer
 - ✓ Şubeler arası stok transferi kayıt altına alınır
 - ✓ Satış faturaları Nilvera üzerinden e-Fatura / e-Arşiv olarak gönderilir
 - ✓ Sadakat programı tüm şubelerde ortak çalışır
 
-**Yazılım maliyeti: 34.510₺/yıl** — şube başına yaklaşık 6.902₺.
+**Yazılım maliyeti: 29.539₺/yıl** — şube başına yaklaşık 5.908₺.
 
 ## Kayıt Olmadan Kendiniz Deneyin
 

@@ -695,9 +695,9 @@ The configurations below describe what different kinds of venue actually switch 
 
 ## Setup 4: Delivery-Heavy Kitchen
 
-**What they turn on:** free core + licence + the delivery platforms actually used.
+**What they turn on:** free core + licence + the delivery platform package.
 
-- Yemeksepeti, Getir and/or Trendyol Yemek orders land straight in the POS and the kitchen
+- Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek orders land straight in the POS and the kitchen
 - All four platforms come in one ₺2.499/year package
 - Caller-ID (₺1.490/year) recognises a phone customer and opens the order in one click
 

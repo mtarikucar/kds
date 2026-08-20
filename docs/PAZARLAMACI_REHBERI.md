@@ -34,7 +34,7 @@ KDS, Türkiye'deki kafe ve restoranlar için tek bir hesapta çalışan bir SaaS
 
 Bunların hepsi **kredi kartı istenmeden**, **lisans gerekmeden** ve **süre sınırı olmadan** açıktır. Üstelik **kullanıcı, masa, ürün, kategori ve aylık sipariş sayısı sınırsızdır** ve **ilk şube ücretsizdir**.
 
-Ücretli tarafta ise tek tek satın alınan yıllık kalemler var: stok ve maliyet, gelişmiş raporlar, rezervasyon, personel, AI menü stüdyosu, API, teslimat platformu entegrasyonları (Yemeksepeti / Getir / Trendyol Yemek), ÖKC, çağrı-ID, SMS, ek şube. Öncelikli destek ve e-Fatura ayrı kalem değil — Bakım, Destek ve Güncelleme paketinin içinde.
+Ücretli tarafta ise tek tek satın alınan yıllık kalemler var: stok ve maliyet, gelişmiş raporlar, rezervasyon, personel, AI menü stüdyosu, API, Paket Servis Entegrasyonları (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek — tek pakette), ÖKC, çağrı-ID, SMS, ek şube. Öncelikli destek ve e-Fatura ayrı kalem değil — Bakım, Destek ve Güncelleme paketinin içinde.
 
 **Neden satması kolay?**
 
@@ -118,7 +118,7 @@ Kontörler yıllık yenilemeye girmez. Bittiğinde müşteri yenisini alır.
 | Küçük kafe, sadece kasa istiyor | Hiçbir şey — ücretsiz çekirdek | **₺0** |
 | Stok maliyetini kontrol etmek isteyen restoran | Bakım&Destek + Stok & Maliyet | **₺8.800** |
 | Rezervasyon alan şehir merkezi restoranı | Bakım&Destek + Rezervasyon + Gelişmiş Rapor | **₺7.180** |
-| Paket servis yapan işletme | Bakım&Destek + Yemeksepeti + Getir + Trendyol Yemek | **₺12.370** |
+| Paket servis yapan işletme | Bakım&Destek + Paket Servis Entegrasyonları | **₺7.399** |
 | 3 şubeli zincir | Bakım&Destek + 2 × Ek Şube + Gelişmiş Rapor | **₺14.170** |
 
 Her sepette öncelikli destek ve e-Fatura zaten dahil — ayrıca satmıyorsun, ayrıca ücretlendirmiyorsun.
@@ -155,7 +155,7 @@ Komisyon = Ödenen sepet toplamı × En yüksek tutarlı kalemin oranı
 |---|---:|:---:|---:|
 | Bakım&Destek + Stok & Maliyet | ₺8.800 | %10 | **₺880** |
 | Bakım&Destek + Rezervasyon + Gelişmiş Rapor | ₺7.180 | %10 | **₺718** |
-| Bakım&Destek + 3 teslimat entegrasyonu | ₺12.370 | %10 | **₺1.237** |
+| Bakım&Destek + Paket Servis Entegrasyonları | ₺7.399 | %10 | **₺740** |
 | Bakım&Destek + 2 Ek Şube + Gelişmiş Rapor | ₺14.170 | %10 | **₺1.417** |
 
 **Orantılı fiyat komisyonu da düşürür.** Yıl ortasında eklenen bir modülün faturası orantılı kesilir; komisyon o orantılı tutar üzerinden yazılır. Büyük sepeti yıl dönümüne yakın değil, **yıl dönümünde** kurdur.

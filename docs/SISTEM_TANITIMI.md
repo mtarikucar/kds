@@ -244,7 +244,7 @@ Tenant'ın kendi müşteri veritabanı; geçmiş siparişler, harcama, sadakat p
 
 ## 11. Online Sipariş Entegrasyonları
 
-Yemeksepeti, Getir ve Trendyol Yemek platformlarından gelen siparişleri tek panelden yönetme. Her platform **ayrı bir yıllık entegrasyon kalemidir** (lisans ön koşuluyla) ve birikir: birden fazla platform aynı anda açık olabilir, hepsi tek mutfak akışına düşer.
+Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek platformlarından gelen siparişleri tek panelden yönetme. Dört platform **tek bir yıllık entegrasyon kalemidir** (Paket Servis Entegrasyonları, lisans ön koşuluyla): birden fazla platform aynı anda açık olabilir, hepsi tek mutfak akışına düşer.
 
 **Detay**
 
