@@ -35,6 +35,7 @@ import { useUiStore } from '../../store/uiStore';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useLogout } from '../../features/auth/authApi';
 import { useEnterDemo } from '../../features/demo';
+import { usePendingReservationCount } from '../../features/reservations/usePendingReservationCount';
 import { RTL_LANGUAGES } from '../../i18n/config';
 
 /**
@@ -297,6 +298,16 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
     !demoMode &&
     (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER);
 
+  // Pending-reservation badge — only poll when the reservations nav item is
+  // itself visible (same role + feature gate), otherwise the endpoint 403s.
+  const canSeeReservations =
+    (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER) &&
+    hasFeature('reservationSystem');
+  const { data: pendingReservations } = usePendingReservationCount({
+    enabled: canSeeReservations,
+  });
+  const pendingReservationCount = pendingReservations?.count ?? 0;
+
   const handleLogout = () => {
     if (window.innerWidth < 768) {
       onClose();
@@ -439,12 +450,31 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
                           }
                           title={isSidebarCollapsed ? label : undefined}
                         >
-                          <item.icon className="h-5 w-5 flex-shrink-0" />
+                          <div className="relative flex-shrink-0">
+                            <item.icon className="h-5 w-5" />
+                            {/* Rail mode: the count chip is hidden with the label,
+                                so surface an amber dot on the icon instead. */}
+                            {item.to === '/admin/reservations' &&
+                              pendingReservationCount > 0 &&
+                              isSidebarCollapsed && (
+                                <span className="hidden md:block absolute -top-0.5 -end-0.5 w-2 h-2 rounded-full bg-amber-400" />
+                              )}
+                          </div>
                           <span
                             className={`text-sm ${isSidebarCollapsed ? 'md:hidden' : ''}`}
                           >
                             {label}
                           </span>
+                          {item.to === '/admin/reservations' &&
+                            pendingReservationCount > 0 && (
+                              <span
+                                className={`ms-auto inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-400/90 text-slate-900 text-[11px] font-bold leading-none ${
+                                  isSidebarCollapsed ? 'md:hidden' : ''
+                                }`}
+                              >
+                                {pendingReservationCount > 99 ? '99+' : pendingReservationCount}
+                              </span>
+                            )}
                         </NavLink>
                       );
                     })}

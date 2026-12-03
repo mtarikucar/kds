@@ -22,8 +22,42 @@ interface PaginatedResponse<T> {
   };
 }
 
+export interface ReservationQueryParams {
+  /** Single-day filter; when given alongside dateFrom/dateTo, `date` wins server-side. */
+  date?: string;
+  /** Inclusive YYYY-MM-DD range bounds (cross-date inbox / planning strip). */
+  dateFrom?: string;
+  dateTo?: string;
+  status?: string;
+  tableId?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+/** Staff-side create (POST /reservations) — mirrors CreateStaffReservationDto. */
+export interface CreateStaffReservationPayload {
+  date: string;
+  startTime: string;
+  endTime?: string;
+  guestCount: number;
+  customerName: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  notes?: string;
+  adminNotes?: string;
+  tableId?: string;
+  branchId?: string;
+  source: 'PHONE' | 'WALKIN';
+  /** WALKIN: create + immediately seat (requires tableId). */
+  autoSeat?: boolean;
+}
+
 // Reservation queries
-export const useReservations = (params?: { date?: string; status?: string; tableId?: string; search?: string; page?: number; limit?: number }) => {
+export const useReservations = (
+  params?: ReservationQueryParams,
+  options?: { enabled?: boolean },
+) => {
   const branchId = useBranchScopeStore((s) => s.branchId);
   return useQuery<PaginatedResponse<Reservation>>({
     queryKey: ['reservations', params, branchId],
@@ -31,6 +65,7 @@ export const useReservations = (params?: { date?: string; status?: string; table
       const response = await api.get('/reservations', { params });
       return response.data;
     },
+    enabled: options?.enabled ?? true,
   });
 };
 
@@ -57,7 +92,37 @@ export const useReservationStats = (date?: string) => {
   });
 };
 
+/** Query key of the sidebar/inbox pending-count badge (usePendingReservationCount). */
+export const PENDING_RESERVATION_COUNT_KEY = 'pendingReservationCount';
+
 // Reservation mutations
+export const useCreateReservation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: CreateStaffReservationPayload) => {
+      const response = await api.post('/reservations', data);
+      return response.data as Reservation;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
+      // autoSeat (walk-in) flips the table → OCCUPIED server-side; a
+      // plain PHONE create can still surface as `upcomingReservation`
+      // on the tables list, so refetch either way.
+      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      toast.success(i18n.t('reservations:notifications.created'));
+    },
+    onError: (error: any) => {
+      // Conflict-class 409 (table taken while the modal was open) —
+      // refetch so the availability picker reflects reality.
+      queryClient.invalidateQueries({ queryKey: ['reservations'] });
+      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
 export const useUpdateReservation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -68,6 +133,8 @@ export const useUpdateReservation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      // A date edit can move a PENDING row across the >= today window.
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
       toast.success(i18n.t('reservations:notifications.updated'));
     },
     onError: (error: any) => {
@@ -86,6 +153,7 @@ export const useConfirmReservation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
       // confirm flips the reservation to CONFIRMED — table status
       // doesn't move yet, but GET /tables annotates each row with
       // `upcomingReservation` based on the reservation list, so the
@@ -114,6 +182,7 @@ export const useRejectReservation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
       // reject releases any auto-hold on the table (lifecycle hook in
       // ReservationsService.reject), so the floor plan / POS need
       // fresh table state.
@@ -220,6 +289,7 @@ export const useCancelReservation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
       // cancel releases the auto-hold (lifecycle hook in
       // ReservationsService.cancel) — refresh tables so the formerly
       // RESERVED row drops back to AVAILABLE on the floor plan.
@@ -246,6 +316,7 @@ export const useDeleteReservation = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      queryClient.invalidateQueries({ queryKey: [PENDING_RESERVATION_COUNT_KEY] });
       toast.success(i18n.t('reservations:notifications.deleted'));
     },
     onError: (error: any) => {

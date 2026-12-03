@@ -19,6 +19,18 @@ const NotificationCenter = () => {
       markAsRead(notification.id);
     }
 
+    // Reservation notifications deep-link to the admin reservations
+    // screen. New rows carry data.action='view_reservations'; the
+    // data.type fallback covers rows created before that field shipped.
+    if (
+      notification.data?.action === 'view_reservations' ||
+      notification.data?.type === 'new_reservation'
+    ) {
+      setIsOpen(false);
+      navigate('/admin/reservations');
+      return;
+    }
+
     // Handle notification actions
     if (notification.data?.action) {
       switch (notification.data.action) {
@@ -37,6 +49,8 @@ const NotificationCenter = () => {
     switch (type) {
       case 'ORDER':
         return '🛒';
+      case 'RESERVATION':
+        return '📅';
       case 'STOCK':
         return '📦';
       case 'WARNING':
