@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useForm, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
-import { Loader2, ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Loader2, ChevronLeft, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
 import {
   usePublicReservationSettings,
   usePublicBranches,
@@ -14,7 +15,12 @@ import {
 import type { CreateReservationDto, Reservation } from '../../../types';
 import { reservationFormSchema } from './schema';
 import type { ReservationFormValues, WizardStep } from './types';
-import { formatReservationDate, formatTimeRange } from './utils';
+import {
+  formatReservationDate,
+  formatTimeRange,
+  mapPublicSubmitError,
+  type PublicSubmitError,
+} from './utils';
 import { BannerHeader, WizardStepper, SuccessCard } from './parts';
 import {
   Step1DateAndGuests,
@@ -35,12 +41,17 @@ import {
  */
 const PublicReservationContainer: React.FC = () => {
   const { tenantId } = useParams<{ tenantId: string }>();
-  const { t } = useTranslation('reservations');
+  const { t, i18n } = useTranslation('reservations');
+  const queryClient = useQueryClient();
 
   const [step, setStep] = useState<WizardStep>(1);
   const [furthestReached, setFurthestReached] = useState<WizardStep>(1);
   const returnToReviewRef = useRef(false);
   const [createdReservation, setCreatedReservation] = useState<Reservation | null>(null);
+  // Mapped create-mutation failure, rendered as an inline alert on the
+  // review step (the mutation hook additionally toasts it). Cleared on
+  // any wizard navigation and at the start of every submit.
+  const [submitError, setSubmitError] = useState<PublicSubmitError | null>(null);
 
   const form = useForm<ReservationFormValues>({
     resolver: zodResolver(reservationFormSchema),
@@ -113,6 +124,21 @@ const PublicReservationContainer: React.FC = () => {
     [tables, tableId],
   );
 
+  // Closed-day check for the step-2 empty state: mirrors the backend's
+  // operating-hours convention (lowercase en-US weekday keys, local
+  // calendar day — see reservations.service.ts parseLocalDate note).
+  // Splitting Y-M-D into the numeric Date constructor avoids the
+  // UTC-midnight-parses-to-yesterday footgun for negative-offset guests.
+  const isClosedDay = useMemo(() => {
+    if (!date || !settings?.operatingHours) return false;
+    const [y, mo, d] = date.slice(0, 10).split('-').map(Number);
+    if (!y || !mo || !d) return false;
+    const dayKey = new Date(y, mo - 1, d)
+      .toLocaleDateString('en-US', { weekday: 'long' })
+      .toLowerCase();
+    return Boolean(settings.operatingHours[dayKey]?.closed);
+  }, [date, settings?.operatingHours]);
+
   // Reset downstream choices when an earlier choice changes — picking
   // a new date should invalidate the chosen time, etc.
   useEffect(() => {
@@ -141,8 +167,25 @@ const PublicReservationContainer: React.FC = () => {
   };
 
   const goTo = (next: WizardStep) => {
+    // Any navigation invalidates a previously shown submit failure —
+    // the user is changing the request the error was about.
+    setSubmitError(null);
     setStep(next);
     if (next > furthestReached) setFurthestReached(next);
+  };
+
+  // Recovery CTA for conflict-type submit failures (table taken / slot
+  // filled while the guest was reviewing): drop the stale time+table
+  // picks, refetch availability, and jump back to step 2. The
+  // return-to-review flag makes Next come straight back here.
+  const handleRefreshTimes = () => {
+    form.setValue('startTime', '');
+    form.setValue('endTime', '');
+    form.setValue('tableId', '');
+    queryClient.invalidateQueries({ queryKey: ['availableSlots'] });
+    queryClient.invalidateQueries({ queryKey: ['availableTables'] });
+    returnToReviewRef.current = true;
+    goTo(2);
   };
 
   const handleNext = async () => {
@@ -186,11 +229,14 @@ const PublicReservationContainer: React.FC = () => {
       ...(values.tableId ? { tableId: values.tableId } : {}),
       ...(branchId ? { branchId } : {}),
     };
+    setSubmitError(null);
     try {
       const reservation = await createReservation.mutateAsync({ tenantId, data: payload });
       setCreatedReservation(reservation);
-    } catch {
-      // Error toast handled by the mutation hook.
+    } catch (err) {
+      // The mutation hook toasts the same mapped message; this inline
+      // alert keeps the failure visible on the review step.
+      setSubmitError(mapPublicSubmitError(err));
     }
   });
 
@@ -224,7 +270,8 @@ const PublicReservationContainer: React.FC = () => {
         <div className="mx-auto max-w-2xl">
           <SuccessCard
             reservationNumber={createdReservation.reservationNumber}
-            formattedDate={formatReservationDate(form.getValues('date'))}
+            status={createdReservation.status}
+            formattedDate={formatReservationDate(form.getValues('date'), i18n.language)}
             formattedTime={formatTimeRange(
               form.getValues('startTime'),
               form.getValues('endTime'),
@@ -301,6 +348,7 @@ const PublicReservationContainer: React.FC = () => {
                 isLoading={slotsLoading}
                 defaultDuration={settings.defaultDuration ?? 60}
                 date={date}
+                isClosedDay={isClosedDay}
               />
             )}
             {step === 3 && <Step3Table tables={tables} isLoading={tablesLoading} />}
@@ -312,6 +360,27 @@ const PublicReservationContainer: React.FC = () => {
                 }
                 onEditStep={handleEditFromReview}
               />
+            )}
+            {step === 5 && submitError && (
+              <div
+                role="alert"
+                className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-4 space-y-3"
+              >
+                <p className="flex items-start gap-2 text-sm font-medium text-destructive">
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  {t(submitError.messageKey)}
+                </p>
+                {submitError.canRefreshSlots && (
+                  <button
+                    type="button"
+                    onClick={handleRefreshTimes}
+                    className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-destructive/40 bg-background text-sm font-medium text-destructive hover:bg-destructive/5 transition"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    {t('public.refreshTimes')}
+                  </button>
+                )}
+              </div>
             )}
 
             <div className="mt-6 flex items-center justify-between gap-3">

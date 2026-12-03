@@ -174,7 +174,9 @@
       "duplicate": "You already have a reservation for this time slot",
       "slotFull": "This time slot is fully booked",
       "closedDay": "The restaurant is closed on this day",
-      "tooSoon": "This time is too soon. Please book further in advance."
+      "tooSoon": "This time is too soon. Please book further in advance.",
+      "tableConflict": "That table was just booked for the selected time. Please pick another table or time.",
+      "throttled": "Too many attempts. Please wait a moment and try again."
     },
     "contactHint": "Email or phone (one is required for confirmation)",
     "customer": "Customer",
@@ -192,14 +194,18 @@
       "editingHint": "Change what you need — you’ll return to review automatically."
     },
     "slots": {
-      "empty": "No available times for this date and party size."
+      "empty": "No available times for this date and party size.",
+      "closedDay": "The restaurant is closed on this day. Please pick another date."
     },
     "unavailable": {
       "title": "Reservations are not available",
       "description": "Please contact the restaurant directly to book."
     },
     "successEmailOnlyCancelHint": "If the restaurant has email confirmations enabled, a message will be sent to your email. To cancel this reservation, please call the restaurant — phone-based self-cancel is unavailable for email-only bookings.",
-    "branch": "Branch"
+    "branch": "Branch",
+    "refreshTimes": "Refresh available times",
+    "successConfirmed": "Reservation Confirmed!",
+    "successConfirmedDescription": "Your reservation is confirmed. We look forward to seeing you!"
   },
   "lookup": {
     "title": "Check Your Reservation",
@@ -214,7 +220,11 @@
     "cancel": "Cancel reservation",
     "cancelTitle": "Cancel reservation?",
     "keep": "Keep",
-    "confirmCancel": "Cancel reservation"
+    "confirmCancel": "Cancel reservation",
+    "cancellationDisabled": "Online cancellation is not available for this restaurant. Please call the restaurant.",
+    "cannotCancel": "This reservation can no longer be cancelled.",
+    "cancelFailed": "Could not cancel the reservation. Please try again.",
+    "temporaryError": "Something went wrong. Please try again in a moment."
   },
   "notifications": {
     "confirmed": "Reservation confirmed",

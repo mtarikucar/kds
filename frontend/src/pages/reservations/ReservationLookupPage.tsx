@@ -24,6 +24,8 @@ import type { Reservation, ReservationStatus } from '../../types';
 import {
   formatReservationDate,
   formatTimeRange,
+  mapLookupError,
+  mapPublicCancelError,
 } from '../../features/reservations/public/utils';
 import { ReviewRow } from '../../features/reservations/public/parts';
 
@@ -39,12 +41,16 @@ const STATUS_STYLES: Record<string, { dot: string; bg: string; text: string }> =
 
 const ReservationLookupPage: React.FC = () => {
   const { tenantId } = useParams<{ tenantId: string }>();
-  const { t } = useTranslation('reservations');
+  const { t, i18n } = useTranslation('reservations');
 
   const [phone, setPhone] = useState('');
   const [reservationNumber, setReservationNumber] = useState('');
   const [reservation, setReservation] = useState<Reservation | null>(null);
-  const [notFound, setNotFound] = useState(false);
+  // 'notFound' = the backend really 404'd; 'temporary' = 429/5xx/network
+  // — the guest must NOT be told their reservation doesn't exist.
+  const [lookupError, setLookupError] = useState<'notFound' | 'temporary' | null>(null);
+  // lookup.* key for a failed cancel, rendered inline in the confirm modal.
+  const [cancelErrorKey, setCancelErrorKey] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const lookupMutation = useLookupReservation();
@@ -53,7 +59,7 @@ const ReservationLookupPage: React.FC = () => {
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tenantId || !phone.trim() || !reservationNumber.trim()) return;
-    setNotFound(false);
+    setLookupError(null);
     setReservation(null);
     try {
       const result = await lookupMutation.mutateAsync({
@@ -62,13 +68,19 @@ const ReservationLookupPage: React.FC = () => {
         reservationNumber: reservationNumber.trim(),
       });
       setReservation(result);
-    } catch {
-      setNotFound(true);
+    } catch (err) {
+      setLookupError(mapLookupError(err));
     }
+  };
+
+  const openCancelConfirm = () => {
+    setCancelErrorKey(null);
+    setShowCancelConfirm(true);
   };
 
   const handleCancel = async () => {
     if (!tenantId || !reservation) return;
+    setCancelErrorKey(null);
     try {
       const updated = await cancelMutation.mutateAsync({
         tenantId,
@@ -78,8 +90,10 @@ const ReservationLookupPage: React.FC = () => {
       });
       setReservation({ ...reservation, ...updated });
       setShowCancelConfirm(false);
-    } catch {
-      // mutation state surfaces the error
+    } catch (err) {
+      // Keep the modal open and say WHY (deadline passed / cancellation
+      // disabled / …) — failures here used to be fully silent.
+      setCancelErrorKey(mapPublicCancelError(err));
     }
   };
 
@@ -140,10 +154,12 @@ const ReservationLookupPage: React.FC = () => {
           </button>
         </form>
 
-        {notFound && (
-          <div className="rounded-xl border border-border bg-card p-4 flex items-start gap-3">
+        {lookupError && (
+          <div className="rounded-xl border border-border bg-card p-4 flex items-start gap-3" role="alert">
             <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-            <p className="text-sm text-foreground">{t('lookup.notFound')}</p>
+            <p className="text-sm text-foreground">
+              {t(lookupError === 'temporary' ? 'lookup.temporaryError' : 'lookup.notFound')}
+            </p>
           </div>
         )}
 
@@ -171,7 +187,7 @@ const ReservationLookupPage: React.FC = () => {
               <ReviewRow
                 icon={<CalendarDays className="h-4 w-4" />}
                 label={t('public.selectDate')}
-                value={formatReservationDate(reservation.date)}
+                value={formatReservationDate(reservation.date, i18n.language)}
               />
               <ReviewRow
                 icon={<Clock className="h-4 w-4" />}
@@ -195,7 +211,7 @@ const ReservationLookupPage: React.FC = () => {
               <div className="p-5 sm:p-6 pt-0">
                 <button
                   type="button"
-                  onClick={() => setShowCancelConfirm(true)}
+                  onClick={openCancelConfirm}
                   className="w-full h-12 rounded-xl border border-destructive/40 bg-destructive/5 text-destructive text-sm font-semibold hover:bg-destructive/10 transition inline-flex items-center justify-center gap-2"
                 >
                   <X className="h-4 w-4" />
@@ -215,6 +231,15 @@ const ReservationLookupPage: React.FC = () => {
           >
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">{t('lookup.cancelConfirm')}</p>
+              {cancelErrorKey && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 flex items-start gap-2"
+                >
+                  <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+                  <p className="text-sm text-destructive">{t(cancelErrorKey)}</p>
+                </div>
+              )}
               <div className="flex gap-2">
                 <button
                   type="button"

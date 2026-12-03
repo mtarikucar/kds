@@ -131,7 +131,7 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('renders the empty state when every slot is filtered out', () => {
+  it('renders the no-slots empty state when every slot is filtered out', () => {
     render(
       <Harness>
         <Step2TimeSlots
@@ -143,6 +143,23 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
       </Harness>,
     );
     expect(screen.getByText('public.slots.empty')).toBeInTheDocument();
+    expect(screen.queryByText('public.slots.closedDay')).not.toBeInTheDocument();
+  });
+
+  it('renders the closed-day empty state instead when isClosedDay is set', () => {
+    render(
+      <Harness>
+        <Step2TimeSlots
+          slots={[]}
+          isLoading={false}
+          defaultDuration={60}
+          date="2026-06-20"
+          isClosedDay
+        />
+      </Harness>,
+    );
+    expect(screen.getByText('public.slots.closedDay')).toBeInTheDocument();
+    expect(screen.queryByText('public.slots.empty')).not.toBeInTheDocument();
   });
 
   it('hides backend-unavailable slots but keeps available ones for a future date', () => {
@@ -152,10 +169,10 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
       </Harness>,
     );
     // 09:00 and 20:00 available; 12:00 unavailable -> hidden.
-    // formatTime is NOT mocked (real util), so labels are 12h.
-    expect(screen.getByRole('button', { name: '9:00 AM' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '8:00 PM' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '12:00 PM' })).not.toBeInTheDocument();
+    // formatTime is NOT mocked (real util), so labels are 24h HH:mm.
+    expect(screen.getByRole('button', { name: '09:00' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '20:00' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '12:00' })).not.toBeInTheDocument();
   });
 
   it('drops past slots when the chosen date is today (defense-in-depth)', () => {
@@ -180,8 +197,8 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
         />
       </Harness>,
     );
-    expect(screen.queryByRole('button', { name: '9:00 AM' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '8:00 PM' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '09:00' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '20:00' })).toBeInTheDocument();
     vi.useRealTimers();
   });
 
@@ -199,7 +216,7 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
         />
       </Harness>,
     );
-    expect(screen.getByRole('button', { name: '8:00 PM' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '20:00' })).toBeInTheDocument();
   });
 
   it('selecting a slot sets startTime and endTime = start + defaultDuration', () => {
@@ -213,7 +230,7 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
         />
       </Harness>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '8:00 PM' }));
+    fireEvent.click(screen.getByRole('button', { name: '20:00' }));
     expect(formRef.getValues('startTime')).toBe('20:00');
     expect(formRef.getValues('endTime')).toBe('21:30'); // +90 min
   });
@@ -229,7 +246,7 @@ describe('Step2TimeSlots — availability + past-time filtering', () => {
         />
       </Harness>,
     );
-    fireEvent.click(screen.getByRole('button', { name: '11:30 PM' }));
+    fireEvent.click(screen.getByRole('button', { name: '23:30' }));
     expect(formRef.getValues('endTime')).toBe('00:30');
   });
 });

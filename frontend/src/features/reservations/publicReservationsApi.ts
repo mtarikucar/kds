@@ -1,5 +1,8 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import axios from 'axios';
+import { toast } from 'sonner';
+import i18n from '../../i18n/config';
+import { mapPublicSubmitError } from './public/utils';
 import type {
   Reservation,
   ReservationSettings,
@@ -85,6 +88,12 @@ export const useCreatePublicReservation = () => {
     mutationFn: async ({ tenantId, data }: { tenantId: string; data: CreateReservationDto }) => {
       const response = await publicApi.post(`/public/reservations/${tenantId}`, data);
       return response.data as Reservation;
+    },
+    // Submit failures used to be 100% silent (audit top finding): toast a
+    // localized message here; the wizard container additionally renders an
+    // inline alert + recovery CTA on the review step from the same mapping.
+    onError: (error) => {
+      toast.error(i18n.t(`reservations:${mapPublicSubmitError(error).messageKey}`));
     },
   });
 };

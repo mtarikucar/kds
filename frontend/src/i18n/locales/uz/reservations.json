@@ -174,7 +174,9 @@
       "duplicate": "Sizda allaqachon ushbu vaqt oralig‘iga bron bor",
       "slotFull": "Ushbu vaqt oralig‘i to‘liq band qilingan",
       "closedDay": "Restoran bu kuni yopiq",
-      "tooSoon": "Bu vaqt juda yaqin. Iltimos, oldinroq bron qiling."
+      "tooSoon": "Bu vaqt juda yaqin. Iltimos, oldinroq bron qiling.",
+      "tableConflict": "Bu stol siz tanlagan vaqt uchun hozirgina band qilindi. Iltimos, boshqa stol yoki vaqt tanlang.",
+      "throttled": "Juda ko‘p urinish bo‘ldi. Biroz kutib, qayta urinib ko‘ring."
     },
     "contactHint": "Email yoki telefon (biri majburiy)",
     "customer": "Mijoz",
@@ -192,14 +194,18 @@
       "editingHint": "O‘zgartirgan zahoti avtomatik xulosaga qaytasiz."
     },
     "slots": {
-      "empty": "Bo‘sh vaqt yo‘q."
+      "empty": "Bo‘sh vaqt yo‘q.",
+      "closedDay": "Restoran bu kuni yopiq. Iltimos, boshqa sana tanlang."
     },
     "unavailable": {
       "title": "Bron mavjud emas",
       "description": "Restoranga qo‘ng‘iroq qiling."
     },
     "successEmailOnlyCancelHint": "Agar restoran email tasdiqlarini yoqgan bo‘lsa, emailingizga xabar yuboriladi. Bekor qilish uchun restoranga qo‘ng‘iroq qiling.",
-    "branch": "Filial"
+    "branch": "Filial",
+    "refreshTimes": "Bo‘sh vaqtlarni yangilash",
+    "successConfirmed": "Bron tasdiqlandi!",
+    "successConfirmedDescription": "Broningiz tasdiqlandi. Sizni kutib qolamiz!"
   },
   "lookup": {
     "title": "Bronni tekshirish",
@@ -214,7 +220,11 @@
     "cancel": "Bronni bekor qilish",
     "cancelTitle": "Bron bekor qilinsinmi?",
     "keep": "Saqlash",
-    "confirmCancel": "Bekor qilish"
+    "confirmCancel": "Bekor qilish",
+    "cancellationDisabled": "Bu restoran uchun onlayn bekor qilish mavjud emas. Iltimos, restoranga qo‘ng‘iroq qiling.",
+    "cannotCancel": "Bu bronni endi bekor qilib bo‘lmaydi.",
+    "cancelFailed": "Bronni bekor qilib bo‘lmadi. Iltimos, qayta urinib ko‘ring.",
+    "temporaryError": "Xatolik yuz berdi. Iltimos, birozdan so‘ng qayta urinib ko‘ring."
   },
   "notifications": {
     "confirmed": "Bron tasdiqlandi",

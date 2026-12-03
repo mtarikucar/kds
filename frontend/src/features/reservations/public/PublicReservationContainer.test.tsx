@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { AvailableSlot, AvailableTable, Reservation } from '../../../types';
 
@@ -13,7 +14,10 @@ import type { AvailableSlot, AvailableTable, Reservation } from '../../../types'
  *   - the submit payload's conditional spreads (phone/email/notes/table/
  *     branch only included when truthy),
  *   - the success card after a resolved create mutation, including the
- *     email-only hint branch when no phone was supplied.
+ *     email-only hint branch when no phone was supplied and the
+ *     confirmed-vs-pending copy split,
+ *   - submit-failure surfacing: the mapped inline alert on the review
+ *     step and the conflict-recovery "refresh times" jump back to step 2.
  *
  * react-i18next is mocked to echo keys (with {count}) so we can target
  * buttons/labels by stable key rather than localized prose.
@@ -23,6 +27,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
       opts && typeof opts.count !== 'undefined' ? `${key}:${opts.count}` : key,
+    // The container reads i18n.language for locale-aware date formatting.
+    i18n: { language: 'en' },
   }),
 }));
 
@@ -45,13 +51,21 @@ vi.mock('../publicReservationsApi', () => ({
 import PublicReservationContainer from './PublicReservationContainer';
 
 function renderContainer() {
-  return render(
-    <MemoryRouter initialEntries={['/reserve/tenant-1']}>
-      <Routes>
-        <Route path="/reserve/:tenantId" element={<PublicReservationContainer />} />
-      </Routes>
-    </MemoryRouter>,
+  // Real QueryClient: the container calls useQueryClient() for the
+  // conflict-recovery slot invalidation (the api hooks stay mocked).
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/reserve/tenant-1']}>
+        <Routes>
+          <Route path="/reserve/:tenantId" element={<PublicReservationContainer />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
+  return { ...view, queryClient };
 }
 
 const enabledSettings = {
@@ -161,9 +175,9 @@ describe('PublicReservationContainer — submit payload + success', () => {
     fireEvent.change(dateInput, { target: { value: '2999-01-01' } });
     fireEvent.click(screen.getByText('public.next'));
 
-    // Step 2: pick the only slot (sets start/end).
+    // Step 2: pick the only slot (sets start/end). Labels are 24h HH:mm.
     await screen.findByText('public.selectTime');
-    fireEvent.click(screen.getByText('7:00 PM'));
+    fireEvent.click(screen.getByText('19:00'));
     fireEvent.click(screen.getByText('public.next'));
 
     // Step 3: table (optional) — pick the offered table.
@@ -253,16 +267,123 @@ describe('PublicReservationContainer — submit payload + success', () => {
     );
   });
 
-  it('does not crash or show success when the create mutation rejects', async () => {
-    mutateAsyncMock.mockRejectedValue(new Error('server down'));
+  it('renders the confirmed copy when the created reservation is CONFIRMED (auto-approval)', async () => {
+    mutateAsyncMock.mockResolvedValue({
+      reservationNumber: 'RES-101',
+      status: 'CONFIRMED',
+    } as Reservation);
 
     const { container } = renderContainer();
     await driveToReview(container, { withPhone: true });
     fireEvent.click(screen.getByText('public.submit'));
 
+    await waitFor(() => expect(screen.getByText('RES-101')).toBeInTheDocument());
+    expect(screen.getByText('public.successConfirmed')).toBeInTheDocument();
+    expect(screen.queryByText('public.successPending')).not.toBeInTheDocument();
+  });
+});
+
+describe('PublicReservationContainer — submit failures surfaced', () => {
+  beforeEach(() => {
+    settingsState.data = enabledSettings;
+    branchesState.data = [{ id: 'br-1', name: 'Main' }];
+    slotsState.data = [{ time: '19:00', available: true }] as AvailableSlot[];
+    tablesState.data = [{ id: 'tbl-12', number: '12', capacity: 4 }] as AvailableTable[];
+  });
+
+  async function driveToReview(container: HTMLElement) {
+    const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
+    fireEvent.change(dateInput, { target: { value: '2999-01-01' } });
+    fireEvent.click(screen.getByText('public.next'));
+    await screen.findByText('public.selectTime');
+    fireEvent.click(screen.getByText('19:00'));
+    fireEvent.click(screen.getByText('public.next'));
+    await screen.findByText('public.selectTable');
+    fireEvent.click(screen.getByText('public.next'));
+    await screen.findByText('public.yourInfo');
+    fireEvent.input(container.querySelector('input[autocomplete="name"]')!, {
+      target: { value: 'Ada Lovelace' },
+    });
+    fireEvent.input(container.querySelector('input[type="tel"]')!, {
+      target: { value: '+905551112233' },
+    });
+    fireEvent.click(screen.getByText('public.next'));
+    await screen.findByText('public.review.title');
+  }
+
+  function rejectionWith(status: number, message: string) {
+    return { response: { status, data: { statusCode: status, message } } };
+  }
+
+  it('shows the mapped inline alert on the review step when the create rejects (no more silent failure)', async () => {
+    mutateAsyncMock.mockRejectedValue(rejectionWith(500, 'Internal server error'));
+
+    const { container } = renderContainer();
+    await driveToReview(container);
+    fireEvent.click(screen.getByText('public.submit'));
+
     await waitFor(() => expect(mutateAsyncMock).toHaveBeenCalled());
-    // Stays on the review step (no success number rendered).
+    // Stays on the review step (no success number rendered)…
     expect(screen.queryByText('RES-99')).not.toBeInTheDocument();
     expect(screen.getByText('public.review.title')).toBeInTheDocument();
+    // …and the failure is VISIBLE: generic message, no refresh CTA.
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('public.submitError')).toBeInTheDocument();
+    expect(screen.queryByText('public.refreshTimes')).not.toBeInTheDocument();
+  });
+
+  it('maps a slot-full rejection to its specific message with the refresh CTA', async () => {
+    mutateAsyncMock.mockRejectedValue(rejectionWith(400, 'This time slot is fully booked'));
+
+    const { container } = renderContainer();
+    await driveToReview(container);
+    fireEvent.click(screen.getByText('public.submit'));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('public.errors.slotFull')).toBeInTheDocument();
+    expect(within(alert).getByText('public.refreshTimes')).toBeInTheDocument();
+  });
+
+  it('maps a 429 throttle rejection to the throttled message without a refresh CTA', async () => {
+    mutateAsyncMock.mockRejectedValue(rejectionWith(429, 'ThrottlerException: Too Many Requests'));
+
+    const { container } = renderContainer();
+    await driveToReview(container);
+    fireEvent.click(screen.getByText('public.submit'));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('public.errors.throttled')).toBeInTheDocument();
+    expect(screen.queryByText('public.refreshTimes')).not.toBeInTheDocument();
+  });
+
+  it('refresh CTA jumps back to step 2, clears the stale time+table picks, and refetches slots', async () => {
+    mutateAsyncMock.mockRejectedValue(
+      rejectionWith(400, 'This table is already reserved for the selected time period'),
+    );
+
+    const { container, queryClient } = renderContainer();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    await driveToReview(container);
+    fireEvent.click(screen.getByText('public.submit'));
+
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByText('public.errors.tableConflict')).toBeInTheDocument();
+    fireEvent.click(within(alert).getByText('public.refreshTimes'));
+
+    // Back on step 2 with the alert gone and slot queries invalidated.
+    await screen.findByText('public.selectTime');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['availableSlots'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['availableTables'] });
+    // The conflicted picks were dropped: the slot pill renders unselected
+    // and advancing without re-picking a time is blocked by step gating.
+    fireEvent.click(screen.getByText('public.next'));
+    await waitFor(() => expect(screen.getByText('public.selectTime')).toBeInTheDocument());
+    expect(screen.queryByText('public.review.title')).not.toBeInTheDocument();
+
+    // Re-picking a slot returns straight to review (return-to-review flow).
+    fireEvent.click(screen.getByText('19:00'));
+    fireEvent.click(screen.getByText('public.next'));
+    await screen.findByText('public.review.title');
   });
 });

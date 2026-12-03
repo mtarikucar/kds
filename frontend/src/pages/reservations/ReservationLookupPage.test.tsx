@@ -6,9 +6,11 @@ import { MemoryRouter } from 'react-router-dom';
  * Specs for ReservationLookupPage — the public "find my booking" form. We
  * mock the lookup + cancel mutations. Key logic: the search submit passes
  * TRIMMED phone + reservation-number to the lookup, renders the found
- * reservation, falls back to a not-found notice on rejection, only offers
- * cancel for PENDING/CONFIRMED bookings, and the cancel flow merges the
- * server response back into the displayed reservation.
+ * reservation, distinguishes a real 404 (not-found notice) from 429/5xx/
+ * network failures (temporary-error notice), only offers cancel for
+ * PENDING/CONFIRMED bookings, the cancel flow merges the server response
+ * back into the displayed reservation, and a failed cancel renders its
+ * mapped reason inline in the confirm modal instead of failing silently.
  */
 
 vi.mock('react-router-dom', async () => {
@@ -89,11 +91,29 @@ describe('ReservationLookupPage — search', () => {
     expect(screen.getByText('status.CONFIRMED')).toBeInTheDocument();
   });
 
-  it('shows the not-found notice when the lookup rejects', async () => {
-    lookupAsync.mockRejectedValue(new Error('404'));
+  it('shows the not-found notice when the lookup rejects with a real 404', async () => {
+    lookupAsync.mockRejectedValue({
+      response: { status: 404, data: { message: 'Reservation not found' } },
+    });
     renderPage();
     fillAndSearch();
     await waitFor(() => expect(screen.getByText('lookup.notFound')).toBeInTheDocument());
+    expect(screen.queryByText('lookup.temporaryError')).toBeNull();
+  });
+
+  it('shows the temporary-error notice (NOT not-found) for 429/5xx/network failures', async () => {
+    for (const err of [
+      { response: { status: 429, data: { message: 'Too Many Requests' } } },
+      { response: { status: 500, data: { message: 'Internal server error' } } },
+      new Error('network down'),
+    ]) {
+      lookupAsync.mockRejectedValue(err);
+      const { unmount } = renderPage();
+      fillAndSearch();
+      await waitFor(() => expect(screen.getByText('lookup.temporaryError')).toBeInTheDocument());
+      expect(screen.queryByText('lookup.notFound')).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -135,5 +155,58 @@ describe('ReservationLookupPage — cancel flow', () => {
       }),
     );
     await waitFor(() => expect(screen.getByText('status.CANCELLED')).toBeInTheDocument());
+  });
+
+  async function openConfirmAndCancel() {
+    renderPage();
+    fillAndSearch();
+    await waitFor(() => expect(screen.getByText('lookup.cancel')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('lookup.cancel'));
+    fireEvent.click(screen.getByText('lookup.confirmCancel'));
+  }
+
+  it('renders the deadline-passed reason inline in the modal and keeps it open', async () => {
+    lookupAsync.mockResolvedValue(reservation);
+    cancelAsync.mockRejectedValue({
+      response: { status: 400, data: { message: 'Cancellation deadline has passed' } },
+    });
+    await openConfirmAndCancel();
+
+    await waitFor(() => expect(screen.getByText('lookup.deadlinePassed')).toBeInTheDocument());
+    // Modal stayed open (confirm button still rendered), status unchanged.
+    expect(screen.getByText('lookup.confirmCancel')).toBeInTheDocument();
+    expect(screen.getByText('status.CONFIRMED')).toBeInTheDocument();
+  });
+
+  it('renders the cancellation-disabled reason for the settings gate', async () => {
+    lookupAsync.mockResolvedValue(reservation);
+    cancelAsync.mockRejectedValue({
+      response: { status: 400, data: { message: 'Cancellation is not allowed' } },
+    });
+    await openConfirmAndCancel();
+    await waitFor(() =>
+      expect(screen.getByText('lookup.cancellationDisabled')).toBeInTheDocument(),
+    );
+  });
+
+  it('falls back to the generic cancel-failed message for unknown errors', async () => {
+    lookupAsync.mockResolvedValue(reservation);
+    cancelAsync.mockRejectedValue(new Error('boom'));
+    await openConfirmAndCancel();
+    await waitFor(() => expect(screen.getByText('lookup.cancelFailed')).toBeInTheDocument());
+  });
+
+  it('clears a previous cancel error when the modal is re-opened', async () => {
+    lookupAsync.mockResolvedValue(reservation);
+    cancelAsync.mockRejectedValue({
+      response: { status: 400, data: { message: 'Cancellation deadline has passed' } },
+    });
+    await openConfirmAndCancel();
+    await waitFor(() => expect(screen.getByText('lookup.deadlinePassed')).toBeInTheDocument());
+
+    // Close and re-open: the stale error must not greet the user.
+    fireEvent.click(screen.getByText('lookup.keep'));
+    fireEvent.click(screen.getByText('lookup.cancel'));
+    expect(screen.queryByText('lookup.deadlinePassed')).toBeNull();
   });
 });

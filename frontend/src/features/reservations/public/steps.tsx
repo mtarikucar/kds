@@ -111,6 +111,10 @@ interface Step2Props extends StepCommonProps {
    *  as available (defense-in-depth against a stale or misconfigured
    *  `minAdvanceBooking` setting). */
   date: string;
+  /** True when the tenant's operating hours mark the chosen date's
+   *  weekday closed — the empty state then says "closed that day, pick
+   *  another date" instead of the misleading "no times left". */
+  isClosedDay?: boolean;
 }
 
 export const Step2TimeSlots: React.FC<Step2Props> = ({
@@ -118,6 +122,7 @@ export const Step2TimeSlots: React.FC<Step2Props> = ({
   isLoading,
   defaultDuration,
   date,
+  isClosedDay,
 }) => {
   const { t } = useTranslation('reservations');
   const { watch, setValue } = useFormContext<ReservationFormValues>();
@@ -165,7 +170,7 @@ export const Step2TimeSlots: React.FC<Step2Props> = ({
     return (
       <div className="rounded-xl border border-dashed border-border bg-muted/30 p-8 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
         <AlertCircle className="h-6 w-6 text-muted-foreground" />
-        {t('public.slots.empty')}
+        {t(isClosedDay ? 'public.slots.closedDay' : 'public.slots.empty')}
       </div>
     );
   }
@@ -395,7 +400,7 @@ interface Step5Props {
 }
 
 export const Step5Review: React.FC<Step5Props> = ({ tableName, onEditStep }) => {
-  const { t } = useTranslation('reservations');
+  const { t, i18n } = useTranslation('reservations');
   const { watch } = useFormContext<ReservationFormValues>();
   const values = watch();
 
@@ -409,7 +414,7 @@ export const Step5Review: React.FC<Step5Props> = ({ tableName, onEditStep }) => 
         <ReviewRow
           icon={<CalendarDays className="h-4 w-4" />}
           label={t('public.selectDate')}
-          value={formatReservationDate(values.date)}
+          value={formatReservationDate(values.date, i18n.language)}
           onEdit={() => onEditStep(1)}
           editLabel={t('public.review.edit')}
         />

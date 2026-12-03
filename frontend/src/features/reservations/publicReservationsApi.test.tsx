@@ -21,6 +21,12 @@ const { get, post, patch } = vi.hoisted(() => ({
 vi.mock('axios', () => ({
   default: { create: () => ({ get, post, patch }) },
 }));
+// The create hook toasts mapped errors through the shared i18n instance;
+// mock both so assertions target stable namespaced keys, not prose (and
+// the full i18n bundle stays out of this spec).
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError } }));
+vi.mock('../../i18n/config', () => ({ default: { t: (k: string) => k } }));
 
 import {
   usePublicReservationSettings,
@@ -99,6 +105,36 @@ describe('useCreatePublicReservation', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(post).toHaveBeenCalledWith('/public/reservations/t-1', { guestCount: 2 });
     expect(result.current.data).toEqual({ id: 'res-1' });
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('toasts the MAPPED translated key on a known backend failure (slot full)', async () => {
+    post.mockRejectedValue({
+      response: { status: 400, data: { message: 'This time slot is fully booked' } },
+    });
+    const client = makeClient();
+    const { result } = renderHook(() => useCreatePublicReservation(), { wrapper: wrapper(client) });
+    result.current.mutate({ tenantId: 't-1', data: { guestCount: 2 } as any });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(toastError).toHaveBeenCalledWith('reservations:public.errors.slotFull');
+  });
+
+  it('toasts the throttled key on a 429 and the generic key on unknown errors', async () => {
+    const client = makeClient();
+    const { result } = renderHook(() => useCreatePublicReservation(), { wrapper: wrapper(client) });
+
+    post.mockRejectedValue({ response: { status: 429, data: { message: 'Too Many Requests' } } });
+    result.current.mutate({ tenantId: 't-1', data: { guestCount: 2 } as any });
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('reservations:public.errors.throttled'),
+    );
+
+    post.mockRejectedValue(new Error('network down'));
+    result.current.mutate({ tenantId: 't-1', data: { guestCount: 2 } as any });
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('reservations:public.submitError'),
+    );
   });
 });
 

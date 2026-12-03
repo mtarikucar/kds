@@ -146,9 +146,13 @@ export const ReviewRow: React.FC<ReviewRowProps> = ({ label, value, icon, onEdit
 
 interface SuccessCardProps {
   reservationNumber: string;
+  /** The created reservation's status. CONFIRMED (auto-approval tenants)
+   *  renders the "confirmed, see you then" copy; anything else keeps the
+   *  pending-approval copy. */
+  status?: string;
   /** Date is shown via formatReservationDate from the shared util. */
   formattedDate: string;
-  /** "2:30 PM — 4:00 PM" pre-formatted. */
+  /** "14:30 — 16:00" pre-formatted. */
   formattedTime: string;
   guestCount: number;
   tableName?: string | null;
@@ -175,6 +179,7 @@ interface SuccessCardProps {
  */
 export const SuccessCard: React.FC<SuccessCardProps> = ({
   reservationNumber,
+  status,
   formattedDate,
   formattedTime,
   guestCount,
@@ -183,14 +188,19 @@ export const SuccessCard: React.FC<SuccessCardProps> = ({
   lookupHref,
 }) => {
   const { t } = useTranslation('reservations');
+  const isConfirmed = status === 'CONFIRMED';
   return (
     <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-5 text-center">
       <div className="mx-auto h-16 w-16 rounded-full bg-emerald-500/15 flex items-center justify-center">
         <Check className="h-8 w-8 text-emerald-500" />
       </div>
       <div className="space-y-1">
-        <h2 className="text-xl sm:text-2xl font-bold text-foreground">{t('public.successPending')}</h2>
-        <p className="text-sm text-muted-foreground">{t('public.successDescription')}</p>
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+          {t(isConfirmed ? 'public.successConfirmed' : 'public.successPending')}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t(isConfirmed ? 'public.successConfirmedDescription' : 'public.successDescription')}
+        </p>
       </div>
       <div className="rounded-xl bg-muted/40 p-4 space-y-2 text-left">
         <p className="text-xs text-muted-foreground">{t('public.yourReservationNumber')}</p>
