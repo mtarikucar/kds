@@ -725,6 +725,44 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
   }
 
+  /**
+   * A reservation row was just created (any source: public widget, staff
+   * phone entry, walk-in). ADMIN/MANAGER sockets sit in both kitchen and pos
+   * rooms; WAITER sits in pos — same fan-out as floor:layout-updated, so the
+   * admin Reservations page + POS badges refresh live.
+   */
+  emitReservationNew(
+    tenantId: string,
+    branchId: string,
+    payload: { reservationId: string; status: string; date: string },
+  ) {
+    this.server
+      .to(`kitchen-${tenantId}-${branchId}`)
+      .to(`pos-${tenantId}-${branchId}`)
+      .emit("reservation:new", payload);
+    this.logger.debug(
+      `reservation:new ${payload.reservationId} → kitchen/pos-${tenantId}`,
+    );
+  }
+
+  /**
+   * A reservation changed (lifecycle transition or edit). Same rooms as
+   * emitReservationNew; listeners just invalidate their reservation queries.
+   */
+  emitReservationUpdated(
+    tenantId: string,
+    branchId: string,
+    payload: { reservationId: string; status: string; date: string },
+  ) {
+    this.server
+      .to(`kitchen-${tenantId}-${branchId}`)
+      .to(`pos-${tenantId}-${branchId}`)
+      .emit("reservation:updated", payload);
+    this.logger.debug(
+      `reservation:updated ${payload.reservationId} → kitchen/pos-${tenantId}`,
+    );
+  }
+
   // ========================================
   // CUSTOMER-SPECIFIC EVENTS
   // ========================================

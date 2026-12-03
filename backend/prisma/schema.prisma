@@ -1759,6 +1759,11 @@ model Reservation {
 
   status String @default("PENDING") // PENDING, CONFIRMED, REJECTED, SEATED, COMPLETED, CANCELLED, NO_SHOW
 
+  /// Origin channel: ONLINE (public widget), PHONE (staff-entered call-in),
+  /// WALKIN (staff-entered walk-in). Default backfills pre-existing rows as
+  /// ONLINE — the public flow was the only write path before staff create.
+  source String @default("ONLINE")
+
   customerName  String
   /// Either customerPhone or customerEmail must be present at the
   /// application level (enforced by the @AtLeastOneOf DTO constraint).

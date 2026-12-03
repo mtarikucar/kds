@@ -14,10 +14,12 @@ import { captureException } from "../../../sentry.config";
 import { NotificationsService } from "../../notifications/notifications.service";
 import { NotificationType } from "../../notifications/dto/create-notification.dto";
 import { CreateReservationDto } from "../dto/create-reservation.dto";
+import { CreateStaffReservationDto } from "../dto/create-staff-reservation.dto";
 import { UpdateReservationDto } from "../dto/update-reservation.dto";
 import { ReservationQueryDto } from "../dto/reservation-query.dto";
 import { ReservationSettingsService } from "./reservation-settings.service";
 import { ReservationStatus } from "../constants/reservation-status.enum";
+import { ReservationSource } from "../constants/reservation-source.enum";
 import { ReservationNotificationService } from "./reservation-notification.service";
 import { KdsGateway } from "../../kds/kds.gateway";
 import {
@@ -27,6 +29,39 @@ import {
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { isReservationFeatureEnabled } from "./reservation-entitlement.util";
+
+/**
+ * Slot cap applied to no-table bookings when the branch has ZERO tables
+ * defined (table management not in use), so unlimited same-slot PENDING
+ * pile-up is impossible even when the tenant never set
+ * maxReservationsPerSlot. Code-level fallback only — no schema default.
+ */
+const ZERO_TABLE_SLOT_CAP = 10;
+
+/** Everything the conflict-checked create transaction needs — shared by the
+ * public and staff create paths so both run the SAME overlap/cap/dedup rails. */
+interface CreateReservationCoreInput {
+  tenantId: string;
+  branchId: string;
+  date: string; // YYYY-MM-DD — stored as new Date(date) = UTC midnight
+  startTime: string;
+  endTime: string;
+  guestCount: number;
+  customerName: string;
+  customerPhone?: string | null;
+  customerEmail?: string | null;
+  notes?: string | null;
+  adminNotes?: string | null;
+  tableId?: string | null;
+  source: ReservationSource;
+  status: ReservationStatus;
+  confirmedAt?: Date;
+  confirmedById?: string;
+  /** Whether the resolved branch has ≥1 table — picks the no-table conflict
+   * strategy (free-table accounting vs zero-table slot-cap fallback). */
+  branchHasTables: boolean;
+  maxReservationsPerSlot: number | null;
+}
 
 @Injectable()
 export class ReservationsService {
@@ -64,6 +99,32 @@ export class ReservationsService {
    */
   private emitFloorRefresh(tenantId: string, branchId: string) {
     this.kdsGateway?.emitFloorLayoutUpdated(tenantId, branchId, {});
+  }
+
+  /**
+   * Live-refresh signal for reservation lists/badges: reservation:new on any
+   * create (any source), reservation:updated on every lifecycle transition or
+   * edit. Best-effort + null-safe like emitFloorRefresh — a socket hiccup or a
+   * bare-constructed test instance must never fail the write.
+   */
+  private emitReservationEvent(
+    kind: "new" | "updated",
+    r: {
+      id: string;
+      status: string;
+      date: Date | string;
+      tenantId: string;
+      branchId: string;
+    },
+  ) {
+    const date =
+      r.date instanceof Date ? r.date.toISOString().split("T")[0] : r.date;
+    const payload = { reservationId: r.id, status: r.status, date };
+    if (kind === "new") {
+      this.kdsGateway?.emitReservationNew(r.tenantId, r.branchId, payload);
+    } else {
+      this.kdsGateway?.emitReservationUpdated(r.tenantId, r.branchId, payload);
+    }
   }
 
   private countReservation(status: string): void {
@@ -257,6 +318,9 @@ export class ReservationsService {
     // Check table capacity if tableId provided. We also load the table's
     // branchId so the new reservation row can inherit it (v3.0.0 strict).
     let resolvedBranchId: string | null = null;
+    // A table-assigned booking trivially proves the branch has tables; the
+    // no-table branch below refines this from the capacity aggregate.
+    let branchHasTables = true;
     if (dto.tableId) {
       const table = await this.prisma.table.findFirst({
         where: { id: dto.tableId, tenantId },
@@ -310,6 +374,7 @@ export class ReservationsService {
         _max: { capacity: true },
       });
       const maxCapacity = largest._max.capacity ?? 0;
+      branchHasTables = maxCapacity > 0;
       if (maxCapacity > 0 && dto.guestCount > maxCapacity) {
         throw new BadRequestException(
           `No table can seat a party of ${dto.guestCount}. The largest table seats ${maxCapacity}.`,
@@ -322,166 +387,24 @@ export class ReservationsService {
       : ReservationStatus.CONFIRMED;
     const confirmedAt = settings.requireApproval ? undefined : new Date();
 
-    // Serializable isolation so the overlap-check + insert is effectively
-    // atomic: two concurrent requests for the same table/time block each
-    // other via the SERIALIZABLE guarantee, and we only accept the first.
-    // The reservation-number allocation is ALSO a hot race, so we retry
-    // on the (tenantId, reservationNumber) unique index via a small loop —
-    // between findFirst's max-seen and our insert another row can land.
-    const MAX_NUMBER_RETRIES = 5;
-    let reservation: any;
-    let lastErr: unknown;
-    for (let attempt = 0; attempt < MAX_NUMBER_RETRIES; attempt++) {
-      try {
-        reservation = await this.prisma.$transaction(
-          async (tx) => {
-            // Check table time overlap inside transaction
-            if (dto.tableId) {
-              const existingTableReservations = await tx.reservation.findMany({
-                where: {
-                  tenantId,
-                  tableId: dto.tableId,
-                  date: new Date(dto.date),
-                  status: {
-                    in: [
-                      ReservationStatus.PENDING,
-                      ReservationStatus.CONFIRMED,
-                      ReservationStatus.SEATED,
-                    ],
-                  },
-                },
-              });
-
-              const requestStart = timeToMinutes(dto.startTime);
-              const requestEnd = timeToMinutes(dto.endTime);
-
-              for (const res of existingTableReservations) {
-                const resStart = timeToMinutes(res.startTime);
-                const resEnd = timeToMinutes(res.endTime);
-                if (requestStart < resEnd && requestEnd > resStart) {
-                  throw new BadRequestException(
-                    "This table is already reserved for the selected time period",
-                  );
-                }
-              }
-            }
-
-            // Check slot availability inside transaction. Branch-scope the
-            // count to match getAvailableSlots, which counts per resolved
-            // branch — without branchId here the cap was enforced TENANT-wide
-            // at booking while shown PER-BRANCH in availability, so a slot
-            // could read "available" yet the booking reject as "fully booked".
-            if (settings.maxReservationsPerSlot) {
-              const existingCount = await tx.reservation.count({
-                where: {
-                  tenantId,
-                  branchId: resolvedBranchId,
-                  date: new Date(dto.date),
-                  startTime: dto.startTime,
-                  status: {
-                    in: [
-                      ReservationStatus.PENDING,
-                      ReservationStatus.CONFIRMED,
-                      ReservationStatus.SEATED,
-                    ],
-                  },
-                },
-              });
-
-              if (existingCount >= settings.maxReservationsPerSlot) {
-                throw new BadRequestException("This time slot is fully booked");
-              }
-            }
-
-            // Duplicate reservation check inside transaction: same
-            // customer + same day + overlapping time. Bucket by the
-            // contact channel actually supplied — phone is now
-            // optional (email-only bookings allowed), and passing
-            // `customerPhone: undefined` to Prisma would drop the
-            // filter entirely and match every concurrent booking at
-            // that slot (the bug that caused 400s for email-only
-            // walk-ins). Phone wins when both are present so existing
-            // phone-based dedup behavior is preserved.
-            const customerKey = dto.customerPhone
-              ? { customerPhone: dto.customerPhone }
-              : dto.customerEmail
-                ? { customerEmail: dto.customerEmail }
-                : null;
-            if (customerKey) {
-              const existingDuplicate = await tx.reservation.findFirst({
-                where: {
-                  tenantId,
-                  ...customerKey,
-                  date: new Date(dto.date),
-                  startTime: dto.startTime,
-                  status: {
-                    in: [
-                      ReservationStatus.PENDING,
-                      ReservationStatus.CONFIRMED,
-                    ],
-                  },
-                },
-              });
-              if (existingDuplicate) {
-                throw new BadRequestException(
-                  "You already have a reservation for this time slot",
-                );
-              }
-            }
-
-            // Allocate number INSIDE the tx so our "max seen" scan sees
-            // concurrent inserts that haven't committed yet (under
-            // SERIALIZABLE isolation, the loser aborts).
-            const reservationNumber = await this.generateReservationNumber(
-              tenantId,
-              dto.date,
-              tx,
-            );
-
-            return tx.reservation.create({
-              data: {
-                reservationNumber,
-                date: new Date(dto.date),
-                startTime: dto.startTime,
-                endTime: dto.endTime,
-                guestCount: dto.guestCount,
-                customerName: dto.customerName,
-                customerPhone: dto.customerPhone,
-                customerEmail: dto.customerEmail,
-                notes: dto.notes,
-                tableId: dto.tableId,
-                tenantId,
-                // v3.0.0 — strict branch scope. Derived from the assigned
-                // table when present, else falls back to the tenant's
-                // default (first-created) branch.
-                branchId: resolvedBranchId!,
-                status,
-                confirmedAt,
-              },
-              include: { table: true },
-            });
-          },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-        break;
-      } catch (err) {
-        // P2002 on reservationNumber OR Postgres SERIALIZATION_FAILURE
-        // (40001 via P2034 in Prisma) — retry with a fresh sequence.
-        if (
-          err instanceof Prisma.PrismaClientKnownRequestError &&
-          (err.code === "P2002" || err.code === "P2034")
-        ) {
-          lastErr = err;
-          continue;
-        }
-        throw err;
-      }
-    }
-    if (!reservation) {
-      throw new ConflictException(
-        "Could not allocate a reservation number — please retry",
-      );
-    }
+    const reservation = await this.createReservationCore({
+      tenantId,
+      branchId: resolvedBranchId!,
+      date: dto.date,
+      startTime: dto.startTime,
+      endTime: dto.endTime,
+      guestCount: dto.guestCount,
+      customerName: dto.customerName,
+      customerPhone: dto.customerPhone,
+      customerEmail: dto.customerEmail,
+      notes: dto.notes,
+      tableId: dto.tableId,
+      source: ReservationSource.ONLINE,
+      status,
+      confirmedAt,
+      branchHasTables,
+      maxReservationsPerSlot: settings.maxReservationsPerSlot ?? null,
+    });
 
     // Notify admins
     try {
@@ -489,7 +412,13 @@ export class ReservationsService {
         title: "New Reservation",
         message: `${dto.customerName} - ${dto.guestCount} guests on ${dto.date} at ${dto.startTime}`,
         type: NotificationType.RESERVATION,
-        data: { reservationId: reservation.id, type: "new_reservation" },
+        // action lets the notification bell deep-link into the admin
+        // reservations page (type kept for existing consumers).
+        data: {
+          reservationId: reservation.id,
+          type: "new_reservation",
+          action: "view_reservations",
+        },
       });
     } catch (e) {
       this.logger.error(
@@ -512,14 +441,384 @@ export class ReservationsService {
     return reservation;
   }
 
+  /**
+   * Staff-side create (POST /reservations, ADMIN/MANAGER). Shares the exact
+   * conflict-checked transactional core with the public path, but:
+   *  - status starts CONFIRMED (no requireApproval funnel — the operator IS
+   *    the approver), stamped confirmedById,
+   *  - SKIPS the public-widget gates (isEnabled, minAdvanceBooking,
+   *    maxAdvanceDays, operating-hours closed-day, past-date/past-time):
+   *    staff judgment rules on the phone / at the door,
+   *  - KEEPS end>start, capacity and ALL overlap/slot-cap/dedup checks,
+   *  - endTime defaults to start + settings.defaultDuration,
+   *  - autoSeat (walk-in): requires a table; creates then immediately seats
+   *    through seat()'s guarded claim (table→OCCUPIED + floor:layout-updated).
+   */
+  async createStaffReservation(
+    scope: BranchScope,
+    dto: CreateStaffReservationDto,
+    userId: string,
+  ) {
+    const settings = await this.settingsService.getOrCreate(scope.tenantId);
+
+    // The write always lands in the caller's active branch. An explicit
+    // branchId is cross-checked instead of silently ignored so a stale
+    // client can't believe it booked into another branch.
+    if (dto.branchId && dto.branchId !== scope.branchId) {
+      throw new BadRequestException(
+        "branchId must match the active branch scope",
+      );
+    }
+
+    const source = dto.source ?? ReservationSource.PHONE;
+
+    let endTime = dto.endTime;
+    if (!endTime) {
+      // Default sitting length. Clamp at 23:59 when start + duration would
+      // cross midnight — the schema models same-day HH:mm windows only.
+      const endMinutes =
+        timeToMinutes(dto.startTime) + settings.defaultDuration;
+      endTime =
+        endMinutes >= 24 * 60
+          ? "23:59"
+          : `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(
+              endMinutes % 60,
+            ).padStart(2, "0")}`;
+    }
+    if (endTime <= dto.startTime) {
+      throw new BadRequestException("End time must be after start time");
+    }
+
+    if (dto.guestCount > settings.maxGuestsPerReservation) {
+      throw new BadRequestException(
+        `Maximum guests per reservation is ${settings.maxGuestsPerReservation}`,
+      );
+    }
+
+    if (dto.autoSeat && !dto.tableId) {
+      throw new BadRequestException("autoSeat requires a table");
+    }
+
+    let branchHasTables = true;
+    if (dto.tableId) {
+      // Scope-bound lookup (B41-B45 pattern) — a MANAGER in branch A must not
+      // book onto a branch-B / foreign-tenant table.
+      const table = await this.prisma.table.findFirst({
+        where: { id: dto.tableId, ...branchScope(scope) },
+      });
+      if (!table) {
+        throw new NotFoundException("Table not found");
+      }
+      if (dto.guestCount > table.capacity) {
+        throw new BadRequestException(`Table capacity is ${table.capacity}`);
+      }
+    } else {
+      // Same largest-table sanity check as the public no-table path.
+      const largest = await this.prisma.table.aggregate({
+        where: branchScope(scope),
+        _max: { capacity: true },
+      });
+      const maxCapacity = largest._max.capacity ?? 0;
+      branchHasTables = maxCapacity > 0;
+      if (maxCapacity > 0 && dto.guestCount > maxCapacity) {
+        throw new BadRequestException(
+          `No table can seat a party of ${dto.guestCount}. The largest table seats ${maxCapacity}.`,
+        );
+      }
+    }
+
+    const reservation = await this.createReservationCore({
+      tenantId: scope.tenantId,
+      branchId: scope.branchId,
+      date: dto.date,
+      startTime: dto.startTime,
+      endTime,
+      guestCount: dto.guestCount,
+      customerName: dto.customerName,
+      customerPhone: dto.customerPhone,
+      customerEmail: dto.customerEmail,
+      notes: dto.notes,
+      adminNotes: dto.adminNotes,
+      tableId: dto.tableId,
+      source,
+      status: ReservationStatus.CONFIRMED,
+      confirmedAt: new Date(),
+      confirmedById: userId,
+      branchHasTables,
+      maxReservationsPerSlot: settings.maxReservationsPerSlot ?? null,
+    });
+
+    // Walk-in fast path: seat immediately through the SAME guarded rails as
+    // the standalone action (status-guarded claim, steal-guarded occupy
+    // write, floor:layout-updated emit).
+    const result = dto.autoSeat
+      ? await this.seat(scope, reservation.id)
+      : reservation;
+
+    // Customer notification only for PHONE bookings (the guest left a
+    // callback channel and expects the confirmation). A WALKIN is standing
+    // at the door — nothing to send.
+    if (source === ReservationSource.PHONE) {
+      this.notifyCustomer(scope.tenantId, "confirmed", {
+        customerName: reservation.customerName,
+        customerEmail: reservation.customerEmail,
+        customerPhone: reservation.customerPhone,
+        date: dto.date,
+        startTime: dto.startTime,
+        reservationNumber: reservation.reservationNumber,
+      });
+    }
+
+    return result;
+  }
+
+  /**
+   * The conflict-checked create transaction shared by the public and staff
+   * paths. Serializable isolation so the overlap-check + insert is
+   * effectively atomic: two concurrent requests for the same table/time
+   * block each other via the SERIALIZABLE guarantee, and we only accept the
+   * first. The reservation-number allocation is ALSO a hot race, so we retry
+   * on the (tenantId, reservationNumber) unique index via a small loop —
+   * between findFirst's max-seen and our insert another row can land.
+   */
+  private async createReservationCore(input: CreateReservationCoreInput) {
+    const {
+      tenantId,
+      branchId,
+      date,
+      startTime,
+      endTime,
+      guestCount,
+      tableId,
+    } = input;
+    const activeStatuses = [
+      ReservationStatus.PENDING,
+      ReservationStatus.CONFIRMED,
+      ReservationStatus.SEATED,
+    ];
+
+    const MAX_NUMBER_RETRIES = 5;
+    let reservation: any;
+    for (let attempt = 0; attempt < MAX_NUMBER_RETRIES; attempt++) {
+      try {
+        reservation = await this.prisma.$transaction(
+          async (tx) => {
+            const requestStart = timeToMinutes(startTime);
+            const requestEnd = timeToMinutes(endTime);
+
+            // Check table time overlap inside transaction
+            if (tableId) {
+              const existingTableReservations = await tx.reservation.findMany({
+                where: {
+                  tenantId,
+                  tableId,
+                  date: new Date(date),
+                  status: { in: activeStatuses },
+                },
+              });
+
+              for (const res of existingTableReservations) {
+                const resStart = timeToMinutes(res.startTime);
+                const resEnd = timeToMinutes(res.endTime);
+                if (requestStart < resEnd && requestEnd > resStart) {
+                  throw new BadRequestException(
+                    "This table is already reserved for the selected time period",
+                  );
+                }
+              }
+            }
+
+            // No-table booking against a branch that HAS tables: verify at
+            // least one capacity-fitting table remains free for
+            // [startTime, endTime) after accounting for every overlapping
+            // active reservation. Previously the whole overlap check was
+            // skipped when tableId was absent, so no-table requests piled
+            // into a full house unchecked ("aynı yere rezervasyon
+            // yapılabiliyor"). Accounting rule: a table-assigned overlap
+            // occupies ITS table; each previously-accepted no-table overlap
+            // consumes ONE free table — reject when the free fitting tables
+            // can't cover the no-table overlaps plus this request.
+            if (!tableId && input.branchHasTables) {
+              const [tables, overlapCandidates] = await Promise.all([
+                tx.table.findMany({
+                  where: { tenantId, branchId },
+                  select: { id: true, capacity: true },
+                }),
+                tx.reservation.findMany({
+                  where: {
+                    tenantId,
+                    branchId,
+                    date: new Date(date),
+                    status: { in: activeStatuses },
+                  },
+                  select: { tableId: true, startTime: true, endTime: true },
+                }),
+              ]);
+
+              const overlapping = overlapCandidates.filter((res) => {
+                const resStart = timeToMinutes(res.startTime);
+                const resEnd = timeToMinutes(res.endTime);
+                return requestStart < resEnd && requestEnd > resStart;
+              });
+              const occupiedTableIds = new Set(
+                overlapping
+                  .filter((res) => res.tableId)
+                  .map((res) => res.tableId as string),
+              );
+              const overlappingNoTableCount = overlapping.filter(
+                (res) => !res.tableId,
+              ).length;
+              const freeFittingTables = tables.filter(
+                (t) => t.capacity >= guestCount && !occupiedTableIds.has(t.id),
+              ).length;
+
+              if (freeFittingTables <= overlappingNoTableCount) {
+                throw new BadRequestException(
+                  "No table is available for the selected time period",
+                );
+              }
+            }
+
+            // Check slot availability inside transaction. Branch-scope the
+            // count to match getAvailableSlots, which counts per resolved
+            // branch — without branchId here the cap was enforced TENANT-wide
+            // at booking while shown PER-BRANCH in availability, so a slot
+            // could read "available" yet the booking reject as "fully booked".
+            // A zero-table branch (table management not in use) can't run the
+            // free-table accounting above, so the cap falls back to
+            // ZERO_TABLE_SLOT_CAP instead of NULL = unlimited.
+            const effectiveSlotCap = input.branchHasTables
+              ? input.maxReservationsPerSlot
+              : (input.maxReservationsPerSlot ?? ZERO_TABLE_SLOT_CAP);
+            if (effectiveSlotCap) {
+              const existingCount = await tx.reservation.count({
+                where: {
+                  tenantId,
+                  branchId,
+                  date: new Date(date),
+                  startTime,
+                  status: { in: activeStatuses },
+                },
+              });
+
+              if (existingCount >= effectiveSlotCap) {
+                throw new BadRequestException("This time slot is fully booked");
+              }
+            }
+
+            // Duplicate reservation check inside transaction: same
+            // customer + same day + overlapping time. Bucket by the
+            // contact channel actually supplied — phone is now
+            // optional (email-only bookings allowed), and passing
+            // `customerPhone: undefined` to Prisma would drop the
+            // filter entirely and match every concurrent booking at
+            // that slot (the bug that caused 400s for email-only
+            // walk-ins). Phone wins when both are present so existing
+            // phone-based dedup behavior is preserved.
+            const customerKey = input.customerPhone
+              ? { customerPhone: input.customerPhone }
+              : input.customerEmail
+                ? { customerEmail: input.customerEmail }
+                : null;
+            if (customerKey) {
+              const existingDuplicate = await tx.reservation.findFirst({
+                where: {
+                  tenantId,
+                  ...customerKey,
+                  date: new Date(date),
+                  startTime,
+                  status: {
+                    in: [
+                      ReservationStatus.PENDING,
+                      ReservationStatus.CONFIRMED,
+                    ],
+                  },
+                },
+              });
+              if (existingDuplicate) {
+                throw new BadRequestException(
+                  "You already have a reservation for this time slot",
+                );
+              }
+            }
+
+            // Allocate number INSIDE the tx so our "max seen" scan sees
+            // concurrent inserts that haven't committed yet (under
+            // SERIALIZABLE isolation, the loser aborts).
+            const reservationNumber = await this.generateReservationNumber(
+              tenantId,
+              date,
+              tx,
+            );
+
+            return tx.reservation.create({
+              data: {
+                reservationNumber,
+                date: new Date(date),
+                startTime,
+                endTime,
+                guestCount,
+                customerName: input.customerName,
+                customerPhone: input.customerPhone,
+                customerEmail: input.customerEmail,
+                notes: input.notes,
+                adminNotes: input.adminNotes,
+                tableId,
+                tenantId,
+                // v3.0.0 — strict branch scope. Derived from the assigned
+                // table when present, else falls back to the tenant's
+                // default (first-created) branch.
+                branchId,
+                status: input.status,
+                confirmedAt: input.confirmedAt,
+                confirmedById: input.confirmedById,
+                source: input.source,
+              },
+              include: { table: true },
+            });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        );
+        break;
+      } catch (err) {
+        // P2002 on reservationNumber OR Postgres SERIALIZATION_FAILURE
+        // (40001 via P2034 in Prisma) — retry with a fresh sequence.
+        if (
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          (err.code === "P2002" || err.code === "P2034")
+        ) {
+          continue;
+        }
+        throw err;
+      }
+    }
+    if (!reservation) {
+      throw new ConflictException(
+        "Could not allocate a reservation number — please retry",
+      );
+    }
+
+    this.emitReservationEvent("new", reservation);
+    return reservation;
+  }
+
   async findAll(scope: BranchScope, query: ReservationQueryDto) {
     // v3.0.0 — branchScope(scope) spreads `{ tenantId, branchId }`. Pre-v3
     // this filtered by tenantId only; MANAGER on branch A could read
     // branch B's reservation list, which the v3 audit flagged.
     const where: any = { ...branchScope(scope) };
 
+    // Single-day `date` wins over the range params (back-compat — older
+    // clients only send `date`). dateFrom/dateTo are inclusive: stored dates
+    // are exact UTC midnights (`new Date("YYYY-MM-DD")`), so gte/lte on the
+    // same anchoring covers whole days with no time-of-day drift.
     if (query.date) {
       where.date = new Date(query.date);
+    } else if (query.dateFrom || query.dateTo) {
+      where.date = {
+        ...(query.dateFrom ? { gte: new Date(query.dateFrom) } : {}),
+        ...(query.dateTo ? { lte: new Date(query.dateTo) } : {}),
+      };
     }
 
     if (query.status) {
