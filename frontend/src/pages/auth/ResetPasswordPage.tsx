@@ -76,9 +76,9 @@ const ResetPasswordPage = () => {
 
   if (resetSuccess) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#faf6f0] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-xl border border-slate-200/60 shadow-sm p-8">
-          <h1 className="text-2xl font-heading font-bold text-slate-900 text-center mb-6">{t('auth:resetPassword.passwordReset')}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917] text-center mb-6">{t('auth:resetPassword.passwordReset')}</h1>
           <div className="space-y-4">
             <div className="text-center">
               <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
@@ -118,9 +118,9 @@ const ResetPasswordPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#faf6f0] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-xl border border-slate-200/60 shadow-sm p-8">
-        <h1 className="text-2xl font-heading font-bold text-slate-900 text-center mb-6">{t('auth:resetPassword.title')}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917] text-center mb-6">{t('auth:resetPassword.title')}</h1>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="text-center mb-4">
             <p className="text-slate-600 text-sm">
