@@ -109,7 +109,6 @@
       "apply": "Uygula",
       "remove": "Kaldır",
       "applied": "{{code}} indirimi uygulandı",
-      "discount": "Kupon indirimi",
       "checking": "Kupon kontrol ediliyor…",
       "coupon_unknown": "Bu kupon kodu geçerli değil.",
       "coupon_expired": "Bu kuponun süresi doldu.",
