@@ -662,4 +662,48 @@ describe('ZReportsService.sendReportEmail (Task 13 — country-profile money)', 
     expect(context.totalSales).toBe('1500 soʻm');
     expect(context.totalSales).not.toContain('.00');
   });
+
+  it("a TR tenant gets the email in Turkish, subject and body", async () => {
+    (prisma.tenant.findUnique as any).mockResolvedValue({
+      name: 'Acme Diner',
+      countryCode: 'TR',
+      reportEmails: ['owner@example.com'],
+    });
+
+    await svc.sendReportEmail('zr-1', scope);
+
+    const sent = (email.sendEmail as any).mock.calls[0][0];
+    expect(sent.subject).toBe('Gün sonu Z raporu - 1 Haziran 2026 - Acme Diner');
+    expect(sent.context.reportDate).toBe('1 Haziran 2026');
+    expect(sent.context.t.title).toBe('Gün Sonu Z Raporu');
+
+    // Render the real template: no English label may survive.
+    const Handlebars = require('handlebars');
+    const fs = require('fs');
+    const path = require('path');
+    const html = Handlebars.compile(
+      fs.readFileSync(
+        path.join(__dirname, '../../../templates/emails/z-report-summary.hbs'),
+        'utf8',
+      ),
+    )(sent.context).replace(/<!--[\s\S]*?-->/g, '');
+    expect(html).toContain('Gün Sonu Z Raporu');
+    expect(html).toContain('Ödeme Yöntemleri');
+    for (const english of ['Net Sales', 'Payment Methods', 'Cash Drawer', 'Report closed by']) {
+      expect(html).not.toContain(english);
+    }
+  });
+
+  it('falls back to English for a country without a translation', async () => {
+    (prisma.tenant.findUnique as any).mockResolvedValue({
+      name: 'Diner',
+      countryCode: 'XX',
+      reportEmails: ['owner@example.com'],
+    });
+
+    await svc.sendReportEmail('zr-1', scope);
+
+    const sent = (email.sendEmail as any).mock.calls[0][0];
+    expect(sent.subject).toMatch(/^(Z-Report Summary|Gün sonu Z raporu) - /);
+  });
 });

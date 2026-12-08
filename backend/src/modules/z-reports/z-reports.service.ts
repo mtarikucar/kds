@@ -18,6 +18,7 @@ import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
 import { paginated } from "../../common/pagination";
 import { format } from "date-fns";
+import { zReportEmailCopy } from "./z-report-email.i18n";
 import { ZReportPdfService } from "./services/z-report-pdf.service";
 import { ZReportAggregator } from "./services/z-report-aggregator.service";
 import { resolveCountryProfile } from "../../common/country/country.service";
@@ -541,6 +542,9 @@ export class ZReportsService {
     const profile = resolveCountryProfile(tenant.countryCode);
     const money = (amount: unknown) =>
       formatMoneyForDocument(Number(amount), profile);
+    // The business's language, from its country profile (TR → Turkish).
+    const copy = zReportEmailCopy(profile.defaultLocale);
+    const { dateLocale, subject: subjectFor, ...t } = copy;
 
     // Parse top products from JSON
     const topProducts = (report.topProducts as any[]) || [];
@@ -559,11 +563,14 @@ export class ZReportsService {
     const emailContext = {
       restaurantName: tenant.name,
       reportNumber: report.reportNumber,
-      reportDate: format(new Date(report.reportDate), "MMMM dd, yyyy"),
+      t,
+      reportDate: format(new Date(report.reportDate), "d MMMM yyyy", {
+        locale: dateLocale,
+      }),
       closingTime: format(new Date(report.closingTime), "HH:mm"),
       closedByName: closedBy
         ? `${closedBy.firstName} ${closedBy.lastName}`
-        : "System",
+        : t.system,
 
       // Sales summary
       totalSales: money(report.totalSales),
@@ -617,7 +624,12 @@ export class ZReportsService {
       // Send email to all recipients
       const success = await this.emailService.sendEmail({
         to: recipients.join(", "),
-        subject: `Z-Report Summary - ${format(new Date(report.reportDate), "MMM dd, yyyy")} - ${tenant.name}`,
+        subject: subjectFor(
+          format(new Date(report.reportDate), "d MMMM yyyy", {
+            locale: dateLocale,
+          }),
+          tenant.name,
+        ),
         template: "z-report-summary",
         context: emailContext,
       });
