@@ -102,6 +102,19 @@
       "title": "Semt (coming soon)",
       "description": "The independent delivery platform. When the integration is ready it will be included in the delivery package free of charge.",
       "badge": "Coming soon · Free"
+    },
+    "coupon": {
+      "label": "Coupon code",
+      "placeholder": "e.g. KURUCU",
+      "apply": "Apply",
+      "remove": "Remove",
+      "applied": "{{code}} discount applied",
+      "checking": "Checking coupon…",
+      "coupon_unknown": "This coupon code is not valid.",
+      "coupon_expired": "This coupon has expired.",
+      "coupon_exhausted": "This coupon has no places left.",
+      "coupon_already_used": "You have already used this coupon.",
+      "coupon_not_applicable": "The founder bundle needs the Licence, Delivery Integrations and Advanced Reports together."
     }
   },
   "invoices": {

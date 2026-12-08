@@ -128,6 +128,8 @@ export const usePurchaseAddOnViaCheckout = () => {
        * is not optional — a checkout without it is refused.
        */
       acceptedDocumentIds: string[];
+      /** Launch coupon; the server re-prices the cart or ignores it. */
+      couponCode?: string;
     }): Promise<AddOnCheckoutIntent> => {
       const user = useAuthStore.getState().user;
       if (!user) throw new Error('Not authenticated');
@@ -140,7 +142,9 @@ export const usePurchaseAddOnViaCheckout = () => {
         },
       ];
       const r = await api.post('/v1/checkout/intent', {
-        cart: { items },
+        cart: input.couponCode
+          ? { items, couponCode: input.couponCode }
+          : { items },
         acceptedDocumentIds: input.acceptedDocumentIds,
         buyer: {
           email: user.email,

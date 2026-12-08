@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import api from '../../lib/api';
 import { useTranslation } from 'react-i18next';
 import { Check, Lock, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
@@ -72,6 +73,24 @@ const SemtComingSoonRow = () => {
  * from the licensing snapshot, the same catalog read checkout prices from, so
  * the total on screen is the total charged.
  */
+interface CouponQuote {
+  totalCents: number;
+  couponCode?: string;
+  warnings: Array<{ code: string; ref: string }>;
+}
+
+function initialCoupon(): string {
+  try {
+    return (
+      new URLSearchParams(window.location.search).get('kupon') ?? ''
+    )
+      .trim()
+      .toUpperCase();
+  } catch {
+    return '';
+  }
+}
+
 const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   const { t } = useTranslation(['licensing', 'common']);
   const { data: products, isLoading } = useCatalogPricing();
@@ -225,10 +244,51 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     return lines;
   }, [pickedLines, depAutoAdded, licenceAutoAdded, licenceProduct]);
 
-  const totalCents = billLines.reduce(
+  const listTotalCents = billLines.reduce(
     (sum, l) => sum + unitCents(l.product) * l.qty,
     0,
   );
+
+  // Launch coupon. The SERVER prices it (POST /v1/checkout/quote, the same
+  // pricer checkout charges from); the store only shows that answer. A link
+  // like /admin/license?kupon=KURUCU arrives with the code already applied.
+  const [couponInput, setCouponInput] = useState(() => initialCoupon());
+  const [coupon, setCoupon] = useState(() => initialCoupon());
+  const cartItems = billLines.map((l) => ({
+    type: 'addon' as const,
+    code: l.product.code,
+    qty: l.qty,
+  }));
+  const cartKey = JSON.stringify(cartItems);
+  const [couponQuote, setCouponQuote] = useState<{
+    isFetching: boolean;
+    data?: CouponQuote;
+  }>({ isFetching: false });
+  useEffect(() => {
+    if (!coupon || cartItems.length === 0) {
+      setCouponQuote({ isFetching: false });
+      return;
+    }
+    let cancelled = false;
+    setCouponQuote({ isFetching: true });
+    api
+      .post<CouponQuote>('/v1/checkout/quote', {
+        items: cartItems,
+        couponCode: coupon,
+      })
+      .then((r) => !cancelled && setCouponQuote({ isFetching: false, data: r.data }))
+      .catch(() => !cancelled && setCouponQuote({ isFetching: false }));
+    return () => {
+      cancelled = true;
+    };
+    // cartKey stands in for cartItems, which is a new array every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coupon, cartKey]);
+  const couponApplied = !!coupon && !!couponQuote.data?.couponCode;
+  const couponWarning = coupon
+    ? couponQuote.data?.warnings.find((w) => w.code.startsWith('coupon_'))
+    : undefined;
+  const totalCents = couponApplied ? couponQuote.data!.totalCents : listTotalCents;
   // What the same basket costs at the next renewal: full list, no proration.
   const renewalCents = billLines.reduce(
     (sum, l) => (l.product.billing === 'annual' ? sum + l.product.priceCents * l.qty : sum),
@@ -257,6 +317,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
           qty: l.qty,
         })),
         acceptedDocumentIds: acceptedDocs,
+        ...(couponApplied ? { couponCode: coupon } : {}),
       });
     } finally {
       setBusy(false);
@@ -542,6 +603,63 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             ))}
           </ul>
         )}
+
+        <div className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-800">
+          <label
+            htmlFor="catalog-coupon"
+            className="block text-xs font-semibold text-gray-900 dark:text-gray-100"
+          >
+            {t('licensing:store.coupon.label')}
+          </label>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setCoupon(couponInput.trim().toUpperCase());
+            }}
+          >
+            <input
+              id="catalog-coupon"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value)}
+              placeholder={t('licensing:store.coupon.placeholder')}
+              autoComplete="off"
+              className="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm uppercase dark:border-gray-700 dark:bg-gray-900"
+            />
+            {coupon ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setCoupon('');
+                  setCouponInput('');
+                }}
+              >
+                {t('licensing:store.coupon.remove')}
+              </Button>
+            ) : (
+              <Button type="submit" variant="outline" disabled={!couponInput.trim()}>
+                {t('licensing:store.coupon.apply')}
+              </Button>
+            )}
+          </form>
+          {coupon && couponQuote.isFetching && (
+            <p className="text-xs text-gray-500">{t('licensing:store.coupon.checking')}</p>
+          )}
+          {couponApplied && (
+            <div className="flex items-center justify-between text-sm text-green-700 dark:text-green-400">
+              <span>{t('licensing:store.coupon.applied', { code: coupon })}</span>
+              <span className="tabular-nums">
+                −{formatCents(listTotalCents - totalCents)}
+              </span>
+            </div>
+          )}
+          {couponWarning && !couponQuote.isFetching && (
+            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+              {t(`licensing:store.coupon.${couponWarning.code}`)}
+            </p>
+          )}
+        </div>
 
         <div className="border-t border-gray-200 pt-3 dark:border-gray-800">
           <div className="flex items-center justify-between">
