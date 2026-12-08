@@ -53,9 +53,9 @@ const VerifyEmailPage = () => {
 
   if (state === 'success') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#faf6f0] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-xl border border-slate-200/60 shadow-sm p-8">
-          <h1 className="text-2xl font-heading font-bold text-slate-900 text-center mb-6">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917] text-center mb-6">
             {t('verifyEmail.success')}
           </h1>
           <div className="text-center">
@@ -78,9 +78,9 @@ const VerifyEmailPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#faf6f0] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-xl border border-slate-200/60 shadow-sm p-8">
-        <h1 className="text-2xl font-heading font-bold text-slate-900 text-center mb-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917] text-center mb-2">
           {t('verifyEmail.title')}
         </h1>
         <p className="text-sm text-slate-500 text-center mb-6">{t('verifyEmail.description')}</p>

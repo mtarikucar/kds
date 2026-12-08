@@ -202,7 +202,7 @@ const LoginPage = () => {
 
         {/* Header */}
         <motion.div variants={itemVariants} className="text-center mb-8">
-          <h1 className="text-3xl font-heading font-bold text-slate-900 mb-2">
+          <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1c1917] mb-2">
             {t('auth:login.welcomeBack', 'Welcome Back')}
           </h1>
           <p className="text-slate-600">

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AuthLayout from './AuthLayout';
 
@@ -13,32 +13,6 @@ vi.mock('react-i18next', () => ({
   }),
   // i18n/config (imported transitively via RTL_LANGUAGES) calls .use(initReactI18next).
   initReactI18next: { type: '3rdParty', init: () => {} },
-}));
-
-// framer-motion: render the underlying tag, drop animation-only props so the
-// DOM stays clean. AnimatePresence is a passthrough.
-vi.mock('framer-motion', () => ({
-  AnimatePresence: ({ children }: any) => <>{children}</>,
-  motion: new Proxy(
-    {},
-    {
-      get: (_t, tag: string) => {
-        return ({
-          variants,
-          initial,
-          animate,
-          exit,
-          transition,
-          whileHover,
-          whileTap,
-          ...props
-        }: any) => {
-          const Tag = tag as any;
-          return <Tag {...props} />;
-        };
-      },
-    },
-  ),
 }));
 
 vi.mock('../LanguageSwitcher', () => ({
@@ -55,41 +29,19 @@ function renderLayout() {
   );
 }
 
-describe('AuthLayout mascot click area', () => {
-  // Regression test: the mascot PNG canvas is mostly transparent padding, so the
-  // full-bleed <img> must never be a click target — otherwise the invisible
-  // padding (which can overlap the form) intercepts clicks meant for the inputs.
-  it('renders the full-bleed mascot image as non-interactive (pointer-events-none, no onClick)', () => {
+describe('AuthLayout brand panel', () => {
+  it('shows the product headline and the four feature points', () => {
     renderLayout();
-    const img = screen.getByAltText('HummyTummy Chef Mascot');
-    expect(img.className).toContain('pointer-events-none');
-
-    // Clicking the raw <img> must NOT open the speech bubble — there is no
-    // onClick handler on it anymore (jsdom doesn't honor pointer-events on
-    // fireEvent, so this only passes if the handler was actually removed).
-    fireEvent.click(img);
-    expect(screen.queryByText(/^auth:mascot\.messages\./)).not.toBeInTheDocument();
+    expect(screen.getByText('auth:branding.panel.loginTitle')).toBeInTheDocument();
+    for (const n of [1, 2, 3, 4]) {
+      expect(screen.getByText(`auth:branding.panel.point${n}`)).toBeInTheDocument();
+    }
   });
 
-  it('exposes a small, separate hotspot over the chef that carries the click handler', () => {
-    renderLayout();
-    const hotspot = screen.getByRole('button', { name: 'Interact with mascot' });
-
-    // The hotspot must be a small region (sized to the visible chef), not the
-    // full mascot bounding box.
-    expect(hotspot.className).toContain('w-[42%]');
-    expect(hotspot.className).toContain('h-[78%]');
-    expect(hotspot.className).not.toContain('w-[400px]');
-  });
-
-  it('shows the joke/fact speech bubble when the hotspot is clicked', () => {
-    renderLayout();
-    expect(screen.queryByText(/^auth:mascot\.messages\./)).not.toBeInTheDocument();
-
-    const hotspot = screen.getByRole('button', { name: 'Interact with mascot' });
-    fireEvent.click(hotspot);
-
-    expect(screen.getByText(/^auth:mascot\.messages\./)).toBeInTheDocument();
+  it('has no mascot image and no decorative emoji', () => {
+    const { container } = renderLayout();
+    expect(container.querySelector('img')).toBeNull();
+    expect((container.textContent ?? '').replace(/\u00a9/g, '')).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
 

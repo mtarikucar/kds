@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{t.lang}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily Z-Report Summary</title>
+    <title>{{t.title}}</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -185,7 +185,7 @@
             </div>
         </div>
 
-        <h1>Daily Z-Report Summary</h1>
+        <h1>{{t.title}}</h1>
 
         <!-- Key Metrics -->
         <div class="summary-grid">
@@ -193,62 +193,62 @@
                 <div class="summary-cell">
                     <div class="metric-box">
                         <div class="metric-value success">{{netSales}}</div>
-                        <div class="metric-label">Net Sales</div>
+                        <div class="metric-label">{{t.netSales}}</div>
                     </div>
                 </div>
                 <div class="summary-cell">
                     <div class="metric-box">
                         <div class="metric-value">{{totalOrders}}</div>
-                        <div class="metric-label">Total Orders</div>
+                        <div class="metric-label">{{t.totalOrders}}</div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Sales Summary -->
-        <h2>Sales Summary</h2>
+        <h2>{{t.salesSummary}}</h2>
         <table>
             <tr>
-                <td>Gross Sales</td>
+                <td>{{t.grossSales}}</td>
                 <td class="text-right">{{totalSales}}</td>
             </tr>
             <tr>
-                <td>Discounts</td>
+                <td>{{t.discounts}}</td>
                 <td class="text-right amount-negative">-{{totalDiscount}}</td>
             </tr>
             <tr>
-                <td>Refunds</td>
+                <td>{{t.refunds}}</td>
                 <td class="text-right amount-negative">-{{totalRefunds}}</td>
             </tr>
             <tr style="font-weight: bold; background-color: #f9fafb;">
-                <td>Net Sales</td>
+                <td>{{t.netSales}}</td>
                 <td class="text-right amount-positive">{{netSales}}</td>
             </tr>
         </table>
 
         <!-- Order Types -->
-        <h2>Order Types</h2>
+        <h2>{{t.orderTypes}}</h2>
         <table>
             <thead>
                 <tr>
-                    <th>Type</th>
-                    <th class="text-center">Orders</th>
-                    <th class="text-right">Sales</th>
+                    <th>{{t.type}}</th>
+                    <th class="text-center">{{t.orders}}</th>
+                    <th class="text-right">{{t.sales}}</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>Dine In</td>
+                    <td>{{t.dineIn}}</td>
                     <td class="text-center">{{dineInOrders}}</td>
                     <td class="text-right">{{dineInSales}}</td>
                 </tr>
                 <tr>
-                    <td>Takeaway</td>
+                    <td>{{t.takeaway}}</td>
                     <td class="text-center">{{takeawayOrders}}</td>
                     <td class="text-right">{{takeawaySales}}</td>
                 </tr>
                 <tr>
-                    <td>Delivery</td>
+                    <td>{{t.delivery}}</td>
                     <td class="text-center">{{deliveryOrders}}</td>
                     <td class="text-right">{{deliverySales}}</td>
                 </tr>
@@ -256,28 +256,28 @@
         </table>
 
         <!-- Payment Methods -->
-        <h2>Payment Methods</h2>
+        <h2>{{t.paymentMethods}}</h2>
         <table>
             <thead>
                 <tr>
-                    <th>Method</th>
-                    <th class="text-center">Count</th>
-                    <th class="text-right">Amount</th>
+                    <th>{{t.method}}</th>
+                    <th class="text-center">{{t.count}}</th>
+                    <th class="text-right">{{t.amount}}</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>Cash</td>
+                    <td>{{t.cash}}</td>
                     <td class="text-center">{{cashPaymentCount}}</td>
                     <td class="text-right">{{cashPayments}}</td>
                 </tr>
                 <tr>
-                    <td>Card</td>
+                    <td>{{t.card}}</td>
                     <td class="text-center">{{cardPaymentCount}}</td>
                     <td class="text-right">{{cardPayments}}</td>
                 </tr>
                 <tr>
-                    <td>Digital</td>
+                    <td>{{t.digital}}</td>
                     <td class="text-center">{{digitalPaymentCount}}</td>
                     <td class="text-right">{{digitalPayments}}</td>
                 </tr>
@@ -285,31 +285,31 @@
         </table>
 
         <!-- Cash Reconciliation -->
-        <h2>Cash Drawer</h2>
+        <h2>{{t.cashDrawer}}</h2>
         <div class="cash-reconciliation {{cashDifferenceClass}}">
             <table style="margin-bottom: 0;">
                 <tr>
-                    <td>Opening Balance</td>
+                    <td>{{t.openingBalance}}</td>
                     <td class="text-right">{{openingCash}}</td>
                 </tr>
                 <tr>
-                    <td>Cash Sales</td>
+                    <td>{{t.cashSales}}</td>
                     <td class="text-right amount-positive">+{{cashPayments}}</td>
                 </tr>
                 <tr>
-                    <td>Cash In/Out</td>
+                    <td>{{t.cashInOut}}</td>
                     <td class="text-right">{{cashInOut}}</td>
                 </tr>
                 <tr>
-                    <td><strong>Expected Cash</strong></td>
+                    <td><strong>{{t.expectedCash}}</strong></td>
                     <td class="text-right"><strong>{{expectedCash}}</strong></td>
                 </tr>
                 <tr>
-                    <td><strong>Counted Cash</strong></td>
+                    <td><strong>{{t.countedCash}}</strong></td>
                     <td class="text-right"><strong>{{countedCash}}</strong></td>
                 </tr>
                 <tr style="font-size: 18px; font-weight: bold;">
-                    <td>Difference</td>
+                    <td>{{t.difference}}</td>
                     <td class="text-right {{#if isNegativeDifference}}amount-negative{{else}}{{#if isPositiveDifference}}amount-positive{{/if}}{{/if}}">
                         {{#if isNegativeDifference}}-{{/if}}{{cashDifferenceAbs}}
                     </td>
@@ -319,7 +319,7 @@
 
         {{#if topProducts.length}}
         <!-- Top Products -->
-        <h2>Top Selling Products</h2>
+        <h2>{{t.topProducts}}</h2>
         <div class="top-products">
             {{#each topProducts}}
             <div class="product-row">
@@ -327,7 +327,7 @@
                     <span class="product-name">{{this.name}}</span>
                 </div>
                 <div class="product-stats">
-                    {{this.quantity}} sold - {{this.revenue}}
+                    {{this.quantity}} {{../t.sold}} - {{this.revenue}}
                 </div>
             </div>
             {{/each}}
@@ -336,27 +336,27 @@
 
         {{#if cancelledOrders}}
         <!-- Cancelled Orders -->
-        <h2>Cancelled Orders</h2>
+        <h2>{{t.cancelledOrders}}</h2>
         <table>
             <tr>
-                <td>Cancelled Orders</td>
+                <td>{{t.cancelledOrders}}</td>
                 <td class="text-right">{{cancelledOrders}}</td>
             </tr>
             <tr>
-                <td>Cancelled Amount</td>
+                <td>{{t.cancelledAmount}}</td>
                 <td class="text-right amount-negative">{{cancelledOrdersAmount}}</td>
             </tr>
         </table>
         {{/if}}
 
         <div class="footer">
-            <p>Report closed by: <strong>{{closedByName}}</strong></p>
-            <p>Closing time: {{closingTime}}</p>
+            <p>{{t.closedBy}}: <strong>{{closedByName}}</strong></p>
+            <p>{{t.closingTime}}: {{closingTime}}</p>
             <p style="margin-top: 20px; font-size: 12px; color: #9ca3af;">
-                This is an automated report generated by {{restaurantName}} POS System.
+                {{t.automated}}
             </p>
             <p style="font-size: 12px; color: #9ca3af;">
-                &copy; {{currentYear}} Restaurant POS. All rights reserved.
+                &copy; {{currentYear}} HummyTummy
             </p>
         </div>
     </div>
