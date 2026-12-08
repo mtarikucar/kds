@@ -135,6 +135,19 @@ describe('ProfilePage save → returnTo redirect (open-redirect guard)', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it.each(['//evil.com', '/\\evil.com', '/\t/evil.com'])(
+    'ignores a host-smuggling returnTo (%j) and does not redirect',
+    async (returnTo) => {
+      params = { returnTo };
+      updateProfile.mockImplementation((_d: any, opts: any) => opts.onSuccess());
+      renderPage();
+
+      fireEvent.click(screen.getByRole('button', { name: 'common:app.save' }));
+      await waitFor(() => expect(updateProfile).toHaveBeenCalled());
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
+
   it('stays on the page (no redirect) when there is no returnTo', async () => {
     updateProfile.mockImplementation((_d: any, opts: any) => opts.onSuccess());
     renderPage();

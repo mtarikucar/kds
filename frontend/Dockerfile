@@ -1,4 +1,4 @@
-FROM node:18 AS development
+FROM node:24 AS development
 
 WORKDIR /app
 
@@ -12,7 +12,7 @@ EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host"]
 
 # Production build stage
-FROM node:18-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 

@@ -13,9 +13,9 @@ permissions:
   contents: read
 
 env:
-  # jsdom 27 (frontend tests) needs require(esm), i.e. Node >= 20.19;
-  # matches backend/landing Dockerfiles which already run node:20.
-  NODE_VERSION: '20.x'
+  # Node 24 LTS: matches the backend, frontend and landing Dockerfiles
+  # (Node 20 reached end of life in April 2026).
+  NODE_VERSION: '24.x'
 
 jobs:
   backend-quality:
