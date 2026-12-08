@@ -65,9 +65,19 @@ describe('PricingPage', () => {
     // The offer IS that a restaurant can run its floor without paying.
     mockPricing.mockReturnValue({ data: [product()], isLoading: false });
     renderPage();
-    // The free-core block lists eleven capabilities; assert the block renders
-    // rather than its translated copy (i18n resources are not loaded here).
+    // The free-core block lists eleven capabilities; assert the block renders.
     expect(screen.getByText(/freeCore\.items\.pos|POS/)).toBeInTheDocument();
+  });
+
+  it('shows translated copy, never raw i18n keys', () => {
+    // The copy lives under `pricing` in the common namespace. The page used
+    // to ask a `pricing` namespace that does not exist, so the live site
+    // showed "freeCore.title" and friends instead of text.
+    mockPricing.mockReturnValue({ data: [product()], isLoading: false });
+    const { container } = renderPage();
+    expect(container.textContent).not.toMatch(
+      /freeCore\.|licenceNote|kdvNote|pricing:/,
+    );
   });
 
   it('renders nothing priced while the catalog is loading', () => {

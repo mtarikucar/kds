@@ -8,23 +8,25 @@ import { DeliveryLogService } from "../services/delivery-log.service";
 
 /**
  * Long-tail spec for the order-polling cron's coordination shell. Load-
- * bearing contracts: advisory lock gates work across replicas (loser skips,
- * winner runs runOnce + unlocks), and the isRunning flag prevents an
- * overrunning tick from racing the next one (double-polling = double-billed
- * API quota).
+ * bearing contracts: a transaction-scoped advisory lock gates work across
+ * replicas (loser skips, winner runs runOnce; no session unlock that could
+ * land on another pooled connection), and an overrunning tick is never
+ * raced by the next one (double-polling = double-billed API quota).
  */
 describe("OrderPollingScheduler", () => {
   function makeScheduler(locked: boolean) {
     const calls: string[] = [];
-    const prisma = {
+    const mock: any = {
       $queryRawUnsafe: jest.fn((sql: string) => {
         calls.push(sql);
-        if (sql.includes("pg_try_advisory_lock")) {
+        if (sql.includes("pg_try_advisory")) {
           return Promise.resolve([{ locked }]);
         }
         return Promise.resolve([]);
       }),
-    } as unknown as PrismaService;
+    };
+    mock.$transaction = jest.fn(async (cb: any) => cb(mock));
+    const prisma = mock as PrismaService;
     const sched = new OrderPollingScheduler(
       prisma,
       {} as AdapterFactory,
@@ -39,11 +41,13 @@ describe("OrderPollingScheduler", () => {
     return { sched, calls, runOnce };
   }
 
-  it("runs once and unlocks when the lock is acquired", async () => {
+  it("runs once under a transaction-scoped lock when the lock is acquired", async () => {
     const { sched, calls, runOnce } = makeScheduler(true);
     await sched.pollOrders();
     expect(runOnce).toHaveBeenCalledTimes(1);
-    expect(calls.some((s) => s.includes("pg_advisory_unlock"))).toBe(true);
+    expect(calls).toEqual([
+      expect.stringContaining("pg_try_advisory_xact_lock"),
+    ]);
   });
 
   it("skips runOnce when another replica holds the lock", async () => {
@@ -54,8 +58,15 @@ describe("OrderPollingScheduler", () => {
 
   it("skips a re-entrant tick while one is in flight", async () => {
     const { sched, runOnce } = makeScheduler(true);
-    (sched as unknown as { isRunning: boolean }).isRunning = true;
-    await sched.pollOrders();
-    expect(runOnce).not.toHaveBeenCalled();
+    let finish!: () => void;
+    runOnce.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const first = sched.pollOrders();
+    await new Promise((r) => setImmediate(r));
+    await sched.pollOrders(); // overlapping tick
+    expect(runOnce).toHaveBeenCalledTimes(1);
+    finish();
+    await first;
   });
 });

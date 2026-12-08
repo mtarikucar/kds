@@ -33,8 +33,44 @@ import { PrismaService } from "../../prisma/prisma.service";
  * the same job string yields the same lock across replicas. Lock collisions
  * across different jobs are mathematically possible but harmless — the loser
  * just retries next tick. The 32-bit hash space gives ~4B distinct slots.
+ *
+ * POOL BUDGET (v3): the lock-holding transaction pins one pool connection
+ * while run() asks the SAME pool for more. Prisma's pool is small (13 in
+ * prod), and on the hour ~15 crons tick together (30 s / 1 min / 5 min /
+ * hourly / daily). When every connection was a lock holder idling in its
+ * transaction, no run() could get a connection: each waited the 10 s pool
+ * timeout and failed ("Timed out fetching a new connection from the
+ * connection pool"), every day at 00:00/04:00/06:00/09:00. So at most
+ * `SCHEDULER_LOCK_CONCURRENCY` (default 3) holders may be open at once in
+ * this process; further jobs wait in memory, not on a connection. A job
+ * whose previous tick is still running or queued here is skipped, exactly
+ * as it would be if another replica held its lock.
  */
 export async function withAdvisoryLock(
+  prisma: PrismaService,
+  jobName: string,
+  run: () => Promise<void>,
+  logger?: Logger,
+  opts?: { timeoutMs?: number; maxWaitMs?: number },
+): Promise<void> {
+  if (activeJobs.has(jobName)) {
+    logger?.debug(`skip ${jobName}: previous run still in progress`);
+    return;
+  }
+  activeJobs.add(jobName);
+  try {
+    await holderSlots.acquire();
+    try {
+      await holdLockAndRun(prisma, jobName, run, logger, opts);
+    } finally {
+      holderSlots.release();
+    }
+  } finally {
+    activeJobs.delete(jobName);
+  }
+}
+
+async function holdLockAndRun(
   prisma: PrismaService,
   jobName: string,
   run: () => Promise<void>,
@@ -59,6 +95,36 @@ export async function withAdvisoryLock(
     },
   );
 }
+
+/** Jobs running or queued in this process, by name. */
+const activeJobs = new Set<string>();
+
+/** Counting semaphore: FIFO, no timeouts, never holds a DB connection. */
+class Semaphore {
+  private waiters: Array<() => void> = [];
+  constructor(private free: number) {}
+
+  acquire(): Promise<void> {
+    if (this.free > 0) {
+      this.free -= 1;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => this.waiters.push(resolve));
+  }
+
+  release(): void {
+    const next = this.waiters.shift();
+    if (next) next();
+    else this.free += 1;
+  }
+}
+
+function holderLimit(): number {
+  const n = Number.parseInt(process.env.SCHEDULER_LOCK_CONCURRENCY ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : 3;
+}
+
+const holderSlots = new Semaphore(holderLimit());
 
 /** Deterministic 32-bit hash. Stable for the same input across processes. */
 function djb2(s: string): number {

@@ -84,3 +84,83 @@ describe("withAdvisoryLock", () => {
     expect(opts.maxWait).toBe(10_000);
   });
 });
+
+/**
+ * Pool budget. Each lock holder pins a pool connection while run() needs
+ * more from the same pool; on the hour ~15 crons tick together, and when
+ * every connection was a holder no run() could get one (prod: "Timed out
+ * fetching a new connection from the connection pool", connection limit 13).
+ */
+describe("withAdvisoryLock pool budget", () => {
+  function makePrisma() {
+    let open = 0;
+    let peak = 0;
+    const prisma: any = {
+      $queryRawUnsafe: jest.fn(async () => [{ locked: true }]),
+      $transaction: jest.fn(async (cb: any) => {
+        open += 1;
+        peak = Math.max(peak, open);
+        try {
+          return await cb(prisma);
+        } finally {
+          open -= 1;
+        }
+      }),
+    };
+    return { prisma, peak: () => peak };
+  }
+
+  const tick = () => new Promise((r) => setImmediate(r));
+
+  it("keeps at most 3 lock-holding transactions open at once", async () => {
+    const { prisma, peak } = makePrisma();
+    const finishers: Array<() => void> = [];
+    const jobs = Array.from({ length: 10 }, (_, i) =>
+      withAdvisoryLock(
+        prisma,
+        `budget-job-${i}`,
+        () => new Promise<void>((resolve) => finishers.push(resolve)),
+      ),
+    );
+    for (let i = 0; i < 10; i += 1) {
+      await tick();
+      expect(peak()).toBeLessThanOrEqual(3);
+      finishers.shift()?.();
+    }
+    await Promise.all(jobs);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(10);
+    expect(peak()).toBe(3);
+  });
+
+  it("skips a job whose previous run is still in progress in this process", async () => {
+    const { prisma } = makePrisma();
+    let finish!: () => void;
+    const run = jest.fn(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    const first = withAdvisoryLock(prisma, "overlap-job", run);
+    await tick();
+    await withAdvisoryLock(prisma, "overlap-job", run);
+    expect(run).toHaveBeenCalledTimes(1);
+    finish();
+    await first;
+    // Once finished, the next tick runs again.
+    const again = withAdvisoryLock(prisma, "overlap-job", run);
+    await tick();
+    finish();
+    await again;
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("frees the slot and the job name when run() throws", async () => {
+    const { prisma } = makePrisma();
+    await expect(
+      withAdvisoryLock(prisma, "throw-job", async () => {
+        throw new Error("boom");
+      }),
+    ).rejects.toThrow("boom");
+    const run = jest.fn().mockResolvedValue(undefined);
+    await withAdvisoryLock(prisma, "throw-job", run);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+});

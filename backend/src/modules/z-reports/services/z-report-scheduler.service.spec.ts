@@ -52,11 +52,17 @@ describe("ZReportSchedulerService", () => {
     zReports = { generateAndSendReport: jest.fn() };
     svc = new ZReportSchedulerService(prisma as any, zReports as any);
 
+    // withAdvisoryLock holds the lock in an interactive transaction; run its
+    // callback against the same mock.
+    (prisma.$transaction as any).mockImplementation(async (cb: any) =>
+      cb(prisma),
+    );
+
     // Sensible defaults; individual tests override as needed.
     grantLock();
     (prisma.$queryRawUnsafe as any).mockImplementation((sql: string) => {
-      // try_advisory_lock returns a row; unlock returns whatever.
-      if (sql.includes("pg_try_advisory_lock")) return [{ locked: true }];
+      // try_advisory_xact_lock returns a row.
+      if (sql.includes("pg_try_advisory")) return [{ locked: true }];
       return [];
     });
     prisma.tenant.findMany.mockResolvedValue([]);
@@ -331,7 +337,7 @@ describe("ZReportSchedulerService", () => {
   describe("concurrency guards", () => {
     it("does NO tenant work when another replica holds the advisory lock", async () => {
       (prisma.$queryRawUnsafe as any).mockImplementation((sql: string) => {
-        if (sql.includes("pg_try_advisory_lock")) return [{ locked: false }];
+        if (sql.includes("pg_try_advisory")) return [{ locked: false }];
         return [];
       });
 
@@ -341,7 +347,10 @@ describe("ZReportSchedulerService", () => {
       expect(zReports.generateAndSendReport).not.toHaveBeenCalled();
     });
 
-    it("releases the advisory lock after a successful run", async () => {
+    it("takes a transaction-scoped lock, never a session lock + unlock pair", async () => {
+      // A session lock and its unlock could run on two different pooled
+      // connections: the unlock then fails ("you don't own a lock") and the
+      // lock stays held by an idle connection, so the job never runs again.
       prisma.tenant.findMany.mockResolvedValue([]);
 
       await svc.handleZReportEmails();
@@ -349,26 +358,22 @@ describe("ZReportSchedulerService", () => {
       const calls = (prisma.$queryRawUnsafe as any).mock.calls.map(
         (c: any[]) => c[0] as string,
       );
-      expect(calls.some((s) => s.includes("pg_try_advisory_lock"))).toBe(true);
-      expect(calls.some((s) => s.includes("pg_advisory_unlock"))).toBe(true);
+      expect(calls).toEqual([
+        expect.stringContaining("pg_try_advisory_xact_lock"),
+      ]);
     });
 
-    it("releases the advisory lock even when tenant processing throws", async () => {
+    it("swallows a tenant-processing failure under the lock", async () => {
       prisma.tenant.findMany.mockResolvedValue([eligibleTenant()] as any);
       // Make branch resolution explode AFTER the lock is held.
       (prisma.branch.findMany as any).mockRejectedValue(new Error("db down"));
 
-      await svc.handleZReportEmails();
-
-      const calls = (prisma.$queryRawUnsafe as any).mock.calls.map(
-        (c: any[]) => c[0] as string,
-      );
-      expect(calls.some((s) => s.includes("pg_advisory_unlock"))).toBe(true);
+      await expect(svc.handleZReportEmails()).resolves.toBeUndefined();
     });
 
-    it("does NOT acquire/unlock the lock again on a re-entrant call (isRunning guard)", async () => {
+    it("does NOT touch the lock again on a re-entrant call", async () => {
       // First call hangs inside tenant.findMany; second call should bail
-      // immediately via the isRunning flag without touching the lock.
+      // immediately without touching the lock.
       let release!: () => void;
       const gate = new Promise<any[]>((resolve) => {
         release = () => resolve([]);
@@ -407,7 +412,8 @@ describe("ZReportSchedulerService", () => {
       );
       expect(branchArgs).toEqual(["b-1", "b-2", "b-3"]);
       // active-branch lookup is tenant scoped + status active.
-      const branchWhere = (prisma.branch.findMany as any).mock.calls[0][0].where;
+      const branchWhere = (prisma.branch.findMany as any).mock.calls[0][0]
+        .where;
       expect(branchWhere.tenantId).toBe("t-1");
       expect(branchWhere.status).toBe("active");
     });
@@ -528,7 +534,7 @@ describe("ZReportSchedulerService", () => {
       await expect(svc.handleZReportEmails()).resolves.toBeUndefined();
     });
 
-    it("clears the isRunning flag after a failure so the next tick can run", async () => {
+    it("lets the next tick run after a failure", async () => {
       prisma.tenant.findMany.mockRejectedValueOnce(new Error("transient"));
 
       await svc.handleZReportEmails(); // fails internally, swallowed
