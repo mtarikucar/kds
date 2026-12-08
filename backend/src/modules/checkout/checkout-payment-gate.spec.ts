@@ -127,6 +127,7 @@ describe("CheckoutService — confirmAndProvision payment gate (C1)", () => {
     // and at the FROZEN instant rather than "now".
     expect(quoteSvc.quote).toHaveBeenCalledWith(paidCart, "t-1", {
       now: pricedAt,
+      settling: true,
     });
     expect(quoteSvc.quote).not.toHaveBeenCalledWith(
       swappedCart,

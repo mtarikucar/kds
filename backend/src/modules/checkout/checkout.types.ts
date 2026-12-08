@@ -94,6 +94,10 @@ export interface Print3dLineSnapshot {
 // preferredDates/notes).
 export interface PricedLineMeta {
   addOnId?: string;
+  /** Set when a coupon re-priced this line (see coupons.ts). */
+  couponCode?: string;
+  /** What the line cost before the coupon. */
+  listSubtotalCents?: number;
   /** Catalog kind: license | module | integration | capacity | credit | service. */
   kind?: string;
   branchId?: string;
@@ -168,7 +172,13 @@ export type QuoteWarningCode =
   | "hardware_out_of_stock"
   | "service_not_purchasable"
   | "service_not_directly_purchasable"
-  | "unknown_service";
+  | "unknown_service"
+  // Coupon could not apply; the cart is priced at list (see coupons.ts).
+  | "coupon_unknown"
+  | "coupon_expired"
+  | "coupon_exhausted"
+  | "coupon_already_used"
+  | "coupon_not_applicable";
 
 export interface QuoteWarning {
   code: QuoteWarningCode;
@@ -188,4 +198,6 @@ export interface CartQuote {
   // True if the cart is purely recurring software (no hardware/service):
   // simplifies the success-page UX.
   isPureRecurring: boolean;
+  /** The coupon that re-priced the cart, when one applied. */
+  couponCode?: string;
 }

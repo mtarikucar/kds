@@ -3,6 +3,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { AddOnCatalogService } from "../marketplace/addon-catalog.service";
 import { LicensingService } from "../licensing/licensing.service";
+import { applyCoupon, CouponUsage, normalizeCouponCode } from "./coupons";
 import {
   Cart,
   CartItemService,
@@ -71,7 +72,15 @@ export class QuoteService {
   async quote(
     cart: Cart,
     tenantId: string,
-    opts: { now?: Date } = {},
+    opts: {
+      now?: Date;
+      /**
+       * Settlement re-quote of a cart the buyer already paid for: coupon
+       * redemption limits are not re-checked, so the re-quote reproduces the
+       * charged amount (see applyCoupon).
+       */
+      settling?: boolean;
+    } = {},
   ): Promise<CartQuote> {
     if (!cart || !Array.isArray(cart.items) || cart.items.length === 0) {
       throw new BadRequestException("Cart is empty");
@@ -370,6 +379,17 @@ export class QuoteService {
       });
     }
 
+    const couponCode = normalizeCouponCode(cart.couponCode);
+    let couponApplied = false;
+    if (couponCode) {
+      const usage = opts.settling
+        ? null
+        : await this.couponUsage(couponCode, tenantId);
+      const warning = applyCoupon(couponCode, lines, now, usage);
+      if (warning) warnings.push(warning);
+      else couponApplied = true;
+    }
+
     // Line prices are KDV-INCLUSIVE (gross) — see billing/kdv.helper. The tax is
     // already INSIDE the line prices, so derive it OUT for the invoice
     // breakdown; never add it on top. Adding 20% on top here 20%-overcharged
@@ -406,6 +426,23 @@ export class QuoteService {
       totalCents: grossLines + shippingCents,
       warnings,
       isPureRecurring: lines.every((l) => l.type === "addon"),
+      ...(couponApplied ? { couponCode } : {}),
+    };
+  }
+
+  /** Paid checkouts that used `code`, split into this tenant vs the rest. */
+  private async couponUsage(
+    code: string,
+    tenantId: string,
+  ): Promise<CouponUsage> {
+    const rows = await this.prisma.$queryRaw<
+      { tenantId: string }[]
+    >`SELECT DISTINCT "tenantId" FROM checkout_intents
+      WHERE status IN ('succeeded', 'provisioned')
+        AND upper(btrim("cartJson"->>'couponCode')) = ${code}`;
+    return {
+      redeemedByOthers: rows.filter((r) => r.tenantId !== tenantId).length,
+      redeemedByTenant: rows.some((r) => r.tenantId === tenantId),
     };
   }
 

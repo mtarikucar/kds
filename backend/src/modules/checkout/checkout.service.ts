@@ -227,6 +227,8 @@ export class CheckoutService {
 
     const quote = await this.quoteSvc.quote(effectiveCart, tenantId, {
       now: pricedAt,
+      // A paid intent: reproduce the coupon price it was charged at.
+      settling: !!paymentRef,
     });
 
     // The cart stores only codes/qty — the re-quote re-reads LIVE prices. If a

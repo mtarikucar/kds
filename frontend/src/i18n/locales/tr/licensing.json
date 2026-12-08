@@ -102,6 +102,20 @@
       "title": "Semt (yakında)",
       "description": "Bağımsız teslimat platformu. Entegrasyon hazır olduğunda paket servis paketine ücretsiz dahil edilecek.",
       "badge": "Yakında · Ücretsiz"
+    },
+    "coupon": {
+      "label": "Kupon kodu",
+      "placeholder": "Örn. KURUCU",
+      "apply": "Uygula",
+      "remove": "Kaldır",
+      "applied": "{{code}} indirimi uygulandı",
+      "discount": "Kupon indirimi",
+      "checking": "Kupon kontrol ediliyor…",
+      "coupon_unknown": "Bu kupon kodu geçerli değil.",
+      "coupon_expired": "Bu kuponun süresi doldu.",
+      "coupon_exhausted": "Bu kuponun kontenjanı doldu.",
+      "coupon_already_used": "Bu kuponu daha önce kullandınız.",
+      "coupon_not_applicable": "Kurucu paket için Lisans, Paket Servis Entegrasyonları ve Gelişmiş Rapor birlikte seçilmeli."
     }
   },
   "invoices": {
