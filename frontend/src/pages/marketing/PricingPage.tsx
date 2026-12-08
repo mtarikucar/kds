@@ -78,10 +78,10 @@ const PricingPage = () => {
     <main className="mx-auto max-w-4xl px-4 py-12">
       <header className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-          {t('pricing:title')}
+          {t('common:pricing.title')}
         </h1>
         <p className="mt-3 text-gray-600 dark:text-gray-400">
-          {t('pricing:subtitle')}
+          {t('common:pricing.subtitle')}
         </p>
       </header>
 
@@ -90,10 +90,10 @@ const PricingPage = () => {
           leading with a price list would bury that. */}
       <section className="mt-10 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 p-6 dark:border-emerald-700 dark:bg-emerald-950/20">
         <h2 className="text-xl font-semibold text-emerald-900 dark:text-emerald-200">
-          {t('pricing:freeCore.title')}
+          {t('common:pricing.freeCore.title')}
         </h2>
         <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
-          {t('pricing:freeCore.subtitle')}
+          {t('common:pricing.freeCore.subtitle')}
         </p>
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {FREE_CORE_KEYS.map((key) => (
@@ -102,7 +102,7 @@ const PricingPage = () => {
               className="flex items-center gap-2 text-sm text-emerald-900 dark:text-emerald-200"
             >
               <Check size={16} className="shrink-0" />
-              {t(`pricing:freeCore.items.${key}`)}
+              {t(`common:pricing.freeCore.items.${key}`)}
             </li>
           ))}
         </ul>
@@ -124,7 +124,7 @@ const PricingPage = () => {
               </h2>
               {kind === 'license' && (
                 <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
-                  {t('pricing:licenceNote')}
+                  {t('common:pricing.licenceNote')}
                 </p>
               )}
               <div>
@@ -142,9 +142,9 @@ const PricingPage = () => {
           to="/register"
           className="inline-flex rounded-xl bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700"
         >
-          {t('pricing:cta')}
+          {t('common:pricing.cta')}
         </Link>
-        <p className="mt-2 text-xs text-gray-500">{t('pricing:kdvNote')}</p>
+        <p className="mt-2 text-xs text-gray-500">{t('common:pricing.kdvNote')}</p>
       </div>
     </main>
   );

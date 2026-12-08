@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 import { StockAlertsService } from "../services/stock-alerts.service";
 
 /**
@@ -20,7 +21,6 @@ import { StockAlertsService } from "../services/stock-alerts.service";
 @Injectable()
 export class StockAlertsScheduler {
   private readonly logger = new Logger(StockAlertsScheduler.name);
-  private isRunning = false;
 
   constructor(
     private prisma: PrismaService,
@@ -29,16 +29,10 @@ export class StockAlertsScheduler {
 
   @Cron(CronExpression.EVERY_HOUR)
   async runHourlyChecks() {
-    if (this.isRunning) return;
-    this.isRunning = true;
-    try {
-      const [{ locked }] = await this.prisma.$queryRawUnsafe<
-        { locked: boolean }[]
-      >(
-        `SELECT pg_try_advisory_lock(${this.lockId("stock-alerts")}) AS locked`,
-      );
-      if (!locked) return;
-      try {
+    await withAdvisoryLock(
+      this.prisma,
+      "stock-alerts",
+      async () => {
         // Pull every ACTIVE tenant together with its ACTIVE branches in one
         // query (bounded: tenants × their own branches, no N+1). Branch status
         // is the lowercase "active|suspended|archived" enum on the Branch
@@ -70,21 +64,8 @@ export class StockAlertsScheduler {
             }
           }
         }
-      } finally {
-        await this.prisma.$queryRawUnsafe(
-          `SELECT pg_advisory_unlock(${this.lockId("stock-alerts")})`,
-        );
-      }
-    } finally {
-      this.isRunning = false;
-    }
-  }
-
-  private lockId(name: string): number {
-    let hash = 5381;
-    for (let i = 0; i < name.length; i += 1) {
-      hash = ((hash << 5) + hash + name.charCodeAt(i)) | 0;
-    }
-    return hash;
+      },
+      this.logger,
+    );
   }
 }

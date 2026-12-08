@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Interval } from "@nestjs/schedule";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 import { AdapterFactory } from "../adapters/adapter-factory";
 import { DeliveryOrderService } from "../services/delivery-order.service";
 import { DeliveryAuthService } from "../services/delivery-auth.service";
@@ -22,10 +23,6 @@ const CONCURRENCY = 10;
 @Injectable()
 export class OrderPollingScheduler {
   private readonly logger = new Logger(OrderPollingScheduler.name);
-  // Nest `@Interval` schedules the next tick N ms after the previous
-  // fired (not after it completed). If a tick overruns, the next one
-  // would run concurrently and race against itself — this flag skips it.
-  private isRunning = false;
 
   constructor(
     private prisma: PrismaService,
@@ -38,38 +35,15 @@ export class OrderPollingScheduler {
 
   @Interval(15_000)
   async pollOrders() {
-    if (this.isRunning) {
-      return;
-    }
-    this.isRunning = true;
-    try {
-      // Advisory lock across replicas so horizontal scaling doesn't
-      // double-poll the platforms (and double-bill our API quotas).
-      const [{ locked }] = await this.prisma.$queryRawUnsafe<
-        { locked: boolean }[]
-      >(
-        `SELECT pg_try_advisory_lock(${this.lockId("order-polling")}) AS locked`,
-      );
-      if (!locked) return;
-
-      try {
-        await this.runOnce();
-      } finally {
-        await this.prisma.$queryRawUnsafe(
-          `SELECT pg_advisory_unlock(${this.lockId("order-polling")})`,
-        );
-      }
-    } finally {
-      this.isRunning = false;
-    }
-  }
-
-  private lockId(name: string): number {
-    let hash = 5381;
-    for (let i = 0; i < name.length; i += 1) {
-      hash = ((hash << 5) + hash + name.charCodeAt(i)) | 0;
-    }
-    return hash;
+    // Advisory lock across replicas so horizontal scaling doesn't
+    // double-poll the platforms (and double-bill our API quotas). The
+    // helper also skips a tick while the previous one is still running.
+    await withAdvisoryLock(
+      this.prisma,
+      "order-polling",
+      () => this.runOnce(),
+      this.logger,
+    );
   }
 
   private async runOnce() {
