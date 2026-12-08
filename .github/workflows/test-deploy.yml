@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '18.x'
+  NODE_VERSION: '24.x'
   # Staging host. Set repo variable STAGING_SERVER_HOST to move staging onto its
   # own box (docs/deploy/blue-green-runbook.md §7); it also needs the deploy SSH
   # key installed there + its host key in known_hosts. Defaults to the current

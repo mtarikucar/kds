@@ -25,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  NODE_VERSION: '18.x'
+  NODE_VERSION: '24.x'
   SERVER_HOST: '38.242.233.166'
   GHCR_BASE: 'ghcr.io/mtarikucar/kds'
 

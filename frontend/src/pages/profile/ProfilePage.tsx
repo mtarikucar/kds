@@ -33,8 +33,17 @@ const ProfilePage = () => {
   // the user understands why they were bounced, and after a successful
   // profile save we navigate back. We restrict returnTo to relative
   // paths so it can't be turned into an open-redirect.
+  // A leading '/' alone is not enough: '//evil.com' is protocol-relative,
+  // and browsers read '/\evil.com' (and control characters such as a tab)
+  // as a host too, which React Router 6 does not normalize.
   const rawReturnTo = searchParams.get('returnTo');
-  const returnTo = rawReturnTo && rawReturnTo.startsWith('/') ? rawReturnTo : null;
+  const returnTo =
+    rawReturnTo &&
+    rawReturnTo.startsWith('/') &&
+    !rawReturnTo.startsWith('//') &&
+    ![...rawReturnTo].some((c) => c === '\\' || c.charCodeAt(0) < 0x20)
+      ? rawReturnTo
+      : null;
   const reason = searchParams.get('reason');
 
   const profileSchema = z.object({
