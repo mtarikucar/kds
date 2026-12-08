@@ -19,6 +19,10 @@ RUN npm run build
 FROM node:20-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+# Next standalone binds to $HOSTNAME, which Docker sets to the container id;
+# without this the server never listens on loopback and the healthcheck fails.
+ENV HOSTNAME="0.0.0.0"
+ENV PORT=3000
 # Next standalone server (listens on PORT || 3000). Mapped to host 3201 (prod) /
 # 3203 (staging) in compose; the container always listens on 3000.
 COPY --from=builder /app/public ./public
