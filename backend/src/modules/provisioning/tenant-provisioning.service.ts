@@ -270,11 +270,13 @@ export class TenantProvisioningService implements CoreProvisioningPort {
       // subscription/add-on event, so otherwise it would sit with zero
       // entitlement rows until the nightly reconcile. Best-effort.
       if (this.projector) {
-        await this.projector.projectTenant(created.tenantId).catch((e) =>
-          this.logger.warn(
-            `Free-core projection failed for tenant=${created.tenantId}: ${(e as Error).message}`,
-          ),
-        );
+        await this.projector
+          .projectTenant(created.tenantId)
+          .catch((e) =>
+            this.logger.warn(
+              `Free-core projection failed for tenant=${created.tenantId}: ${(e as Error).message}`,
+            ),
+          );
       }
 
       return {

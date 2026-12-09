@@ -235,9 +235,14 @@ describe("AuthProvisioningService.buildPlanFeatureOverrides", () => {
     // Nothing replaces it. FREE_BASELINE_GRANTS is projected for every tenant
     // unconditionally and paid products come from ownership rows, so there is
     // no warm-up window left to paper over.
-    expect(new AuthProvisioningService(
-      {} as any, {} as any, {} as any, {} as any,
-    ).buildPlanFeatureOverrides()).toEqual({});
+    expect(
+      new AuthProvisioningService(
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+      ).buildPlanFeatureOverrides(),
+    ).toEqual({});
   });
 });
 
@@ -247,14 +252,22 @@ describe("AuthProvisioningService.projectNewTenant", () => {
   // showed "limit reached (0/0)" on the menu for its whole first day.
   it("projects the free core for the new tenant", async () => {
     const projector = { projectTenant: jest.fn().mockResolvedValue(undefined) };
-    const svc = new AuthProvisioningService(makePrisma() as any, projector as any);
+    const svc = new AuthProvisioningService(
+      makePrisma() as any,
+      projector as any,
+    );
     await svc.projectNewTenant("t-1");
     expect(projector.projectTenant).toHaveBeenCalledWith("t-1");
   });
 
   it("never fails the signup when projection throws", async () => {
-    const projector = { projectTenant: jest.fn().mockRejectedValue(new Error("db down")) };
-    const svc = new AuthProvisioningService(makePrisma() as any, projector as any);
+    const projector = {
+      projectTenant: jest.fn().mockRejectedValue(new Error("db down")),
+    };
+    const svc = new AuthProvisioningService(
+      makePrisma() as any,
+      projector as any,
+    );
     await expect(svc.projectNewTenant("t-1")).resolves.toBeUndefined();
   });
 

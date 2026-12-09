@@ -47,9 +47,14 @@ describe("ZReportPdfService", () => {
     cashDifference: -10,
     notes: "busy night",
   };
-  const tenant: any = { name: "Acme Diner", currency: "TRY", countryCode: "TR" };
+  const tenant: any = {
+    name: "Acme Diner",
+    currency: "TRY",
+    countryCode: "TR",
+  };
 
-  const isPdf = (buf: Buffer) => buf.subarray(0, 4).toString("latin1") === "%PDF";
+  const isPdf = (buf: Buffer) =>
+    buf.subarray(0, 4).toString("latin1") === "%PDF";
 
   /** Renders and returns every string handed to `doc.text(...)`, in order. */
   async function renderCapturingText(
@@ -97,7 +102,9 @@ describe("ZReportPdfService", () => {
       expect(texts.some((t) => t.includes(`${TR.grossSales}: ₺1500.00`))).toBe(
         true,
       );
-      expect(texts.some((t) => t.includes(`${TR.netSales}: ₺1450.00`))).toBe(true);
+      expect(texts.some((t) => t.includes(`${TR.netSales}: ₺1450.00`))).toBe(
+        true,
+      );
     });
 
     it("a UZ tenant's amounts render with ZERO decimals and the real so'm glyph — never '$'", async () => {
@@ -106,9 +113,9 @@ describe("ZReportPdfService", () => {
       // Root-cause defect: tenant.currency ("TRY", a stale/irrelevant mirror
       // here) must NOT drive this — only the country profile does.
       expect(texts.some((t) => t.includes("$"))).toBe(false);
-      expect(texts.some((t) => new RegExp(`${UZ.grossSales}: 1500\\s*so.m`).test(t))).toBe(
-        true,
-      );
+      expect(
+        texts.some((t) => new RegExp(`${UZ.grossSales}: 1500\\s*so.m`).test(t)),
+      ).toBe(true);
       expect(texts.some((t) => t.includes("1500.00"))).toBe(false);
     });
 
@@ -163,7 +170,11 @@ describe("ZReportPdfService", () => {
           discount: "0.00",
           total: "112000.00",
         },
-        payment: { method: "CASH", transactionId: null, paidAt: new Date().toISOString() },
+        payment: {
+          method: "CASH",
+          transactionId: null,
+          paidAt: new Date().toISOString(),
+        },
         printedAt: new Date().toISOString(),
       };
       const receiptJob = new EscPosBuilderUzService(
@@ -186,14 +197,19 @@ describe("ZReportPdfService", () => {
       const { texts } = await renderCapturingText(report, tenant);
       expect(texts).toContain(TR.title);
       expect(texts).toContain(TR.cashDrawer);
-      expect(texts.some((t) => t.includes("Cash Drawer Reconciliation"))).toBe(false);
+      expect(texts.some((t) => t.includes("Cash Drawer Reconciliation"))).toBe(
+        false,
+      );
     });
 
     it("renders Turkish characters with a Unicode font when one is available", async () => {
       const fs = require("fs");
       const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
       if (!fs.existsSync(font)) return; // CI image without DejaVu: Helvetica fallback
-      const buf = await svc.render({ ...report, notes: "Kasada şüpheli ğ ı İ" }, tenant);
+      const buf = await svc.render(
+        { ...report, notes: "Kasada şüpheli ğ ı İ" },
+        tenant,
+      );
       expect(isPdf(buf)).toBe(true);
       expect(buf.toString("latin1")).toContain("DejaVuSans");
     });
