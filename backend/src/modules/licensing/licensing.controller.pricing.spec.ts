@@ -40,7 +40,7 @@ describe("LicensingController.pricing — dependency projection", () => {
       { getForTenant: jest.fn() } as any,
       { loadContext: jest.fn(), price: jest.fn() } as any,
       { balances: jest.fn() } as any,
-      { openFor: jest.fn() } as any,
+      { openFor: jest.fn(), renewalCouponFor: jest.fn().mockResolvedValue(null) } as any,
       { listForTenant: jest.fn() } as any,
     );
   });

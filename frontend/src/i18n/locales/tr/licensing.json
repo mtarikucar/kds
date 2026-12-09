@@ -47,6 +47,7 @@
     }
   },
   "renewal": {
+    "founderNote": "Kurucu müşteri yenileme fiyatınız uygulandı. Sonraki yıllarda güncel liste fiyatı geçerlidir.",
     "title": "{{date}} tarihinde yenileme",
     "body": "Toplam {{total}} — {{days}} gün kaldı.",
     "cta": "Yenilemeyi görüntüle",
@@ -86,6 +87,7 @@
     "payTotal": "{{amount}} öde",
     "paying": "Yönlendiriliyor…",
     "renewalNote": "Yıl dönümünde yenileme: {{amount}}/yıl",
+    "renewalNoteCoupon": "Kurucu fiyatıyla ilk yenileme: {{amount}}/yıl. Sonraki yıllarda güncel liste fiyatı geçerlidir.",
     "thenPerYear": "sonra {{annual}}/yıl",
     "licenceAuto": "otomatik eklendi",
     "depAutoAddedNote": "gerekli — otomatik eklendi",

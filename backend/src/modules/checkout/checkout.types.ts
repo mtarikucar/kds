@@ -66,6 +66,12 @@ export interface Cart {
    * mark that cycle paid in the same transaction as the provisioning.
    */
   renewalCycleId?: string;
+  /**
+   * `couponCode` is to be priced at its RENEWAL price (see
+   * applyRenewalCoupon). Set only by RenewalCycleService on a cart it built;
+   * CartDto does not declare it, so a client cannot send it.
+   */
+  couponRenewal?: boolean;
 }
 
 /**
@@ -200,4 +206,12 @@ export interface CartQuote {
   isPureRecurring: boolean;
   /** The coupon that re-priced the cart, when one applied. */
   couponCode?: string;
+  /** The coupon was applied at its renewal price (a generated renewal). */
+  couponRenewal?: boolean;
+  /**
+   * What the annual lines of this cart cost at the NEXT renewal: a whole
+   * year, no proration, and the coupon's renewal price when one applied.
+   * The checkout screen shows it under the total.
+   */
+  renewalCents: number;
 }

@@ -16,6 +16,8 @@ import { LicensingService } from "./licensing.service";
 import { RenewalCycleService } from "./renewal-cycle.service";
 import { TenantInvoiceService } from "../checkout/tenant-invoice.service";
 import { anchorDateFor, daysBetweenUtc } from "./anniversary";
+import { applyRenewalCoupon } from "../checkout/coupons";
+import { CartQuote, PricedLine } from "../checkout/checkout.types";
 
 /**
  * Everything the SPA needs to render licence state, owned products, credits
@@ -51,43 +53,51 @@ export class LicensingController {
     const tenantId = req.user.tenantId;
     const now = new Date();
 
-    const [ent, ctx, balances, owned, renewal, catalog] = await Promise.all([
-      this.entitlements.getForTenant(tenantId, null),
-      this.licensing.loadContext(tenantId, now),
-      this.credits.balances(tenantId),
-      this.prisma.tenantAddOn.findMany({
-        where: { tenantId, status: { in: ["active", "past_due"] } },
-        include: {
-          addOn: {
-            select: {
-              code: true,
-              name: true,
-              kind: true,
-              priceCents: true,
-              currency: true,
-              i18n: true,
+    const [ent, ctx, balances, owned, renewal, catalog, renewalCoupon] =
+      await Promise.all([
+        this.entitlements.getForTenant(tenantId, null),
+        this.licensing.loadContext(tenantId, now),
+        this.credits.balances(tenantId),
+        this.prisma.tenantAddOn.findMany({
+          where: { tenantId, status: { in: ["active", "past_due"] } },
+          include: {
+            addOn: {
+              select: {
+                code: true,
+                name: true,
+                kind: true,
+                priceCents: true,
+                currency: true,
+                i18n: true,
+              },
             },
           },
-        },
-        orderBy: { activatedAt: "asc" },
-      }),
-      this.renewals.openFor(tenantId),
-      this.prisma.marketplaceAddOn.findMany({
-        where: { status: "published" },
-        select: {
-          code: true,
-          name: true,
-          kind: true,
-          billing: true,
-          priceCents: true,
-          currency: true,
-          grants: true,
-          requiresLicense: true,
-          maxQuantity: true,
-          i18n: true,
-        },
-      }),
-    ]);
+          orderBy: { activatedAt: "asc" },
+        }),
+        this.renewals.openFor(tenantId),
+        this.prisma.marketplaceAddOn.findMany({
+          where: { status: "published" },
+          select: {
+            code: true,
+            name: true,
+            kind: true,
+            billing: true,
+            priceCents: true,
+            currency: true,
+            grants: true,
+            requiresLicense: true,
+            maxQuantity: true,
+            i18n: true,
+          },
+        }),
+        this.renewals.renewalCouponFor(tenantId),
+      ]);
+
+    const renewalPrices = this.renewalPrices(
+      owned,
+      renewal?.quoteJson as unknown as CartQuote | undefined,
+      renewalCoupon,
+    );
 
     const hasLicense = ent.features?.[featureKey("license")] === true;
     const anniversaryAt = this.licensing.nextAnniversaryFor(
@@ -144,9 +154,10 @@ export class LicensingController {
         status: o.status,
         periodEnd: o.currentPeriodEnd?.toISOString() ?? null,
         chargedCents: o.chargedCents,
-        // What this line will cost at renewal — full list, not the prorated
-        // slice they paid mid-year.
-        renewalCents: o.addOn.priceCents * o.quantity,
+        // What this line will cost at renewal — a whole year, not the
+        // prorated slice they paid mid-year; the founder price when it applies.
+        renewalCents:
+          renewalPrices.get(o.addOn.code) ?? o.addOn.priceCents * o.quantity,
         currency: o.addOn.currency,
         origin: o.origin,
       })),
@@ -158,6 +169,9 @@ export class LicensingController {
             totalCents: renewal.totalCents,
             currency: renewal.currency,
             daysLeft: daysBetweenUtc(now, renewal.anniversaryAt),
+            founderPrice:
+              (renewal.quoteJson as unknown as CartQuote | null)
+                ?.couponRenewal === true,
           }
         : null,
       // Every grant key → the cheapest product that provides it, priced for
@@ -296,6 +310,34 @@ export class LicensingController {
         : { ok: true };
     }
     return out;
+  }
+
+  /**
+   * Per-product renewal price, by code. An open renewal cycle is the frozen
+   * truth; before one exists, a founder buyer's bundle is priced at the
+   * coupon's renewal price the cycle will use. Products not in the map renew
+   * at list.
+   */
+  private renewalPrices(
+    owned: { quantity: number; addOn: { code: string; priceCents: number } }[],
+    frozen: CartQuote | undefined,
+    renewalCoupon: string | null,
+  ): Map<string, number> {
+    if (frozen?.lines) {
+      return new Map(frozen.lines.map((l) => [l.code, l.subtotalCents]));
+    }
+    if (!renewalCoupon) return new Map();
+    const lines: PricedLine[] = owned.map((o) => ({
+      type: "addon",
+      code: o.addOn.code,
+      name: o.addOn.code,
+      qty: o.quantity,
+      unitCents: o.addOn.priceCents,
+      subtotalCents: o.addOn.priceCents * o.quantity,
+      cadence: "yearly",
+    }));
+    applyRenewalCoupon(renewalCoupon, lines);
+    return new Map(lines.map((l) => [l.code, l.subtotalCents]));
   }
 
   private buildOffers(

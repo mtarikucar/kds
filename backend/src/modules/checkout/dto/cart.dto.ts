@@ -162,6 +162,15 @@ export class CartDto {
   @IsString()
   @MaxLength(COUPON_MAX)
   couponCode?: string;
+
+  /**
+   * Pay this open renewal. The server replaces the cart with the one it
+   * froze for that cycle (see CheckoutIntentService.createIntent).
+   */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  renewalCycleId?: string;
 }
 
 export class ConfirmCheckoutDto {

@@ -47,6 +47,7 @@
     }
   },
   "renewal": {
+    "founderNote": "Your founder renewal price is applied. Later years renew at the current list price.",
     "title": "Renewal on {{date}}",
     "body": "{{total}} total — {{days}} days left.",
     "cta": "View renewal",
@@ -86,6 +87,7 @@
     "payTotal": "Pay {{amount}}",
     "paying": "Redirecting…",
     "renewalNote": "Renews at {{amount}}/year on your anniversary",
+    "renewalNoteCoupon": "First renewal at the founder price: {{amount}}/year. Later years renew at the current list price.",
     "thenPerYear": "then {{annual}}/year",
     "licenceAuto": "added automatically",
     "depAutoAddedNote": "required — added automatically",

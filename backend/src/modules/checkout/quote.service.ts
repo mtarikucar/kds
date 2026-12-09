@@ -3,7 +3,12 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { AddOnCatalogService } from "../marketplace/addon-catalog.service";
 import { LicensingService } from "../licensing/licensing.service";
-import { applyCoupon, CouponUsage, normalizeCouponCode } from "./coupons";
+import {
+  applyCoupon,
+  applyRenewalCoupon,
+  CouponUsage,
+  normalizeCouponCode,
+} from "./coupons";
 import {
   Cart,
   CartItemService,
@@ -381,11 +386,17 @@ export class QuoteService {
 
     const couponCode = normalizeCouponCode(cart.couponCode);
     let couponApplied = false;
+    const couponRenewal = cart.couponRenewal === true;
     if (couponCode) {
-      const usage = opts.settling
-        ? null
-        : await this.couponUsage(couponCode, tenantId);
-      const warning = applyCoupon(couponCode, lines, now, usage);
+      let warning: QuoteWarning | null;
+      if (couponRenewal) {
+        warning = applyRenewalCoupon(couponCode, lines);
+      } else {
+        const usage = opts.settling
+          ? null
+          : await this.couponUsage(couponCode, tenantId);
+        warning = applyCoupon(couponCode, lines, now, usage);
+      }
       if (warning) warnings.push(warning);
       else couponApplied = true;
     }
@@ -427,7 +438,34 @@ export class QuoteService {
       warnings,
       isPureRecurring: lines.every((l) => l.type === "addon"),
       ...(couponApplied ? { couponCode } : {}),
+      ...(couponApplied && couponRenewal ? { couponRenewal: true } : {}),
+      renewalCents: this.nextRenewalCents(
+        lines,
+        couponApplied && !couponRenewal ? couponCode : null,
+      ),
     };
+  }
+
+  /**
+   * What the annual lines cost at the next anniversary: each at its full-year
+   * list price, with the founder bundle at its renewal price when the coupon
+   * was just applied to this purchase. A renewal cart's own next renewal is
+   * at list again.
+   */
+  private nextRenewalCents(lines: PricedLine[], coupon: string | null) {
+    const annual: PricedLine[] = lines
+      .filter((l) => l.type === "addon" && l.cadence === "yearly")
+      .map((l) => {
+        const full = (l.meta?.annualPriceCents ?? l.unitCents) * l.qty;
+        return {
+          ...l,
+          unitCents: full,
+          subtotalCents: full,
+          meta: { annualPriceCents: l.meta?.annualPriceCents },
+        };
+      });
+    if (coupon) applyRenewalCoupon(coupon, annual);
+    return annual.reduce((a, l) => a + l.subtotalCents, 0);
   }
 
   /** Paid checkouts that used `code`, split into this tenant vs the rest. */

@@ -130,6 +130,8 @@ export const usePurchaseAddOnViaCheckout = () => {
       acceptedDocumentIds: string[];
       /** Launch coupon; the server re-prices the cart or ignores it. */
       couponCode?: string;
+      /** Pay this open renewal; the server bills its frozen cart. */
+      renewalCycleId?: string;
     }): Promise<AddOnCheckoutIntent> => {
       const user = useAuthStore.getState().user;
       if (!user) throw new Error('Not authenticated');
@@ -142,9 +144,11 @@ export const usePurchaseAddOnViaCheckout = () => {
         },
       ];
       const r = await api.post('/v1/checkout/intent', {
-        cart: input.couponCode
-          ? { items, couponCode: input.couponCode }
-          : { items },
+        cart: {
+          items,
+          ...(input.couponCode ? { couponCode: input.couponCode } : {}),
+          ...(input.renewalCycleId ? { renewalCycleId: input.renewalCycleId } : {}),
+        },
         acceptedDocumentIds: input.acceptedDocumentIds,
         buyer: {
           email: user.email,

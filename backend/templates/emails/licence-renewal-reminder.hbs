@@ -25,6 +25,7 @@
     <div class="warning {{#if (eq daysLeft 1)}}urgent{{/if}}">
       <strong>{{anniversaryAt}} tarihinde yıllık yenilemeniz var.</strong><br>
       <span class="total">{{totalFormatted}}</span>
+      {{#if founderPrice}}<br><span class="muted">Kurucu müşteri yenileme fiyatınız uygulandı. Sonraki yıllarda güncel liste fiyatı geçerli olur.</span>{{/if}}
     </div>
 
     <p>Sahip olduğunuz tüm modüller aynı tarihte yenilenir; tek bir ödeme, kalem kalem fatura. Yenileme sayfasından neyin ne kadar tuttuğunu görebilir, istemediğiniz bir modülü bırakabilirsiniz.</p>

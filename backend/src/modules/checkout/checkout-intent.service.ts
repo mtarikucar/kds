@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  NotFoundException,
   Inject,
   Injectable,
   Logger,
@@ -110,7 +111,6 @@ export class CheckoutIntentService {
   }): Promise<CreateIntentResult> {
     const {
       tenantId,
-      cart,
       buyer,
       buyerIp,
       returnUrl,
@@ -124,6 +124,29 @@ export class CheckoutIntentService {
     // never reach PayTR via marketplace/hardware checkout. First statement,
     // before pricing/guard/stock checks or any PayTR call.
     await this.demoGuard?.assertNotDemo(tenantId);
+
+    // A renewal pays the cart the server froze for that anniversary, never
+    // what the client sent: the client names the cycle, the cycle supplies
+    // the lines (and the founder renewal price, which a client cart cannot
+    // ask for). It is priced AS OF the anniversary, so it buys the whole
+    // year that starts there, at the amount the reminder email quoted —
+    // pricing it "now", a few weeks early, would bill the stub of the
+    // current year instead.
+    let cart = args.cart;
+    let pricingInstant: Date | null = null;
+    if (args.cart.renewalCycleId) {
+      const cycle = await this.prisma.renewalCycle.findFirst({
+        where: { id: args.cart.renewalCycleId, tenantId, status: "open" },
+      });
+      if (!cycle) {
+        throw new NotFoundException("Renewal not found or already paid");
+      }
+      cart = {
+        ...(cycle.cartJson as unknown as Cart),
+        renewalCycleId: cycle.id,
+      };
+      pricingInstant = cycle.anniversaryAt;
+    }
 
     // Country capability gate (Task 10) — resolve which payment provider
     // this tenant's country actually has, before consent/addon/stock work
@@ -191,7 +214,7 @@ export class CheckoutIntentService {
     // the buyer has already paid for. Persisting `pricedAt` and replaying it
     // at settlement makes the comparison deterministic and leaves the
     // tolerance doing its real job: catching catalog price edits in flight.
-    const pricedAt = new Date();
+    const pricedAt = pricingInstant ?? new Date();
     const quote = await this.quoteSvc.quote(cart, tenantId, { now: pricedAt });
 
     // Tahsilat-önü guard (Task 4 / Donanım #1): every `hardware` line must
@@ -311,7 +334,8 @@ export class CheckoutIntentService {
         quoteJson: quote as any,
         // A stale intent settled after the anniversary would provision a
         // period that has already ended.
-        expiresAt: new Date(pricedAt.getTime() + INTENT_TTL_HOURS * 3600_000),
+        // From the real clock: a renewal's pricedAt is its anniversary.
+        expiresAt: new Date(Date.now() + INTENT_TTL_HOURS * 3600_000),
         referralCode: referral?.referralCode ?? null,
         referredByMarketingUserId: referral?.marketingUserId ?? null,
         renewalCycleId: cart.renewalCycleId ?? null,

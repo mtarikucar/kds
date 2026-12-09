@@ -7,6 +7,8 @@ import { NotificationService } from "../subscriptions/services/notification.serv
 interface RenewalReminderPayload {
   tenantId: string;
   renewalCycleId: string;
+  /** The cycle is priced at the founder (KURUCU) renewal price. */
+  founderPrice?: boolean;
   anniversaryAt: string;
   daysLeft: number;
   totalCents: number;
@@ -86,6 +88,7 @@ export class RenewalNotificationsService implements OnModuleInit {
       totalCents: payload.totalCents,
       currency: payload.currency,
       renewalCycleId: payload.renewalCycleId,
+      founderPrice: payload.founderPrice === true,
     });
     this.logger.log(
       `Renewal reminder sent tenant=${payload.tenantId} daysLeft=${payload.daysLeft}`,
