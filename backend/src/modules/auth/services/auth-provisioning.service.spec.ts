@@ -240,3 +240,26 @@ describe("AuthProvisioningService.buildPlanFeatureOverrides", () => {
     ).buildPlanFeatureOverrides()).toEqual({});
   });
 });
+
+describe("AuthProvisioningService.projectNewTenant", () => {
+  // A brand-new tenant fires no subscription/add-on event, so without this
+  // call it held zero entitlement rows until the nightly reconcile and the SPA
+  // showed "limit reached (0/0)" on the menu for its whole first day.
+  it("projects the free core for the new tenant", async () => {
+    const projector = { projectTenant: jest.fn().mockResolvedValue(undefined) };
+    const svc = new AuthProvisioningService(makePrisma() as any, projector as any);
+    await svc.projectNewTenant("t-1");
+    expect(projector.projectTenant).toHaveBeenCalledWith("t-1");
+  });
+
+  it("never fails the signup when projection throws", async () => {
+    const projector = { projectTenant: jest.fn().mockRejectedValue(new Error("db down")) };
+    const svc = new AuthProvisioningService(makePrisma() as any, projector as any);
+    await expect(svc.projectNewTenant("t-1")).resolves.toBeUndefined();
+  });
+
+  it("is a no-op when no projector is wired (bare construction)", async () => {
+    const svc = new AuthProvisioningService(makePrisma() as any);
+    await expect(svc.projectNewTenant("t-1")).resolves.toBeUndefined();
+  });
+});

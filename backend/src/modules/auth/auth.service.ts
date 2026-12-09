@@ -271,6 +271,9 @@ export class AuthService {
         tenantId = txResult.tenant.id;
         primaryBranchId = txResult.mainBranchId;
         user = txResult.user;
+        // Post-commit: give the new tenant its free core now rather than at
+        // the next nightly reconcile.
+        await this.provisioning.projectNewTenant(tenantId);
       } catch (err) {
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&

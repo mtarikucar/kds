@@ -1,10 +1,11 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { randomBytes } from "crypto";
 import { addDays, addMonths, addYears } from "date-fns";
 import * as bcrypt from "bcryptjs";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "../../prisma/prisma.service";
+import { PlanProjectorService } from "../entitlements/plan-projector.service";
 import {
   isSubdomainQuarantined,
   randomSubdomainSuffix,
@@ -50,6 +51,7 @@ export class TenantProvisioningService implements CoreProvisioningPort {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    @Optional() private readonly projector?: PlanProjectorService,
   ) {}
 
   async provisionTenantForLead(
@@ -263,6 +265,17 @@ export class TenantProvisioningService implements CoreProvisioningPort {
           subscriptionId,
         };
       });
+
+      // Post-commit: project the free core now. A new tenant fires no
+      // subscription/add-on event, so otherwise it would sit with zero
+      // entitlement rows until the nightly reconcile. Best-effort.
+      if (this.projector) {
+        await this.projector.projectTenant(created.tenantId).catch((e) =>
+          this.logger.warn(
+            `Free-core projection failed for tenant=${created.tenantId}: ${(e as Error).message}`,
+          ),
+        );
+      }
 
       return {
         tenantId: created.tenantId,
