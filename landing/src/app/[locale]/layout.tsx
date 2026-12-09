@@ -92,9 +92,9 @@ export default async function LocaleLayout({ children, params }: Props) {
     telephone: '+90-850-840-73-03',
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'Şehit Osman Avcı Mahallesi, Akın 688 Sitesi B32',
-      addressLocality: 'Etimesgut',
-      addressRegion: 'Ankara',
+      streetAddress: 'Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1',
+      addressLocality: 'Ereğli',
+      addressRegion: 'Konya',
       addressCountry: 'TR',
     },
     // areaServed names both countries the platform actually serves; the
