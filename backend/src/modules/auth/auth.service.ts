@@ -271,6 +271,9 @@ export class AuthService {
         tenantId = txResult.tenant.id;
         primaryBranchId = txResult.mainBranchId;
         user = txResult.user;
+        // Post-commit: give the new tenant its free core now rather than at
+        // the next nightly reconcile.
+        await this.provisioning.projectNewTenant(tenantId);
       } catch (err) {
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -355,13 +358,12 @@ export class AuthService {
       );
     }
 
-    // Send email verification code automatically after registration
-    try {
-      await this.sendEmailVerification(user.id);
-    } catch (error) {
-      // Log error but don't fail registration if email sending fails
-      this.logger.error("Failed to send verification email", error as any);
-    }
+    // Send email verification code automatically after registration.
+    // Not awaited: the SMTP round-trip took ~6 s in production and the
+    // signup button spun for all of it. A failure is logged, never fatal.
+    void this.sendEmailVerification(user.id).catch((error) =>
+      this.logger.error("Failed to send verification email", error as any),
+    );
 
     // If user is pending approval, notify admins and return without tokens
     if (userStatus === "PENDING_APPROVAL") {

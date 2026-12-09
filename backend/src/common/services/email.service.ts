@@ -236,11 +236,11 @@ export class EmailService {
 
     return this.sendEmail({
       to: email,
-      subject: "Password Reset Request",
+      subject: "Şifre Sıfırlama - HummyTummy",
       template: "password-reset",
       context: {
         resetLink,
-        expiresIn: "1 hour",
+        expiresIn: "1 saat",
       },
     });
   }

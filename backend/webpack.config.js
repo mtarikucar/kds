@@ -7,6 +7,11 @@ module.exports = function (options, webpack) {
     externals: {
       sharp: 'commonjs sharp',
       '@sentry/profiling-node': 'commonjs @sentry/profiling-node',
+      // pdfkit reads its standard-font metrics (data/*.afm) relative to its
+      // own file at runtime. Bundled into dist/main.js it looked for
+      // dist/data/Helvetica.afm and every PDF (Z report, invoice) 500'd.
+      // It is a runtime dependency, so load it from node_modules instead.
+      pdfkit: 'commonjs pdfkit',
     },
     module: {
       ...options.module,

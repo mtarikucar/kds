@@ -1,8 +1,9 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { addDays } from "date-fns";
 import * as Sentry from "@sentry/node";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { PlanProjectorService } from "../../entitlements/plan-projector.service";
 import {
   HARD_RESTRICTED_ROLES,
   UserRole,
@@ -53,7 +54,39 @@ export interface CreateUserParams {
  */
 @Injectable()
 export class AuthProvisioningService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(AuthProvisioningService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    // Optional so the service stays constructable bare in unit tests and in
+    // AuthService's in-place fallback wiring.
+    @Optional() private readonly projector?: PlanProjectorService,
+  ) {}
+
+  /**
+   * Project the free core onto a freshly created tenant, right after its
+   * creating transaction commits.
+   *
+   * Nothing else does this at signup: the projector only reacts to
+   * subscription / add-on / override events, and a brand-new tenant fires
+   * none of them. Without this call the tenant had zero entitlement rows
+   * until the 03:15 UTC reconcile, so the SPA (which fails closed on a
+   * missing limit) showed "Limitinize ulaştınız (0/0)" on the menu, tables
+   * and team screens for the whole first day.
+   *
+   * Best-effort: a failure here must not fail the signup, and the nightly
+   * reconcile still covers it.
+   */
+  async projectNewTenant(tenantId: string): Promise<void> {
+    if (!this.projector) return;
+    try {
+      await this.projector.projectTenant(tenantId);
+    } catch (err) {
+      this.logger.warn(
+        `Free-core projection failed for new tenant=${tenantId}: ${(err as Error).message}`,
+      );
+    }
+  }
 
   /**
    * Find a free subdomain for a new tenant. Falls back to appending a
@@ -376,6 +409,8 @@ export class AuthProvisioningService {
       }
       throw err;
     }
+
+    await this.projectNewTenant(user.tenantId);
 
     // Track new social auth registration in Sentry — email + name omitted
     // (PII scrub policy). restaurantName is business metadata not PII.
