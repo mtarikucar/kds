@@ -1,149 +1,149 @@
-# Mesafeli Satış Sözleşmesi (Abonelik Hizmet Sözleşmesi)
+# Mesafeli Satış Sözleşmesi
 
-**Yürürlük tarihi:** 22 Mayıs 2026
-**Versiyon:** 2.0
+## HummyTummy — Mesafeli Hizmet Satış Sözleşmesi
 
-## 1. Taraflar
+**Son Güncelleme:** 9 Aralık 2026 | **Sürüm:** 3.0
 
-### 1.1. Hizmet Sağlayıcı ("Şirket")
-
-- **Ticari unvan:** HummyTummy
-- **Web sitesi:** https://hummytummy.com
-- **İletişim adresi:** contact@hummytummy.com
-
-### 1.2. Üye / Müşteri ("Üye")
-
-Şirket'in sunduğu hizmetleri kullanmak üzere abonelik talebinde bulunan, kayıt sırasında kimlik ve iletişim bilgilerini Şirket'e bildiren gerçek veya tüzel kişi.
-
-## 2. Sözleşmenin Konusu ve Kapsamı
-
-İşbu sözleşme, Şirket'in sunduğu **bulut tabanlı restoran ve kafe yönetim yazılımı** ("Hizmet") hizmetinin Üye tarafından, internet üzerinden mesafeli olarak satın alınması ve kullanılmasına ilişkin tarafların hak ve yükümlülüklerini düzenler.
-
-Hizmet kapsamı, Üye'nin seçtiği **abonelik planına** göre değişmekle birlikte, asgari olarak aşağıdaki modülleri içerir:
-
-- Satış noktası (POS) yönetimi
-- Sipariş ve kasa yönetimi
-- Menü ve ürün yönetimi
-- Masa ve rezervasyon yönetimi
-- QR menü
-- Mutfak ekran sistemi (KDS)
-- Stok takibi (planın kapsamına göre)
-- Raporlama ve analitik
-- Çalışan yönetimi (planın kapsamına göre)
-
-Güncel plan içerikleri ve fiyatlandırma Şirket'in web sitesinde https://hummytummy.com/pricing adresinde yayınlanmaktadır.
-
-## 3. Sözleşmenin Süresi ve Yenilenmesi
-
-3.1. Sözleşme, Üye'nin abonelik bedelini ödeyip Hizmet'i kullanmaya başladığı tarihte yürürlüğe girer.
-
-3.2. Abonelik süresi, Üye'nin seçtiği plana göre **aylık** veya **yıllık** olarak belirlenir.
-
-3.3. Abonelik süresi sona ermeden önce taraflarca aksi bildirilmediği sürece, Şirket'in sunduğu plan ve fiyatlar üzerinden **otomatik olarak yenilenir**. Üye, yenileme tarihinden önce hesap ayarları üzerinden veya **contact@hummytummy.com** adresine e-posta göndererek otomatik yenilemeyi iptal edebilir.
-
-3.4. Otomatik yenileme sırasında abonelik ücretinde değişiklik olması halinde, Üye **en az 30 (otuz) gün önce** e-posta ile bilgilendirilir.
-
-## 4. Ücret ve Ödeme
-
-4.1. Hizmet bedeli, seçilen abonelik planına göre belirlenir. Tüm fiyatlara KDV dahildir, aksi web sitesinde belirtilmedikçe Türk Lirası (TL) cinsindendir.
-
-4.2. Ödemeler, Şirket'in entegre olduğu ödeme sağlayıcısı **PayTR** üzerinden, kredi kartı veya banka kartı ile gerçekleştirilir. Kart bilgileri **Şirket'in sunucularında saklanmaz**; PCI-DSS sertifikalı ödeme sağlayıcısında güvenli ortamda tutulur.
-
-4.3. Üye, ödeme bilgilerinin doğruluğundan ve geçerliliğinden bizzat sorumludur. Ödemenin gerçekleşmemesi durumunda Şirket, Üye'ye **7 (yedi) gün** süre vererek borcun ödenmesini talep eder. Bu süre içinde ödeme yapılmaması halinde Şirket, Hizmet erişimini askıya alma veya sözleşmeyi feshetme hakkına sahiptir.
-
-4.4. Fatura, ödeme sonrasında e-posta ile Üye'ye iletilir ve hesap üzerinden de erişilebilir.
-
-## 5. Hizmetin Sunulması ve SLA
-
-5.1. Şirket, Hizmet'i **%99,5 yıllık kullanılabilirlik (uptime)** hedefiyle sunmayı taahhüt eder. Planlı bakım çalışmaları en az 48 saat önceden duyurulur ve mümkün olduğunca düşük trafikli saatlerde yapılır.
-
-5.2. Plansız kesintilerde Şirket, sorunun giderilmesi için makul çabayı gösterir. Süresi 4 saati aşan kesintilerde, etkilenen süre kadar abonelik **uzatılır** (önceki dönemden mahsuplama).
-
-5.3. Şirket, Hizmet'i **olduğu gibi** (as-is) sunar. Üye'nin özel iş ihtiyaçlarına özel uyarlamalar, ek sözleşme konusudur.
-
-## 6. Üye'nin Yükümlülükleri
-
-6.1. Üye, kayıt sırasında verdiği bilgilerin doğru, güncel ve eksiksiz olduğunu beyan eder. Bilgilerde değişiklik olduğunda hesap ayarlarından güncellemekle yükümlüdür.
-
-6.2. Üye, hesabını ve şifresini gizli tutmakla, üçüncü kişilerle paylaşmamakla yükümlüdür. Hesabından gerçekleştirilen tüm işlemlerden Üye sorumludur.
-
-6.3. Üye, Hizmet'i:
-- Yürürlükteki mevzuata uygun şekilde,
-- Üçüncü kişilerin haklarına saygılı olarak,
-- Şirket'in sistemlerine ve diğer kullanıcılara zarar vermeyecek biçimde
-kullanmayı taahhüt eder.
-
-6.4. Üye, Hizmet aracılığıyla işlediği son tüketici (müşteri) verilerinin **veri sorumlusu** sıfatını taşıdığını ve bu verilerin KVKK ve ilgili mevzuata uygun toplanmasından, işlenmesinden, gerekirse silinmesinden sorumlu olduğunu kabul eder. Şirket bu verilere yalnızca **veri işleyen** sıfatıyla, Hizmet'in sunulması amacıyla erişir.
-
-## 7. Cayma Hakkı
-
-7.1. **Tüketici Sıfatıyla:** 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği uyarınca, Üye'nin tüketici sıfatıyla hareket ettiği hallerde, Hizmet'in ifasına başlanmadan önce **14 (on dört) gün** içinde herhangi bir gerekçe göstermeksizin ve cezai şart ödemeksizin cayma hakkına sahiptir.
-
-7.2. **Hizmet İfasından Sonra:** Mesafeli Sözleşmeler Yönetmeliği Madde 15(1)(ğ) uyarınca, **tüketicinin onayı ile ifasına başlanmış olan dijital içeriklerin / hizmetlerin sunulması sözleşmelerinde cayma hakkı kullanılamaz**. Üye, abonelik başlangıcı ile birlikte Hizmet'in ifasının başladığını ve cayma hakkının sona erdiğini kabul eder.
-
-7.3. **B2B Kullanım:** Üye'nin tüzel kişi veya ticari/mesleki amaçla hareket eden gerçek kişi olması halinde, Tüketici Kanunu hükümleri uygulanmaz; sözleşmenin feshi Madde 8 hükümlerine tabidir.
-
-7.4. Cayma hakkının kullanılması durumunda, ödenmiş tutar Üye'ye **14 (on dört) gün** içinde, ödemenin yapıldığı yöntem üzerinden iade edilir.
-
-## 8. Sözleşmenin Feshi
-
-8.1. **Üye Tarafından Fesih:** Üye, herhangi bir gerekçe göstermeksizin sözleşmeyi feshedebilir. Fesih, mevcut fatura dönemi sonunda yürürlüğe girer. Mevcut dönem için ödenmiş tutar, **İade Politikası** çerçevesinde değerlendirilir.
-
-8.2. **Şirket Tarafından Fesih:** Şirket aşağıdaki hallerde sözleşmeyi tek taraflı feshedebilir:
-   - Üye'nin ödeme yükümlülüklerini yerine getirmemesi (Madde 4.3'teki süreye uyulmaması)
-   - Üye'nin Madde 6.3'teki yükümlülüklere aykırı davranması
-   - Üye'nin Hizmet'i kötüye kullanması, dolandırıcılık girişimi, üçüncü tarafların haklarını ihlal etmesi
-   - Yasal zorunluluklar
-
-Şirket, bu hallerde Üye'ye **e-posta ile bildirimde bulunarak** sözleşmeyi feshedebilir; ağır ihlal hallerinde ön bildirimsiz fesih hakkı saklıdır.
-
-8.3. Fesih halinde Üye, hesabındaki verileri **30 (otuz) gün** içinde dışa aktarabilir. Bu süre sonunda veriler, mevzuatta öngörülen saklama süreleri dışında **silinir**.
-
-## 9. Sorumluluk Sınırlamaları
-
-9.1. Şirket'in işbu sözleşme kapsamındaki toplam sorumluluğu, **olayın gerçekleştiği takvim yılındaki Üye'nin Şirket'e ödediği toplam tutar** ile sınırlıdır.
-
-9.2. Şirket, dolaylı zararlar (kar kaybı, iş kaybı, itibar zararı, veri kaybı vb.) için sorumlu tutulamaz.
-
-9.3. Şirket'in sorumluluğu, **kasıt veya ağır kusur** halinde sınırlamaya tabi değildir.
-
-9.4. **Mücbir sebep** halleri (deprem, sel, savaş, salgın, internet altyapısı arızası, üçüncü taraf hizmet sağlayıcılarının kesintileri, yasal düzenlemeler) Şirket'in sorumluluğunu doğurmaz.
-
-## 10. Kişisel Verilerin Korunması
-
-İşbu sözleşme kapsamında işlenen kişisel veriler, **KVKK Aydınlatma Metni**'nde (https://hummytummy.com/legal/kvkk) açıklandığı şekilde işlenir. Üye, abonelik başlatarak aydınlatma metnini okuduğunu ve KVKK kapsamındaki haklarına ilişkin bilgilendirildiğini beyan eder.
-
-## 11. Bildirimler
-
-11.1. Şirket'in Üye'ye yapacağı her türlü bildirim, Üye'nin sistemde kayıtlı **e-posta adresine** gönderilir ve Üye'ye iletilmiş sayılır.
-
-11.2. Üye'nin Şirket'e yapacağı bildirimler, **contact@hummytummy.com** adresine gönderilen e-posta ile geçerlilik kazanır.
-
-## 12. Anlaşmazlıkların Çözümü ve Uygulanacak Hukuk
-
-12.1. İşbu sözleşmenin yorumu ve uygulanmasında **Türkiye Cumhuriyeti hukuku** geçerlidir.
-
-12.2. **Tüketici uyuşmazlıkları** için Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir. Bakanlıkça ilan edilen değer ve parasal sınırlar çerçevesinde başvuru hakkı saklıdır.
-
-12.3. **Ticari uyuşmazlıklar** için **İstanbul Merkez (Çağlayan) Mahkemeleri ve İcra Daireleri** münhasıran yetkilidir.
-
-12.4. Taraflar, anlaşmazlık halinde **arabuluculuğa başvuru** yükümlülüğüne ilişkin mevzuatı saklı tutar.
-
-## 13. Sözleşmenin Bütünlüğü ve Değişiklikler
-
-13.1. İşbu sözleşme, taraflar arasındaki tam ve nihai anlaşmayı oluşturur. Önceki yazılı veya sözlü görüşmeler hükümsüzdür.
-
-13.2. Şirket, sözleşmeyi tek taraflı olarak değiştirme hakkını saklı tutar. Değişiklik halinde Üye'ye **en az 30 (otuz) gün** önce e-posta ile bildirimde bulunulur. Üye değişikliği kabul etmediğini bildirmediği takdirde, yeni sözleşme hükümleri geçerli olacak; kabul etmemesi halinde sözleşme, mevcut fatura dönemi sonunda kendiliğinden sona erer.
-
-13.3. Sözleşmenin herhangi bir hükmünün geçersiz olması, diğer hükümlerin geçerliliğini etkilemez.
-
-## 14. Yürürlük ve Onay
-
-İşbu Mesafeli Satış Sözleşmesi, **14 (on dört) madde** ve eklerinden ibarettir. Üye'nin abonelik akışında "Okudum, Onaylıyorum" beyanında bulunması ile sözleşme yürürlüğe girer.
-
-Onay aynı zamanda **KVKK Aydınlatma Metni** ve **İade Politikası**'nın da okunduğunu ve kabul edildiğini kapsar.
+İşbu sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri uyarınca düzenlenmiştir.
 
 ---
 
-*HummyTummy — Restoran Yönetimi için Modern POS Sistemi*
-*Sözleşmenin son güncel hali: https://hummytummy.com/legal/distance-sales*
+## MADDE 1 — TARAFLAR
+
+**SATICI (Hizmet Sağlayıcı):**
+- Ad Soyad: Beyza Uçar (şahıs işletmesi, HummyTummy markası ile faaliyet gösterir)
+- Vergi Dairesi: Ereğli
+- Vergi Kimlik No: 8841014310
+- Adres: Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya
+- E-posta: contact@hummytummy.com
+- Telefon: +90 850 840 73 03
+- Web: https://hummytummy.com
+
+**ALICI (Abone):**
+Platformda hesap oluşturan veya abonelik başlatan gerçek ya da tüzel kişi. Alıcının kimlik ve iletişim bilgileri hesap oluşturma sırasında kaydedilir ve sipariş onayında görüntülenir.
+
+---
+
+## MADDE 2 — KONU
+
+İşbu sözleşme, Alıcının HummyTummy platformu üzerinden satın aldığı veya abone olduğu dijital hizmetler (SaaS abonelikleri), yazılım eklentileri ve donanım ürünlerinin satışına ilişkin tarafların hak ve yükümlülüklerini düzenler.
+
+---
+
+## MADDE 3 — HİZMET VE ÜRÜN TANIMLARI
+
+### 3.1 SaaS Abonelikleri
+HummyTummy, restoran ve kafe işletmelerine yönelik bulut tabanlı bir yönetim platformu sunar (POS, QR menü, mutfak ekranı, sipariş yönetimi, raporlama ve benzeri modüller). Satın alınan paketin kapsamı, süresi ve toplam bedeli (vergiler dahil) ödeme ekranında ve sipariş özetinde açıkça gösterilir.
+
+### 3.2 Yazılım Eklentileri
+Aboneliğe ek olarak satın alınabilen modüler özellikler (örneğin e-Fatura entegrasyonu, SMS paketi, paket servis entegrasyonu). Her eklentinin özellikleri ve fiyatı satın alma ekranında açıkça belirtilir.
+
+### 3.3 Donanım Ürünleri
+POS terminalleri, mutfak ekranları, yazıcılar, tabletler ve aksesuarlar. Her ürünün teknik özellikleri, garanti süresi ve fiyatı ürün detay sayfasında belirtilir.
+
+---
+
+## MADDE 4 — FİYAT VE ÖDEME
+
+### 4.1 Fiyatlandırma
+- Tüm fiyatlar Türk Lirası (TRY) cinsindendir. Vergiler dahil toplam tutar ödeme ekranında gösterilir.
+- Abonelikler aylık veya yıllık olarak faturalanır. Yıllık ödemede indirim uygulanabilir.
+- Fiyat değişiklikleri mevcut abonelik dönemini etkilemez; bir sonraki dönemin başından itibaren geçerli olur ve en az 30 gün önce bildirilir.
+
+### 4.2 Ödeme Yöntemleri
+- **Kredi/Banka Kartı:** PayTR güvenli ödeme altyapısı üzerinden (3D Secure destekli). Kart bilgileri Satıcı tarafından saklanmaz.
+- **Banka Havalesi/EFT:** Ödeme ekranında gösterilen hesaba, dekonttaki referans numarası ile.
+
+### 4.3 Otomatik Yenileme
+Abonelikler, iptal edilmediği sürece her dönem sonunda otomatik olarak yenilenir. Yenileme tarihinden en az 7 gün önce bildirim yapılır.
+
+### 4.4 Başarısız Ödeme
+Ödeme başarısız olursa 3 gün içinde yeniden denenir. 3 başarısız denemeden sonra abonelik askıya alınır; 14 gün içinde ödeme yapılmazsa hesap sınırlandırılır.
+
+---
+
+## MADDE 5 — TESLİMAT
+
+### 5.1 Dijital Hizmetler (SaaS)
+Abonelikler ve yazılım eklentileri, ödemenin onaylanmasından hemen sonra etkinleşir. Teslimat, dijital ortamda erişim yetkisi sağlanarak gerçekleştirilir.
+
+### 5.2 Donanım Ürünleri
+- Kargo ile teslimat: Sipariş onayından itibaren 3–7 iş günü.
+- Kargo ücreti sipariş ekranında belirtilir.
+- Teslimat adresi, sipariş sırasında belirtilen adrestir.
+- Ürünler fabrika ambalajında, hasar görmemiş şekilde teslim edilir.
+
+---
+
+## MADDE 6 — CAYMA HAKKI
+
+### 6.1 Dijital Hizmetler
+Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesi uyarınca, elektronik ortamda anında ifa edilen hizmetlerde ve tüketiciye anında teslim edilen gayrimaddi mallarda, Alıcının onayıyla ifaya başlanmışsa (hesap veya paket etkinleştirildiğinde) cayma hakkı kullanılamaz. Ancak:
+- **Ücretsiz deneme süresi** (varsa) içinde iptal edilebilir.
+- Deneme süresi içinde herhangi bir ücret alınmaz.
+
+### 6.2 Donanım Ürünleri
+- Teslim tarihinden itibaren **14 gün** içinde cayma hakkı kullanılabilir.
+- Ürünün ambalajı açılmamış, kullanılmamış ve hasar görmemiş olması gerekir.
+- Cayma bildirimi contact@hummytummy.com adresine yazılı olarak yapılır.
+- İade kargosunu Alıcı karşılar (ürün kusurluysa Satıcı karşılar).
+- Ürün bedeli, cayma bildiriminin Satıcıya ulaşmasından itibaren **14 gün içinde** iade edilir.
+
+### 6.3 Cayma Hakkının Kullanılamadığı Durumlar
+- Kişiselleştirilen veya kişiye özel üretilen donanım ürünleri.
+- İfasına Alıcının onayıyla başlanan dijital hizmetler.
+- Kullanılmış, hasarlı veya ambalajı açılmış ürünler.
+
+---
+
+## MADDE 7 — GARANTİ
+
+### 7.1 Dijital Hizmetler
+HummyTummy, platform erişiminin yıllık %99,5 oranında kesintisiz sağlanmasını hedefler. Planlı bakım çalışmaları önceden bildirilir. Kesintilerden kaynaklanan zararlar için sorumluluk, ilgili dönemin abonelik bedelini aşmaz.
+
+### 7.2 Donanım Ürünleri
+- Her donanım ürününün garanti süresi ürün detay sayfasında belirtilir (6–24 ay).
+- Garanti, normal kullanım koşullarındaki imalat hatalarını kapsar.
+- Fiziksel hasar, su hasarı, yetkisiz müdahale ve yanlış kullanım garanti dışındadır.
+- Garanti talepleri contact@hummytummy.com üzerinden başlatılır.
+
+---
+
+## MADDE 8 — TARAFLARIN HAK VE YÜKÜMLÜLÜKLERİ
+
+### 8.1 Satıcının Yükümlülükleri
+- Hizmeti sözleşme şartlarına uygun olarak sunmak.
+- Kişisel verileri KVKK kapsamında korumak.
+- Teknik destek sağlamak (paket kapsamına göre).
+- Fiyat değişikliklerini önceden bildirmek.
+
+### 8.2 Alıcının Yükümlülükleri
+- Doğru ve güncel bilgi sağlamak.
+- Ödeme yükümlülüklerini zamanında yerine getirmek.
+- Platformu yasal amaçlarla kullanmak.
+- Hesap güvenliğini sağlamak (şifre, iki aşamalı doğrulama).
+- Üçüncü kişilere yetkisiz erişim vermemek.
+
+---
+
+## MADDE 9 — UYUŞMAZLIK ÇÖZÜMÜ
+
+İşbu sözleşmeden doğan uyuşmazlıklarda Tüketici Hakem Heyetleri ve Tüketici Mahkemeleri yetkilidir. Başvuru sınırları, T.C. Ticaret Bakanlığı tarafından her yıl belirlenen tutarlara tabidir.
+
+---
+
+## MADDE 10 — YÜRÜRLÜK
+
+İşbu sözleşme, Alıcının platformda hesap oluşturması ve/veya abonelik satın alması ile birlikte yürürlüğe girer. Alıcı, satın alma işleminden önce sözleşmenin tamamını okuduğunu ve kabul ettiğini beyan eder.
+
+---
+
+## MADDE 11 — DİĞER HÜKÜMLER
+
+- Satıcı, 30 gün önceden bildirimde bulunarak sözleşme şartlarını güncelleyebilir.
+- Mücbir sebepler (doğal afet, savaş, salgın, altyapı arızası) nedeniyle hizmette yaşanan aksamalardan Satıcı sorumlu tutulamaz.
+- İşbu sözleşme Türkiye Cumhuriyeti hukukuna tabidir.
+
+---
+
+*6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında düzenlenmiştir.*

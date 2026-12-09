@@ -50,6 +50,11 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // matches /v1/partner/api-keys without a branch header. (The /v1/display/*
   // surface is machine-auth, called by external apps — not the SPA.)
   "/v1/partner",
+  // GET /legal/documents/:kind/current backs the PUBLIC /legal/kvkk,
+  // /legal/distance-sales and /legal/refund-policy pages (no session, no
+  // branch). Without this the interceptor rejected the call client-side and
+  // every visitor saw "Belge yüklenemedi". Directory prefix so it can't widen.
+  "/legal/documents/",
 ];
 
 /**

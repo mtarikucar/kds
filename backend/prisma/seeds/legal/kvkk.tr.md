@@ -1,118 +1,154 @@
 # KVKK Aydınlatma Metni
 
-**Yürürlük tarihi:** 22 Mayıs 2026
-**Versiyon:** 2.0
+## HummyTummy — Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni
 
-## 1. Veri Sorumlusu
+**Son Güncelleme:** 9 Aralık 2026 | **Sürüm:** 3.0
 
-İşbu Aydınlatma Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") uyarınca, **HummyTummy** ("Şirket", "biz") tarafından, kişisel verilerinizin işlenme süreçlerine ilişkin olarak hazırlanmıştır. Şirket, KVKK kapsamında **veri sorumlusu** sıfatına haizdir.
-
-- **Ticari unvan:** HummyTummy
-- **İletişim adresi:** contact@hummytummy.com
-- **Web sitesi:** https://hummytummy.com
-
-## 2. İşlenen Kişisel Veri Kategorileri
-
-Hizmetlerimizi sunabilmek amacıyla aşağıdaki kişisel veri kategorileri işlenebilir:
-
-| Kategori | Veri Türleri |
-|---|---|
-| **Kimlik bilgileri** | Ad, soyad, T.C. kimlik numarası (faturalandırma için), doğum tarihi |
-| **İletişim bilgileri** | E-posta adresi, telefon numarası, açık adres, ülke, şehir |
-| **Müşteri işlem bilgileri** | Abonelik geçmişi, fatura bilgileri, ödeme kayıtları, sipariş geçmişi |
-| **Finansal bilgiler** | Fatura adresi, vergi numarası, ödeme yöntemi (kart bilgileri PCI-DSS uyumlu ödeme sağlayıcısında saklanır; Şirket'in sunucularında PAN/CVV saklanmaz) |
-| **Konum bilgileri** | İşletmenizin adresi, kullanıcıların IP adresi |
-| **İşlem güvenliği bilgileri** | Giriş kayıtları, IP adresi, oturum bilgileri, cihaz ve tarayıcı bilgileri |
-| **Pazarlama bilgileri** | Çerez verileri, kampanya etkileşimleri, anket cevapları (varsa ve onayınızla) |
-| **Çalışan bilgileri** | Sistemi kullanan personel hesaplarına ait ad, e-posta, rol, çalışma vardiyası |
-| **Müşteri (sizin müşterinizin) verileri** | Hizmetimiz aracılığıyla sizin tarafınızdan girilen son tüketici (restoran müşterisi) telefon numarası, sipariş içeriği, sadakat puanı |
-
-## 3. Kişisel Verilerin Toplanma Yöntemi ve Hukuki Sebepleri
-
-Kişisel verileriniz aşağıdaki kanallar aracılığıyla toplanmaktadır:
-
-- Web sitemiz veya mobil uygulamamız üzerinden doğrudan tarafınızca girilen veriler
-- Hizmet kullanım sürecinde otomatik olarak üretilen sistem kayıtları (log dosyaları)
-- Çağrı merkezi, e-posta, sosyal medya ve benzeri iletişim kanalları
-- Üçüncü taraf entegrasyonları (ödeme sağlayıcısı PayTR, Google OAuth, vb.)
-
-KVKK Madde 5 ve 6 uyarınca, kişisel verileriniz aşağıdaki **hukuki sebeplere** dayalı olarak işlenmektedir:
-
-1. **Sözleşmenin kurulması ve ifası** — Abonelik sözleşmesinin oluşturulması, hizmetin ifası, faturalandırma
-2. **Kanunlarda açıkça öngörülmesi** — Vergi Usul Kanunu, Türk Ticaret Kanunu, Elektronik Ticaretin Düzenlenmesi Hakkında Kanun uyarınca tutulması zorunlu kayıtlar
-3. **Hukuki yükümlülüğün yerine getirilmesi** — Resmi mercilere bilgi verme yükümlülükleri
-4. **Meşru menfaat** — Hizmet kalitesinin artırılması, dolandırıcılık önleme, ürün geliştirme; ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla
-5. **Açık rıza** — Pazarlama iletişimi, tanıtım, çerez kullanımı (zorunlu olmayan), profil oluşturma
-
-## 4. Kişisel Verilerin İşlenme Amaçları
-
-- Abonelik sözleşmesinin kurulması, sözleşmeden doğan yükümlülüklerin yerine getirilmesi
-- Hesap oluşturma, kimlik doğrulama ve oturum yönetimi
-- Faturalandırma, ödeme alma, muhasebe kayıtlarının tutulması
-- Müşteri destek talepleri, şikayet ve iade işlemlerinin yürütülmesi
-- Hizmetin teknik altyapısının sürdürülmesi, performans izleme, hata ayıklama
-- Bilgi güvenliği, sahtekarlık önleme, sistem kötüye kullanımının tespiti
-- İletişim ve bildirim faaliyetleri (hizmet bildirimleri, faturalama, güvenlik uyarıları)
-- Pazarlama iletişimi (açık rızanızla)
-- İstatistiksel analiz, raporlama ve ürün iyileştirme (anonimleştirilmiş veriler üzerinden)
-- Yasal yükümlülüklerin yerine getirilmesi, resmi makam taleplerine cevap
-
-## 5. Kişisel Verilerin Aktarımı
-
-Kişisel verileriniz aşağıdaki taraflarla, KVKK Madde 8 ve 9 hükümlerine uygun şekilde paylaşılabilir:
-
-- **İş ortakları ve hizmet sağlayıcıları:** Ödeme sağlayıcısı (PayTR), e-posta gönderim sağlayıcısı, bulut altyapı sağlayıcısı, e-fatura entegratörü
-- **Vergi daireleri ve resmi merciler:** Gerekli olduğu durumlarda Maliye Bakanlığı, GİB, Bilgi Teknolojileri ve İletişim Kurumu (BTK) gibi yetkili kamu kurumları
-- **Adli ve idari makamlar:** Mahkeme kararı, soruşturma talebi gibi yasal zorunluluklar çerçevesinde
-- **Yurt dışı aktarım:** Bulut altyapı hizmeti sağlayıcılarımızın AB ve ABD veri merkezlerinde sunucular bulunmaktadır. Bu aktarımlar KVKK Madde 9 kapsamında, yeterli korumayı sağlayan sözleşmesel taahhütler (SCC) veya açık rızanız doğrultusunda gerçekleştirilmektedir.
-
-Şirket, kişisel verilerinizi pazarlama amaçlı olarak hiçbir üçüncü tarafa satmaz veya kiralamaz.
-
-## 6. Kişisel Veri Sahibinin Hakları (KVKK Madde 11)
-
-KVKK Madde 11 uyarınca aşağıdaki haklara sahipsiniz:
-
-1. Kişisel verilerinizin **işlenip işlenmediğini öğrenme**
-2. İşlenmişse buna ilişkin **bilgi talep etme**
-3. İşlenme **amacını ve amaca uygun kullanılıp kullanılmadığını** öğrenme
-4. Yurt içinde veya yurt dışında **aktarıldığı üçüncü kişileri** bilme
-5. **Eksik veya yanlış işlenmiş** olması halinde **düzeltilmesini** isteme
-6. KVKK'nın 7'nci maddesinde öngörülen şartlar çerçevesinde **silinmesini veya yok edilmesini** isteme
-7. (5) ve (6) numaralı haklar kapsamında yapılan işlemlerin aktarıldığı üçüncü kişilere **bildirilmesini** isteme
-8. İşlenen verilerin münhasıran **otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhine bir sonuç ortaya çıkmasına itiraz etme**
-9. Kanuna aykırı işleme nedeniyle **zarara uğramanız halinde zararın giderilmesini talep etme**
-
-Bu haklarınızı kullanmak için **contact@hummytummy.com** adresine yazılı başvurabilirsiniz. Başvurunuz, en geç **30 (otuz) gün** içinde ücretsiz olarak sonuçlandırılacaktır. Başvurunuzun yanıtlanması için ek maliyet gerektiren durumlarda, Kişisel Verileri Koruma Kurulu tarafından belirlenen tarifedeki ücret talep edilebilir.
-
-## 7. Saklama Süresi
-
-Kişisel verileriniz, işleme amacının gerektirdiği süre boyunca ve mevzuatın zorunlu kıldığı sürelerce saklanmaktadır. Genel saklama süreleri:
-
-- **Sözleşme ilişkisi süresince:** Aktif abonelik dönemi boyunca
-- **Vergi ve ticari kayıtlar:** Vergi Usul Kanunu uyarınca **10 yıl**
-- **Elektronik ticari kayıtlar:** Elektronik Ticaretin Düzenlenmesi Hakkında Kanun uyarınca **3 yıl**
-- **Pazarlama iletişimi (açık rıza ile):** Rızanın geri alınmasına kadar
-- **Çerez verileri:** Çerez tipine göre oturum sonu / 13 ay
-- **Log dosyaları:** **2 yıl** (5651 sayılı Kanun çerçevesinde)
-- **Müşteri destek kayıtları:** İlgili işlemin kapanmasından itibaren **3 yıl**
-
-Saklama süresinin sonunda veriler silinir, yok edilir veya anonim hale getirilir.
-
-## 8. Veri Güvenliği
-
-Şirket, kişisel verilerin hukuka aykırı işlenmesini, erişilmesini önlemek ve muhafazasını sağlamak için, teknolojik imkanlar ve uygulama maliyetleri göz önünde bulundurularak, makul düzeyde idari ve teknik tedbirler almaktadır. Bu tedbirler arasında **şifreleme, erişim kontrolü, güvenlik denetimleri, veri yedekleme, çalışan gizlilik taahhütleri** bulunmaktadır.
-
-## 9. Aydınlatma Metni Değişiklikleri
-
-Şirket, bu Aydınlatma Metni'ni KVKK'da ve sair mevzuatta yapılacak değişikliklere paralel olarak güncelleme hakkını saklı tutar. Güncel metin daima https://hummytummy.com/legal/kvkk adresinde yayınlanır. Önemli değişiklikler kullanıcılara önceden bildirilir.
-
-## 10. İletişim
-
-Kişisel verilerinize ilişkin her türlü soru, talep ve şikayetlerinizi aşağıdaki kanallar üzerinden iletebilirsiniz:
-
-- **E-posta:** contact@hummytummy.com
-- **Web:** https://hummytummy.com/contact
+HummyTummy markası ile faaliyet gösteren Beyza Uçar ("HummyTummy" veya "Veri Sorumlusu"), 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu sıfatıyla kişisel verilerinizin hukuka uygun şekilde işlenmesini sağlamakla yükümlüdür. İşbu aydınlatma metni, KVKK'nın 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca hazırlanmıştır.
 
 ---
 
-*Bu Aydınlatma Metni, 6698 sayılı KVKK ve ilgili mevzuat uyarınca hazırlanmıştır. Kişisel verileriniz ile ilgili haklarınızı her zaman kullanma özgürlüğüne sahipsiniz.*
+## 1. Veri Sorumlusunun Kimliği
+
+**Ad Soyad:** Beyza Uçar (şahıs işletmesi)  
+**Vergi Dairesi:** Ereğli  
+**Vergi Kimlik No:** 8841014310  
+**Adres:** Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya  
+**E-posta:** contact@hummytummy.com  
+**Web:** https://hummytummy.com
+
+---
+
+## 2. İşlenen Kişisel Veriler ve Kategorileri
+
+### 2.1 Kimlik Bilgileri
+Ad, soyad, T.C. kimlik numarası (fatura için), vergi kimlik numarası (kurumsal müşteriler).
+
+### 2.2 İletişim Bilgileri
+E-posta adresi, telefon numarası, işletme adresi, fatura adresi.
+
+### 2.3 Finansal Bilgiler
+Banka hesap bilgileri (IBAN), fatura bilgileri, ödeme geçmişi, abonelik paketi ve süresi. Kredi kartı bilgileri tarafımızca saklanmaz; ödeme işlemleri PayTR ödeme altyapısı üzerinden gerçekleştirilir.
+
+### 2.4 İşletme Bilgileri
+İşletme adı, şube bilgileri, menü içerikleri, ürün ve kategori bilgileri, masa düzeni, personel bilgileri (işletme yöneticisi tarafından girilen), sipariş geçmişi, satış raporları.
+
+### 2.5 Teknik ve Kullanım Bilgileri
+IP adresi, tarayıcı türü ve sürümü, cihaz bilgileri, oturum açma/kapama zamanları, platform kullanım istatistikleri, hata günlükleri (log), çerez bilgileri.
+
+### 2.6 Pazarlama ve İletişim Bilgileri
+Pazarlama izni tercihleri, bildirim tercihleri, kampanya katılım bilgileri, müşteri memnuniyeti anketleri.
+
+---
+
+## 3. Kişisel Verilerin İşlenme Amaçları
+
+Kişisel verileriniz aşağıdaki amaçlarla işlenmektedir:
+
+- **Hizmet Sunumu:** Platformun (POS, QR menü, mutfak ekranı, sipariş yönetimi, stok takibi) kullanılabilmesi, hesap oluşturma ve yönetimi.
+- **Abonelik ve Ödeme Yönetimi:** Aboneliklerin yönetimi, faturalama, ödeme işlemlerinin gerçekleştirilmesi, deneme süresinin takibi.
+- **Yasal Yükümlülükler:** Vergi mevzuatı, e-fatura düzenlemeleri, muhasebe kayıtları ve diğer yasal yükümlülüklerin yerine getirilmesi.
+- **Müşteri Desteği:** Teknik destek talepleri, şikâyet yönetimi, canlı destek hizmetleri.
+- **Ürün Geliştirme:** Platform performansının izlenmesi, hata tespiti, kullanıcı deneyiminin iyileştirilmesi, yeni özelliklerin geliştirilmesi.
+- **Pazarlama ve Tanıtım:** Rıza vermeniz hâlinde kampanya, indirim ve yenilik duyuruları, e-posta ve SMS bildirimleri.
+- **Güvenlik:** Yetkisiz erişimin önlenmesi, dolandırıcılık tespiti, hesap güvenliği.
+- **İstatistik ve Raporlama:** Anonim kullanım istatistikleri ve sektör analizi (kişisel veri içermeyen toplu veriler).
+
+---
+
+## 4. Kişisel Verilerin Aktarılması
+
+Kişisel verileriniz aşağıdaki taraflarla ve amaçlarla paylaşılabilir:
+
+| Alıcı | Amaç | Hukuki Dayanak |
+|-------|------|----------------|
+| PayTR Ödeme Kuruluşu | Ödeme işlemlerinin gerçekleştirilmesi | Sözleşmenin ifası |
+| Bulut altyapı sağlayıcıları (Almanya'da bulunan sunucular) | Veri depolama ve işleme | Sözleşmenin ifası |
+| Cloudflare Inc. | İçerik dağıtımı ve güvenlik hizmetleri | Meşru menfaat |
+| E-posta hizmet sağlayıcısı | Bildirim ve iletişim | Sözleşmenin ifası |
+| NetGSM (SMS gönderimi) | SMS bildirimleri | Açık rıza |
+| Yetkili kamu kurum ve kuruluşları | Yasal yükümlülük | Kanuni zorunluluk |
+| Sentry (hata izleme) | Teknik hata tespiti | Meşru menfaat |
+| Google Analytics / Meta Pixel | Anonim kullanım analizi | Açık rıza |
+
+**Yurt dışına aktarım:** Sunucularımız Almanya'da (AB/GDPR uyumlu) bulunmaktadır. Cloudflare ve Sentry gibi üçüncü taraf hizmetler ABD merkezlidir; bu hizmetlere aktarım KVKK'nın 9. maddesinde öngörülen güvencelerle (standart sözleşme vb.) yapılmaktadır.
+
+---
+
+## 5. Kişisel Veri İşlemenin Hukuki Sebepleri
+
+KVKK'nın 5. maddesi uyarınca kişisel verileriniz aşağıdaki hukuki sebeplere dayanılarak işlenmektedir:
+
+- **Açık rıza:** Pazarlama iletişimleri, çerez kullanımı, anonim analiz.
+- **Sözleşmenin kurulması veya ifası:** Hesap oluşturma, abonelik yönetimi, hizmet sunumu.
+- **Yasal yükümlülük:** Vergi, muhasebe ve diğer mevzuat gereklilikleri.
+- **Meşru menfaat:** Platform güvenliği, hata izleme, hizmet kalitesinin artırılması.
+- **Bir hakkın tesisi, kullanılması veya korunması:** Hukuki uyuşmazlıklarda delil olarak kullanım.
+
+---
+
+## 6. Kişisel Verilerin Saklama Süresi
+
+| Veri Kategorisi | Saklama Süresi |
+|-----------------|----------------|
+| Hesap bilgileri | Hesap aktif olduğu sürece + hesap silme talebinden itibaren 30 gün |
+| Fatura ve ödeme bilgileri | Yasal zorunluluk gereği 10 yıl (VUK md. 253) |
+| Kullanım günlükleri | 2 yıl |
+| Pazarlama izinleri | Rızanın geri çekilmesine kadar |
+| Destek talepleri | 3 yıl |
+
+Saklama süresi dolan veriler, periyodik imha süreleri içinde silinir, yok edilir veya anonim hâle getirilir.
+
+---
+
+## 7. İlgili Kişinin Hakları
+
+KVKK'nın 11. maddesi uyarınca aşağıdaki haklara sahipsiniz:
+
+1. Kişisel verilerinizin işlenip işlenmediğini öğrenme,
+2. Kişisel verileriniz işlenmişse buna ilişkin bilgi talep etme,
+3. Kişisel verilerinizin işlenme amacını ve bunların amacına uygun kullanılıp kullanılmadığını öğrenme,
+4. Yurt içinde veya yurt dışında kişisel verilerinizin aktarıldığı üçüncü kişileri bilme,
+5. Kişisel verilerinizin eksik veya yanlış işlenmiş olması hâlinde bunların düzeltilmesini isteme,
+6. KVKK'nın 7. maddesindeki şartlar çerçevesinde kişisel verilerinizin silinmesini veya yok edilmesini isteme,
+7. (5) ve (6) numaralı işlemlerin, kişisel verilerinizin aktarıldığı üçüncü kişilere bildirilmesini isteme,
+8. İşlenen verilerinizin münhasıran otomatik sistemler vasıtasıyla analiz edilmesi suretiyle aleyhinize bir sonucun ortaya çıkmasına itiraz etme,
+9. Kişisel verilerinizin kanuna aykırı olarak işlenmesi sebebiyle zarara uğramanız hâlinde zararın giderilmesini talep etme.
+
+**Başvuru yöntemi:** Başvurunuzu contact@hummytummy.com adresine kimliğinizi doğrulayacak bilgilerle yazılı olarak ya da yukarıdaki adrese posta yoluyla iletebilirsiniz. Başvurunuz en geç 30 gün içinde ücretsiz olarak sonuçlandırılır.
+
+---
+
+## 8. Çerezler ve İzleme Teknolojileri
+
+Platformumuzda aşağıdaki çerez türleri kullanılmaktadır:
+
+- **Zorunlu çerezler:** Oturum yönetimi, güvenlik, dil tercihi (rıza gerekmez).
+- **Performans çerezleri:** Sayfa yüklenme süresi, hata izleme (Sentry).
+- **Analitik çerezler:** Google Analytics, anonim kullanım istatistikleri (rıza gerektirir).
+- **Pazarlama çerezleri:** Meta Pixel, TikTok Pixel (rıza gerektirir).
+
+Çerez tercihlerinizi tarayıcı ayarlarından veya platform içindeki çerez yönetim panelinden değiştirebilirsiniz.
+
+---
+
+## 9. Veri Güvenliği Önlemleri
+
+Kişisel verilerinizin güvenliğini sağlamak için aşağıdaki önlemler alınmaktadır:
+
+- SSL/TLS şifreleme (aktarım hâlindeki veriler)
+- Şifrelenmiş yedekleme ve felaket kurtarma planı
+- İki aşamalı kimlik doğrulama (2FA)
+- Rol tabanlı erişim kontrolü (RBAC)
+- Güvenlik duvarı ve DDoS koruması (Cloudflare)
+- Düzenli güvenlik güncellemeleri ve erişim kayıtlarının izlenmesi
+
+---
+
+## 10. Değişiklikler
+
+İşbu aydınlatma metni, mevzuat değişiklikleri veya platform güncellemeleri doğrultusunda güncellenebilir. Önemli değişiklikler e-posta ve platform içi bildirimle duyurulur.
+
+---
+
+*Bu metin 6698 sayılı KVKK ve ilgili ikincil mevzuat kapsamında hazırlanmıştır.*

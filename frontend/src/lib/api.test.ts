@@ -75,6 +75,15 @@ describe('isTenantWidePath', () => {
     }
   });
 
+  // The public /legal/* pages (KVKK, mesafeli satış, iade) are opened by
+  // anonymous visitors from the footer and the checkout links; with no branch
+  // resolved the interceptor rejected the fetch and the page said
+  // "Belge yüklenemedi".
+  it('lets the public legal documents fly without a branch', () => {
+    expect(isTenantWidePath('/legal/documents/KVKK/current')).toBe(true);
+    expect(isTenantWidePath('/legal/documents/DISTANCE_SALES/current?locale=tr')).toBe(true);
+  });
+
   it('strips the query string before matching', () => {
     expect(isTenantWidePath('/subscriptions/plans?cycle=YEARLY')).toBe(true);
     expect(isTenantWidePath('/menu/categories?foo=bar')).toBe(false);
