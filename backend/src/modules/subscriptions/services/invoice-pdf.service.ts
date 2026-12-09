@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import * as fs from "fs";
 import * as path from "path";
 import PDFDocument from "pdfkit";
+import { useUnicodeFont } from "../../../common/pdf/unicode-font";
 import { PrismaService } from "../../../prisma/prisma.service";
 
 @Injectable()
@@ -83,6 +84,8 @@ export class InvoicePdfService {
   private writePdf(filepath: string, invoice: any): Promise<void> {
     return new Promise((resolve, reject) => {
       const doc = new PDFDocument({ size: "A4", margin: 50 });
+      // Turkish labels (ş, ğ, ı) need a Unicode font; Helvetica is WinAnsi.
+      useUnicodeFont(doc);
       const stream = fs.createWriteStream(filepath);
       stream.on("error", reject);
       stream.on("finish", () => resolve());

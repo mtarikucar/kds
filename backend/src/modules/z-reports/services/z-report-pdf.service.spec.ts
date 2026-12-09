@@ -1,5 +1,9 @@
 import PDFDocument from "pdfkit";
 import { ZReportPdfService } from "./z-report-pdf.service";
+import { zReportEmailCopy } from "../z-report-email.i18n";
+
+const TR = zReportEmailCopy("tr");
+const UZ = zReportEmailCopy("uz");
 import { EscPosBuilderUzService } from "../../printing-core/escpos-builder-uz.service";
 import { EscPosBuilderRegistry } from "../../printing-core/escpos-builder.registry";
 import type { ReceiptSnapshotV1 } from "../../orders/services/receipt-snapshot.builder";
@@ -90,10 +94,10 @@ describe("ZReportPdfService", () => {
   describe("Task 13 — country-profile-driven money", () => {
     it("a TR tenant's amounts keep their exact pre-existing shape: ₺<amount>, 2dp, ungrouped", async () => {
       const { texts } = await renderCapturingText(report, tenant);
-      expect(texts.some((t) => t.includes("Total Sales: ₺1500.00"))).toBe(
+      expect(texts.some((t) => t.includes(`${TR.grossSales}: ₺1500.00`))).toBe(
         true,
       );
-      expect(texts.some((t) => t.includes("Net Sales: ₺1450.00"))).toBe(true);
+      expect(texts.some((t) => t.includes(`${TR.netSales}: ₺1450.00`))).toBe(true);
     });
 
     it("a UZ tenant's amounts render with ZERO decimals and the real so'm glyph — never '$'", async () => {
@@ -102,7 +106,7 @@ describe("ZReportPdfService", () => {
       // Root-cause defect: tenant.currency ("TRY", a stale/irrelevant mirror
       // here) must NOT drive this — only the country profile does.
       expect(texts.some((t) => t.includes("$"))).toBe(false);
-      expect(texts.some((t) => /Total Sales: 1500\s*so.m/.test(t))).toBe(
+      expect(texts.some((t) => new RegExp(`${UZ.grossSales}: 1500\\s*so.m`).test(t))).toBe(
         true,
       );
       expect(texts.some((t) => t.includes("1500.00"))).toBe(false);
@@ -117,7 +121,7 @@ describe("ZReportPdfService", () => {
 
     it("a negative cash difference keeps its pre-existing TR shape: ₺-10.00", async () => {
       const { texts } = await renderCapturingText(report, tenant);
-      expect(texts.some((t) => t.startsWith("Difference: ₺-10.00"))).toBe(
+      expect(texts.some((t) => t.startsWith(`${TR.difference}: ₺-10.00`))).toBe(
         true,
       );
     });
@@ -130,7 +134,7 @@ describe("ZReportPdfService", () => {
         { ...report, totalSales: 112000 },
         uzTenant,
       );
-      const pdfLine = texts.find((t) => t.startsWith("Total Sales:"));
+      const pdfLine = texts.find((t) => t.startsWith(`${UZ.grossSales}:`));
       expect(pdfLine).toBeDefined();
 
       const receiptSnapshot: ReceiptSnapshotV1 = {
@@ -174,6 +178,24 @@ describe("ZReportPdfService", () => {
       expect(receiptText).toMatch(/112(\s|.)000(?!,00)/);
       expect(pdfLine).not.toContain("112000.00");
       expect(receiptText).not.toContain("112000,00");
+    });
+  });
+
+  describe("language and font follow the business", () => {
+    it("a TR business gets Turkish labels, not the old English ones", async () => {
+      const { texts } = await renderCapturingText(report, tenant);
+      expect(texts).toContain(TR.title);
+      expect(texts).toContain(TR.cashDrawer);
+      expect(texts.some((t) => t.includes("Cash Drawer Reconciliation"))).toBe(false);
+    });
+
+    it("renders Turkish characters with a Unicode font when one is available", async () => {
+      const fs = require("fs");
+      const font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+      if (!fs.existsSync(font)) return; // CI image without DejaVu: Helvetica fallback
+      const buf = await svc.render({ ...report, notes: "Kasada şüpheli ğ ı İ" }, tenant);
+      expect(isPdf(buf)).toBe(true);
+      expect(buf.toString("latin1")).toContain("DejaVuSans");
     });
   });
 });
