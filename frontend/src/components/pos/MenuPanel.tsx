@@ -111,7 +111,7 @@ const MenuPanel = ({
             >
               <span className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4" />
-                {t('common:all')}
+                {t('menu.all')}
               </span>
             </button>
             {categories?.map((category) => (

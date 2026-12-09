@@ -8,6 +8,9 @@ import DesignEditor from '../../components/qr/DesignEditor';
 import QrCodeDisplay from '../../components/qr/QrCodeDisplay';
 import type { QrCodeData, UpdateQrSettingsDto } from '../../types';
 
+/** prisma `QrMenuSettings.tableQRMessage` @default — never chosen by the operator. */
+const LEGACY_DEFAULT_TABLE_QR_MESSAGE = 'Scan to view our menu';
+
 // Escape operator-supplied free text before injecting it into the raw
 // print-window HTML (the table-QR caption can contain `<`, `&`, quotes).
 const escapeHtml = (value: string): string =>
@@ -31,7 +34,28 @@ const QRManagementPage = () => {
   const tenant = qrCodesData?.tenant;
 
   const tenantQRs = useMemo(() => qrCodes.filter((qr) => qr.type === 'TENANT'), [qrCodes]);
-  const tableQRs = useMemo(() => qrCodes.filter((qr) => qr.type === 'TABLE'), [qrCodes]);
+  // The server labels table codes "Table <n>" in English; show them in the
+  // operator's language (this label is also printed on the table tent).
+  const tableQRs = useMemo(
+    () =>
+      qrCodes
+        .filter((qr) => qr.type === 'TABLE')
+        .map((qr) =>
+          qr.tableNumber != null && qr.label === `Table ${qr.tableNumber}`
+            ? { ...qr, label: `${t('admin.table')} ${qr.tableNumber}` }
+            : qr,
+        ),
+    [qrCodes, t],
+  );
+  // The schema default for the caption is the English "Scan to view our
+  // menu", so every new business printed English tents. Treat that untouched
+  // default like an empty caption and use the translated text.
+  const tableQRMessage = (() => {
+    const raw = settings?.tableQRMessage?.trim();
+    return !raw || raw === LEGACY_DEFAULT_TABLE_QR_MESSAGE
+      ? t('admin.scanToViewMenu')
+      : raw;
+  })();
 
   // Batch print/download act on this filtered list: the DOM only holds the
   // visible cards, and printing exactly what you searched for is the point.
@@ -82,7 +106,7 @@ const QRManagementPage = () => {
     // translated default for empty/legacy settings. Escaped because it is
     // operator free text injected into raw print-window HTML.
     const tableQRCaption = escapeHtml(
-      settings?.tableQRMessage?.trim() || t('admin.scanToViewMenu'),
+      tableQRMessage,
     );
 
     printWindow.document.write(`
@@ -311,7 +335,7 @@ const QRManagementPage = () => {
                   key={qr.id}
                   qrCode={qr}
                   tenant={tenant}
-                  caption={settings?.tableQRMessage}
+                  caption={tableQRMessage}
                   settings={{
                     primaryColor: settings?.primaryColor,
                     backgroundColor: settings?.backgroundColor
@@ -416,7 +440,7 @@ const QRManagementPage = () => {
                         qrCode={qr}
                         tenant={tenant}
                         compact
-                        caption={settings?.tableQRMessage}
+                        caption={tableQRMessage}
                         settings={{
                           primaryColor: settings?.primaryColor,
                           backgroundColor: settings?.backgroundColor
