@@ -75,6 +75,8 @@ const SemtComingSoonRow = () => {
  */
 interface CouponQuote {
   totalCents: number;
+  /** Next renewal of this basket, at the coupon's renewal price. */
+  renewalCents?: number;
   couponCode?: string;
   warnings: Array<{ code: string; ref: string }>;
 }
@@ -289,11 +291,17 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     ? couponQuote.data?.warnings.find((w) => w.code.startsWith('coupon_'))
     : undefined;
   const totalCents = couponApplied ? couponQuote.data!.totalCents : listTotalCents;
-  // What the same basket costs at the next renewal: full list, no proration.
-  const renewalCents = billLines.reduce(
+  // What the same basket costs at the next renewal: a whole year, no
+  // proration. With the founder coupon the server prices it (the bundle
+  // renews once at the founder price); otherwise it is the list price.
+  const listRenewalCents = billLines.reduce(
     (sum, l) => (l.product.billing === 'annual' ? sum + l.product.priceCents * l.qty : sum),
     0,
   );
+  const renewalCents =
+    couponApplied && couponQuote.data!.renewalCents !== undefined
+      ? couponQuote.data!.renewalCents
+      : listRenewalCents;
 
   const toggle = (product: PricingProduct) =>
     setPicked((prev) => {
@@ -675,9 +683,12 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             // than the recurring cost. Saying only the small number would set
             // the wrong expectation for next year.
             <p className="mt-1 text-xs text-gray-500">
-              {t('licensing:store.renewalNote', {
-                amount: formatCents(renewalCents),
-              })}
+              {t(
+                couponApplied
+                  ? 'licensing:store.renewalNoteCoupon'
+                  : 'licensing:store.renewalNote',
+                { amount: formatCents(renewalCents) },
+              )}
             </p>
           )}
         </div>

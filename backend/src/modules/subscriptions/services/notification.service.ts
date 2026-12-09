@@ -247,6 +247,7 @@ export class NotificationService {
       totalCents: number;
       currency: string;
       renewalCycleId: string;
+      founderPrice?: boolean;
     },
   ) {
     const totalFormatted = new Intl.NumberFormat("tr-TR", {
@@ -268,6 +269,7 @@ export class NotificationService {
         anniversaryAt: args.anniversaryAt.toISOString().slice(0, 10),
         daysLeft: args.daysLeft,
         totalFormatted,
+        founderPrice: args.founderPrice === true,
         renewUrl: `${this.appUrl}/admin/license/renewal/${args.renewalCycleId}`,
         appUrl: this.appUrl,
       },

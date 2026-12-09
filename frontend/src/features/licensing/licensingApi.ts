@@ -30,7 +30,7 @@ export interface OwnedProduct {
   periodEnd: string | null;
   /** What was actually charged — the prorated slice, not the list price. */
   chargedCents: number | null;
-  /** What this line costs at renewal: full list × quantity. */
+  /** What this line costs at renewal: a whole year × quantity (founder price when it applies). */
   renewalCents: number;
   currency: string;
   origin: string;
@@ -54,6 +54,8 @@ export interface RenewalSummary {
   totalCents: number;
   currency: string;
   daysLeft: number;
+  /** Priced at the founder (KURUCU) renewal price. */
+  founderPrice?: boolean;
 }
 
 export interface LicensingSnapshot {

@@ -47,6 +47,7 @@
     }
   },
   "renewal": {
+    "founderNote": "Asoschi yangilanish narxingiz qo‘llandi. Keyingi yillarda amaldagi narx qo‘llanadi.",
     "title": "{{date}} sanasida yangilash",
     "body": "Jami {{total}} — {{days}} kun qoldi.",
     "cta": "Yangilashni ko'rish",
@@ -86,6 +87,7 @@
     "payTotal": "{{amount}} to‘lash",
     "paying": "Yo‘naltirilmoqda…",
     "renewalNote": "Yillik sanada yangilanish: {{amount}}/yil",
+    "renewalNoteCoupon": "Asoschi narxida birinchi yangilanish: {{amount}}/yil. Keyingi yillarda amaldagi narx qo‘llanadi.",
     "thenPerYear": "keyin {{annual}}/yil",
     "licenceAuto": "avtomatik qo‘shildi",
     "depAutoAddedNote": "kerak — avtomatik qo‘shildi",

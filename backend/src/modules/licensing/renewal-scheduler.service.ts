@@ -99,6 +99,7 @@ export class RenewalSchedulerService {
           totalCents: true,
           currency: true,
           remindersSent: true,
+          quoteJson: true,
         },
       });
 
@@ -125,6 +126,9 @@ export class RenewalSchedulerService {
             daysLeft,
             totalCents: cycle.totalCents,
             currency: cycle.currency,
+            founderPrice:
+              (cycle.quoteJson as { couponRenewal?: boolean } | null)
+                ?.couponRenewal === true,
           } as any,
         });
         sent++;

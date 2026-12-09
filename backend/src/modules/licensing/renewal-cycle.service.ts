@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { QuoteService } from "../checkout/quote.service";
 import { Cart } from "../checkout/checkout.types";
+import { findCoupon, normalizeCouponCode } from "../checkout/coupons";
 import { ADDON_GRACE_DAYS } from "../marketplace/marketplace.types";
 import { LicensingService } from "./licensing.service";
 import { anchorDateFor, nextAnniversary } from "./anniversary";
@@ -59,6 +60,8 @@ export class RenewalCycleService {
     const items = await this.renewableItems(tenantId);
     if (items.length === 0) return null;
 
+    const founderCoupon = await this.renewalCouponFor(tenantId);
+
     // A renewal covers a WHOLE cycle, so it is priced at full list. Quoting
     // AS OF the anniversary is what produces that: on the anniversary itself
     // remainingDays equals cycleDays, so proration returns the full price
@@ -74,6 +77,10 @@ export class RenewalCycleService {
         qty: i.quantity,
         branchId: i.branchId ?? undefined,
       })),
+      // Founder buyers renew their bundle once at the promised price.
+      ...(founderCoupon
+        ? { couponCode: founderCoupon, couponRenewal: true }
+        : {}),
     };
     const quote = await this.quotes.quote(cart, tenantId, {
       now: anniversaryAt,
@@ -93,6 +100,46 @@ export class RenewalCycleService {
         ),
       },
     });
+  }
+
+  /**
+   * The coupon whose renewal price the tenant's NEXT renewal gets, or null.
+   *
+   * A tenant qualifies when a paid purchase of theirs had a coupon applied
+   * that carries a renewal price (KURUCU), and no renewal of theirs has been
+   * paid at that price yet: the founder price covers the second year only,
+   * the third year onwards renews at list. A renewal that lapsed unpaid does
+   * not use it up.
+   */
+  async renewalCouponFor(tenantId: string): Promise<string | null> {
+    const purchases = await this.prisma.checkoutIntent.findMany({
+      where: {
+        tenantId,
+        status: { in: ["succeeded", "provisioned"] },
+        renewalCycleId: null,
+      },
+      select: { quoteJson: true },
+      orderBy: { createdAt: "asc" },
+    });
+    const code = purchases
+      .map((p) =>
+        normalizeCouponCode(
+          (p.quoteJson as { couponCode?: string } | null)?.couponCode,
+        ),
+      )
+      .find((c) => c && findCoupon(c)?.renewalBundleCents !== undefined);
+    if (!code) return null;
+
+    const paidRenewals = await this.prisma.renewalCycle.findMany({
+      where: { tenantId, status: "paid" },
+      select: { quoteJson: true },
+    });
+    const used = paidRenewals.some(
+      (r) =>
+        (r.quoteJson as { couponRenewal?: boolean } | null)?.couponRenewal ===
+        true,
+    );
+    return used ? null : code;
   }
 
   /**

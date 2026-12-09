@@ -165,4 +165,67 @@ describe("QuoteService coupons", () => {
     expect(q.totalCents).toBe(Math.round((499_000 * list) / 868_900));
     expect(q.totalCents).toBeLessThan(499_000);
   });
+
+  describe("second-year renewal", () => {
+    it("tells the buyer the founder bundle renews once at 6.950 TL", async () => {
+      const q = await svc.quote(cart(BUNDLE, "KURUCU"), TENANT, { now });
+      expect(q.renewalCents).toBe(695_000);
+    });
+
+    it("renews the inventory extra at list", async () => {
+      const q = await svc.quote(
+        cart([...BUNDLE, "module_inventory"], "KURUCU"),
+        TENANT,
+        { now },
+      );
+      expect(q.renewalCents).toBe(695_000 + 390_000);
+    });
+
+    it("quotes list renewal without the coupon", async () => {
+      const q = await svc.quote(cart(BUNDLE), TENANT, { now });
+      expect(q.renewalCents).toBe(868_900);
+    });
+
+    it("prices a generated renewal cart at 6.950 TL, even after the coupon window closed", async () => {
+      const anniversary = new Date("2027-12-10T00:00:00.000Z");
+      licensing.loadContext.mockImplementation(async (_t: string, at: Date) => ({
+        tenantId: TENANT,
+        anchorAt: new Date("2026-12-10T00:00:00.000Z"),
+        hasLicense: true,
+        now: at,
+        tz: "Europe/Istanbul",
+      }));
+      prisma.$queryRaw.mockResolvedValue([{ tenantId: TENANT }]);
+      const q = await svc.quote(
+        {
+          ...cart([...BUNDLE, "module_inventory"], "KURUCU"),
+          couponRenewal: true,
+        },
+        TENANT,
+        { now: anniversary },
+      );
+      expect(q.totalCents).toBe(695_000 + 390_000);
+      expect(q.couponRenewal).toBe(true);
+      expect(q.warnings).toEqual([]);
+      // Redemption limits are a purchase rule; a renewal never consults them.
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+      // The year after renews at list.
+      expect(q.renewalCents).toBe(868_900 + 390_000);
+    });
+
+    it("renews at list when the tenant dropped part of the bundle", async () => {
+      const q = await svc.quote(
+        {
+          ...cart(["license_annual", "advanced_reports"], "KURUCU"),
+          couponRenewal: true,
+        },
+        TENANT,
+        { now },
+      );
+      expect(q.totalCents).toBe(490_000 + 129_000);
+      expect(q.warnings).toEqual([
+        { code: "coupon_not_applicable", ref: "KURUCU" },
+      ]);
+    });
+  });
 });

@@ -77,7 +77,10 @@ describe("LicensingController — licence state and purchasability", () => {
       entitlements as any,
       licensing as any,
       { balances: jest.fn().mockResolvedValue([]) } as any,
-      { openFor: jest.fn().mockResolvedValue(null) } as any,
+      {
+        openFor: jest.fn().mockResolvedValue(null),
+        renewalCouponFor: jest.fn().mockResolvedValue(null),
+      } as any,
       { listForTenant: jest.fn().mockResolvedValue([]) } as any,
     );
 

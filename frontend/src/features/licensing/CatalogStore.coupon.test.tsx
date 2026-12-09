@@ -95,6 +95,24 @@ describe('CatalogStore — coupon', () => {
     expect(purchaseAsync.mock.calls[0][0].couponCode).toBe('KURUCU');
   });
 
+  it('shows the founder renewal price the server quoted, not the list price', async () => {
+    post.mockResolvedValue({
+      data: { totalCents: 50_000, renewalCents: 60_000, couponCode: 'KURUCU', warnings: [] },
+    });
+    render(<CatalogStore />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Personel Yönetimi' }));
+    expect(
+      within(bill()).getByText('licensing:store.renewalNote::₺990,00'),
+    ).toBeInTheDocument();
+    applyCoupon('KURUCU');
+
+    await vi.waitFor(() =>
+      expect(
+        within(bill()).getByText('licensing:store.renewalNoteCoupon::₺600,00'),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it('explains a refused coupon and pays list price without it', async () => {
     post.mockResolvedValue({
       data: {

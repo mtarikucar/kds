@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CheckoutIntentService } from './checkout-intent.service';
 import { Cart, CartQuote } from './checkout.types';
 
@@ -308,6 +308,72 @@ describe('CheckoutIntentService (v2.8.85)', () => {
       // Fails fast — no pricing, no intent row, no gateway call.
       expect(quoteSvc.quote).not.toHaveBeenCalled();
       expect(prisma.checkoutIntent.create).not.toHaveBeenCalled();
+      expect(payments.createIntent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('renewal', () => {
+    const ANNIVERSARY = new Date('2027-12-10T00:00:00.000Z');
+    const frozenCart: Cart = {
+      items: [
+        { type: 'addon', code: 'license_annual', qty: 1 },
+        { type: 'addon', code: 'delivery_platforms', qty: 1 },
+        { type: 'addon', code: 'advanced_reports', qty: 1 },
+      ],
+      couponCode: 'KURUCU',
+      couponRenewal: true,
+    };
+
+    beforeEach(() => {
+      prisma.renewalCycle = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'rc-1',
+          tenantId: 't-1',
+          status: 'open',
+          anniversaryAt: ANNIVERSARY,
+          cartJson: frozenCart,
+        }),
+      };
+      quoteSvc.quote.mockResolvedValue(
+        mockQuote({ lines: [], totalCents: 695_000, isPureRecurring: true }),
+      );
+    });
+
+    it("bills the cycle's frozen cart, priced as of the anniversary", async () => {
+      await svc.createIntent({
+        tenantId: 't-1',
+        // A tampered client cart: one cheap line and no renewal flag.
+        cart: {
+          items: [{ type: 'addon', code: 'license_annual', qty: 1 }],
+          renewalCycleId: 'rc-1',
+        },
+        buyer,
+        buyerIp: '1.2.3.4',
+      });
+      expect(prisma.renewalCycle.findFirst).toHaveBeenCalledWith({
+        where: { id: 'rc-1', tenantId: 't-1', status: 'open' },
+      });
+      const [quotedCart, , opts] = quoteSvc.quote.mock.calls[0];
+      expect(quotedCart).toEqual({ ...frozenCart, renewalCycleId: 'rc-1' });
+      expect(opts.now).toEqual(ANNIVERSARY);
+      const persisted = prisma.checkoutIntent.create.mock.calls[0][0].data;
+      expect(persisted.renewalCycleId).toBe('rc-1');
+      expect(persisted.pricedAt).toEqual(ANNIVERSARY);
+      expect(persisted.amountCents).toBe(695_000);
+      // Expiry runs on the real clock, not the (future) pricing instant.
+      expect(persisted.expiresAt.getTime()).toBeLessThan(ANNIVERSARY.getTime());
+    });
+
+    it('refuses a cycle that is not this tenant\'s open renewal', async () => {
+      prisma.renewalCycle.findFirst.mockResolvedValue(null);
+      await expect(
+        svc.createIntent({
+          tenantId: 't-1',
+          cart: { items: frozenCart.items, renewalCycleId: 'rc-other' },
+          buyer,
+          buyerIp: '1.2.3.4',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(payments.createIntent).not.toHaveBeenCalled();
     });
   });

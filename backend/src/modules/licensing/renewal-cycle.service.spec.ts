@@ -44,6 +44,9 @@ describe("RenewalCycleService", () => {
     };
     svc = new RenewalCycleService(prisma as any, licensing, quotes as any);
     (prisma.renewalCycle.findUnique as any).mockResolvedValue(null);
+    // No coupon history: renews at list unless a test says otherwise.
+    (prisma.checkoutIntent.findMany as any).mockResolvedValue([]);
+    (prisma.renewalCycle.findMany as any).mockResolvedValue([]);
     (prisma.renewalCycle.create as any).mockImplementation(
       async ({ data }: any) => ({ id: "rc-1", ...data }),
     );
@@ -153,5 +156,60 @@ describe("RenewalCycleService", () => {
 
     (prisma.$executeRaw as any).mockResolvedValue(0);
     expect(await svc.markReminderSent("rc-1", 7)).toBe(false);
+  });
+
+  describe("founder (KURUCU) second-year price", () => {
+    const paidWith = (couponCode?: string) => ({
+      quoteJson: couponCode ? { couponCode } : {},
+    });
+
+    it("renews a founder buyer's first renewal at the coupon's renewal price", async () => {
+      (prisma.checkoutIntent.findMany as any).mockResolvedValue([
+        paidWith("KURUCU"),
+      ]);
+      (prisma.renewalCycle.findMany as any).mockResolvedValue([]);
+      const cycle: any = await svc.generate(TENANT);
+      expect(cycle.cartJson.couponCode).toBe("KURUCU");
+      expect(cycle.cartJson.couponRenewal).toBe(true);
+      expect(quotes.quote.mock.calls[0][0]).toMatchObject({
+        couponCode: "KURUCU",
+        couponRenewal: true,
+      });
+    });
+
+    it("renews at list once a renewal was paid at the founder price", async () => {
+      (prisma.checkoutIntent.findMany as any).mockResolvedValue([
+        paidWith("KURUCU"),
+      ]);
+      (prisma.renewalCycle.findMany as any).mockResolvedValue([
+        { quoteJson: { couponCode: "KURUCU", couponRenewal: true } },
+      ]);
+      const cycle: any = await svc.generate(TENANT);
+      expect(cycle.cartJson.couponCode).toBeUndefined();
+      expect(cycle.cartJson.couponRenewal).toBeUndefined();
+    });
+
+    it("renews at list for a tenant that never used the coupon", async () => {
+      (prisma.checkoutIntent.findMany as any).mockResolvedValue([
+        paidWith(),
+      ]);
+      (prisma.renewalCycle.findMany as any).mockResolvedValue([]);
+      const cycle: any = await svc.generate(TENANT);
+      expect(cycle.cartJson.couponCode).toBeUndefined();
+    });
+
+    it("only counts the tenant's own paid, non-renewal purchases", async () => {
+      (prisma.checkoutIntent.findMany as any).mockResolvedValue([]);
+      await svc.renewalCouponFor(TENANT);
+      expect(prisma.checkoutIntent.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenantId: TENANT,
+            status: { in: ["succeeded", "provisioned"] },
+            renewalCycleId: null,
+          },
+        }),
+      );
+    });
   });
 });

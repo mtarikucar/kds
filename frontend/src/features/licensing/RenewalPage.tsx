@@ -59,6 +59,8 @@ const RenewalPage = () => {
         qty: l.quantity,
       })),
       acceptedDocumentIds: acceptedDocs,
+      // The server bills the cycle's frozen cart, not these lines.
+      renewalCycleId: renewal.cycleId,
     });
 
   return (
@@ -122,6 +124,13 @@ const RenewalPage = () => {
                 {formatCents(renewal.totalCents, renewal.currency)}
               </td>
             </tr>
+            {renewal.founderPrice && (
+              <tr>
+                <td colSpan={2} className="px-4 pb-4 text-xs text-green-700 dark:text-green-400">
+                  {t('licensing:renewal.founderNote')}
+                </td>
+              </tr>
+            )}
           </tfoot>
         </table>
       </section>
