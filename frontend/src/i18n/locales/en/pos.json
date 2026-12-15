@@ -353,5 +353,15 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "customerDisplay": {
+    "open": "Open customer display",
+    "welcome": "Welcome",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "amountDue": "Amount due",
+    "thanks": "Thank you!",
+    "seeYou": "See you again soon"
   }
 }

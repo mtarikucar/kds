@@ -353,5 +353,15 @@
     "noPrinter": "Standart chek printeri sozlanmagan",
     "noSnapshot": "Bu to'lov uchun saqlangan chek nusxasi yo'q",
     "notReprintable": "Qaytarilgan yoki muvaffaqiyatsiz to'lovlarni qayta chop etib bo'lmaydi"
+  },
+  "customerDisplay": {
+    "open": "Mijoz ekranini ochish",
+    "welcome": "Xush kelibsiz",
+    "subtotal": "Oraliq jami",
+    "discount": "Chegirma",
+    "total": "Jami",
+    "amountDue": "To'lanadigan summa",
+    "thanks": "Rahmat!",
+    "seeYou": "Yana kutib qolamiz"
   }
 }

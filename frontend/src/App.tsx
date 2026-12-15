@@ -98,6 +98,9 @@ const CorporatePage = lazyWithReload(
 const PublicReservationPage = lazyWithReload(
   () => import("./pages/reservations/PublicReservationPage"),
 );
+const CustomerDisplayPage = lazyWithReload(
+  () => import("./pages/customer-display/CustomerDisplayPage"),
+);
 const ReservationLookupPage = lazyWithReload(
   () => import("./pages/reservations/ReservationLookupPage"),
 );
@@ -336,6 +339,9 @@ function App() {
           <Route path="/entegrasyonlar" element={<IntegrationsPage />} />
           <Route path="/kurumsal" element={<CorporatePage />} />
           <Route path="/login" element={<LoginPage />} />
+          {/* Customer-facing second screen; fed by the POS over a
+          BroadcastChannel in the same browser/app, so it needs no login. */}
+          <Route path="/customer-display" element={<CustomerDisplayPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

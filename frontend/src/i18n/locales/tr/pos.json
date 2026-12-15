@@ -353,5 +353,15 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "customerDisplay": {
+    "open": "Müşteri ekranını aç",
+    "welcome": "Hoş geldiniz",
+    "subtotal": "Ara toplam",
+    "discount": "İndirim",
+    "total": "Toplam",
+    "amountDue": "Ödenecek tutar",
+    "thanks": "Teşekkür ederiz!",
+    "seeYou": "Yine bekleriz"
   }
 }
