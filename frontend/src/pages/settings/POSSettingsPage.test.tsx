@@ -43,6 +43,23 @@ vi.mock('../../components/settings/SettingsToggle', () => ({
   SettingsSelect: ({ label }: { label: string }) => (
     <div data-testid="settings-select">{label}</div>
   ),
+  SettingsInput: ({
+    label,
+    value,
+    onChange,
+    error,
+  }: {
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    error?: string;
+  }) => (
+    <label>
+      {label}
+      <input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+      {error && <span>{error}</span>}
+    </label>
+  ),
 }));
 vi.mock('../../components/settings/SettingsSection', () => ({
   SettingsSection: ({ children }: { children: React.ReactNode }) => (
@@ -55,6 +72,7 @@ vi.mock('../../components/settings/SettingsSection', () => ({
 }));
 
 import POSSettingsPage from './POSSettingsPage';
+import { parseChargeInput } from './parseChargeInput';
 
 beforeEach(() => {
   h.posSettings.data = {
@@ -106,5 +124,29 @@ describe('POSSettingsPage', () => {
     expect(h.triggerSave).toHaveBeenCalledWith(
       expect.objectContaining({ enableTablelessMode: true }),
     );
+  });
+
+  it('saves a cover charge per guest and rejects a bad value', () => {
+    render(<POSSettingsPage />);
+    const [cover, service] = screen.getAllByRole('textbox');
+    fireEvent.change(cover, { target: { value: '25,50' } });
+    expect(h.triggerSave).toHaveBeenLastCalledWith(
+      expect.objectContaining({ coverChargePerGuest: 25.5 }),
+    );
+    h.triggerSave.mockClear();
+    fireEvent.change(service, { target: { value: '75' } });
+    expect(h.triggerSave).not.toHaveBeenCalled();
+    expect(service).toHaveValue('75');
+    expect(screen.getByText(/charges\.invalidPercent|0 ile 50/)).toBeInTheDocument();
+  });
+});
+
+describe('parseChargeInput', () => {
+  it('accepts comma decimals and blank as zero, rejects junk and out of range', () => {
+    expect(parseChargeInput('12,5', 100)).toBe(12.5);
+    expect(parseChargeInput('', 100)).toBe(0);
+    expect(parseChargeInput('abc', 100)).toBeNull();
+    expect(parseChargeInput('1.234', 100)).toBeNull();
+    expect(parseChargeInput('101', 100)).toBeNull();
   });
 });

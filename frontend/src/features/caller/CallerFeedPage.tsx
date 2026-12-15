@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useListCallerEvents, type CallerEvent } from './callerApi';
+import CallerSetupCard from './CallerSetupCard';
 
 /**
  * Recent inbound calls feed.
@@ -20,6 +21,8 @@ export default function CallerFeedPage() {
         <h1 className="text-2xl font-semibold">{t('hummytummy.callerFeed.title')}</h1>
         <p className="text-sm text-gray-600">{t('hummytummy.callerFeed.subtitle')}</p>
       </header>
+
+      <CallerSetupCard />
 
       {isLoading ? (
         <div className="text-sm text-gray-500">{t('hummytummy.common.loading')}</div>

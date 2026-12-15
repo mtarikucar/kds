@@ -14,9 +14,14 @@ import { toast } from 'sonner';
  */
 
 // --- child components: lightweight stubs --------------------------------
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useHref: (to: string) => to,
+}));
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
 // OrderCart: expose onProgressivePay so the progressive-modal lifecycle spec
 // can open the modal the way a cashier does.
+vi.mock('../../components/pos/DeliveryDetailsForm', () => ({ default: () => null }));
 vi.mock('../../components/pos/OrderCart', () => ({
   default: ({ onProgressivePay }: any) => (
     <div data-testid="order-cart">
@@ -129,6 +134,7 @@ vi.mock('../../features/orders/ordersApi', () => {
   return {
     useCreateOrder: mutation,
     useUpdateOrder: mutation,
+    useFireHeldItems: mutation,
     useOrders: () => ({ data: [], isLoading: false }),
     useTransferTableOrders: () => ({
       mutate: transferTableOrdersMock,
@@ -154,6 +160,9 @@ vi.mock('../../features/tables/tablesApi', () => {
 });
 vi.mock('../../features/pos/posApi', () => ({
   useGetPosSettings: () => ({ data: { enableTablelessMode: false } }),
+}));
+vi.mock('../../features/hotelPms/hotelPmsApi', () => ({
+  useHotelPmsStatus: () => ({ data: { enabled: false } }),
 }));
 vi.mock('../../features/pos/usePosSocket', () => ({ usePosSocket: () => ({ isConnected: true }) }));
 

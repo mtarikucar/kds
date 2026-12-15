@@ -1441,6 +1441,17 @@ export class ReservationsService {
       );
     }
 
+    // A held deposit (kapora) is kept on a no-show — that is what it is for.
+    // A manager can still refund it from the reservation afterwards.
+    await this.prisma.reservation.updateMany({
+      where: {
+        id: reservation.id,
+        ...branchScope(scope),
+        depositStatus: "HELD",
+      },
+      data: { depositStatus: "FORFEITED", depositSettledAt: new Date() },
+    });
+
     // Release any auto-hold so the table is back to AVAILABLE for the
     // next sitting / walk-in. release-holds cron would catch this too
     // but doing it inline keeps the staff-visible state in sync with

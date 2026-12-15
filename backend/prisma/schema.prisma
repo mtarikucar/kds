@@ -315,6 +315,7 @@ model User {
   refreshTokens               RefreshToken[]
   orders                      Order[]
   approvedOrders              Order[]                @relation("ApprovedOrders")
+  courierOrders               Order[]                @relation("CourierOrders")
   acknowledgedWaiterRequests  WaiterRequest[]        @relation("AcknowledgedWaiterRequests")
   acknowledgedBillRequests    BillRequest[]          @relation("AcknowledgedBillRequests")
   stockMovements              StockMovement[]
@@ -943,6 +944,13 @@ model Order {
   finalAmount Decimal @db.Decimal(14, 2)
   taxAmount   Decimal @default(0) @db.Decimal(14, 2)
 
+  // Kuver (cover) and servis ücreti (service charge), both KDV-inclusive and
+  // already part of totalAmount/finalAmount. The discount applies to the
+  // items only. See order-charges.calculator.ts.
+  guestCount    Int?
+  coverCharge   Decimal @default(0) @db.Decimal(14, 2)
+  serviceCharge Decimal @default(0) @db.Decimal(14, 2)
+
   notes        String?
   customerName String?
 
@@ -967,6 +975,17 @@ model Order {
   // Customer ordering fields
   sessionId        String? // UUID for customer session tracking
   customerPhone    String? // Optional customer phone
+
+  // Own-courier delivery (paket servis). deliveryStatus tracks the courier
+  // leg separately from the kitchen status: null → ASSIGNED → ON_THE_WAY →
+  // DELIVERED. Payment stays on the order as usual (collected on return).
+  deliveryAddress   String?
+  deliveryStatus    String?
+  courierId         String?
+  courier           User?     @relation("CourierOrders", fields: [courierId], references: [id], onDelete: SetNull)
+  courierAssignedAt DateTime?
+  dispatchedAt      DateTime?
+  deliveredAt       DateTime?
   requiresApproval Boolean   @default(false) // If true, waiter must approve before going to kitchen
   approvedAt       DateTime? // When the order was approved
 
@@ -1031,6 +1050,7 @@ model Order {
   // Reports / z-report hot path: WHERE tenantId AND status='PAID' AND
   // paidAt BETWEEN ?. With the prior [tenantId, status] + [tenantId, createdAt]
   // pair, Postgres had to filter by paidAt in-memory on every report query.
+  @@index([tenantId, courierId, deliveryStatus])
   @@index([tenantId, status, paidAt])
   // Cancelled-order section of the z-report keys on cancelledAt.
   @@index([tenantId, status, cancelledAt])
@@ -1047,6 +1067,14 @@ model OrderItem {
   taxAmount     Decimal @default(0) @db.Decimal(14, 2)
   notes         String?
   status        String  @default("PENDING") // PENDING, PREPARING, READY
+
+  // Course firing (marş / bekletme). A held item is saved with the order but
+  // is not printed on the kitchen ticket and is shown as waiting on the KDS
+  // until the waiter fires it (POST /orders/:id/fire). `course` is the
+  // service sequence the waiter picked (1 = starters ...), null = none.
+  held    Boolean   @default(false)
+  course  Int?
+  firedAt DateTime?
 
   // Combo explosion: a COMBO sale writes one 0₺ parent grouping line + N child
   // lines that carry the money (money-on-children, spec §2/§4). listUnitPrice
@@ -1678,6 +1706,12 @@ model PosSettings {
   enableCustomerSelfPay         Boolean @default(false)
   defaultMapView                String  @default("2d") // Default floor plan view: "2d" or "3d"
   requireServedForDineInPayment Boolean @default(false) // Require SERVED status for dine-in payment in two-step checkout
+  // Kuver: amount per guest added to dine-in orders (0 = off).
+  coverChargePerGuest  Decimal @default(0) @db.Decimal(10, 2)
+  // Servis ücreti: percent of the discounted items total on dine-in orders (0 = off).
+  serviceChargePercent Decimal @default(0) @db.Decimal(5, 2)
+  // KDV rate both charges carry on receipts and fiscal lines.
+  chargesTaxRate       Int     @default(10)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1817,6 +1851,21 @@ model Reservation {
   seatedAt        DateTime?
   completedAt     DateTime?
 
+  // Deposit (kapora) taken by staff at booking time, outside PayTR.
+  // depositStatus: HELD (money in hand), APPLIED (counted against the
+  // table's bill as a DEPOSIT_<method> Payment), REFUNDED, FORFEITED
+  // (kept on a no-show). A CASH deposit also writes a CASH_IN drawer
+  // movement so the till reconciles; a cash refund writes a CASH_OUT.
+  depositAmount         Decimal?  @db.Decimal(10, 2)
+  depositMethod         String? // CASH, CARD
+  depositStatus         String? // HELD, APPLIED, REFUNDED, FORFEITED
+  depositTakenAt        DateTime?
+  depositTakenById      String?
+  depositAppliedAmount  Decimal?  @db.Decimal(10, 2)
+  depositRefundedAmount Decimal?  @db.Decimal(10, 2)
+  depositSettledAt      DateTime?
+  depositOrderId        String?
+
   tableId String?
   table   Table?  @relation("ReservationAssignedTable", fields: [tableId], references: [id], onDelete: SetNull)
 
@@ -1844,6 +1893,7 @@ model Reservation {
   // startTime/endTime range. tableId+date+startTime covers it.
   @@index([tenantId, tableId, date, startTime])
   @@index([tenantId, branchId])
+  @@index([tenantId, branchId, depositStatus])
   @@map("reservations")
 }
 
@@ -1958,6 +2008,8 @@ model Customer {
   email         String?
   phone         String?
   phoneVerified Boolean @default(false)
+  // Last delivery address used for this customer (paket servis prefill).
+  address       String?
 
   // Loyalty & Engagement
   loyaltyPoints Int      @default(0)
@@ -1973,6 +2025,13 @@ model Customer {
   totalOrders  Int     @default(0)
   totalSpent   Decimal @default(0) @db.Decimal(14, 2)
   averageOrder Decimal @default(0) @db.Decimal(14, 2)
+
+  // Cari hesap (veresiye / house account). Positive balance = the customer
+  // owes the restaurant. Changed ONLY through CustomerAccountEntry writes in
+  // CustomerAccountService, inside the same transaction as the entry.
+  accountBalance Decimal  @default(0) @db.Decimal(14, 2)
+  // NULL = no limit. Enforced when an ACCOUNT payment is taken.
+  creditLimit    Decimal? @db.Decimal(14, 2)
 
   // Birthday & Marketing
   birthday    DateTime?
@@ -1990,6 +2049,7 @@ model Customer {
   payments            Payment[]            @relation("CustomerPayments")
   sessions            CustomerSession[]
   loyaltyTransactions LoyaltyTransaction[]
+  accountEntries      CustomerAccountEntry[]
   referralsMade       CustomerReferral[]   @relation("ReferralsMade")
   referralsReceived   CustomerReferral?    @relation("ReferralsReceived")
 
@@ -2001,6 +2061,35 @@ model Customer {
   @@index([referralCode])
   @@index([loyaltyTier])
   @@map("customers")
+}
+
+// Cari hesap ledger. CHARGE = a sale put on the customer's account (an
+// ACCOUNT-method Payment), COLLECTION = money received against the balance,
+// REVERSAL = a refunded ACCOUNT payment taken back off the balance.
+// `amount` is always positive; the type decides the sign. `balanceAfter`
+// is the running balance right after this entry (statement printing).
+model CustomerAccountEntry {
+  id             String   @id @default(uuid())
+  tenantId       String
+  branchId       String
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type           String // CHARGE, COLLECTION, REVERSAL
+  amount         Decimal  @db.Decimal(14, 2)
+  balanceAfter   Decimal  @db.Decimal(14, 2)
+  // Tender of a COLLECTION (CASH, CARD, ...). NULL for CHARGE/REVERSAL.
+  method         String?
+  orderId        String?
+  paymentId      String?
+  note           String?
+  createdById    String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, customerId, idempotencyKey])
+  @@index([tenantId, customerId, createdAt])
+  @@index([paymentId])
+  @@map("customer_account_entries")
 }
 
 // ========================================
@@ -6194,4 +6283,29 @@ model TenantBillingProfile {
   updatedAt       DateTime  @updatedAt
 
   @@map("tenant_billing_profiles")
+}
+
+/// A restaurant bill charged to a hotel guest's room through the hotel's PMS
+/// (HotelRunner today). One row per room-charge Payment. `transactionId` is
+/// the id sent to the PMS and is what cancels the posting on refund.
+model PmsPosting {
+  id             String    @id @default(uuid())
+  tenantId       String
+  branchId       String?
+  orderId        String
+  paymentId      String?   @unique
+  provider       String // hotelrunner
+  transactionId  String    @unique
+  reservationRef String // HotelRunner reservation_id_customer_id
+  roomNumber     String?
+  guestName      String?
+  amount         Decimal   @db.Decimal(14, 2)
+  status         String    @default("POSTED") // POSTED, CANCELLED, CANCEL_FAILED
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  cancelledAt    DateTime?
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, orderId])
+  @@map("pms_postings")
 }

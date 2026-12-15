@@ -1,3 +1,4 @@
+import { chargeLines } from "./order-charges.calculator";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 
@@ -109,6 +110,10 @@ interface OrderInput {
   createdAt: Date;
   table: { number: string } | null;
   orderItems: OrderItemInput[];
+  // Kuver / servis ücreti, already inside totalAmount/finalAmount.
+  guestCount?: number | null;
+  coverCharge?: DecimalLike | null;
+  serviceCharge?: DecimalLike | null;
 }
 
 interface PaymentInput {
@@ -196,7 +201,18 @@ export class ReceiptSnapshotBuilder {
       // modifiers) — a customer receipt shows "Maxi Menü ₺150", not a ₺0 parent
       // plus apportioned component lines. Falls back to flat mapping when no
       // parentOrderItemId is present (non-combo orders / callers without it).
-      items: this.groupComboReceiptLines(order.orderItems),
+      items: [
+        ...this.groupComboReceiptLines(order.orderItems),
+        // Kuver / servis ücreti lines, so the printed lines add up.
+        ...chargeLines(order).map((c) => ({
+          name: c.productName,
+          quantity: c.quantity,
+          unitPrice: fmt(c.unitPrice),
+          totalPrice: fmt(c.unitPrice * c.quantity),
+          modifiers: [],
+          notes: null,
+        })),
+      ],
       totals: {
         subtotal: fmt(order.totalAmount),
         tax: fmt(order.taxAmount),
@@ -238,8 +254,16 @@ export class ReceiptSnapshotBuilder {
 
   buildKitchenTicketSnapshot(args: {
     order: OrderInput;
+    /**
+     * Restrict the ticket to these item ids (a marş/fire ticket). Without it
+     * every item that is not held goes on the ticket.
+     */
+    onlyItemIds?: ReadonlySet<string>;
   }): KitchenTicketSnapshotV1 {
-    const { order } = args;
+    const { order, onlyItemIds } = args;
+    const kitchenItems = order.orderItems.filter((item: any) =>
+      onlyItemIds ? onlyItemIds.has(item.id) : !item.held,
+    );
 
     return {
       version: RECEIPT_SNAPSHOT_VERSION,
@@ -249,7 +273,7 @@ export class ReceiptSnapshotBuilder {
         type: order.type,
         tableNumber: order.table?.number ?? null,
       },
-      items: order.orderItems.map((item) => ({
+      items: kitchenItems.map((item) => ({
         name: item.product.name,
         quantity: item.quantity,
         modifiers: item.modifiers.map((m) => m.name),

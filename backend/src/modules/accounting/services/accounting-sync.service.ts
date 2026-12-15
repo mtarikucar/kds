@@ -487,10 +487,10 @@ export class AccountingSyncService {
         settings,
         AccountingProvider.NILVERA,
       );
-      if (!credentials.apiKey || !credentials.apiUrl) return null;
+      if (!credentials.apiKey) return null;
       return await adapter.isRegisteredEFaturaUser(
         credentials.apiKey,
-        credentials.apiUrl,
+        credentials.apiUrl || "",
         taxId,
       );
     } catch {

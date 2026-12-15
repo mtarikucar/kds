@@ -123,28 +123,30 @@ export class WebhookAuthGuard implements CanActivate {
       const decoded = JSON.parse(
         Buffer.from(payload, "base64url").toString("utf8"),
       );
-      // Defensive: `exp` must be a number, and the token must be fresh.
+      // Delivery Hero's POS Order Processing Service signs every request
+      // with the integration secret (HS512) and a `service: middleware`
+      // claim; its published example token carries NO exp/iat. Requiring
+      // them rejected every real request. The claim is mandatory; exp and
+      // iat are enforced only when present.
+      if (decoded.service !== "middleware") {
+        throw new Error("Token is not from the Delivery Hero middleware");
+      }
       const nowSec = Date.now() / 1000;
-      if (typeof decoded.exp !== "number" || decoded.exp < nowSec) {
-        throw new Error("Token expired or malformed");
+      if (decoded.exp !== undefined) {
+        if (typeof decoded.exp !== "number" || decoded.exp < nowSec) {
+          throw new Error("Token expired or malformed");
+        }
       }
-      // Freshness window mirrors the Trendyol path. The JWT is a bearer
-      // credential — it isn't bound to the request body — so a captured
-      // long-lived token could otherwise be replayed with a different
-      // body until exp lapses. Downstream `processIncomingOrder` dedupes
-      // on externalOrderId so replay of the SAME body is harmless, but
-      // an attacker pairing the JWT with a fresh body is not blocked by
-      // dedup. Require `iat` within the last 5 minutes.
-      if (
-        typeof decoded.iat !== "number" ||
-        nowSec - decoded.iat > WEBHOOK_MAX_AGE_SECONDS
-      ) {
-        throw new Error("Token issued-at outside freshness window");
-      }
-      // Also defend against clock skew shipping tokens with iat in the
-      // future — reject anything more than 60s ahead.
-      if (decoded.iat - nowSec > 60) {
-        throw new Error("Token issued-at in the future");
+      if (decoded.iat !== undefined) {
+        if (typeof decoded.iat !== "number") {
+          throw new Error("Token issued-at malformed");
+        }
+        if (decoded.iat - nowSec > 60) {
+          throw new Error("Token issued-at in the future");
+        }
+        if (nowSec - decoded.iat > WEBHOOK_MAX_AGE_SECONDS) {
+          throw new Error("Token too old");
+        }
       }
 
       // deep-review H15 — bind the JWT to the restaurant in the URL.

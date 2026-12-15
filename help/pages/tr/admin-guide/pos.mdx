@@ -58,6 +58,17 @@ POS ayarlarındaki **"İki adımlı ödeme"** seçeneği akışı belirler:
   eklenen ürünler hem hesaba hem mutfak fişine yansır.
 </Callout>
 
+## Marş ve bekletme (servis sırası)
+
+Ana yemeklerin çorbayla birlikte mutfağa düşmesini istemiyorsanız satırı bekletebilirsiniz.
+
+1. Sepetteki satırın yanındaki **kum saati** düğmesine dokunun. Satır sarıya döner ve "2. servis · bekliyor" yazar.
+2. Servis sırasını değiştirmek için bu yazıya dokunun (2 → 3 → 4 → 5).
+3. Siparişi her zamanki gibi gönderin. Bekleyen satırlar siparişe kaydedilir ama mutfak fişine yazılmaz; mutfak ekranında soluk ve "bekliyor" etiketiyle görünür.
+4. Sıra geldiğinde sepetin üstündeki **Marş ver** düğmesine basın. En küçük sıradaki satırlar mutfağa gider ve yalnızca onlar için fiş basılır. Servis edilmiş bir sipariş yeniden "hazırlanıyor" durumuna geçer.
+
+Sepette kaydedilmemiş bir değişiklik varsa önce **Siparişi güncelle** deyin; Marş ver düğmesi o zaman açılır.
+
 ## Ödeme
 
 **Öde** butonu **Ödeme Modalı**'nı açar. Ödeme yöntemini (nakit, kart, vb.) seçer, gerekiyorsa işlem numarası ve müşteri telefonu girersiniz. Tahsilat sonrası:
@@ -68,6 +79,56 @@ POS ayarlarındaki **"İki adımlı ödeme"** seçeneği akışı belirler:
 <Callout type="info">
   Her ödeme isteğine bir **idempotency anahtarı** eklenir: çift tıklama veya ağ
   kopması sonrası tekrar denemede aynı ödeme iki kez işlenmez.
+</Callout>
+
+## Paket servis ve kurye
+
+Telefonla gelen paket siparişleri kasadan alıp kendi kuryenize verebilirsiniz.
+
+1. Masa ekranının üstündeki **Paket servis** düğmesine basın (masasız modda sipariş ekranının üstünde).
+2. Müşterinin telefonunu yazın. Kayıtlı bir müşteriyse adı ve son adresi kendiliğinden gelir. Adres zorunludur.
+3. Ürünleri ekleyip siparişi gönderin. Sipariş mutfağa düşer ve **Paket Servis** ekranına geçer; kasa yeni siparişe hazır olur.
+4. **Paket Servis** ekranında siparişe kurye seçin. Kurye çıkınca **Yola çıktı**, teslim edince **Teslim edildi** deyin (kurye bunu kendi telefonundan da yapabilir).
+5. Kurye dönünce teslim edilen siparişte **Nakit tahsil** ya da **Kartla tahsil** ile ödemeyi alın.
+
+Kuryeler, Kullanıcılar ekranından **Kurye** rolüyle eklenir. Kurye giriş yaptığında yalnızca kendi paketlerini görür; adrese dokununca harita, telefona dokununca arama açılır. Yöneticiler aynı ekranın altında günün kurye raporunu görür: kaç paket, ortalama teslim süresi ve kuryenin kasaya teslim etmesi gereken tutar.
+
+Yemeksepeti, Getir, Trendyol ya da Migros siparişini kendi kuryeniz götürüyorsa, **Yola çıktı** dediğinizde platforma da "yolda" bilgisi gider.
+
+## Müşteri ekranı
+
+Kasada ikinci bir ekran (müşteriye dönük monitör ya da çift ekranlı POS cihazı) varsa, kasa ekranının üstündeki **ekran** simgesine basın. Masaüstü uygulamasında müşteri ekranı ikinci monitörde tam ekran açılır. Tarayıcıda açılan pencereyi müşteriye dönük ekrana sürükleyip tam ekran yapın.
+
+- Sipariş girildikçe ürünler, adetler ve toplam müşteriye görünür. İndirim varsa ayrıca gösterilir.
+- Ödeme ekranı açılınca müşteri **ödenecek tutarı** büyük yazıyla görür.
+- Ödeme alınınca "Teşekkür ederiz" ekranı çıkar, birkaç saniye sonra restoranın adıyla karşılama ekranına döner.
+
+Müşteri ekranı kasayla aynı bilgisayarda (aynı tarayıcı ya da aynı masaüstü uygulaması) çalışır, ayrıca giriş istemez. Ayrı bir tablete müşteri ekranı olarak bağlanmaz.
+
+## Arayan numara (caller ID)
+
+Telefon çaldığında kasa ekranının sağ üstünde bir kart çıkar. Kartta arayanın numarası, kayıtlı müşteriyse adı, son teslimat adresi, notu ve kaç kez sipariş verdiği görünür. **Paket sipariş al**'a basınca paket servis ekranı açılır; telefon, ad ve adres hazır gelir. Sipariş kaydedilince arama o siparişe bağlanır. Cevapsız aramalar 30 saniye ekranda kalır ki geri arayabilesiniz.
+
+Kurulum (yönetici): **Telefon Çağrıları** sayfasında **Santral adresi oluştur**'a basın, çıkan adresi kopyalayıp bulut santralinizin (Netgsm, Verimor, Alo-Tech, 3CX vb.) "çağrı geldiğinde bildir / webhook" ayarına yapıştırın. Adres yalnızca bir kez gösterilir; kaybolursa **Adresi yenile** ile yenisini alın (eski adres çalışmaz olur). Aynı sayfadaki **Deneme araması** ile kurulumu santral olmadan deneyebilirsiniz.
+
+Not: Santraller alan adlarını farklı verir; sistem yaygın adların hepsini tanır. Kurulumdan sonra bir deneme araması yapıp kartın çıktığını kontrol edin. Bilgisayara USB ile takılan arayan numara cihazları henüz desteklenmiyor.
+## Oda hesabına yazma (otel restoranı)
+
+Otelinizde HotelRunner kullanıyorsanız adisyonu konaklayan misafirin oda hesabına (folyo) yazabilirsiniz.
+
+1. **Ayarlar → Entegrasyonlar → Otel PMS (HotelRunner)** kartına HotelRunner'ın verdiği
+   **Otel ID (HR ID)**, **token** ve **POS ID** bilgilerini girin. Bunları HotelRunner'da
+   *Custom Apps → POS Integrations* altında yeni bir entegrasyon açarak alırsınız.
+2. **Bağlantıyı test et** ile departman ve gelir hesaplarını getirip restoran satışlarının
+   hangi departmana yazılacağını seçin (boş bırakırsanız HotelRunner'daki eşleştirme kullanılır).
+3. Kasada ödeme alırken **Oda hesabı**'nı seçin, oda numarası ya da misafir adıyla arayıp
+   misafiri seçin ve onaylayın. Tutar otelin sistemine yazılmadan ödeme kaydedilmez.
+
+<Callout type="info">
+  Oda hesabına yazılan adisyon için kasada mali fiş ya da e-Arşiv kesilmez: misafir çıkışta
+  otele öder ve faturayı otel keser. İade ederseniz yazım otel sisteminde de iptal edilir;
+  otel iptali kabul etmezse iade yapılmaz. Oda hesabı yalnızca hesabın tamamı için kullanılır
+  (bölünmüş hesapta değil).
 </Callout>
 
 ## Masa işlemleri
@@ -95,6 +156,14 @@ Her birine tıklayınca ilgili panel açılır; oradan tek tek işlem yaparsın�
 - **Rezerve masaya dokunmak:** Sistem yaklaşan bir rezervasyon için masayı otomatik tuttuysa, dokununca rezervasyon detayını gösteren bir diyalog açılır ve tek dokunuşla **misafiri oturtursunuz**. Rezervasyon olmadan elle "rezerve" işaretlenmiş masada ise kilidi açma diyaloğu çıkar.
 - **Tablet kullanımı:** Yatay tablet (≥768px) masaüstü gibi yan yana menü+sepet düzenini alır; telefonda sepet alttaki çekmeceye iner.
 - **İndirim güvenliği:** İndirim ara toplamı geçemez; ürün çıkarıp indirimi olduğu gibi bırakırsanız sistem indirimi otomatik kısar (eksi tutar oluşmaz).
+
+## Kuver ve servis ücreti
+
+**Ayarlar → POS → Kuver ve servis ücreti** altında kişi başı kuver tutarını ve servis ücreti yüzdesini girersiniz (0 ise kapalıdır). İkisi de yalnızca masada yenen siparişlere eklenir; paket ve gel-al siparişlerine eklenmez.
+
+- **Kuver:** Masa seçiliyken sepetin altındaki **Kişi sayısı** alanına kişi sayısını girin. Kuver, kişi başı tutarla çarpılıp eklenir.
+- **Servis ücreti:** İndirimden sonraki ürün toplamının yüzdesi olarak hesaplanır. İndirim kuver ve servise uygulanmaz.
+- Fişte, mali fişte ve faturada **Kuver** ve **Servis ücreti** ayrı satır olarak, ayarda seçtiğiniz KDV oranıyla görünür. Ürün çıkarınca ya da kişi sayısı değişince tutarlar yeniden hesaplanır.
 
 ## İlgili ayarlar
 

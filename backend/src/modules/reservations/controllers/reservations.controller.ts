@@ -33,6 +33,11 @@ import { RejectReservationDto } from "../dto/update-reservation.dto";
 import { UpdateReservationSettingsDto } from "../dto/update-reservation-settings.dto";
 import { ReservationQueryDto } from "../dto/reservation-query.dto";
 import { CreateStaffReservationDto } from "../dto/create-staff-reservation.dto";
+import { ReservationDepositService } from "../services/reservation-deposit.service";
+import {
+  RefundReservationDepositDto,
+  TakeReservationDepositDto,
+} from "../dto/reservation-deposit.dto";
 
 @ApiTags("reservations")
 @ApiBearerAuth()
@@ -43,6 +48,7 @@ export class ReservationsController {
   constructor(
     private readonly reservationsService: ReservationsService,
     private readonly settingsService: ReservationSettingsService,
+    private readonly depositService: ReservationDepositService,
   ) {}
 
   @Get()
@@ -142,6 +148,35 @@ export class ReservationsController {
   @ApiOperation({ summary: "Cancel reservation" })
   cancelAdmin(@CurrentScope() scope: BranchScope, @Param("id") id: string) {
     return this.reservationsService.cancel(scope, id, scope.userId);
+  }
+
+  @Post(":id/deposit")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Record a deposit (kapora) taken by cash or card" })
+  takeDeposit(
+    @CurrentScope() scope: BranchScope,
+    @Param("id") id: string,
+    @Body() dto: TakeReservationDepositDto,
+  ) {
+    return this.depositService.take(scope, id, dto);
+  }
+
+  @Post(":id/deposit/refund")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Refund a reservation deposit (or its leftover)" })
+  refundDeposit(
+    @CurrentScope() scope: BranchScope,
+    @Param("id") id: string,
+    @Body() dto: RefundReservationDepositDto,
+  ) {
+    return this.depositService.refund(scope, id, dto);
+  }
+
+  @Post(":id/deposit/forfeit")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Keep a held deposit (no-show / late cancel)" })
+  forfeitDeposit(@CurrentScope() scope: BranchScope, @Param("id") id: string) {
+    return this.depositService.forfeit(scope, id);
   }
 
   @Delete(":id")

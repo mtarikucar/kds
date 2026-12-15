@@ -1,3 +1,5 @@
+import { resolveOfflineTimestamp } from "../../../common/utils/offline-timestamp.util";
+import { computeOrderCharges, includedTax } from "./order-charges.calculator";
 import {
   Injectable,
   NotFoundException,
@@ -16,6 +18,7 @@ import { UpdateOrderDto } from "../dto/update-order.dto";
 import { UpdateOrderStatusDto } from "../dto/update-order-status.dto";
 import {
   OrderStatus,
+  OrderType,
   StockMovementType,
 } from "../../../common/constants/order-status.enum";
 import { validateTransition } from "../../../common/utils/order-state-machine";
@@ -189,6 +192,20 @@ export class OrdersService {
    * number. Bails with ConflictException after a handful of attempts
    * rather than looping forever.
    */
+  /** Tenant POS settings that drive kuver / servis ücreti. */
+  private async loadChargeSettings(tenantId: string) {
+    const db: any = this.prisma as any;
+    if (!db.posSettings?.findFirst) return null;
+    return db.posSettings.findFirst({
+      where: { tenantId, branchId: null },
+      select: {
+        coverChargePerGuest: true,
+        serviceChargePercent: true,
+        chargesTaxRate: true,
+      },
+    });
+  }
+
   private async createWithOrderNumberRetry<T>(
     op: (orderNumber: string) => Promise<T>,
   ): Promise<T> {
@@ -219,12 +236,61 @@ export class OrdersService {
   }
 
   async create(scope: BranchScope, createOrderDto: CreateOrderDto) {
+    if (
+      createOrderDto.type === OrderType.DELIVERY &&
+      !createOrderDto.deliveryAddress?.trim()
+    ) {
+      throw new BadRequestException("A delivery order needs an address");
+    }
     const created = await this.createInner(scope, createOrderDto);
     // Outbox emit happens AFTER the transaction commits so consumers don't
     // see an order that later rolled back. Best-effort: a failed emit logs
     // a warning but never undoes a committed order.
     this.emitOrderEvent("order.created.v1", created);
     return created;
+  }
+
+  /**
+   * Paket servis: find the customer by phone (creating one on first call)
+   * and store the delivery address on them for the next phone order.
+   * Best-effort — a customer write failure never blocks the order.
+   */
+  private async resolveDeliveryCustomer(
+    tenantId: string,
+    dto: CreateOrderDto,
+  ): Promise<string | null> {
+    if (dto.type !== OrderType.DELIVERY || !dto.customerPhone) return null;
+    const address = dto.deliveryAddress?.trim() || undefined;
+    try {
+      const existing = await this.prisma.customer.findFirst({
+        where: { tenantId, phone: dto.customerPhone },
+        select: { id: true },
+      });
+      if (existing) {
+        if (address) {
+          await this.prisma.customer.update({
+            where: { id: existing.id },
+            data: { address },
+          });
+        }
+        return existing.id;
+      }
+      const created = await this.prisma.customer.create({
+        data: {
+          tenantId,
+          phone: dto.customerPhone,
+          name: dto.customerName?.trim() || dto.customerPhone,
+          ...(address ? { address } : {}),
+        },
+        select: { id: true },
+      });
+      return created.id;
+    } catch (err: any) {
+      this.logger.warn(
+        `Delivery customer link failed for tenant ${tenantId}: ${err?.message}`,
+      );
+      return null;
+    }
   }
 
   /**
@@ -240,6 +306,8 @@ export class OrdersService {
       productId: string;
       quantity: number;
       notes?: string;
+      held?: boolean;
+      course?: number;
       comboSelections?: Array<{ groupId: string; componentProductId: string }>;
     }>,
     productMap: Map<string, any>,
@@ -361,9 +429,13 @@ export class OrdersService {
         taxAmount: 0,
         listUnitPrice: exploded.parent.listUnitPrice,
         notes: item.notes,
+        ...(item.held ? { held: true } : {}),
+        ...(item.course ? { course: item.course } : {}),
       });
       for (const child of exploded.children) {
         children.push({
+          ...(item.held ? { held: true } : {}),
+          ...(item.course ? { course: item.course } : {}),
           parentOrderItemId: parentId,
           productId: child.productId,
           quantity: child.quantity,
@@ -380,6 +452,95 @@ export class OrdersService {
     }
 
     return { parents, children, totalAmount, totalTaxAmount };
+  }
+
+  /**
+   * Marş: send held items to the kitchen. Fires every held item, or only
+   * those of one course. A READY/SERVED order goes back to PREPARING so it
+   * reappears on the kitchen board with the newly fired lines. The direct
+   * status write skips the status-change side effects on purpose: stock was
+   * already handled when the order first entered the kitchen.
+   */
+  async fireHeldItems(scope: BranchScope, id: string, course?: number) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, ...branchScope(scope) },
+      select: { id: true, status: true },
+    });
+    if (!order) throw new NotFoundException("Order not found");
+    if (
+      order.status === OrderStatus.PAID ||
+      order.status === OrderStatus.CANCELLED
+    ) {
+      throw new BadRequestException("Order is closed");
+    }
+
+    const firedAt = new Date();
+    const { fired, itemIds } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM orders WHERE id = ${id} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE
+      `;
+      const held = await tx.orderItem.findMany({
+        where: { orderId: id, held: true, ...(course ? { course } : {}) },
+        select: { id: true },
+      });
+      if (held.length === 0) {
+        throw new BadRequestException("No held items to fire");
+      }
+      const ids = held.map((h) => h.id);
+      await tx.orderItem.updateMany({
+        where: { id: { in: ids } },
+        data: { held: false, firedAt },
+      });
+      if (
+        order.status === OrderStatus.READY ||
+        order.status === OrderStatus.SERVED
+      ) {
+        await tx.order.update({
+          where: { id },
+          data: { status: OrderStatus.PREPARING, preparingAt: firedAt },
+        });
+      }
+      const reloaded = await tx.order.findUniqueOrThrow({
+        where: { id },
+        include: {
+          orderItems: {
+            include: {
+              product: {
+                select: { id: true, name: true, price: true, image: true },
+              },
+              modifiers: { include: { modifier: true } },
+            },
+          },
+          table: { select: { id: true, number: true, section: true } },
+          user: { select: { id: true, firstName: true, lastName: true } },
+        },
+      });
+      return { fired: reloaded, itemIds: ids };
+    });
+
+    let kitchenTicketSnapshot: unknown = null;
+    try {
+      kitchenTicketSnapshot =
+        this.receiptSnapshotBuilder.buildKitchenTicketSnapshot({
+          order: ReceiptSnapshotBuilder.toBuilderOrder(fired),
+          onlyItemIds: new Set(itemIds),
+        });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to build fire ticket for order ${fired.orderNumber}: ${(err as Error).message}`,
+      );
+    }
+
+    this.kdsGateway.emitItemsFired(scope.tenantId, fired.branchId, {
+      orderId: fired.id,
+      orderNumber: fired.orderNumber,
+      itemIds,
+      course: course ?? null,
+      kitchenTicketSnapshot,
+    });
+    this.kdsGateway.emitOrderUpdated(scope.tenantId, fired.branchId, fired);
+    this.emitOrderEvent("order.updated.v1", fired);
+    return fired;
   }
 
   private async createInner(
@@ -696,7 +857,7 @@ export class OrdersService {
         const orderItems = [...standard.orderItems, ...combo.parents];
         const comboChildren = combo.children;
         const round2 = (n: number) => Math.round(n * 100) / 100;
-        const totalAmount = round2(standard.totalAmount + combo.totalAmount);
+        const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
         const totalTaxAmount = round2(
           standard.totalTaxAmount + combo.totalTaxAmount,
         );
@@ -706,18 +867,24 @@ export class OrdersService {
         // blocks negative discounts but not over-discounts, and a free-form
         // admin field can hit this even on legit flows (typo, copy/paste).
         const requestedDiscount = createOrderDto.discount || 0;
-        if (requestedDiscount > totalAmount) {
+        if (requestedDiscount > itemsTotal) {
           throw new BadRequestException(
-            `Discount (${requestedDiscount}) cannot exceed order total (${totalAmount}).`,
+            `Discount (${requestedDiscount}) cannot exceed order total (${itemsTotal}).`,
           );
         }
-        const discount = requestedDiscount;
-        const finalAmount = totalAmount - discount;
-
-        // Recalculate tax after discount (proportional)
-        const discountRatio = totalAmount > 0 ? discount / totalAmount : 0;
-        const adjustedTaxAmount =
-          Math.round(totalTaxAmount * (1 - discountRatio) * 100) / 100;
+        // Kuver + servis ücreti (dine-in only), folded into the totals.
+        const charges = computeOrderCharges({
+          orderType: createOrderDto.type,
+          guestCount: createOrderDto.guestCount,
+          itemsTotal,
+          itemsTax: totalTaxAmount,
+          discount: requestedDiscount,
+          settings: await this.loadChargeSettings(tenantId),
+        });
+        const totalAmount = charges.totalAmount;
+        const discount = charges.discount;
+        const finalAmount = charges.finalAmount;
+        const adjustedTaxAmount = charges.taxAmount;
 
         // Shared read shape for the created order (both the plain and the
         // combo-atomic write branches return exactly this).
@@ -740,6 +907,13 @@ export class OrdersService {
           user: { select: { id: true, firstName: true, lastName: true } },
         } satisfies Prisma.OrderInclude;
 
+        // Paket servis: a phone/address delivery order links (or creates)
+        // the customer by phone and remembers the address for next time.
+        const deliveryCustomerId = await this.resolveDeliveryCustomer(
+          tenantId,
+          createOrderDto,
+        );
+
         // Create order with items — wrapped in a retry so two near-simultaneous
         // POSTs that happen to mint the same orderNumber don't both 500 out.
         const createdOrder = await this.createWithOrderNumberRetry(
@@ -753,8 +927,18 @@ export class OrdersService {
               discount,
               finalAmount,
               taxAmount: adjustedTaxAmount,
+              guestCount: createOrderDto.guestCount ?? null,
+              coverCharge: charges.coverCharge,
+              serviceCharge: charges.serviceCharge,
               notes: createOrderDto.notes,
               customerName: createOrderDto.customerName,
+              ...(createOrderDto.customerPhone
+                ? { customerPhone: createOrderDto.customerPhone }
+                : {}),
+              ...(createOrderDto.deliveryAddress
+                ? { deliveryAddress: createOrderDto.deliveryAddress.trim() }
+                : {}),
+              ...(deliveryCustomerId ? { customerId: deliveryCustomerId } : {}),
               userId,
               tenantId,
               idempotencyKey: createOrderDto.idempotencyKey,
@@ -762,6 +946,12 @@ export class OrdersService {
                 create: orderItems,
               },
             };
+            // Offline POS replay: stamp the time the order was really taken.
+            if (createOrderDto.offlineCreatedAt) {
+              createData.createdAt = resolveOfflineTimestamp(
+                createOrderDto.offlineCreatedAt,
+              );
+            }
 
             if (createOrderDto.tableId) {
               createData.tableId = createOrderDto.tableId;
@@ -1006,6 +1196,12 @@ export class OrdersService {
     const updateData: any = {
       notes: updateOrderDto.notes,
       customerName: updateOrderDto.customerName,
+      ...(updateOrderDto.customerPhone
+        ? { customerPhone: updateOrderDto.customerPhone }
+        : {}),
+      ...(updateOrderDto.deliveryAddress?.trim()
+        ? { deliveryAddress: updateOrderDto.deliveryAddress.trim() }
+        : {}),
     };
 
     // Combo children written in the atomic second step of the item rewrite.
@@ -1147,7 +1343,7 @@ export class OrdersService {
       const orderItems = [...standard.orderItems, ...combo.parents];
       comboChildren = combo.children;
       const round2 = (n: number) => Math.round(n * 100) / 100;
-      const totalAmount = round2(standard.totalAmount + combo.totalAmount);
+      const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
       const totalTaxAmount = round2(
         standard.totalTaxAmount + combo.totalTaxAmount,
       );
@@ -1156,54 +1352,112 @@ export class OrdersService {
         updateOrderDto.discount !== undefined
           ? updateOrderDto.discount
           : Number(order.discount);
-      // Cap discount at totalAmount — same protection as the
-      // create() path. Shrinking the item set during update could
-      // leave a stored discount > new totalAmount, which would mint
-      // a negative finalAmount (we'd be paying the customer).
-      const discount = Math.min(rawDiscount, totalAmount);
-      const finalAmount = totalAmount - discount;
-
-      // Recalculate tax after discount (proportional)
-      const discountRatio = totalAmount > 0 ? discount / totalAmount : 0;
-      const adjustedTaxAmount =
-        Math.round(totalTaxAmount * (1 - discountRatio) * 100) / 100;
+      // The discount is capped at the items total inside
+      // computeOrderCharges — same protection as the create() path.
+      // Shrinking the item set during update could leave a stored discount
+      // > new items total, which would mint a negative finalAmount.
+      const guestCount =
+        updateOrderDto.guestCount !== undefined
+          ? updateOrderDto.guestCount
+          : ((order as any).guestCount ?? null);
+      const charges = computeOrderCharges({
+        orderType: updateOrderDto.type ?? order.type,
+        guestCount,
+        itemsTotal,
+        itemsTax: totalTaxAmount,
+        discount: rawDiscount,
+        settings: await this.loadChargeSettings(scope.tenantId),
+      });
 
       updateData.orderItems = {
         create: orderItems,
       };
-      updateData.totalAmount = totalAmount;
-      updateData.discount = discount;
-      updateData.finalAmount = finalAmount;
-      updateData.taxAmount = adjustedTaxAmount;
-    } else if (updateOrderDto.discount !== undefined) {
-      // Discount-only update: cap the value here (cheap), but defer
-      // the allocation + self-pay-intent guards to INSIDE the tx —
-      // outside-tx reads can miss a webhook that lands between the
-      // check and the write. The tx-scoped guards are in the
-      // transaction body below.
-      const totalAmountDec = new Prisma.Decimal(order.totalAmount);
-      const rawDiscount = new Prisma.Decimal(updateOrderDto.discount);
-      const cappedDiscount = rawDiscount.gt(totalAmountDec)
-        ? totalAmountDec
-        : rawDiscount;
-      updateData.discount = cappedDiscount;
-      const newFinalAmount = totalAmountDec.sub(cappedDiscount);
-      updateData.finalAmount = newFinalAmount;
-      // Re-derive the (KDV-inclusive) tax proportionally — the other three
-      // money paths (createInner, items-rewrite at 905-908, removeItem) all
-      // recompute taxAmount after a discount; the discount-only branch used to
-      // leave order.taxAmount stale, so the printed fiş showed KDV for the
-      // pre-discount total. taxAmount scales linearly with the discounted
-      // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
-      // newTax = currentTax × newFinal/oldFinal — exact even when a discount
-      // already existed (a flat (1−ratio) on the stored tax would double-count).
-      const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
-      updateData.taxAmount = oldFinalAmount.gt(0)
-        ? new Prisma.Decimal(order.taxAmount)
-            .mul(newFinalAmount)
-            .div(oldFinalAmount)
-            .toDecimalPlaces(2)
-        : new Prisma.Decimal(0);
+      updateData.totalAmount = charges.totalAmount;
+      updateData.discount = charges.discount;
+      updateData.finalAmount = charges.finalAmount;
+      updateData.taxAmount = charges.taxAmount;
+      updateData.guestCount = guestCount;
+      updateData.coverCharge = charges.coverCharge;
+      updateData.serviceCharge = charges.serviceCharge;
+    } else if (
+      updateOrderDto.discount !== undefined ||
+      updateOrderDto.guestCount !== undefined
+    ) {
+      // Discount and/or guest-count change without an item rewrite: re-run
+      // the charges on the stored items total.
+      const totalsDiscount =
+        updateOrderDto.discount !== undefined
+          ? updateOrderDto.discount
+          : Number(order.discount);
+      if (
+        Number((order as any).coverCharge ?? 0) > 0 ||
+        Number((order as any).serviceCharge ?? 0) > 0 ||
+        updateOrderDto.guestCount !== undefined
+      ) {
+        const oldCharges =
+          Number((order as any).coverCharge ?? 0) +
+          Number((order as any).serviceCharge ?? 0);
+        const itemsTotal =
+          Math.round((Number(order.totalAmount) - oldCharges) * 100) / 100;
+        const settings = await this.loadChargeSettings(scope.tenantId);
+        const rate = settings?.chargesTaxRate ?? 10;
+        const oldChargesTax = includedTax(oldCharges, rate);
+        const oldDiscountRatio =
+          itemsTotal > 0 ? Number(order.discount) / itemsTotal : 0;
+        // Stored items KDV before any discount.
+        const itemsTax =
+          oldDiscountRatio < 1
+            ? (Number(order.taxAmount) - oldChargesTax) / (1 - oldDiscountRatio)
+            : 0;
+        const guestCount =
+          updateOrderDto.guestCount !== undefined
+            ? updateOrderDto.guestCount
+            : ((order as any).guestCount ?? null);
+        const charges = computeOrderCharges({
+          orderType: order.type,
+          guestCount,
+          itemsTotal,
+          itemsTax: Math.max(0, itemsTax),
+          discount: totalsDiscount,
+          settings,
+        });
+        updateData.totalAmount = charges.totalAmount;
+        updateData.discount = charges.discount;
+        updateData.finalAmount = charges.finalAmount;
+        updateData.taxAmount = charges.taxAmount;
+        updateData.guestCount = guestCount;
+        updateData.coverCharge = charges.coverCharge;
+        updateData.serviceCharge = charges.serviceCharge;
+      } else {
+        // Discount-only update: cap the value here (cheap), but defer
+        // the allocation + self-pay-intent guards to INSIDE the tx —
+        // outside-tx reads can miss a webhook that lands between the
+        // check and the write. The tx-scoped guards are in the
+        // transaction body below.
+        const totalAmountDec = new Prisma.Decimal(order.totalAmount);
+        const rawDiscount = new Prisma.Decimal(updateOrderDto.discount ?? 0);
+        const cappedDiscount = rawDiscount.gt(totalAmountDec)
+          ? totalAmountDec
+          : rawDiscount;
+        updateData.discount = cappedDiscount;
+        const newFinalAmount = totalAmountDec.sub(cappedDiscount);
+        updateData.finalAmount = newFinalAmount;
+        // Re-derive the (KDV-inclusive) tax proportionally — the other three
+        // money paths (createInner, items-rewrite at 905-908, removeItem) all
+        // recompute taxAmount after a discount; the discount-only branch used to
+        // leave order.taxAmount stale, so the printed fiş showed KDV for the
+        // pre-discount total. taxAmount scales linearly with the discounted
+        // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
+        // newTax = currentTax × newFinal/oldFinal — exact even when a discount
+        // already existed (a flat (1−ratio) on the stored tax would double-count).
+        const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
+        updateData.taxAmount = oldFinalAmount.gt(0)
+          ? new Prisma.Decimal(order.taxAmount)
+              .mul(newFinalAmount)
+              .div(oldFinalAmount)
+              .toDecimalPlaces(2)
+          : new Prisma.Decimal(0);
+      }
     }
 
     // Atomic replace of the item set: a crash between the deleteMany
@@ -1731,23 +1985,26 @@ export class OrdersService {
         (s, i) => s.add(new Prisma.Decimal(i.taxAmount)),
         new Prisma.Decimal(0),
       );
-      const discount = new Prisma.Decimal(order.discount);
-      const cappedDiscount = discount.gt(newTotal) ? newTotal : discount;
-      const newFinal = newTotal.sub(cappedDiscount);
-      const discountRatio = newTotal.gt(0)
-        ? cappedDiscount.div(newTotal)
-        : new Prisma.Decimal(0);
-      const adjustedTax = grossTax
-        .mul(new Prisma.Decimal(1).sub(discountRatio))
-        .toDecimalPlaces(2);
+      // Re-run kuver / servis ücreti on the surviving items; the discount
+      // stays capped at the items total.
+      const charges = computeOrderCharges({
+        orderType: order.type,
+        guestCount: (order as any).guestCount ?? null,
+        itemsTotal: newTotal.toNumber(),
+        itemsTax: grossTax.toNumber(),
+        discount: new Prisma.Decimal(order.discount).toNumber(),
+        settings: await this.loadChargeSettings(scope.tenantId),
+      });
 
       const updated = await tx.order.update({
         where: { id: orderId },
         data: {
-          totalAmount: newTotal,
-          discount: cappedDiscount,
-          finalAmount: newFinal,
-          taxAmount: adjustedTax,
+          totalAmount: charges.totalAmount,
+          discount: charges.discount,
+          finalAmount: charges.finalAmount,
+          taxAmount: charges.taxAmount,
+          coverCharge: charges.coverCharge,
+          serviceCharge: charges.serviceCharge,
         },
         include: { orderItems: { include: { product: true } } },
       });

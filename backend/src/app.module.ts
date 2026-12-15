@@ -37,6 +37,7 @@ import { SuperAdminModule } from "./modules/superadmin/superadmin.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { ReservationsModule } from "./modules/reservations/reservations.module";
 import { DeliveryPlatformsModule } from "./modules/delivery-platforms/delivery-platforms.module";
+import { DeliveriesModule } from "./modules/deliveries/deliveries.module";
 import { PersonnelModule } from "./modules/personnel/personnel.module";
 import { StockManagementModule } from "./modules/stock-management/stock-management.module";
 import { ProvisioningModule } from "./modules/provisioning/provisioning.module";
@@ -59,6 +60,7 @@ import { FiscalCoreModule } from "./modules/fiscal-core/fiscal-core.module";
 import { SmsCoreModule } from "./modules/sms-core/sms-core.module";
 import { PaymentTerminalModule } from "./modules/payment-terminal/payment-terminal.module";
 import { CallerModule } from "./modules/caller/caller.module";
+import { HotelPmsModule } from "./modules/hotel-pms/hotel-pms.module";
 import { FulfillmentModule } from "./modules/fulfillment/fulfillment.module";
 import { Print3dModule } from "./modules/print3d/print3d.module";
 import { IntegrationGatewayModule } from "./modules/integration-gateway/integration-gateway.module";
@@ -122,6 +124,7 @@ import { validate } from "./config/env.validation";
     AnalyticsModule,
     ReservationsModule,
     DeliveryPlatformsModule,
+    DeliveriesModule,
     PersonnelModule,
     StockManagementModule,
     // Composition root for the cross-context ports
@@ -165,6 +168,8 @@ import { validate } from "./config/env.validation";
     PaymentTerminalModule,
     // HummyTummy Phase 9: caller / phone-order ingest.
     CallerModule,
+    // Oda hesabına yazma: restaurant bills posted to a hotel PMS folio.
+    HotelPmsModule,
     // HummyTummy Phase 10: shipments, warranty, installation.
     FulfillmentModule,
     // v3.7.0 — 3D baskı figür hizmeti: canlı teklif + kiracı iş okumaları.

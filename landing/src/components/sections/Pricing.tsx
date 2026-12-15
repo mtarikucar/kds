@@ -209,7 +209,14 @@ export default function Pricing({ products }: PricingProps) {
                       key={product.code}
                       className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-200/40"
                     >
-                      <h4 className="font-semibold text-slate-900">{product.name}</h4>
+                      <h4 className="font-semibold text-slate-900">
+                        {product.name}
+                        {product.preorder && (
+                          <span className="ms-2 inline-block rounded bg-amber-50 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-700">
+                            {t('preorder')}
+                          </span>
+                        )}
+                      </h4>
                       {product.description && (
                         <p className="mt-1 flex-1 text-sm text-slate-500">
                           {product.description}

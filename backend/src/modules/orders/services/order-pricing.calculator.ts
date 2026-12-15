@@ -27,6 +27,8 @@ export interface PricingItemInput {
   productId: string;
   quantity: number;
   notes?: string;
+  held?: boolean;
+  course?: number;
   modifiers?: Array<{ modifierId: string; quantity: number }>;
 }
 
@@ -39,6 +41,10 @@ export interface PricedOrderItem {
   taxRate: number;
   taxAmount: number;
   notes: string | undefined;
+  // Course firing — set only when the line is held / has a course, so
+  // existing toEqual specs are unaffected.
+  held?: boolean;
+  course?: number;
   // Set ONLY when a campaign discount is active: the pre-discount catalog unit
   // price, so the receipt/analytics can show "was X". undefined otherwise —
   // Jest toEqual ignores undefined keys so existing specs are unaffected.
@@ -124,6 +130,8 @@ export class OrderPricingCalculator {
         taxRate,
         taxAmount: itemTaxAmount,
         notes: item.notes,
+        ...(item.held ? { held: true } : {}),
+        ...(item.course ? { course: item.course } : {}),
         listUnitPrice,
         modifiers:
           itemModifiers.length > 0 ? { create: itemModifiers } : undefined,

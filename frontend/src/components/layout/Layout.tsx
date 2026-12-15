@@ -1,3 +1,4 @@
+import OfflineBanner from '../../features/offline/OfflineBanner';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,8 @@ const Layout = () => {
           {/* Status banner — sits between header and main content. Renders
               null when there's nothing to surface, so layout doesn't shift. */}
           <RenewalBanner />
+          {/* Offline POS: connection lost / writes waiting to be sent. */}
+          <OfflineBanner />
           {/* THE PAGE-HEIGHT CONTRACT.
               This element is the app's only scroll container, and its height
               is 100dvh minus the header minus whichever of the banners above

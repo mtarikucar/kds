@@ -18,6 +18,9 @@ const WAITER_CUSTOMER_SELECT = {
   loyaltyTier: true,
   totalOrders: true,
   createdAt: true,
+  // Shown in the POS veresiye picker so the waiter sees what is owed.
+  accountBalance: true,
+  creditLimit: true,
 } as const;
 
 @Injectable()

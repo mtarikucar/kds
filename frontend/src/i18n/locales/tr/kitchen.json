@@ -74,6 +74,9 @@
       "preparingDescription": "Hazırlanan siparişler burada görünecek",
       "readyTitle": "Hazır sipariş yok",
       "readyDescription": "Tamamlanan siparişler burada görünecek"
-    }
+    },
+    "heldItem": "Marş bekliyor",
+    "heldCourse": "{{course}}. servis · bekliyor",
+    "courseFiredNotification": "Marş verildi: #{{orderNumber}}"
   }
 }

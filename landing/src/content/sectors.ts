@@ -304,7 +304,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "e-Fatura ve muhasebe tarafında ne sağlıyorsunuz?",
-        a: "Tüm satışlarınız kalem kalem kayıt altına alınır ve raporlanır; bu verileri muhasebenizle rahatça paylaşırsınız. e-Fatura/e-Arşiv için Paraşüt, Logo gibi sağlayıcılarla doğrudan entegrasyon yol haritamızda yer alıyor; hazır olduğunda faturaları sistem üzerinden kesebileceksiniz.",
+        a: "Tüm satışlarınız kalem kalem kayıt altına alınır ve raporlanır; bu verileri muhasebenizle rahatça paylaşırsınız. e-Fatura/e-Arşiv için kendi entegratör hesabınızı (Nilvera, Paraşüt, Foriba, Logo) bağlarsınız; ödenen her sipariş faturaya dönüşür ve otomatik kesilir. Kontörü entegratörünüzden alırsınız, mevcut hesabınız varsa ikinci kez ödemezsiniz.",
       },
       {
         q: "Birden fazla şubem var, hepsini tek yerden yönetebilir miyim?",

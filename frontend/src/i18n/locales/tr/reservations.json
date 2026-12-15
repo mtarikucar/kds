@@ -336,5 +336,33 @@
     "actions": "İşlemler",
     "noReservations": "Rezervasyon bulunamadı",
     "noReservationsDescription": "Seçilen tarih ve filtreler için rezervasyon bulunamadı."
+  },
+  "deposit": {
+    "title": "Kapora",
+    "badge": "Kapora",
+    "take": "Kaporayı al",
+    "amount": "Kapora tutarı",
+    "methodLabel": "Ödeme şekli",
+    "method": {
+      "CASH": "Nakit",
+      "CARD": "Kart"
+    },
+    "status": {
+      "HELD": "Kasada bekliyor",
+      "APPLIED": "Hesaba düşüldü",
+      "REFUNDED": "İade edildi",
+      "FORFEITED": "Restoranda kaldı"
+    },
+    "heldHint": "Misafir gelince ödeme ekranında \"Kaporayı kullan\" ile hesaptan düşülür.",
+    "appliedLine": "{{amount}} hesaptan düşüldü",
+    "leftoverLine": "{{amount}} artan, iade edilebilir",
+    "refund": "İade et",
+    "refundLeftover": "Artanı iade et ({{amount}})",
+    "forfeit": "Kaporayı tut",
+    "refundConfirm": "Kapora misafire iade edilsin mi? Nakit ise kasadan çıkış yazılır.",
+    "forfeitConfirm": "Kapora restoranda kalsın mı? (Gelmeyen misafir)",
+    "taken": "Kapora kaydedildi",
+    "refunded": "Kapora iade edildi",
+    "forfeited": "Kapora restoranda kaldı"
   }
 }

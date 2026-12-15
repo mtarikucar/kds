@@ -24,14 +24,12 @@ ekibinizin gördüğü sürüm her zaman en güncel yayınlanmış sürümdür.
 İndirme sayfası, her işletim sistemi için ayrı bir indirme bağlantısı gösterir:
 
 - **Windows** → `.msi` kurulum dosyası
-- **macOS (Apple Silicon — M1/M2/M3)** → `.dmg`
-- **macOS (Intel)** → `.dmg`
-- **Linux** → `.deb` paketi ya da `.AppImage`
+- **macOS** → `.dmg` (macOS 12 ve üzeri)
+- **Linux** → `.AppImage`
 
-<Callout type="warning">
-  Mac kullanıcısıysanız işlemci tipinizi kontrol edin: Apple menüsü → "Bu Mac Hakkında"
-  ekranında "Apple M…" yazıyorsa Apple Silicon, "Intel" yazıyorsa Intel paketini seçin.
-  Yanlış paketi kurarsanız uygulama açılmayabilir.
+<Callout type="info">
+  Mac paketi hem Apple Silicon (M1/M2/M3/M4) hem Intel işlemcili Mac'lerde çalışır; iki
+  bağlantıdan hangisini seçerseniz seçin aynı paket iner.
 </Callout>
 
 Bir işletim sistemi için indirme bağlantısı görünmüyorsa, o sürüm henüz o platform için
@@ -52,7 +50,10 @@ iletişime geçin.
 
 - **Windows** — MSI sihirbazı açılır; "İleri" diyerek ilerleyin ve "Kur" ile bitirin.
 - **macOS** — Açılan DMG penceresinde uygulama simgesini **Applications** (Uygulamalar)
-  klasörüne sürükleyin.
+  klasörüne sürükleyin. İlk açılışta macOS "Apple bu uygulamayı denetleyemedi" uyarısı
+  verirse: **Sistem Ayarları → Gizlilik ve Güvenlik** ekranının altındaki **Yine de Aç**
+  düğmesine basın ve onaylayın. Bu onay bir kez istenir; otomatik güncellemeler sonrasında
+  tekrar sorulmaz.
 - **Linux** — `.deb` paketini yazılım yükleyicinizle kurun ya da `.AppImage` dosyasını
   çalıştırılabilir yapıp çift tıklayın.
 

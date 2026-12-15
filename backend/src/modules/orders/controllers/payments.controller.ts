@@ -18,6 +18,7 @@ import { CreatePaymentDto } from "../dto/create-payment.dto";
 import { SplitBillDto } from "../dto/split-bill.dto";
 import { PayItemsDto } from "../dto/pay-items.dto";
 import { WriteOffOrderDto } from "../dto/write-off.dto";
+import { ApplyReservationDepositDto } from "../dto/apply-reservation-deposit.dto";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
 import { TenantGuard } from "../../auth/guards/tenant.guard";
@@ -122,6 +123,33 @@ export class PaymentsController {
   @ApiResponse({ status: 404, description: "Order not found" })
   getPayableItems(@Param("orderId") orderId: string, @Request() req) {
     return this.paymentsService.getPayableItems(orderId, req.tenantId);
+  }
+
+  @Get("deposit-candidates")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @ApiOperation({
+    summary: "Reservation deposits (kapora) that can be used on this order",
+  })
+  depositCandidates(@Param("orderId") orderId: string, @Request() req) {
+    return this.paymentsService.listDepositCandidates(orderId, req.tenantId);
+  }
+
+  @Post("deposit")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @ApiOperation({
+    summary: "Count a reservation's held deposit against this order",
+  })
+  applyDeposit(
+    @Param("orderId") orderId: string,
+    @Body() dto: ApplyReservationDepositDto,
+    @Request() req,
+  ) {
+    return this.paymentsService.applyReservationDeposit(
+      orderId,
+      dto.reservationId,
+      req.tenantId,
+      req.user?.id ?? null,
+    );
   }
 
   @Post("write-off")

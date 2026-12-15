@@ -4,6 +4,17 @@ import i18n from '../../i18n/config';
 import api from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
+import { isOfflineError } from '../../lib/offline/offlineError';
+import { isLocalId } from '../../lib/offline/localOrder';
+import { useOutboxStore } from '../../lib/offline/outbox';
+import {
+  POS_WRITE_TIMEOUT_MS,
+  queueCreateOrder,
+  queueCreatePayment,
+  queueUpdateOrder,
+  splitOfflineExtras,
+  type OfflineOrderExtras,
+} from '../offline/offlineWrites';
 import {
   Order,
   CreateOrderDto,
@@ -64,18 +75,36 @@ export const useCreateOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateOrderDto): Promise<Order> => {
-      const response = await api.post('/orders', data);
-      return response.data;
+    // `offlineLines` is passed only by the POS: with it, an order that
+    // cannot reach the server is kept in the offline outbox and replayed.
+    mutationFn: async (data: CreateOrderDto & OfflineOrderExtras): Promise<Order> => {
+      const { extras, body } = splitOfflineExtras(data);
+      if (!extras.offlineLines) {
+        const response = await api.post('/orders', body);
+        return response.data;
+      }
+      try {
+        const response = await api.post('/orders', body, { timeout: POS_WRITE_TIMEOUT_MS });
+        return response.data;
+      } catch (error) {
+        if (!isOfflineError(error)) throw error;
+        return queueCreateOrder(
+          body as Record<string, unknown>,
+          extras,
+          useBranchScopeStore.getState().branchId,
+        ) as unknown as Order;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (order) => {
       // Invalidate all order queries (including filtered ones)
       queryClient.invalidateQueries({ 
         queryKey: ['orders'],
         refetchType: 'all' 
       });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.success(i18n.t('pos:orderCreated'));
+      if (!(order as { isOffline?: boolean })?.isOffline) {
+        toast.success(i18n.t('pos:orderCreated'));
+      }
     },
     onError: (error: any) => {
       toast.error(getApiErrorMessage(error, i18n.t('pos:orderCreateFailed')));
@@ -92,22 +121,62 @@ export const useUpdateOrder = () => {
       data,
     }: {
       id: string;
-      data: UpdateOrderDto;
+      data: UpdateOrderDto & OfflineOrderExtras;
     }): Promise<Order> => {
-      const response = await api.patch(`/orders/${id}`, data);
-      return response.data;
+      const { extras, body } = splitOfflineExtras(data);
+      if (!extras.offlineLines) {
+        const response = await api.patch(`/orders/${id}`, body);
+        return response.data;
+      }
+      const branchId = useBranchScopeStore.getState().branchId;
+      const resolvedId = useOutboxStore.getState().resolve(id);
+      // An order taken offline that has not been sent yet: edit it locally.
+      if (isLocalId(resolvedId)) {
+        return queueUpdateOrder(id, body as Record<string, unknown>, extras, branchId, queryClient) as unknown as Order;
+      }
+      try {
+        const response = await api.patch(`/orders/${resolvedId}`, body, { timeout: POS_WRITE_TIMEOUT_MS });
+        return response.data;
+      } catch (error) {
+        if (!isOfflineError(error)) throw error;
+        return queueUpdateOrder(resolvedId, body as Record<string, unknown>, extras, branchId, queryClient) as unknown as Order;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (order) => {
       // Invalidate all order queries (including filtered ones)
       queryClient.invalidateQueries({ 
         queryKey: ['orders'],
         refetchType: 'all' 
       });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.success(i18n.t('pos:orderUpdated'));
+      if (!(order as { isOffline?: boolean })?.isOffline) {
+        toast.success(i18n.t('pos:orderUpdated'));
+      }
     },
     onError: (error: any) => {
       toast.error(getApiErrorMessage(error, i18n.t('pos:orderUpdateFailed')));
+    },
+  });
+};
+
+/**
+ * Marş: send held lines to the kitchen — every held line, or one course.
+ * The server prints a kitchen ticket with only those lines.
+ */
+export const useFireHeldItems = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, course }: { id: string; course?: number }): Promise<Order> => {
+      const response = await api.post(`/orders/${id}/fire`, course ? { course } : {});
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
+      toast.success(i18n.t('pos:hold.fired'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('pos:hold.fireFailed')));
     },
   });
 };
@@ -204,10 +273,25 @@ export const useCreatePayment = () => {
         ...paymentData,
         idempotencyKey: paymentData.idempotencyKey ?? crypto.randomUUID(),
       };
-      const response = await api.post(`/orders/${orderId}/payments`, body);
-      return response.data;
+      // Offline POS: a payment on an order still waiting in the outbox goes
+      // to the outbox too; a payment that cannot reach the server is queued
+      // and replayed with the same idempotency key.
+      const branchId = useBranchScopeStore.getState().branchId;
+      const resolvedId = useOutboxStore.getState().resolve(orderId);
+      if (isLocalId(resolvedId)) {
+        return queueCreatePayment(orderId, body, branchId, queryClient) as unknown as Payment;
+      }
+      try {
+        const response = await api.post(`/orders/${resolvedId}/payments`, body, {
+          timeout: POS_WRITE_TIMEOUT_MS,
+        });
+        return response.data;
+      } catch (error) {
+        if (!isOfflineError(error)) throw error;
+        return queueCreatePayment(resolvedId, body, branchId, queryClient) as unknown as Payment;
+      }
     },
-    onSuccess: () => {
+    onSuccess: (payment) => {
       // Invalidate all order queries (including filtered ones)
       queryClient.invalidateQueries({
         queryKey: ['orders'],
@@ -218,7 +302,9 @@ export const useCreatePayment = () => {
       // Invalidate customer queries since payment may link to customer
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['customer'] });
-      toast.success(i18n.t('pos:paymentRecorded'));
+      if (!(payment as { isOffline?: boolean })?.isOffline) {
+        toast.success(i18n.t('pos:paymentRecorded'));
+      }
     },
     onError: (error: any) => {
       toast.error(getApiErrorMessage(error, i18n.t('pos:paymentRecordFailed')));

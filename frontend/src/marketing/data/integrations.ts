@@ -83,6 +83,7 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
     desc: "Ödenen siparişler e-Fatura/e-Arşiv sağlayıcınıza otomatik akar; muhasebe senkron kalır.",
     icon: FileText,
     brands: [
+      { name: "Nilvera", status: "entegre" },
       { name: "Paraşüt", status: "entegre", logo: "/brand/logos/parasut.png" },
       { name: "Foriba", status: "entegre", logo: "/brand/logos/foriba.png" },
       { name: "Logo", status: "entegre" },

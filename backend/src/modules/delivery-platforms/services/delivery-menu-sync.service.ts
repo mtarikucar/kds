@@ -1,3 +1,4 @@
+import { DeliveryPlatform } from "../constants/platform.enum";
 import {
   ConflictException,
   Injectable,
@@ -55,6 +56,32 @@ export class DeliveryMenuSyncService {
     try {
       const freshConfig = await this.authService.ensureValidToken(config.id);
       if (!freshConfig) return;
+
+      // Yemeksepeti (Delivery Hero) takes its menu FROM the POS: the ids we
+      // push come back as `remoteCode` on every order. So the restaurant
+      // does not have to map products by hand — any product without a
+      // mapping is mapped to its own id before the push.
+      if (platform === DeliveryPlatform.YEMEKSEPETI) {
+        const unmapped = await this.prisma.product.findMany({
+          where: {
+            tenantId,
+            productType: { not: "COMBO" },
+            menuItemMappings: { none: { platform } },
+          },
+          select: { id: true },
+        });
+        if (unmapped.length) {
+          await this.prisma.menuItemMapping.createMany({
+            data: unmapped.map((p) => ({
+              tenantId,
+              platform,
+              productId: p.id,
+              externalItemId: p.id,
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
 
       // Get all mapped items for this platform. Combos are EXCLUDED — the
       // platform menu contract carries no slot/combo structure, so pushing a

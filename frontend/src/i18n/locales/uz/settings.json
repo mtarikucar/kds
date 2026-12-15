@@ -118,6 +118,9 @@
         "password": "Parol",
         "integratorId": "Integrator ID raqami (v2)",
         "integratorSecret": "Integrator maxfiy kaliti (v2)",
+        "supplierId": "Yetkazib beruvchi ID",
+        "apiSecret": "API maxfiy kaliti",
+        "executorEmail": "Operator e-pochtasi",
         "apiKey": "API kaliti"
       }
     },
@@ -747,7 +750,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Nilvera API manzili",
     "nilveraApiKey": "Nilvera API kaliti",
-    "nilveraApiUrlHint": "API manzilini Nilvera panelidan tasdiqlang (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Bo'sh qoldirsangiz, asosiy manzil (https://api.nilvera.com) ishlatiladi. Test kaliti uchun https://apitest.nilvera.com kiriting.",
     "nilveraApiKeyHint": "Nilvera panelida yaratilgan doimiy kalit (Persisted Access Token).",
     "credentialStored": "Saqlangan — almashtirish uchun yangi qiymat kiriting"
   },
@@ -774,5 +777,40 @@
   "customerSelfPay": {
     "title": "Mijozning o'zi to'lashi (PayTR)",
     "description": "Mehmonlar QR menyudan o'z telefoni orqali PayTR bilan to'lay olsin. Faqat Turkiya hududidagi ijarachilar uchun; PayTR hisobi talab qilinadi."
+  },
+  "charges": {
+    "title": "Kuver va xizmat haqi",
+    "description": "Zalda yeyiladigan buyurtmalarga avtomatik qo'shiladi, olib ketish va yetkazib berishga qo'shilmaydi. Chegirma faqat taomlarga qo'llanadi.",
+    "coverPerGuest": "Har bir mehmon uchun kuver",
+    "coverPerGuestDesc": "Kassada mehmonlar soni kiritilganda har bir mehmon uchun qo'shiladi. 0 — o'chirilgan.",
+    "servicePercent": "Xizmat haqi (%)",
+    "servicePercentDesc": "Chegirmadan keyingi taomlar summasining foizi. 0 — o'chirilgan.",
+    "taxRate": "QQS stavkasi",
+    "taxRateDesc": "Kuver va xizmat haqining chek va hisob-fakturadagi QQSi.",
+    "invalidAmount": "To'g'ri summa kiriting",
+    "invalidPercent": "0 dan 50 gacha stavka kiriting"
+  },
+  "hotelPms": {
+    "title": "Mehmonxona PMS (HotelRunner)",
+    "connected": "Ulangan",
+    "intro": "Restoraningiz mehmonxonada bo'lsa, hisobni mehmon xonasiga yozishingiz mumkin. HotelRunner'da Custom Apps → POS Integrations bo'limida integratsiya oching va bu yerga Hotel ID (HR ID), token va POS ID kiriting.",
+    "hrId": "Mehmonxona ID (HR ID)",
+    "posId": "POS identifikatori (POS ID)",
+    "token": "Token",
+    "tokenKept": "Saqlangan (almashtirish uchun yangisini yozing)",
+    "department": "Savdo bo'limi",
+    "revenueAccount": "Daromad hisobi",
+    "useMapping": "HotelRunner moslashtirishidan foydalanish",
+    "save": "Saqlash",
+    "test": "Ulanishni tekshirish",
+    "testOk": "Ulanish ishlayapti; bo'limlar va daromad hisoblari yuklandi.",
+    "mappingHint": "Bo'lim va daromad hisobini bo'sh qoldirsangiz, HotelRunner'dagi Data Conversions moslashtirishi yoki standart tanlov ishlatiladi.",
+    "failedCancels": "Ba'zi xona yozuvlarini mehmonxona tizimida bekor qilib bo'lmadi. Qayta urinib ko'ring yoki HotelRunner'da qo'lda o'chiring.",
+    "retryCancel": "Qayta urinish",
+    "room": "Xona",
+    "saved": "Mehmonxona ulanishi saqlandi",
+    "saveFailed": "Mehmonxona ulanishini saqlab bo'lmadi",
+    "testFailed": "Mehmonxona tizimiga ulanib bo'lmadi",
+    "cancelFailed": "Bekor qilish yana muvaffaqiyatsiz"
   }
 }

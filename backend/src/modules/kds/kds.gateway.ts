@@ -579,6 +579,9 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       approvedBy: order.approvedBy,
       source: order.source || null,
       externalOrderId: order.externalOrderId || null,
+      // Lets the POS that took an order offline (and already printed its
+      // kitchen ticket locally) skip re-printing it when the replay lands.
+      idempotencyKey: order.idempotencyKey ?? null,
       tenantId: order.tenantId,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
@@ -603,6 +606,28 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.debug(
       `order:updated ${order.orderNumber} → kitchen/pos-${tenantId}`,
     );
+  }
+
+  /**
+   * Held items were fired (marş). Kitchen boards refresh the order; the POS
+   * terminal with a kitchen printer prints `kitchenTicketSnapshot`, which
+   * holds ONLY the fired lines.
+   */
+  emitItemsFired(
+    tenantId: string,
+    branchId: string,
+    payload: {
+      orderId: string;
+      orderNumber: string;
+      itemIds: string[];
+      course: number | null;
+      kitchenTicketSnapshot: unknown;
+    },
+  ) {
+    this.server
+      .to(`kitchen-${tenantId}-${branchId}`)
+      .to(`pos-${tenantId}-${branchId}`)
+      .emit("order:items-fired", { ...payload, timestamp: new Date() });
   }
 
   /**
@@ -764,6 +789,23 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.debug(
       `reservation:updated ${payload.reservationId} → kitchen/pos-${tenantId}`,
     );
+  }
+
+  /**
+   * Phone ringing / answered / ended / missed, for the POS caller popup.
+   * Sent to the POS room of each listed branch (a line that isn't tied to a
+   * branch rings every branch of the tenant).
+   */
+  emitCallerEvent(
+    tenantId: string,
+    branchIds: string[],
+    payload: Record<string, unknown>,
+  ) {
+    for (const branchId of branchIds) {
+      this.server
+        .to(`pos-${tenantId}-${branchId}`)
+        .emit("caller:event", { ...payload, timestamp: new Date() });
+    }
   }
 
   // ========================================

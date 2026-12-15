@@ -16,22 +16,21 @@ const PLATFORM_FIELDS: Record<string, CredentialField[]> = {
     { key: 'appSecretKey', type: 'password', required: true },
     { key: 'restaurantSecretKey', type: 'password', required: true },
   ],
+  // Delivery Hero POS middleware: DH issues username + password for the
+  // integration; chainCode is required for menu and availability calls.
   YEMEKSEPETI: [
-    { key: 'clientId', type: 'text', required: true },
-    { key: 'clientSecret', type: 'password', required: true },
-    { key: 'chainCode', type: 'text' },
+    { key: 'username', type: 'text', required: true },
+    { key: 'password', type: 'password', required: true },
+    { key: 'chainCode', type: 'text', required: true },
     { key: 'posVendorId', type: 'text' },
   ],
+  // Uber Eats Trendyol Go — Yemek: seller panel > Hesap Bilgileri >
+  // Entegrasyon Bilgileri. The store id goes in the restaurant id field.
   TRENDYOL: [
-    {
-      key: 'apiVersion',
-      type: 'text',
-      placeholderKey: 'onlineOrders.credentials.apiVersionPlaceholder',
-    },
-    { key: 'username', type: 'text' },
-    { key: 'password', type: 'password' },
-    { key: 'integratorId', type: 'text' },
-    { key: 'integratorSecret', type: 'password' },
+    { key: 'supplierId', type: 'text', required: true },
+    { key: 'apiKey', type: 'text', required: true },
+    { key: 'apiSecret', type: 'password', required: true },
+    { key: 'executorEmail', type: 'text' },
   ],
   MIGROS: [
     { key: 'apiKey', type: 'password', required: true },

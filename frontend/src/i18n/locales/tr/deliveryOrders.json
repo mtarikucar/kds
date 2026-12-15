@@ -44,5 +44,53 @@
     "rejectFailed": "Sipariş reddedilemedi",
     "prepTimeSet": "Hazırlık süresi {{minutes}} dk olarak ayarlandı",
     "prepTimeFailed": "Hazırlık süresi ayarlanamadı"
+  },
+  "courier": {
+    "title": "Paket servis",
+    "description": "Paket siparişlere kurye ata, yola çıkanları ve teslim edilenleri izle.",
+    "posTitle": "Paket servis",
+    "phonePlaceholder": "Müşteri telefonu",
+    "namePlaceholder": "Müşteri adı",
+    "addressPlaceholder": "Teslimat adresi",
+    "addressRequired": "Paket servis için adres yazın",
+    "knownCustomer": "Kayıtlı müşteri: {{name}} ({{count}} sipariş)",
+    "columns": {
+      "waiting": "Kurye bekliyor",
+      "out": "Kuryede",
+      "done": "Bugün teslim edildi"
+    },
+    "emptyColumn": "Burada sipariş yok",
+    "assignLabel": "Kurye seç",
+    "noCourier": "Kurye seçin",
+    "noCouriersHint": "Kurye yok. Kullanıcılar ekranından \"Kurye\" rolüyle ekleyin.",
+    "withCourier": "Kurye: {{name}}",
+    "onTheWay": "yolda",
+    "dispatch": "Yola çıktı",
+    "delivered": "Teslim edildi",
+    "toCollect": "Tahsil edilecek: {{amount}}",
+    "paid": "Ödendi",
+    "collectCash": "Nakit tahsil",
+    "collectCard": "Kartla tahsil",
+    "actionFailed": "İşlem yapılamadı",
+    "myRuns": "Teslimatlarım",
+    "noRuns": "Şu an size atanmış paket yok.",
+    "deliveredToday": "Bugün teslim ettikleriniz ({{count}})",
+    "kitchenStatus": {
+      "PENDING": "Mutfağa gitti",
+      "PREPARING": "Hazırlanıyor",
+      "READY": "Hazır",
+      "SERVED": "Teslim edildi",
+      "PAID": "Ödendi"
+    },
+    "report": {
+      "title": "Kurye raporu (bugün)",
+      "empty": "Bugün kurye hareketi yok.",
+      "courier": "Kurye",
+      "runs": "Paket",
+      "delivered": "Teslim",
+      "avgMinutes": "Ort. dk",
+      "total": "Tutar",
+      "toHandIn": "Teslim edeceği"
+    }
   }
 }

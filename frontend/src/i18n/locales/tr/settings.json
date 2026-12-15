@@ -118,6 +118,9 @@
         "password": "Parola",
         "integratorId": "Entegratör ID (v2)",
         "integratorSecret": "Entegratör Gizli Anahtarı (v2)",
+        "supplierId": "Satıcı ID (Supplier ID)",
+        "apiSecret": "API Gizli Anahtarı (API Secret Key)",
+        "executorEmail": "İşlemi yapan e-posta",
         "apiKey": "API Anahtarı"
       }
     },
@@ -747,7 +750,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Nilvera API Adresi",
     "nilveraApiKey": "Nilvera API Anahtarı",
-    "nilveraApiUrlHint": "API adresini Nilvera panelinizden teyit edin (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Boş bırakırsanız canlı adres (https://api.nilvera.com) kullanılır. Test anahtarı için https://apitest.nilvera.com yazın.",
     "nilveraApiKeyHint": "Nilvera panelinizden üretilen sabit anahtar (Persisted Access Token).",
     "credentialStored": "Kayıtlı — değiştirmek için yeni değer girin"
   },
@@ -774,5 +777,40 @@
   "customerSelfPay": {
     "title": "Müşteri Self-Pay (PayTR)",
     "description": "QR menüden müşterilerin kendi telefonlarından PayTR ile ödeme yapmasına izin ver. Yalnızca Türkiye bölgesindeki tenantlar için ve PayTR hesabı gerektirir."
+  },
+  "charges": {
+    "title": "Kuver ve servis ücreti",
+    "description": "Masada yenen siparişlere otomatik eklenir. Paket ve gel-al siparişlerine eklenmez. İndirim yalnızca ürünlere uygulanır.",
+    "coverPerGuest": "Kişi başı kuver",
+    "coverPerGuestDesc": "Kasada masaya kişi sayısı girildiğinde kişi başına eklenir. 0 ise kapalı.",
+    "servicePercent": "Servis ücreti (%)",
+    "servicePercentDesc": "İndirimden sonraki ürün toplamının yüzdesi olarak eklenir. 0 ise kapalı.",
+    "taxRate": "KDV oranı",
+    "taxRateDesc": "Kuver ve servis ücretinin fişte ve faturada taşıdığı KDV.",
+    "invalidAmount": "Geçerli bir tutar girin",
+    "invalidPercent": "0 ile 50 arasında bir oran girin"
+  },
+  "hotelPms": {
+    "title": "Otel PMS (HotelRunner)",
+    "connected": "Bağlı",
+    "intro": "Otel restoranıysanız adisyonu misafirin oda hesabına yazabilirsiniz. HotelRunner'da Custom Apps → POS Integrations altında bir entegrasyon açın; verdiği Otel ID (HR ID), token ve POS ID'yi buraya girin.",
+    "hrId": "Otel ID (HR ID)",
+    "posId": "POS kimliği (POS ID)",
+    "token": "Token",
+    "tokenKept": "Kayıtlı (değiştirmek için yenisini yazın)",
+    "department": "Satış departmanı",
+    "revenueAccount": "Gelir hesabı",
+    "useMapping": "HotelRunner eşleştirmesini kullan",
+    "save": "Kaydet",
+    "test": "Bağlantıyı test et",
+    "testOk": "Bağlantı çalışıyor; departman ve gelir hesapları listelendi.",
+    "mappingHint": "Departman ve gelir hesabını boş bırakırsanız HotelRunner'daki Data Conversions eşleştirmesi ya da varsayılan seçim kullanılır.",
+    "failedCancels": "Otel sisteminde iptal edilemeyen oda yazımları var. Tekrar deneyin ya da HotelRunner'dan elle düşün.",
+    "retryCancel": "Tekrar dene",
+    "room": "Oda",
+    "saved": "Otel bağlantısı kaydedildi",
+    "saveFailed": "Otel bağlantısı kaydedilemedi",
+    "testFailed": "Otel sistemine bağlanılamadı",
+    "cancelFailed": "İptal yine yapılamadı"
   }
 }

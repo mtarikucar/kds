@@ -154,6 +154,17 @@ jobs:
             artifact_name: '*.AppImage'
             artifact_path: 'src-tauri/target/release/bundle/appimage/'
 
+          # One universal build serves both Apple Silicon and Intel Macs; the
+          # update manifest lists the same signed .app.tar.gz for
+          # darwin-aarch64 and darwin-x86_64.
+          - platform: 'macos-universal'
+            os: macos-latest
+            target: 'universal-apple-darwin'
+            rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+            bundles: 'app,dmg'
+            artifact_name: '*.app.tar.gz'
+            artifact_path: 'src-tauri/target/universal-apple-darwin/release/bundle/macos/'
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -169,7 +180,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.rust_targets || matrix.target }}
 
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-latest'
@@ -229,7 +240,33 @@ jobs:
           # Windows signing
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          # macOS signing + notarization. Passed under MAC_* names and only
+          # exported as Tauri's APPLE_* variables when present: an empty
+          # APPLE_CERTIFICATE makes the bundler try (and fail) to import it.
+          MAC_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          MAC_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MAC_APPLE_ID: ${{ secrets.APPLE_ID }}
+          MAC_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          MAC_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        shell: bash
         run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            if [ -n "${MAC_CERTIFICATE:-}" ] && [ -n "${MAC_SIGNING_IDENTITY:-}" ]; then
+              export APPLE_CERTIFICATE="$MAC_CERTIFICATE"
+              export APPLE_CERTIFICATE_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
+              export APPLE_SIGNING_IDENTITY="$MAC_SIGNING_IDENTITY"
+              if [ -n "${MAC_APPLE_ID:-}" ]; then
+                export APPLE_ID="$MAC_APPLE_ID" APPLE_PASSWORD="$MAC_APPLE_PASSWORD" APPLE_TEAM_ID="$MAC_TEAM_ID"
+              fi
+              echo "🔐 macOS build will be signed with a Developer ID"
+            else
+              # Ad-hoc signature: the app runs, but Gatekeeper asks the user to
+              # approve it once (System Settings → Privacy & Security → Open Anyway).
+              export APPLE_SIGNING_IDENTITY="-"
+              echo "::warning title=Ad-hoc signed macOS build::APPLE_CERTIFICATE / APPLE_SIGNING_IDENTITY are not set - the macOS app is ad-hoc signed and not notarized; users approve it once in System Settings → Privacy & Security."
+            fi
+          fi
           echo "🔨 Starting Tauri build for target: ${{ matrix.target }}"
           echo "Bundles: ${{ matrix.bundles }}"
           npm run tauri build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --verbose || {
@@ -257,7 +294,7 @@ jobs:
           ls -lah src-tauri/target/release/bundle/ 2>/dev/null || echo "No bundle directory found"
           echo ""
           echo "=== Looking for any installer files ==="
-          find src-tauri/target -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" \) 2>/dev/null || echo "No installer files found anywhere"
+          find src-tauri/target -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.dmg" -o -name "*.app.tar.gz" \) 2>/dev/null || echo "No installer files found anywhere"
 
       - name: Sign Windows binary
         if: matrix.platform == 'windows-x86_64'
@@ -330,6 +367,21 @@ jobs:
             else
               EXT="msi"
               NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_x64_en-US.msi"
+            fi
+          elif [ "${{ matrix.platform }}" == "macos-universal" ]; then
+            echo "🍎 Looking for macOS artifacts (.app.tar.gz updater bundle + .dmg)..."
+            # The updater needs the signed .app.tar.gz; that is also what the
+            # download page links (Safari unpacks it to the .app). The .dmg is
+            # uploaded alongside for people who prefer a disk image.
+            ARTIFACT=$(find src-tauri/target -type f -name "*.app.tar.gz" | head -n 1)
+            EXT="app.tar.gz"
+            NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_universal.app.tar.gz"
+            DMG=$(find src-tauri/target -type f -name "*.dmg" | head -n 1)
+            if [ -n "$DMG" ]; then
+              mkdir -p output
+              DMG_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_universal.dmg"
+              cp "$DMG" "output/$DMG_NAME"
+              echo "DMG_NAME=$DMG_NAME" >> $GITHUB_ENV
             fi
           else
             echo "🐧 Looking for Linux artifacts (.AppImage)..."
@@ -410,6 +462,13 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.version }}
           files: frontend/output/${{ env.ARTIFACT_NAME }}
 
+      - name: Upload macOS disk image to GitHub Release
+        if: env.DMG_NAME != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.version }}
+          files: frontend/output/${{ env.DMG_NAME }}
+
       - name: Upload updater signature to GitHub Release
         if: env.HAS_UPDATER_SIG == 'true'
         uses: softprops/action-gh-release@v2
@@ -430,6 +489,8 @@ jobs:
       linux_url: ${{ steps.upload.outputs.linux_url }}
       windows_signature: ${{ steps.upload.outputs.windows_signature }}
       linux_signature: ${{ steps.upload.outputs.linux_signature }}
+      mac_url: ${{ steps.upload.outputs.mac_url }}
+      mac_signature: ${{ steps.upload.outputs.mac_signature }}
 
     steps:
       - name: Checkout code
@@ -481,6 +542,7 @@ jobs:
           # Anchored: the release also carries a "<installer>.AppImage.sig" asset,
           # and an unanchored match would happily return that as the installer.
           LINUX_FILE=$(echo "$ASSETS" | grep -E "\.AppImage$" | head -n 1 | cut -d'|' -f1)
+          MAC_FILE=$(echo "$ASSETS" | grep -E "\.app\.tar\.gz$" | head -n 1 | cut -d'|' -f1)
 
           # Under Tauri v2 the installer IS the updater artifact: there is no
           # separate .msi.zip / .AppImage.tar.gz to prefer. This job used to look
@@ -521,6 +583,26 @@ jobs:
           else
             echo "⚠️ No Linux signature file found (auto-update will not work)"
           fi
+
+          # macOS is optional: a failed mac build must not block the
+          # Windows/Linux release, so an absent asset just leaves it empty.
+          MAC_URL=""
+          MAC_SIG=""
+          if [ -n "$MAC_FILE" ]; then
+            MAC_URL="https://github.com/$REPO/releases/download/$VERSION/$MAC_FILE"
+            if echo "$ASSETS" | grep -qF "${MAC_FILE}.sig|"; then
+              MAC_SIG=$(curl -sL "https://github.com/$REPO/releases/download/$VERSION/${MAC_FILE}.sig")
+              echo "✅ macOS signature downloaded"
+            else
+              echo "⚠️ No macOS signature file found (auto-update will not work)"
+            fi
+          else
+            echo "⚠️ No macOS build in this release"
+          fi
+          echo "mac_url=$MAC_URL" >> $GITHUB_OUTPUT
+          echo "mac_signature<<EOF" >> $GITHUB_OUTPUT
+          echo "$MAC_SIG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
 
           # Set outputs
           echo "windows_url=$WINDOWS_URL" >> $GITHUB_OUTPUT
@@ -582,6 +664,8 @@ jobs:
           LINUX_URL: ${{ needs.get-asset-urls.outputs.linux_url }}
           WINDOWS_SIG: ${{ needs.get-asset-urls.outputs.windows_signature }}
           LINUX_SIG: ${{ needs.get-asset-urls.outputs.linux_signature }}
+          MAC_URL: ${{ needs.get-asset-urls.outputs.mac_url }}
+          MAC_SIG: ${{ needs.get-asset-urls.outputs.mac_signature }}
           API_KEY: ${{ secrets.DESKTOP_RELEASE_API_KEY }}
         run: |
           set -euo pipefail
@@ -622,10 +706,14 @@ jobs:
             --arg linuxUrl "$LINUX_URL" \
             --arg linuxSignature "$LINUX_SIG" \
             --arg releaseNotes "$RELEASE_NOTES" \
+            --arg macUrl "${MAC_URL:-}" \
+            --arg macSignature "${MAC_SIG:-}" \
             '{version: $version, releaseTag: $releaseTag, windowsUrl: $windowsUrl,
               windowsSignature: $windowsSignature, linuxUrl: $linuxUrl,
               linuxSignature: $linuxSignature, releaseNotes: $releaseNotes,
-              published: false}')
+              published: false}
+             + (if $macUrl != "" then {macArmUrl: $macUrl, macArmSignature: $macSignature,
+                  macIntelUrl: $macUrl, macIntelSignature: $macSignature} else {} end)')
 
           # Transport: ssh concatenates all of `bash -s --`'s positional
           # arguments into ONE string, and the remote login shell
@@ -816,6 +904,7 @@ jobs:
       - name: Verify auto-update is actually offered
         env:
           VERSION: ${{ needs.prepare.outputs.version_number }}
+          MAC_URL: ${{ needs.get-asset-urls.outputs.mac_url }}
         run: |
           set -euo pipefail
 
@@ -836,7 +925,11 @@ jobs:
           # side only fetches and the parsing happens here.
           FAILED=0
 
-          for target in windows-x86_64 linux-x86_64; do
+          TARGETS="windows-x86_64 linux-x86_64"
+          if [ -n "${MAC_URL:-}" ]; then
+            TARGETS="$TARGETS darwin-aarch64 darwin-x86_64"
+          fi
+          for target in $TARGETS; do
             BODY=$(ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
               root@"${SERVER_HOST}" bash -s -- "$target" <<'REMOTE_SCRIPT'
           set -euo pipefail

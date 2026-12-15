@@ -107,7 +107,10 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
   // ── Scenario 1: the tenant's entitlements already cover the grants ────
   it("ADDON_ALREADY_GRANTED — the feature is already active on the account", async () => {
     catalog.findByCodeOrThrow.mockResolvedValue(
-      addonRow({ code: "advanced_reports", grants: { "feature.advancedReports": true } }),
+      addonRow({
+        code: "advanced_reports",
+        grants: { "feature.advancedReports": true },
+      }),
     );
     entitlements.getForTenant.mockResolvedValue(
       ent({ features: { "feature.advancedReports": true } }),
@@ -125,7 +128,10 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
   // ── Scenario 2: tenant already actively owns it ───────────────────────
   it("ADDON_ALREADY_OWNED — active TenantAddOn already exists for this tenant/branch", async () => {
     catalog.findByCodeOrThrow.mockResolvedValue(
-      addonRow({ code: "advanced_reports", grants: { "feature.advancedReports": true } }),
+      addonRow({
+        code: "advanced_reports",
+        grants: { "feature.advancedReports": true },
+      }),
     );
     entitlements.getForTenant.mockResolvedValue(ent()); // plan does NOT include it
     (prisma.tenantAddOn.findFirst as any).mockResolvedValue({
@@ -191,7 +197,7 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
     it("does not gate a product that declares requiresLicense=false", async () => {
       catalog.findByCodeOrThrow.mockResolvedValue(
         addonRow({
-          code: "onsite_install_full",
+          code: "example_one_time_service",
           kind: "service",
           billing: "oneTime",
           requiresLicense: false,
@@ -201,7 +207,9 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
       entitlements.getForTenant.mockResolvedValue(unlicensed());
 
       await expect(
-        svc.assertPurchasable(TENANT, { addOnCode: "onsite_install_full" }),
+        svc.assertPurchasable(TENANT, {
+          addOnCode: "example_one_time_service",
+        }),
       ).resolves.toBeUndefined();
     });
 
@@ -320,7 +328,10 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
       });
 
       await expect(
-        svc.assertPurchasable(TENANT, { addOnCode: "extra_branch", quantity: 1 }),
+        svc.assertPurchasable(TENANT, {
+          addOnCode: "extra_branch",
+          quantity: 1,
+        }),
       ).resolves.toBeUndefined();
     });
 
@@ -332,7 +343,10 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
       });
 
       await assertRejects(
-        svc.assertPurchasable(TENANT, { addOnCode: "extra_branch", quantity: 1 }),
+        svc.assertPurchasable(TENANT, {
+          addOnCode: "extra_branch",
+          quantity: 1,
+        }),
         "ADDON_MAX_QUANTITY",
         "extra_branch",
       );

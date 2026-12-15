@@ -1,3 +1,4 @@
+import { chargeLines, loadChargesTaxRate } from "./order-charges.calculator";
 import {
   Injectable,
   NotFoundException,
@@ -22,7 +23,7 @@ import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { FiscalService } from "../../fiscal-core/fiscal.service";
 import { TableAnalyticsProducerService } from "../../analytics/services/table-analytics-producer.service";
-import { buildFiscalLines } from "./fiscal-line-builder";
+import { buildFiscalLines, type FiscalLineItem } from "./fiscal-line-builder";
 
 /**
  * PASS 2 of the payments.service refactor. The finalization cluster —
@@ -542,6 +543,7 @@ export class PaymentFinalizer {
       const accSettings =
         await this.accountingSettingsService.findByTenant(tenantId);
       if (!accSettings.autoGenerateInvoice) return;
+      if (await this.hasRoomCharge(orderId, tenantId)) return;
       let lastErr: unknown;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
@@ -711,6 +713,20 @@ export class PaymentFinalizer {
       });
       if (!order || order.orderItems.length === 0) return;
 
+      // ROOM-CHARGE GUARD: a bill posted to a hotel folio is invoiced by the
+      // hotel at checkout. Printing a fiş here as well would report the same
+      // sale twice.
+      if (
+        order.payments.some(
+          (p) => p.status === "COMPLETED" && p.method === "ROOM",
+        )
+      ) {
+        this.logger.log(
+          `Skipping yazarkasa receipt for order ${orderId}: charged to a hotel room (the hotel invoices it).`,
+        );
+        return;
+      }
+
       // Build GMP-3 fiscal lines from the paid order (shared with the
       // fiscal-coupled terminal so charge+fiş prints identical lines/KDV).
       // Money in integer kuruş; the order-level discount is apportioned across
@@ -727,14 +743,23 @@ export class PaymentFinalizer {
       const { lines, netCents } = buildFiscalLines(
         order.orderItems
           .filter((it) => !comboParentIds.has(it.id))
-          .map((it) => ({
-            productId: it.productId,
-            productName: it.product?.name,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            modifierTotal: it.modifierTotal,
-            taxRate: it.taxRate,
-          })),
+          .map(
+            (it): FiscalLineItem => ({
+              productId: it.productId,
+              productName: it.product?.name,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              modifierTotal: it.modifierTotal,
+              taxRate: it.taxRate,
+            }),
+          )
+          // Kuver / servis ücreti lines so the fiş still adds up to finalAmount.
+          .concat(
+            chargeLines(
+              order,
+              await loadChargesTaxRate(this.prisma as any, tenantId),
+            ),
+          ),
         order.discount,
       );
 
@@ -812,7 +837,23 @@ export class PaymentFinalizer {
    * no QR/wallet payment producer in the system today, so we never emit `qr`
    * (a future wallet rail that persists a distinct method can add it).
    */
-  private toFiscalTender(method: string): "cash" | "card" {
-    return (method ?? "").toUpperCase() === "CASH" ? "cash" : "card";
+  private async hasRoomCharge(
+    orderId: string,
+    tenantId: string,
+  ): Promise<boolean> {
+    const hit = await this.prisma.payment.findFirst({
+      where: { orderId, tenantId, method: "ROOM", status: "COMPLETED" },
+      select: { id: true },
+    });
+    return Boolean(hit);
+  }
+
+  private toFiscalTender(method: string): "cash" | "card" | "voucher" {
+    const m = (method ?? "").toUpperCase();
+    // A reservation deposit paid in cash is still cash on the fiş.
+    if (m === "CASH" || m === "DEPOSIT_CASH") return "cash";
+    // Veresiye is neither cash nor card on the fiş: GMP-3 "DİĞER" tender.
+    if (m === "ACCOUNT") return "voucher";
+    return "card";
   }
 }

@@ -648,6 +648,11 @@ export interface OrderItem {
   status?: string; // Item-level status (e.g., PENDING, PREPARING, READY)
   notes: string | null;
   modifiers?: OrderItemModifier[]; // Applied modifiers for this order item
+  // Marş / bekletme: a held line is saved but kept off the kitchen until
+  // fired; `course` groups lines that fire together (1 = starters…).
+  held?: boolean;
+  course?: number | null;
+  firedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -662,6 +667,12 @@ export interface Order {
   type?: OrderType; // Order type: DINE_IN, TAKEAWAY, DELIVERY
   customerName?: string; // Customer name (for non-QR orders)
   customerPhone?: string; // Customer phone (for QR menu orders)
+  // Paket servis with own couriers.
+  deliveryAddress?: string | null;
+  deliveryStatus?: 'ASSIGNED' | 'ON_THE_WAY' | 'DELIVERED' | null;
+  courierId?: string | null;
+  dispatchedAt?: string | null;
+  deliveredAt?: string | null;
   sessionId?: string; // Customer session ID (for QR menu orders)
   status: OrderStatus;
   requiresApproval?: boolean; // If order requires staff approval (QR orders)
@@ -675,6 +686,11 @@ export interface Order {
   totalAmount: number;
   discount: number;
   finalAmount: number;
+  /** Guests at the table (kuver). */
+  guestCount?: number | null;
+  /** Kuver and servis ücreti, already inside totalAmount/finalAmount. */
+  coverCharge?: number | string;
+  serviceCharge?: number | string;
   notes: string | null;
   items: OrderItem[];
   orderItems?: OrderItem[];
@@ -784,6 +800,8 @@ export interface CreateOrderItemDto {
   quantity: number;
   notes?: string;
   comboSelections?: ComboSelectionInput[];
+  held?: boolean;
+  course?: number;
 }
 
 export interface CreateOrderDto {
@@ -793,6 +811,8 @@ export interface CreateOrderDto {
   items: CreateOrderItemDto[];
   notes?: string;
   discount?: number;
+  /** Guests at the table; drives the kuver (cover charge). */
+  guestCount?: number;
   /**
    * Client-generated UUID — same value across retries of the same logical
    * "Send to Kitchen" click so a double-tap or 401-refresh-retry never
@@ -801,13 +821,19 @@ export interface CreateOrderDto {
    * succeed (just without the dedup guarantee).
    */
   idempotencyKey?: string;
+  // Paket servis: required address for DELIVERY; phone links the customer.
+  customerPhone?: string;
+  deliveryAddress?: string;
 }
 
 export interface UpdateOrderDto {
   discount?: number;
+  guestCount?: number;
   notes?: string;
   customerName?: string;
   items?: CreateOrderItemDto[];
+  customerPhone?: string;
+  deliveryAddress?: string;
 }
 
 export interface UpdateOrderStatusDto {
@@ -819,6 +845,16 @@ export enum PaymentMethod {
   CASH = 'CASH',
   CARD = 'CARD',
   DIGITAL = 'DIGITAL',
+  /** Cari hesap (veresiye): put on a customer's account, paid later. */
+  ACCOUNT = 'ACCOUNT',
+  /** Oda hesabı: posted to a hotel guest's folio (HotelRunner). */
+  ROOM = 'ROOM',
+}
+
+export interface RoomChargeTarget {
+  reservationRef: string;
+  roomNumber?: string;
+  guestName?: string;
 }
 
 // Mirrors backend Prisma Payment.status. The legacy lowercase
@@ -858,6 +894,8 @@ export interface CreatePaymentDto {
   method: PaymentMethod;
   transactionId?: string;
   customerPhone?: string;
+  /** Required when method is ACCOUNT: the customer whose account is charged. */
+  customerId?: string;
   /**
    * Client-generated UUID for the "Confirm Payment" click. Backend has
    * a partial unique index on (orderId, idempotencyKey) — repeating the
@@ -869,6 +907,8 @@ export interface CreatePaymentDto {
    */
   idempotencyKey?: string;
   notes?: string;
+  /** Required when method is ROOM. */
+  roomCharge?: RoomChargeTarget;
 }
 
 export interface UpdatePaymentDto {
@@ -1314,6 +1354,11 @@ export interface PosSettings {
   enableCustomerOrdering: boolean;
   defaultMapView: '2d' | '3d';
   requireServedForDineInPayment: boolean;
+  /** Kuver per guest on dine-in orders (0 = off). Decimal may arrive as string. */
+  coverChargePerGuest?: number | string;
+  /** Servis ücreti percent on dine-in orders (0 = off). */
+  serviceChargePercent?: number | string;
+  chargesTaxRate?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -1325,6 +1370,9 @@ export interface UpdatePosSettingsDto {
   enableCustomerOrdering?: boolean;
   defaultMapView?: '2d' | '3d';
   requireServedForDineInPayment?: boolean;
+  coverChargePerGuest?: number;
+  serviceChargePercent?: number;
+  chargesTaxRate?: number;
 }
 
 // Modifier Types
@@ -1417,6 +1465,10 @@ export interface OrderItemModifier {
 export interface Customer {
   id: string;
   name: string;
+  /** Cari hesap balance (positive = owes the restaurant). Decimal as string or number. */
+  accountBalance?: number | string;
+  /** Maximum balance allowed; null = no limit. */
+  creditLimit?: number | string | null;
   email?: string;
   phone?: string;
   phoneVerified: boolean;
@@ -1578,10 +1630,21 @@ export interface Reservation {
   completedAt?: string;
   tableId?: string;
   table?: { id: string; number: string; capacity: number; section?: string };
+  // Deposit (kapora) taken by staff. Money fields arrive as decimal strings.
+  depositAmount?: string | number | null;
+  depositMethod?: 'CASH' | 'CARD' | null;
+  depositStatus?: ReservationDepositStatus | null;
+  depositTakenAt?: string | null;
+  depositAppliedAmount?: string | number | null;
+  depositRefundedAmount?: string | number | null;
+  depositSettledAt?: string | null;
+  depositOrderId?: string | null;
   tenantId: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export type ReservationDepositStatus = 'HELD' | 'APPLIED' | 'REFUNDED' | 'FORFEITED';
 
 export interface ReservationSettings {
   id: string;
@@ -1853,3 +1916,21 @@ export interface CreateSwapRequestDto {
 
 // Re-export hardware types
 export * from './hardware';
+
+/** One row of a customer's cari hesap statement. */
+export interface CustomerAccountEntry {
+  id: string;
+  type: 'CHARGE' | 'COLLECTION' | 'REVERSAL';
+  amount: number | string;
+  balanceAfter: number | string;
+  method?: string | null;
+  orderId?: string | null;
+  paymentId?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface CustomerAccount {
+  customer: Pick<Customer, 'id' | 'name' | 'phone' | 'accountBalance' | 'creditLimit'>;
+  entries: CustomerAccountEntry[];
+}

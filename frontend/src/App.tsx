@@ -54,6 +54,9 @@ import {
 import ProfilePage from "./pages/profile/ProfilePage";
 import FAQPage from "./pages/help/FAQPage";
 import CustomersPage from "./pages/customers/CustomersPage";
+import DeliveriesPage from "./pages/deliveries/DeliveriesPage";
+import KioskPage from "./pages/kiosk/KioskPage";
+import KioskSetupPage from "./pages/kiosk/KioskSetupPage";
 import CustomerDetailPage from "./pages/customers/CustomerDetailPage";
 
 // QR Menu Pages (lazy-loaded - customer-facing)
@@ -97,6 +100,9 @@ const CorporatePage = lazyWithReload(
 );
 const PublicReservationPage = lazyWithReload(
   () => import("./pages/reservations/PublicReservationPage"),
+);
+const CustomerDisplayPage = lazyWithReload(
+  () => import("./pages/customer-display/CustomerDisplayPage"),
 );
 const ReservationLookupPage = lazyWithReload(
   () => import("./pages/reservations/ReservationLookupPage"),
@@ -336,6 +342,9 @@ function App() {
           <Route path="/entegrasyonlar" element={<IntegrationsPage />} />
           <Route path="/kurumsal" element={<CorporatePage />} />
           <Route path="/login" element={<LoginPage />} />
+          {/* Customer-facing second screen; fed by the POS over a
+          BroadcastChannel in the same browser/app, so it needs no login. */}
+          <Route path="/customer-display" element={<CustomerDisplayPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -348,6 +357,8 @@ function App() {
           <Route path="/legal/distance-sales" element={<DistanceSalesPage />} />
           <Route path="/legal/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/pay/:sessionId" element={<PaytrPaymentPage />} />
+          {/* Self-order kiosk: device-paired, no staff login. */}
+          <Route path="/kiosk" element={<KioskPage />} />
           <Route path="/qr-menu/:tenantId" element={<QRMenuPage />} />
           <Route path="/qr-menu/:tenantId/cart" element={<CartPage />} />
           <Route
@@ -435,6 +446,24 @@ function App() {
             <Route path="/customers/:id" element={<CustomerDetailPage />} />
           </Route>
 
+          {/* Paket servis board (staff) and courier runs (COURIER) */}
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  UserRole.ADMIN,
+                  UserRole.MANAGER,
+                  UserRole.WAITER,
+                  UserRole.COURIER,
+                ]}
+              >
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/deliveries" element={<DeliveriesPage />} />
+          </Route>
+
           {/* Protected Routes - ADMIN, MANAGER, KITCHEN */}
           <Route
             element={
@@ -500,6 +529,7 @@ function App() {
               }
             />
             <Route path="/admin/qr-codes" element={<QRManagementPage />} />
+            <Route path="/admin/kiosk" element={<KioskSetupPage />} />
             {/* Page-root FeatureGate: direct URL access shows an upsell
             instead of a 403. Each fallback names the à-la-carte product that
             actually unlocks the screen (see backend

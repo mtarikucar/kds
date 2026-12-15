@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 import i18n from '../../i18n/config';
 import api from '../../lib/api';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
+import { isOfflineError } from '../../lib/offline/offlineError';
+import { POS_WRITE_TIMEOUT_MS, queueTableStatus } from '../offline/offlineWrites';
 import { Table, CreateTableDto, UpdateTableDto, MergeTablesDto, UnmergeTableDto, TableGroupInfo } from '../../types';
 
 export const useTables = () => {
@@ -108,8 +110,28 @@ export const useUpdateTableStatus = () => {
       id: string;
       status: string;
     }): Promise<Table> => {
-      const response = await api.patch(`/tables/${id}/status`, { status });
-      return response.data;
+      try {
+        const response = await api.patch(
+          `/tables/${id}/status`,
+          { status },
+          { timeout: POS_WRITE_TIMEOUT_MS },
+        );
+        return response.data;
+      } catch (error) {
+        // Offline POS: keep the status change and replay it later.
+        if (!isOfflineError(error)) throw error;
+        // Show the new status right away; the refetch can't succeed offline.
+        queryClient.setQueriesData<Table[]>({ queryKey: ['tables'] }, (old) =>
+          Array.isArray(old)
+            ? old.map((t) => (t.id === id ? { ...t, status: status as Table['status'] } : t))
+            : old,
+        );
+        return queueTableStatus(
+          id,
+          status,
+          useBranchScopeStore.getState().branchId,
+        ) as unknown as Table;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tables'] });

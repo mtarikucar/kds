@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsBoolean,
   IsOptional,
   IsEnum,
   IsArray,
@@ -12,8 +13,10 @@ import {
   ArrayMaxSize,
   MaxLength,
   IsUUID,
+  IsISO8601,
 } from "class-validator";
 import { Type } from "class-transformer";
+import { NormalizePhone } from "../../../common/dto/normalize-phone";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { OrderType } from "../../../common/constants/order-status.enum";
 import { EmptyStringToNumber } from "../../../common/dto/transforms";
@@ -63,6 +66,25 @@ export class CreateOrderItemDto {
   notes?: string;
 
   @ApiPropertyOptional({
+    description:
+      "Hold this item (bekletme): saved with the order but not sent to the kitchen until fired via POST /orders/:id/fire",
+  })
+  @IsOptional()
+  @IsBoolean()
+  held?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Service course (1 = starters, 2 = mains, ...)",
+    minimum: 1,
+    maximum: 9,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(9)
+  course?: number;
+
+  @ApiPropertyOptional({
     type: [OrderItemModifierDto],
     description: "Selected modifiers for this item",
   })
@@ -105,6 +127,24 @@ export class CreateOrderDto {
   @IsOptional()
   customerName?: string;
 
+  @ApiPropertyOptional({
+    description:
+      "Customer phone (paket servis). Any local format; stored as E.164.",
+  })
+  @NormalizePhone()
+  @IsString()
+  @MaxLength(32)
+  @IsOptional()
+  customerPhone?: string;
+
+  @ApiPropertyOptional({
+    description: "Delivery address — required when type is DELIVERY",
+  })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  deliveryAddress?: string;
+
   @ApiPropertyOptional({ description: "Order notes" })
   @IsString()
   @MaxLength(1000)
@@ -126,6 +166,18 @@ export class CreateOrderDto {
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
 
+  /** Number of guests at the table; drives the kuver (cover charge). */
+  @ApiPropertyOptional({
+    description: "Guests at the table (kuver)",
+    minimum: 0,
+    maximum: 500,
+  })
+  @IsInt()
+  @Min(0)
+  @Max(500)
+  @IsOptional()
+  guestCount?: number;
+
   /**
    * Client-generated UUID for double-tap / retry deduplication.
    * Backend has a partial unique index on (tenantId, idempotencyKey)
@@ -137,4 +189,18 @@ export class CreateOrderDto {
   @IsUUID()
   @IsOptional()
   idempotencyKey?: string;
+
+  /**
+   * Offline POS replay: when the terminal took this order without a
+   * connection, the moment it was actually rung up. The server only honours
+   * it within the replay window (see resolveOfflineTimestamp); otherwise the
+   * order is stamped with the server time as usual.
+   */
+  @ApiPropertyOptional({
+    description:
+      "Offline POS replay: when the order was actually taken (ISO 8601)",
+  })
+  @IsISO8601()
+  @IsOptional()
+  offlineCreatedAt?: string;
 }

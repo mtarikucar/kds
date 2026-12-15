@@ -26,6 +26,57 @@ export class DeliveryStatusSyncService {
   ) {}
 
   /**
+   * Restaurant-courier leg: when the restaurant's OWN courier leaves with a
+   * platform order, tell the platform it was picked up ("yolda"). No-op for
+   * internal orders and disabled configs; failures are logged, never thrown
+   * (the courier is already on the road).
+   */
+  async syncCourierDispatch(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: { source: true, externalOrderId: true, tenantId: true },
+    });
+    if (!order?.source || !order.externalOrderId) return;
+    const { source: platform, externalOrderId, tenantId } = order;
+    const config = await this.prisma.deliveryPlatformConfig.findUnique({
+      where: { tenantId_platform: { tenantId, platform } },
+    });
+    if (!config?.isEnabled) return;
+    try {
+      const freshConfig = await this.authService.ensureValidToken(config.id);
+      if (!freshConfig) return;
+      const adapter = this.adapterFactory.getAdapter(platform);
+      await adapter.markPickedUp(freshConfig, externalOrderId);
+      await this.logService.log({
+        tenantId,
+        platform,
+        direction: PlatformLogDirection.OUTBOUND,
+        action: PlatformLogAction.STATUS_UPDATE,
+        orderId,
+        externalId: externalOrderId,
+        request: { action: "markPickedUp", by: "own-courier" },
+        success: true,
+      });
+    } catch (error: any) {
+      this.logger.error(
+        `Courier dispatch sync to ${platform} failed for ${externalOrderId}: ${error.message}`,
+      );
+      await this.logService.log({
+        tenantId,
+        platform,
+        direction: PlatformLogDirection.OUTBOUND,
+        action: PlatformLogAction.STATUS_UPDATE,
+        orderId,
+        externalId: externalOrderId,
+        request: { action: "markPickedUp", by: "own-courier" },
+        success: false,
+        error: error.message,
+        statusCode: error.response?.status,
+      });
+    }
+  }
+
+  /**
    * Called after an order status changes in KDS or POS.
    * Syncs the new status back to the delivery platform.
    */

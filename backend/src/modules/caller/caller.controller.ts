@@ -1,9 +1,12 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   ForbiddenException,
   Get,
   Headers,
+  HttpCode,
+  NotFoundException,
   Param,
   Post,
   Query,
@@ -14,6 +17,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Request } from "express";
+import { randomUUID } from "node:crypto";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
@@ -23,6 +27,10 @@ import { Public } from "../auth/decorators/public.decorator";
 import { CallerService } from "./caller.service";
 import { MockCallerProvider } from "./adapters/mock-caller.provider";
 import { CallerProviderRegistry } from "./caller-provider.registry";
+import { CallerSettingsService } from "./caller-settings.service";
+import { parseLooseCallerPayload } from "./caller-hook.parser";
+import { PrismaService } from "../../prisma/prisma.service";
+import { LocalCallDto, LinkCallOrderDto } from "./dto/caller.dto";
 
 @ApiTags("Caller")
 @Controller("v1/caller")
@@ -31,7 +39,129 @@ export class CallerController {
     private readonly caller: CallerService,
     private readonly mockProvider: MockCallerProvider,
     private readonly registry: CallerProviderRegistry,
+    private readonly settings: CallerSettingsService,
+    private readonly prisma: PrismaService,
   ) {}
+
+  // ── URL-token webhook (cloud PBX "call this URL when the phone rings") ──
+  //
+  // Most Turkish cloud PBXs can hit a URL on each ring but don't sign the
+  // request, so the per-tenant secret travels in the path. GET or POST,
+  // query/JSON/form all accepted; the parser reads the common field names.
+  // Same tight throttle as the signed webhook.
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get("hook/:tenantId/:token")
+  hookGet(
+    @Param("tenantId") tenantId: string,
+    @Param("token") token: string,
+    @Req() req: Request,
+  ) {
+    return this.handleHook(tenantId, token, req.query, undefined);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Post("hook/:tenantId/:token")
+  @HttpCode(200)
+  hookPost(
+    @Param("tenantId") tenantId: string,
+    @Param("token") token: string,
+    @Req() req: Request,
+  ) {
+    return this.handleHook(tenantId, token, req.query, req.body);
+  }
+
+  private async handleHook(
+    tenantId: string,
+    token: string,
+    query: Record<string, unknown>,
+    body: unknown,
+  ) {
+    if (!(await this.settings.verify(tenantId, token))) {
+      // Same answer for unknown tenant and wrong token: no enumeration.
+      throw new NotFoundException();
+    }
+    const ev = parseLooseCallerPayload("pbx", query, body);
+    if (!ev) return { ingested: 0 };
+    await this.caller.ingest(tenantId, ev);
+    return { ingested: 1 };
+  }
+
+  // ── Settings (ADMIN) ──
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @RequiresIntegration("caller")
+  @ApiBearerAuth()
+  @Get("settings")
+  @ApiOperation({ summary: "Whether the caller webhook URL is set up" })
+  getSettings(@Req() req: any) {
+    return this.settings.getStatus(req.user.tenantId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @RequiresIntegration("caller")
+  @ApiBearerAuth()
+  @Post("settings/rotate")
+  @ApiOperation({
+    summary: "Create (or replace) the caller webhook URL token. Shown once.",
+  })
+  rotate(@Req() req: any) {
+    return this.settings.rotate(req.user.tenantId);
+  }
+
+  // ── Calls reported by a device on the restaurant's own computer ──
+  // (a USB caller-ID box read by the desktop app) and the admin "test call"
+  // button. Authenticated per tenant, so it is safe in production, unlike
+  // the mock webhook.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @RequiresIntegration("caller")
+  @ApiBearerAuth()
+  @Post("local-call")
+  @ApiOperation({ summary: "Report a call seen by a local caller-ID device" })
+  async localCall(@Req() req: any, @Body() dto: LocalCallDto) {
+    const ev = parseLooseCallerPayload(
+      dto.test ? "test" : "desktop",
+      undefined,
+      {
+        caller: dto.phone,
+        event: dto.kind,
+        // A test call gets its own id so two tests a minute apart both pop.
+        uniqueid: dto.callId ?? (dto.test ? randomUUID() : undefined),
+      },
+    );
+    if (!ev) throw new BadRequestException("A valid phone number is needed");
+    const row = await this.caller.ingest(req.user.tenantId, ev);
+    return { ingested: row ? 1 : 0 };
+  }
+
+  // ── Back-link: the order taken on this call ──
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @RequiresIntegration("caller")
+  @ApiBearerAuth()
+  @Post("events/:id/order")
+  @ApiOperation({ summary: "Link the order taken on this call" })
+  async linkOrder(
+    @Req() req: any,
+    @Param("id") id: string,
+    @Body() dto: LinkCallOrderDto,
+  ) {
+    const tenantId = req.user.tenantId;
+    const order = await this.prisma.order.findFirst({
+      where: { id: dto.orderId, tenantId },
+      select: { id: true },
+    });
+    if (!order) throw new NotFoundException("Order not found");
+    const res = await this.prisma.callerEvent.updateMany({
+      where: { id, tenantId },
+      data: { orderId: order.id, agentUserId: req.user.id ?? null },
+    });
+    if (res.count === 0) throw new NotFoundException("Call not found");
+    return { linked: true };
+  }
 
   // v2.8.88: ADMIN/MANAGER only. The caller feed exposes inbound phone
   // numbers + matched customer profiles — PII that should not be open

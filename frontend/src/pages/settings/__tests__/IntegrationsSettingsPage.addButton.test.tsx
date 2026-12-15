@@ -6,6 +6,7 @@ import IntegrationsSettingsPage from '../IntegrationsSettingsPage';
 // comingSoon toast — there was no real add-provider flow behind it. A button
 // that always dead-ends is worse than no button (Faz 5b jargon/dead-end
 // sweep): render nothing until there's a genuinely addable provider.
+vi.mock('@/features/hotelPms/HotelPmsSettingsCard', () => ({ default: () => null }));
 vi.mock('@/features/settings/settingsApi', () => ({
   useGetIntegrations: () => ({ data: [], isLoading: false, refetch: vi.fn() }),
   useDeleteIntegration: () => ({ mutateAsync: vi.fn() }),

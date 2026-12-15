@@ -113,7 +113,9 @@
     "methods": {
       "cash": "Naqd pul",
       "card": "Karta",
-      "digital": "Elektron to'lov"
+      "digital": "Elektron to'lov",
+      "account": "Nasiya",
+      "room": "Xona hisobiga"
     },
     "transactionIdLabel": "Tranzaksiya ID (Ixtiyoriy)",
     "transactionIdPlaceholder": "Tranzaksiya ID kiriting",
@@ -124,7 +126,33 @@
     "changeDue": "Qaytim",
     "exactAmount": "Aniq",
     "insufficientCash": "Summa yetarli emas",
-    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi."
+    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi.",
+    "account": {
+      "customer": "Nasiyaga yoziladigan mijoz",
+      "searchPlaceholder": "Ism yoki telefon bo'yicha qidiring",
+      "searching": "Qidirilmoqda…",
+      "noCustomers": "Mijoz topilmadi. Avval Mijozlar sahifasida qo'shing.",
+      "balance": "Qarz: {{amount}}",
+      "limit": "Kredit limiti: {{amount}}",
+      "overLimit": "Bu hisob bilan limit oshib ketadi",
+      "customerRequired": "Nasiya uchun mijozni tanlang"
+    },
+    "deposit": {
+      "title": "Bron zakladi bor",
+      "use": "Zakladni ishlatish",
+      "thisTable": "shu stol",
+      "applied": "{{amount}} zaklad hisobdan ayirildi",
+      "leftover": "Zaklad hisobdan {{amount}} ko'p. Qolganini brondan qaytaring."
+    },
+    "room": {
+      "pick": "Qaysi xonaga yozilsin?",
+      "search": "Xona raqami yoki mehmon ismi",
+      "refresh": "Ro'yxatni yangilash",
+      "loading": "Yashayotgan mehmonlar yuklanmoqda…",
+      "loadFailed": "Mehmonxona tizimidan mehmonlar ro'yxatini olib bo'lmadi.",
+      "empty": "Yashayotgan mehmon topilmadi.",
+      "note": "Summa mehmonning mehmonxona hisobiga (folio) yoziladi; to'lovni chiqishda mehmonxona oladi va hisob-fakturani beradi."
+    }
   },
   "notifications": {
     "pending": "Kutilmoqda",
@@ -284,7 +312,8 @@
     "method": {
       "CASH": "Naqd",
       "CARD": "Karta",
-      "DIGITAL": "Raqamli"
+      "DIGITAL": "Raqamli",
+      "ROOM": "Xona hisobiga"
     }
   },
   "awaitingPayment": {
@@ -315,27 +344,27 @@
     "failed": "Buyurtmalarni ko'chirish amalga oshmadi",
     "socketNotification": "{{sourceTable}} stolidan {{targetTable}} stoliga {{count}} ta buyurtma ko'chirildi"
   },
-  "availableTableHasUpcomingReservation": "Stol {{startTime}} · {{customerName}} ({{guestCount}} mehmon) uchun band qilingan — ehtiyot bo‘ling",
+  "availableTableHasUpcomingReservation": "Stol {{startTime}} · {{customerName}} ({{guestCount}} mehmon) uchun band qilingan — ehtiyot bo'ling",
   "manualLockDialog": {
     "title": "Bu stol administrator tomonidan band qilingan",
-    "banner": "Stol {{tableNumber}} qo‘lda band qilingan deb belgilangan",
-    "body": "O‘tirtirish uchun bron yozuvi yo‘q — lekin qulfni chetlab o‘tib buyurtma qabul qilishni boshlashingiz mumkin. Stol avval Mavjud holatiga o‘tkaziladi.",
+    "banner": "Stol {{tableNumber}} qo'lda band qilingan deb belgilangan",
+    "body": "O'tirtirish uchun bron yozuvi yo'q — lekin qulfni chetlab o'tib buyurtma qabul qilishni boshlashingiz mumkin. Stol avval Mavjud holatiga o'tkaziladi.",
     "proceedButton": "Ochish va buyurtma olish",
     "cancelButton": "Bekor qilish"
   },
   "terminalCharge": {
-    "title": "Karta orqali to‘lov",
-    "waiting": "Karta kutilmoqda — mijozdan kartani o‘qitishini so‘rang",
-    "recording": "Tasdiqlandi, to‘lov saqlanmoqda…",
+    "title": "Karta orqali to'lov",
+    "waiting": "Karta kutilmoqda — mijozdan kartani o'qitishini so'rang",
+    "recording": "Tasdiqlandi, to'lov saqlanmoqda…",
     "cancel": "Bekor qilish",
     "close": "Yopish",
     "retry": "Qayta urinish",
     "declined": "Karta rad etildi",
     "timeout": "Vaqt tugadi — terminal javob bermadi",
-    "error": "To‘lov xatosi",
-    "cancelled": "To‘lov bekor qilindi",
-    "recorded": "To‘lov qabul qilindi",
-    "retryCancelFailed": "Oldingi to‘lov urinishini bekor qilib bo‘lmadi — agar u baribir yakunlansa, solishtirish oynasidan hal qiling."
+    "error": "To'lov xatosi",
+    "cancelled": "To'lov bekor qilindi",
+    "recorded": "To'lov qabul qilindi",
+    "retryCancelFailed": "Oldingi to'lov urinishini bekor qilib bo'lmadi — agar u baribir yakunlansa, solishtirish oynasidan hal qiling."
   },
   "campaign": "Aksiya",
   "startingFrom": "dan",
@@ -353,5 +382,70 @@
     "noPrinter": "Standart chek printeri sozlanmagan",
     "noSnapshot": "Bu to'lov uchun saqlangan chek nusxasi yo'q",
     "notReprintable": "Qaytarilgan yoki muvaffaqiyatsiz to'lovlarni qayta chop etib bo'lmaydi"
+  },
+  "offline": {
+    "queued": "Aloqa yo'q: amal shu qurilmada saqlandi, aloqa tiklanganda avtomatik yuboriladi.",
+    "synced_one": "{{count}} ta kutilayotgan amal serverga yuborildi.",
+    "synced_other": "{{count}} ta kutilayotgan amal serverga yuborildi.",
+    "syncFailed_one": "{{count}} ta amal server tomonidan rad etildi. Tafsilotlar yuqoridagi ogohlantirishda.",
+    "syncFailed_other": "{{count}} ta amal server tomonidan rad etildi. Tafsilotlar yuqoridagi ogohlantirishda.",
+    "bannerOffline": "Serverga ulanib bo'lmayapti. Oflayn ishlayapsiz.",
+    "bannerSyncing": "Aloqa tiklandi, kutilayotgan amallar yuborilmoqda.",
+    "pendingCount_one": "{{count}} ta amal shu qurilmada kutmoqda.",
+    "pendingCount_other": "{{count}} ta amal shu qurilmada kutmoqda.",
+    "failedCount_one": "{{count}} ta amal yuborilmadi",
+    "failedCount_other": "{{count}} ta amal yuborilmadi",
+    "retryNow": "Hozir yuborish",
+    "discard": "O'chirish",
+    "discardConfirm": "Bu amal o'chirilsinmi? Qaytarib bo'lmaydi.",
+    "kind": {
+      "createOrder": "Yangi buyurtma",
+      "updateOrder": "Buyurtma o'zgarishi",
+      "createPayment": "To'lov",
+      "updateTableStatus": "Stol holati"
+    }
+  },
+  "charges": {
+    "guests": "Mehmonlar",
+    "guestsLess": "Mehmonni kamaytirish",
+    "guestsMore": "Mehmonni ko'paytirish",
+    "cover": "Kuver",
+    "service": "Xizmat haqi"
+  },
+  "hold": {
+    "hold": "Ushlab turish (navbatni kutadi)",
+    "release": "Ushlab turishni bekor qilish",
+    "heldLabel": "Navbat kutmoqda",
+    "courseLabel": "{{course}}-navbat · kutmoqda",
+    "courseHint": "Navbatni o'zgartirish uchun bosing",
+    "fireButton": "Navbatni berish",
+    "saveFirst": "Avval buyurtmani yangilang",
+    "fired": "Oshxonaga yuborildi",
+    "fireFailed": "Navbatni berib bo'lmadi"
+  },
+  "customerDisplay": {
+    "open": "Mijoz ekranini ochish",
+    "welcome": "Xush kelibsiz",
+    "subtotal": "Oraliq jami",
+    "discount": "Chegirma",
+    "total": "Jami",
+    "amountDue": "To'lanadigan summa",
+    "thanks": "Rahmat!",
+    "seeYou": "Yana kutib qolamiz"
+  },
+  "caller": {
+    "incoming": "Kiruvchi qo'ng'iroq",
+    "newCaller": "Yangi qo'ng'iroq qiluvchi",
+    "dismiss": "Yopish",
+    "history": "{{count}} buyurtma · oxirgisi {{date}} · {{amount}}",
+    "noHistory": "Oldin buyurtma yo'q",
+    "takeDelivery": "Yetkazib berish buyurtmasini olish",
+    "replaceCart": "Savatcha tozalanib, yetkazib berish buyurtmasi boshlansinmi?",
+    "kind": {
+      "incoming": "Jiringlamoqda",
+      "answered": "Suhbatda",
+      "ended": "Tugadi",
+      "missed": "Javobsiz qo'ng'iroq"
+    }
   }
 }

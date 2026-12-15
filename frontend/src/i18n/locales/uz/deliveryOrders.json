@@ -44,5 +44,53 @@
     "rejectFailed": "Buyurtmani rad etib bo'lmadi",
     "prepTimeSet": "Tayyorlash vaqti {{minutes}} daq qilib belgilandi",
     "prepTimeFailed": "Tayyorlash vaqtini belgilab bo'lmadi"
+  },
+  "courier": {
+    "title": "Yetkazib berish",
+    "description": "Buyurtmalarga kuryer biriktiring, yo'ldagi va yetkazilganlarni kuzating.",
+    "posTitle": "Yetkazib berish",
+    "phonePlaceholder": "Mijoz telefoni",
+    "namePlaceholder": "Mijoz ismi",
+    "addressPlaceholder": "Yetkazish manzili",
+    "addressRequired": "Yetkazish uchun manzil kiriting",
+    "knownCustomer": "Doimiy mijoz: {{name}} ({{count}} buyurtma)",
+    "columns": {
+      "waiting": "Kuryer kutmoqda",
+      "out": "Kuryerda",
+      "done": "Bugun yetkazildi"
+    },
+    "emptyColumn": "Buyurtma yo'q",
+    "assignLabel": "Kuryer tanlash",
+    "noCourier": "Kuryer tanlang",
+    "noCouriersHint": "Kuryer yo'q. \"Kuryer\" roli bilan foydalanuvchi qo'shing.",
+    "withCourier": "Kuryer: {{name}}",
+    "onTheWay": "yo'lda",
+    "dispatch": "Yo'lga chiqdi",
+    "delivered": "Yetkazildi",
+    "toCollect": "Undiriladi: {{amount}}",
+    "paid": "To'langan",
+    "collectCash": "Naqd olish",
+    "collectCard": "Karta bilan olish",
+    "actionFailed": "Amal bajarilmadi",
+    "myRuns": "Mening yetkazishlarim",
+    "noRuns": "Hozircha sizga biriktirilgan buyurtma yo'q.",
+    "deliveredToday": "Bugun yetkazilgan ({{count}})",
+    "kitchenStatus": {
+      "PENDING": "Oshxonaga yuborildi",
+      "PREPARING": "Tayyorlanmoqda",
+      "READY": "Tayyor",
+      "SERVED": "Yetkazildi",
+      "PAID": "To'langan"
+    },
+    "report": {
+      "title": "Kuryer hisoboti (bugun)",
+      "empty": "Bugun kuryer harakati yo'q.",
+      "courier": "Kuryer",
+      "runs": "Buyurtma",
+      "delivered": "Yetkazildi",
+      "avgMinutes": "O'rt. daq",
+      "total": "Summa",
+      "toHandIn": "Topshiradi"
+    }
   }
 }

@@ -2,6 +2,7 @@ import { EntitlementSet } from "../entitlements/entitlement.types";
 import { featureKey } from "../entitlements/entitlement-keys.const";
 import { TenantMarketplaceService } from "../marketplace/tenant-marketplace.service";
 import { LICENSE_ADDON_CODE } from "../marketplace/catalog-validation";
+import { isPreorderOnly } from "../marketplace/preorder.const";
 
 export type AddonPurchasabilityErrorCode =
   | "ADDON_ALREADY_GRANTED"
@@ -9,7 +10,8 @@ export type AddonPurchasabilityErrorCode =
   | "ADDON_REQUIRES_DEPENDENCY"
   | "ADDON_LIMIT_REDUNDANT"
   | "ADDON_MAX_QUANTITY"
-  | "LICENSE_REQUIRED";
+  | "LICENSE_REQUIRED"
+  | "ADDON_PREORDER_ONLY";
 
 export interface PurchaseBlock {
   code: AddonPurchasabilityErrorCode;
@@ -38,6 +40,11 @@ export interface PurchasabilityFacts {
   cartCodes?: ReadonlySet<string>;
   /** A renewal re-buys what is already held — that is what a renewal IS. */
   isRenewal?: boolean;
+  /**
+   * The cart carries a coupon whose bundle legitimately includes a
+   * pre-order product (see preorder.const.ts).
+   */
+  preorderExempt?: boolean;
 }
 
 /**
@@ -75,6 +82,15 @@ export function evaluatePurchasability(
   ): PurchaseBlock => ({ code, addOnCode: addOn.code, message });
 
   const hasLicense = ent.features?.[featureKey("license")] === true;
+
+  // 0) Listed but not deliverable yet: the store takes a free pre-order
+  // instead of money. A renewal of something already held is never blocked.
+  if (isPreorderOnly(addOn.code) && !isRenewal && !facts.preorderExempt) {
+    return block(
+      "ADDON_PREORDER_ONLY",
+      `"${addOn.name}" is not available yet. You can leave a free pre-order and we will let you know when it opens.`,
+    );
+  }
 
   // 1) The licence prerequisite. Everything gated on it is unusable without
   // one — the projector suppresses the grants of every `requiresLicense`

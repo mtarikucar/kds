@@ -65,7 +65,7 @@ Backend NestJS + PostgreSQL + Prisma, frontend React + Vite + TanStack Query + T
 
 ## 3. Lisans ve Modüller
 
-Paket, kademe, plan ve deneme süresi yoktur. Çekirdek her hesapta **süresiz ücretsiz** açıktır; ücretli tarafta ise yıllık bir **Bakım, Destek ve Güncelleme** kalemi (kodda `license_annual`; öncelikli destek, e-Fatura gönderimi, tüm güncellemeler ve günlük yedekleme dahildir) ve tek tek satın alınan **modül / entegrasyon / kapasite** kalemleri vardır. Tüm fiyatlar TRY ve KDV dahildir; tahsilat PayTR üzerinden yapılır.
+Paket, kademe, plan ve deneme süresi yoktur. Çekirdek her hesapta **süresiz ücretsiz** açıktır; ücretli tarafta ise yıllık bir **Bakım, Destek ve Güncelleme** kalemi (kodda `license_annual`; öncelikli destek, restoranın kendi e-Fatura entegratörüyle bağlantı (kontör entegratörden alınır), tüm güncellemeler ve günlük yedekleme dahildir) ve tek tek satın alınan **modül / entegrasyon / kapasite** kalemleri vardır. Tüm fiyatlar TRY ve KDV dahildir; tahsilat PayTR üzerinden yapılır.
 
 **Detay**
 

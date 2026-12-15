@@ -1,3 +1,5 @@
+import { normalizeCouponCode } from "./coupons";
+import { isPreorderOnly } from "../marketplace/preorder.const";
 import {
   BadRequestException,
   ConflictException,
@@ -367,7 +369,11 @@ export class CheckoutIntentService {
         },
         // A generated renewal re-buys what the tenant already owns; the
         // ownership checks would otherwise reject every single line.
-        { cartCodes, isRenewal: !!cart.renewalCycleId },
+        {
+          cartCodes,
+          isRenewal: !!cart.renewalCycleId,
+          couponCode: normalizeCouponCode(cart.couponCode),
+        },
       );
     }
 
@@ -386,6 +392,24 @@ export class CheckoutIntentService {
     // (and the stored-card / profile bookkeeping) cannot read it differently.
     if (quote.billingInterval && !cart.billingInterval) {
       cart.billingInterval = quote.billingInterval;
+    }
+
+    // A pre-order product only gets past the guard above riding on the
+    // founder coupon. If the coupon then did not apply (expired, slots gone,
+    // monthly cart, bundle incomplete) the product would be charged at list
+    // on its own — exactly the sale the pre-order rule exists to stop.
+    if (!cart.renewalCycleId && !quote.couponCode) {
+      const preorderLine = cart.items.find(
+        (i): i is Extract<typeof i, { type: "addon" }> =>
+          i.type === "addon" && isPreorderOnly(i.code),
+      );
+      if (preorderLine) {
+        throw new ConflictException({
+          code: "ADDON_PREORDER_ONLY",
+          addOnCode: preorderLine.code,
+          message: `"${preorderLine.code}" can only be bought within the founder bundle until it opens.`,
+        });
+      }
     }
 
     // Tahsilat-önü guard (Task 4 / Donanım #1): every `hardware` line must

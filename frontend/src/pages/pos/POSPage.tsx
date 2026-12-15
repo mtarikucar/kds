@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock, Bike, Tv } from 'lucide-react';
 import LiveFloorMap from '../../features/floor-plan/components/LiveFloorMap';
 import MenuPanel from '../../components/pos/MenuPanel';
 import OrderCart from '../../components/pos/OrderCart';
+import DeliveryDetailsForm from '../../components/pos/DeliveryDetailsForm';
 import PaymentModal from '../../components/pos/PaymentModal';
 import ProductOptionsModal, { SelectedModifier } from '../../components/pos/ProductOptionsModal';
 import StickyCartBar from '../../components/pos/StickyCartBar';
@@ -15,7 +16,7 @@ import AwaitingPaymentSection from '../../components/pos/AwaitingPaymentSection'
 import PendingOrdersPanel from '../../components/pos/PendingOrdersPanel';
 import WaiterRequestsPanel from '../../components/pos/WaiterRequestsPanel';
 import BillRequestsPanel from '../../components/pos/BillRequestsPanel';
-import { useCreateOrder, useUpdateOrder, useOrders, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
+import { useCreateOrder, useUpdateOrder, useFireHeldItems, useOrders, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
 import { useCreatePayment, usePendingOrders, useWaiterRequests, useBillRequests } from '../../features/orders/ordersApi';
 import TransferTableModal from '../../components/pos/TransferTableModal';
 import TableMergeModal from '../../components/pos/TableMergeModal';
@@ -26,9 +27,19 @@ import ManualLockDialog from '../../components/pos/ManualLockDialog';
 import { useTables, useUpdateTableStatus, useMergeTables, useUnmergeTable, useUnmergeAll } from '../../features/tables/tablesApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
-import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput } from '../../types';
+import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput, RoomChargeTarget, type OrderItem } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
+import { useHref } from 'react-router-dom';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import { useCustomerDisplayPublisher } from '../../features/customerDisplay/useCustomerDisplayPublisher';
+import {
+  CUSTOMER_DISPLAY_PATH,
+  openCustomerDisplayWindow,
+} from '../../features/customerDisplay/customerDisplayChannel';
+import { useAuthStore } from '../../store/authStore';
+import IncomingCallPopup from '../../components/pos/IncomingCallPopup';
+import { useIncomingCalls } from '../../features/caller/useIncomingCalls';
+import { linkCallToOrder, type IncomingCall } from '../../features/caller/callerApi';
 import Spinner from '../../components/ui/Spinner';
 import { HardwareService, isTauri } from '../../lib/tauri';
 import { useUiStore } from '../../store/uiStore';
@@ -41,17 +52,22 @@ import {
   mergeCartItem,
   normalizeCartLines,
   orderRemainingDue,
+  getCartLineId,
   removeLine,
+  setLineHold,
   stepProductLine,
   updateLineQuantity,
+  computeCartCharges,
 } from './posCart';
 import { useCartPersistence } from './useCartPersistence';
 import { usePosTourSync } from './usePosTourSync';
 import { runReceiptSideEffects } from './posReceipt';
 import { buildOrderData } from './buildOrderData';
+import { toLocalLines } from './toLocalLines';
 import { useTableSelection } from './useTableSelection';
 import type { POSView, CartItem } from './posTypes';
 import TerminalChargeModal from '../../components/pos/TerminalChargeModal';
+import { useHotelPmsStatus } from '../../features/hotelPms/hotelPmsApi';
 import {
   useActiveTerminal,
   startTerminalCharge,
@@ -78,8 +94,14 @@ const POSPage = () => {
   // normalizeCartLines backfills lineId on carts persisted pre-line-identity.
   const { cartItems, setCartItems } = useCartPersistence<CartItem>(normalizeCartLines);
   const [discount, setDiscount] = useState(0);
+  // Kuver: guests at the selected table (null = not entered).
+  const [guestCount, setGuestCount] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
+  // Paket servis (phone/delivery order): no table, customer phone + address.
+  const [deliveryMode, setDeliveryMode] = useState(false);
+  const [deliveryPhone, setDeliveryPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [currentOrderAmount, setCurrentOrderAmount] = useState<number | null>(null);
@@ -164,7 +186,9 @@ const POSPage = () => {
 
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
   const { mutate: updateOrder, isPending: isUpdatingOrder } = useUpdateOrder();
+  const { mutate: fireHeldItems, isPending: isFiring } = useFireHeldItems();
   const { mutate: createPayment, isPending: isCreatingPayment } = useCreatePayment();
+  const { data: hotelPmsStatus } = useHotelPmsStatus();
   const { mutate: updateTableStatus } = useUpdateTableStatus();
   const { mutate: transferTableOrders, isPending: isTransferring } = useTransferTableOrders();
   const { mutate: mergeTables, isPending: isMerging } = useMergeTables();
@@ -220,6 +244,49 @@ const POSPage = () => {
     if (!currentOrderId || !tableOrders) return null;
     return tableOrders.find((o) => o.id === currentOrderId) || null;
   }, [currentOrderId, tableOrders]);
+
+  // Kuver: take the guest count from the open order, reset it otherwise.
+  useEffect(() => {
+    setGuestCount((currentOrder as { guestCount?: number | null } | undefined)?.guestCount ?? null);
+  }, [currentOrder?.id, selectedTable?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Marş: the saved order's lines still waiting for the kitchen. The next
+  // course to fire is the lowest one; a held line without a course fires
+  // with everything (no course filter).
+  const heldItems = useMemo(
+    () =>
+      ((currentOrder?.orderItems || currentOrder?.items || []) as OrderItem[]).filter(
+        (it) => it.held && !it.parentOrderItemId,
+      ),
+    [currentOrder],
+  );
+  const nextCourseToFire = useMemo(() => {
+    if (heldItems.length === 0 || heldItems.some((it) => !it.course)) return undefined;
+    return Math.min(...heldItems.map((it) => it.course as number));
+  }, [heldItems]);
+  const heldCountToFire = nextCourseToFire
+    ? heldItems.filter((it) => it.course === nextCourseToFire).length
+    : heldItems.length;
+
+  const handleFireHeld = () => {
+    if (!currentOrderId) return;
+    const course = nextCourseToFire;
+    fireHeldItems(
+      { id: currentOrderId, course },
+      {
+        // Mirror the fire into the cart so a later "Update Order" doesn't
+        // re-hold lines the kitchen already has.
+        onSuccess: () =>
+          setCartItems((prev) =>
+            prev.map((line) => {
+              if (!line.held || (course && line.course !== course)) return line;
+              const { held: _h, course: _c, ...rest } = line;
+              return rest;
+            }),
+          ),
+      },
+    );
+  };
 
   // Live payable amounts. `currentOrderAmount`/`payingOrderAmount` are
   // snapshots captured when the order was created/loaded or when "collect
@@ -295,9 +362,37 @@ const POSPage = () => {
     t,
   });
 
+  // Seating a table always leaves paket servis mode.
+  useEffect(() => {
+    if (selectedTable) setDeliveryMode(false);
+  }, [selectedTable]);
+
+  const handleStartDelivery = () => {
+    handleTakeawayMode();
+    setDeliveryPhone('');
+    setDeliveryAddress('');
+    setDeliveryMode(true);
+  };
+
+  // Caller ID: a ringing phone pops a card; "take delivery" starts a paket
+  // servis order with the caller's number, name and saved address filled in,
+  // and the order is linked back to the call once it is created.
+  const { calls: incomingCalls, dismiss: dismissCall } = useIncomingCalls();
+  const [callerEventForOrder, setCallerEventForOrder] = useState<string | null>(null);
+  const handleTakeDeliveryFromCall = (call: IncomingCall) => {
+    if (cartItems.length > 0 && !window.confirm(t('caller.replaceCart'))) return;
+    handleTakeawayMode();
+    setDeliveryMode(true);
+    setDeliveryPhone(call.phone ?? '');
+    setDeliveryAddress(call.customer?.address ?? '');
+    if (call.customer?.name) setCustomerName(call.customer.name);
+    setCallerEventForOrder(call.callerEventId);
+    dismissCall(call.callId);
+  };
+
   const handleAddItem = (product: Product) => {
     // In tableless mode, table selection is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTableFirst'));
       return;
     }
@@ -366,6 +461,27 @@ const POSPage = () => {
     markCartDirty();
   };
 
+  // Marş / bekletme. A held line is saved with the order but kept off the
+  // kitchen ticket until fired. New holds start in course 2 (mains after
+  // the starters that go straight away); tapping the chip steps 2→5→2.
+  const handleToggleHold = (lineId: string) => {
+    setCartItems((prev) => {
+      const line = prev.find((it) => getCartLineId(it) === lineId);
+      return setLineHold(prev, lineId, !line?.held, line?.held ? undefined : 2);
+    });
+    markCartDirty();
+  };
+
+  const handleCycleCourse = (lineId: string) => {
+    setCartItems((prev) => {
+      const line = prev.find((it) => getCartLineId(it) === lineId);
+      if (!line?.held) return prev;
+      const next = !line.course || line.course >= 5 ? 2 : line.course + 1;
+      return setLineHold(prev, lineId, true, next);
+    });
+    markCartDirty();
+  };
+
   // In-cart quantity per product id (summed across lines) for the MenuPanel
   // card badges. Built from the live cart so the badge tracks adds/removes.
   const cartQuantities = useMemo(() => {
@@ -408,16 +524,29 @@ const POSPage = () => {
     setCartDirtySinceOrder(false);
   };
 
+  // Offline POS: the cart as the cashier sees it, so an order that cannot
+  // reach the server can still be shown, printed and replayed later.
+  const withOfflineContext = <T extends object>(orderData: T) => ({
+    ...orderData,
+    offlineLines: toLocalLines(cartItems),
+    offlineTableNumber: selectedTable ? String(selectedTable.number) : null,
+  });
+
   // Create or update order (for two-step checkout)
   const handleCreateOrder = () => {
     // In tableless mode, table is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTable'));
       return;
     }
 
     if (cartItems.length === 0) {
   toast.error(t('cartEmpty'));
+      return;
+    }
+
+    if (deliveryMode && !deliveryAddress.trim()) {
+      toast.error(t('deliveryOrders:courier.addressRequired'));
       return;
     }
 
@@ -429,6 +558,10 @@ const POSPage = () => {
       orderNotes,
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
+      guestCount,
+      delivery: deliveryMode
+        ? { phone: deliveryPhone.trim() || undefined, address: deliveryAddress.trim() }
+        : undefined,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -436,7 +569,7 @@ const POSPage = () => {
       updateOrder(
         {
           id: currentOrderId,
-          data: orderData,
+          data: withOfflineContext(orderData),
         },
         {
           onSuccess: (order) => {
@@ -449,13 +582,32 @@ const POSPage = () => {
     } else {
       // Create new order
       createOrder(
-        orderData,
+        withOfflineContext(orderData),
         {
           onSuccess: (order) => {
             setCurrentOrderId(order.id);
             setCurrentOrderAmount(Number(order.finalAmount));
             setCartDirtySinceOrder(false); // deep-review FH2
             toast.success(t('orderCreatedSuccess', { orderNumber: order.orderNumber }));
+
+            // Paket servis: the order now lives on the delivery board, so
+            // clear the screen for the next phone order.
+            if (deliveryMode) {
+              if (callerEventForOrder) {
+                void linkCallToOrder(callerEventForOrder, order.id);
+                setCallerEventForOrder(null);
+              }
+              setCartItems([]);
+              setDiscount(0);
+              setCurrentOrderId(null);
+              setCurrentOrderAmount(null);
+              setCustomerName('');
+              setOrderNotes('');
+              setDeliveryPhone('');
+              setDeliveryAddress('');
+              setCartDirtySinceOrder(false);
+              return;
+            }
 
             // Mark table as occupied after successful order creation (if table mode)
             if (selectedTable && selectedTable.status === TableStatus.AVAILABLE) {
@@ -473,13 +625,18 @@ const POSPage = () => {
   // Checkout (create order + open payment modal for single-step, or just open payment for two-step)
   const handleCheckout = () => {
     // In tableless mode, table is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTable'));
       return;
     }
 
     if (cartItems.length === 0) {
   toast.error(t('cartEmpty'));
+      return;
+    }
+
+    if (deliveryMode && !deliveryAddress.trim()) {
+      toast.error(t('deliveryOrders:courier.addressRequired'));
       return;
     }
 
@@ -503,6 +660,10 @@ const POSPage = () => {
       orderNotes,
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
+      guestCount,
+      delivery: deliveryMode
+        ? { phone: deliveryPhone.trim() || undefined, address: deliveryAddress.trim() }
+        : undefined,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -510,7 +671,7 @@ const POSPage = () => {
       updateOrder(
         {
           id: currentOrderId,
-          data: orderData,
+          data: withOfflineContext(orderData),
         },
         {
           onSuccess: (order) => {
@@ -524,7 +685,7 @@ const POSPage = () => {
     } else {
       // Create new order
       createOrder(
-        orderData,
+        withOfflineContext(orderData),
         {
           onSuccess: (order) => {
             setCurrentOrderId(order.id);
@@ -676,7 +837,62 @@ const POSPage = () => {
 
   const handleTerminalClose = () => setTerminalCharge(null);
 
-  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string }) => {
+  // Shared close-out after an order is settled: refresh, free the table if
+  // nothing else is open on it, and reset the cart for a single-step sale.
+  // Used by a normal payment and by a reservation deposit that covers the bill.
+  const completePaidOrder = async (wasExistingOrderPayment: boolean) => {
+    // Refetch orders to update the list
+    // Re-fetch fresh table orders BEFORE deciding whether to free
+    // the table — `tableOrders` from useGetTableOrders is a stale
+    // snapshot captured at render time. If a new order arrived
+    // between the user opening payment and confirming, the snapshot
+    // wouldn't include it and we'd incorrectly mark the table
+    // AVAILABLE, letting another guest sit down on top of an
+    // unpaid bill. The await guarantees we work with current state.
+    const refreshed = await refetchOrders();
+    const freshOrders = refreshed.data ?? tableOrders ?? [];
+
+    // Reset payment state
+    setIsPaymentModalOpen(false);
+    setPayingOrderId(null);
+    setPayingOrderAmount(null);
+
+    // Always check for remaining unpaid orders before marking table as
+    // available (the documented stale-snapshot race guard). The just-paid
+    // order is NOT excluded: fully paid ⇒ it already dropped out of the
+    // refetched status-filtered list; still present ⇒ partial payment,
+    // which must block the release.
+    const hasRemainingOrders = hasRemainingUnpaidOrders(freshOrders);
+
+    if (wasExistingOrderPayment) {
+      // For existing order payments (READY/SERVED), only mark available if no remaining orders
+      if (!hasRemainingOrders && selectedTable) {
+        updateTableStatus({
+          id: selectedTable.id,
+          status: TableStatus.AVAILABLE,
+        });
+      }
+    } else {
+      // For cart orders (single-step checkout), check remaining orders before resetting
+      if (!hasRemainingOrders && selectedTable) {
+        updateTableStatus({
+          id: selectedTable.id,
+          status: TableStatus.AVAILABLE,
+        });
+      }
+      setCurrentOrderId(null);
+      setCurrentOrderAmount(null);
+      setSelectedTable(null);
+      setCartItems([]);
+      setDiscount(0);
+      setCustomerName('');
+      setOrderNotes('');
+      setCartDirtySinceOrder(false); // deep-review FH2
+    }
+    toast.success(t('orderCompletedSuccess'));
+  };
+
+  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string; roomCharge?: RoomChargeTarget }) => {
     // Determine which order to pay: SERVED order (payingOrderId) or cart order
     // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
     const target = resolvePaymentTarget({
@@ -703,6 +919,8 @@ const POSPage = () => {
         method: data.method as any,
         transactionId: data.transactionId,
         customerPhone: data.customerPhone || undefined,
+        customerId: data.method === 'ACCOUNT' ? data.customerId : undefined,
+        ...(data.method === 'ROOM' && data.roomCharge ? { roomCharge: data.roomCharge } : {}),
         // Same idempotency rationale as createOrder: backend has a partial
         // unique index on (orderId, idempotencyKey) — a double-tap or
         // 401-retry returns the existing payment instead of charging twice.
@@ -725,62 +943,22 @@ const POSPage = () => {
             t,
           });
 
-          // Refetch orders to update the list
-          // Re-fetch fresh table orders BEFORE deciding whether to free
-          // the table — `tableOrders` from useGetTableOrders is a stale
-          // snapshot captured at render time. If a new order arrived
-          // between the user opening payment and confirming, the snapshot
-          // wouldn't include it and we'd incorrectly mark the table
-          // AVAILABLE, letting another guest sit down on top of an
-          // unpaid bill. The await guarantees we work with current state.
-          const refreshed = await refetchOrders();
-          const freshOrders = refreshed.data ?? tableOrders ?? [];
-
-          // Check if this was an existing order payment (from AwaitingPayment section)
-          const wasExistingOrderPayment = target.wasExistingOrderPayment;
-
-          // Reset payment state
-          setIsPaymentModalOpen(false);
-          setPayingOrderId(null);
-          setPayingOrderAmount(null);
-
-          // Always check for remaining unpaid orders before marking table as
-          // available (the documented stale-snapshot race guard). The just-paid
-          // order is NOT excluded: fully paid ⇒ it already dropped out of the
-          // refetched status-filtered list; still present ⇒ partial payment,
-          // which must block the release.
-          const hasRemainingOrders = hasRemainingUnpaidOrders(freshOrders);
-
-          if (wasExistingOrderPayment) {
-            // For existing order payments (READY/SERVED), only mark available if no remaining orders
-            if (!hasRemainingOrders && selectedTable) {
-              updateTableStatus({
-                id: selectedTable.id,
-                status: TableStatus.AVAILABLE,
-              });
-            }
-          } else {
-            // For cart orders (single-step checkout), check remaining orders before resetting
-            if (!hasRemainingOrders && selectedTable) {
-              updateTableStatus({
-                id: selectedTable.id,
-                status: TableStatus.AVAILABLE,
-              });
-            }
-            setCurrentOrderId(null);
-            setCurrentOrderAmount(null);
-            setSelectedTable(null);
-            setCartItems([]);
-            setDiscount(0);
-            setCustomerName('');
-            setOrderNotes('');
-            setCartDirtySinceOrder(false); // deep-review FH2
-          }
-
-          toast.success(t('orderCompletedSuccess'));
+          await completePaidOrder(target.wasExistingOrderPayment);
+          publishPaid(amountToPay);
         },
       }
     );
+  };
+
+  // A reservation deposit (kapora) was counted against the bill in the
+  // payment modal. Fully covered → same close-out as a payment; otherwise the
+  // refreshed order shows the smaller amount still due.
+  const handleDepositApplied = async (res: { orderFullyPaid: boolean }) => {
+    if (res.orderFullyPaid) {
+      await completePaidOrder(!!payingOrderId);
+    } else {
+      await refetchOrders();
+    }
   };
 
   // Handle table transfer
@@ -868,8 +1046,45 @@ const POSPage = () => {
   // the UI and an over-discount sent to the server. Deriving the effective
   // discount here keeps display, create, and checkout all consistent.
   const effectiveDiscount = Math.max(0, Math.min(discount, subtotal));
-  const total = subtotal - effectiveDiscount;
+  const cartCharges = computeCartCharges({
+    subtotal,
+    discount: effectiveDiscount,
+    guestCount,
+    isDineIn: !!selectedTable,
+    coverChargePerGuest: posSettings?.coverChargePerGuest,
+    serviceChargePercent: posSettings?.serviceChargePercent,
+  });
+  const coverEnabled = Number(posSettings?.coverChargePerGuest ?? 0) > 0;
+  const total = subtotal - effectiveDiscount + cartCharges.cover + cartCharges.service;
   const hasCartItems = cartItems.length > 0;
+
+  // Customer-facing second screen: mirror the cart, the amount due while the
+  // payment modal is open, and a thank-you once paid.
+  const brandName = useAuthStore((st) => st.user?.tenantName ?? null);
+  const customerDisplayHref = useHref(CUSTOMER_DISPLAY_PATH);
+  const { publishPaid } = useCustomerDisplayPublisher({
+    cartItems,
+    subtotal,
+    discount: effectiveDiscount,
+    total,
+    dueAmount: isPaymentModalOpen
+      ? (livePayingOrderAmount ?? liveCurrentOrderAmount ?? total)
+      : null,
+    brandName,
+    format: formatPrice,
+  });
+  const customerDisplayButton = (
+    <button
+      type="button"
+      onClick={() => void openCustomerDisplayWindow(isTauri(), customerDisplayHref)}
+      title={t('customerDisplay.open')}
+      aria-label={t('customerDisplay.open')}
+      data-testid="open-customer-display"
+      className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+    >
+      <Tv className="h-4 w-4" />
+    </button>
+  );
 
   // Table card status styles
   const getStatusStyles = (status: TableStatus) => {
@@ -925,10 +1140,20 @@ const POSPage = () => {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleStartDelivery}
+                className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-primary-300 hover:text-primary-700"
+                data-testid="start-delivery-order"
+              >
+                <Bike className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
+              </button>
               {/* Persistent delivery-inbox opener — the NotificationBar hides
                   itself at 0 pending counts, but accepted delivery orders
                   (PREPARING/READY) still need a way into the panel. */}
               <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+              {customerDisplayButton}
               {/* Grid / live-map view toggle */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                 <button
@@ -1122,6 +1347,8 @@ const POSPage = () => {
                   <>
                     {t('table')} {selectedTable.number}
                   </>
+                ) : deliveryMode ? (
+                  t('deliveryOrders:courier.posTitle')
                 ) : (
                   t('tableSelection.takeawayOrder')
                 )}
@@ -1139,7 +1366,19 @@ const POSPage = () => {
             {/* Persistent delivery-inbox opener — mirrored from the
                 table-selection header so it stays reachable mid-order and in
                 tableless mode (where table-selection never renders). */}
+            {!selectedTable && (
+              <button
+                type="button"
+                onClick={() => setDeliveryMode((v) => !v)}
+                aria-pressed={deliveryMode}
+                className={`flex items-center gap-1.5 h-9 px-3 rounded-lg border text-sm font-medium ${deliveryMode ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-slate-200 bg-white text-slate-700'}`}
+              >
+                <Bike className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
+              </button>
+            )}
             <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+            {customerDisplayButton}
             {/* Cart pill for mobile (only when the side cart is hidden). Now
                 surfaces the running TOTAL alongside the count so the cashier
                 can glance the bill without opening the drawer. */}
@@ -1194,6 +1433,13 @@ const POSPage = () => {
                   <OrderCart
                     items={cartItems}
                     discount={effectiveDiscount}
+                    charges={cartCharges}
+                    guestCount={guestCount}
+                    showGuestCount={coverEnabled && !!selectedTable}
+                    onUpdateGuestCount={(n) => {
+                      setGuestCount(n);
+                      markCartDirty();
+                    }}
                     customerName={customerName}
                     orderNotes={orderNotes}
                     onUpdateQuantity={handleUpdateQuantity}
@@ -1209,12 +1455,29 @@ const POSPage = () => {
                     onSplitBill={() => setIsBillSplitModalOpen(true)}
                     onProgressivePay={() => setIsProgressiveModalOpen(true)}
                     isCheckingOut={isCreatingOrder || isUpdatingOrder}
-                    isTwoStepCheckout={isTwoStepCheckout}
+                    isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
                     hasActiveOrder={!!currentOrderId}
                     hasSelectedTable={!!selectedTable}
                     canProceedToPayment={canProceedToPayment}
                     paymentBlockedReason={paymentBlockedReason}
                     cartDirty={cartDirtySinceOrder}
+                    onToggleHold={handleToggleHold}
+                    onCycleCourse={handleCycleCourse}
+                    onFireHeld={handleFireHeld}
+                    heldCount={heldCountToFire}
+                    isFiring={isFiring}
+                    topSlot={
+                      deliveryMode ? (
+                        <DeliveryDetailsForm
+                          phone={deliveryPhone}
+                          address={deliveryAddress}
+                          customerName={customerName}
+                          onPhoneChange={setDeliveryPhone}
+                          onAddressChange={setDeliveryAddress}
+                          onCustomerNameChange={setCustomerName}
+                        />
+                      ) : undefined
+                    }
                   />
                 </div>
               </div>
@@ -1248,7 +1511,7 @@ const POSPage = () => {
           onCreateOrder={handleCreateOrder}
           isCheckingOut={isCreatingOrder || isUpdatingOrder}
           hasItems={hasCartItems}
-          isTwoStepCheckout={isTwoStepCheckout}
+          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
           hasActiveOrder={!!currentOrderId}
           canProceedToPayment={canProceedToPayment}
         />
@@ -1262,6 +1525,13 @@ const POSPage = () => {
         <OrderCart
           items={cartItems}
           discount={effectiveDiscount}
+          charges={cartCharges}
+          guestCount={guestCount}
+          showGuestCount={coverEnabled && !!selectedTable}
+          onUpdateGuestCount={(n) => {
+            setGuestCount(n);
+            markCartDirty();
+          }}
           customerName={customerName}
           orderNotes={orderNotes}
           onUpdateQuantity={handleUpdateQuantity}
@@ -1296,16 +1566,39 @@ const POSPage = () => {
             setIsProgressiveModalOpen(true);
           }}
           isCheckingOut={isCreatingOrder || isUpdatingOrder}
-          isTwoStepCheckout={isTwoStepCheckout}
+          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
           hasActiveOrder={!!currentOrderId}
           hasSelectedTable={!!selectedTable}
           canProceedToPayment={canProceedToPayment}
           paymentBlockedReason={paymentBlockedReason}
           cartDirty={cartDirtySinceOrder}
+          onToggleHold={handleToggleHold}
+          onCycleCourse={handleCycleCourse}
+          onFireHeld={handleFireHeld}
+          heldCount={heldCountToFire}
+          isFiring={isFiring}
+          topSlot={
+            deliveryMode ? (
+              <DeliveryDetailsForm
+                phone={deliveryPhone}
+                address={deliveryAddress}
+                customerName={customerName}
+                onPhoneChange={setDeliveryPhone}
+                onAddressChange={setDeliveryAddress}
+                onCustomerNameChange={setCustomerName}
+              />
+            ) : undefined
+          }
         />
       </CartDrawer>
 
       {/* Payment Modal */}
+      <IncomingCallPopup
+        calls={incomingCalls}
+        onTakeDelivery={handleTakeDeliveryFromCall}
+        onDismiss={dismissCall}
+      />
+
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => {
@@ -1314,8 +1607,11 @@ const POSPage = () => {
           setPayingOrderAmount(null);
         }}
         total={livePayingOrderAmount ?? liveCurrentOrderAmount ?? total}
+        orderId={payingOrderId ?? currentOrderId}
+        onDepositApplied={handleDepositApplied}
         onConfirm={handlePaymentConfirm}
         isLoading={isCreatingPayment}
+        roomChargeEnabled={Boolean(hotelPmsStatus?.enabled)}
       />
 
       {/* Integrated card-terminal status (only mounts when a charge is active) */}

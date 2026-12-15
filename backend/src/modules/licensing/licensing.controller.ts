@@ -11,6 +11,10 @@ import {
 } from "../entitlements/entitlement-keys.const";
 import { EntitlementSet } from "../entitlements/entitlement.types";
 import { evaluatePurchasability } from "../checkout/addon-purchasability.rules";
+import {
+  isPreorderOnly,
+  preorderExemptCoupon,
+} from "../marketplace/preorder.const";
 import { CreditService } from "../credits/credit.service";
 import {
   LicensingService,
@@ -282,6 +286,9 @@ export class LicensingController {
           requiresLicense: r.requiresLicense,
           deps: r.deps,
           sortOrder: r.sortOrder,
+          // Listed but not deliverable yet: shown as a free pre-order, not
+          // a sale (see marketplace/preorder.const.ts).
+          preorder: isPreorderOnly(r.code),
         };
       }),
     };
@@ -302,7 +309,10 @@ export class LicensingController {
       status: string;
       addOn: { code: string };
     }>,
-  ): Record<string, { ok: boolean; reason?: string; message?: string }> {
+  ): Record<
+    string,
+    { ok: boolean; reason?: string; message?: string; preorderCoupon?: string }
+  > {
     const activeByCode = new Map(
       owned
         .filter((o) => o.status === "active")
@@ -311,7 +321,12 @@ export class LicensingController {
 
     const out: Record<
       string,
-      { ok: boolean; reason?: string; message?: string }
+      {
+        ok: boolean;
+        reason?: string;
+        message?: string;
+        preorderCoupon?: string;
+      }
     > = {};
     for (const row of catalog) {
       const ownedQuantity = activeByCode.get(row.code) ?? 0;
@@ -334,8 +349,17 @@ export class LicensingController {
         // out its entire catalogue for a tenant who has not bought yet.
         cartCodes: new Set([LICENSE_PRODUCT_CODE]),
       });
+      const preorderCoupon =
+        blocked?.code === "ADDON_PREORDER_ONLY"
+          ? preorderExemptCoupon(row.code)
+          : null;
       out[row.code] = blocked
-        ? { ok: false, reason: blocked.code, message: blocked.message }
+        ? {
+            ok: false,
+            reason: blocked.code,
+            message: blocked.message,
+            ...(preorderCoupon ? { preorderCoupon } : {}),
+          }
         : { ok: true };
     }
     return out;

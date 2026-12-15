@@ -95,7 +95,8 @@ export class UpdateAccountingSettingsDto {
   // Bearer anahtar + fatura içeriği taşır — serbest bir URL, anahtar
   // sızdırma/SSRF hedefi olurdu. Bilinçli olarak EmptyStringToUndefined YOK:
   // "" gönderimi sessiz silme yerine net bir 400 doğrulama hatası üretir
-  // (URL'siz Nilvera zaten çalışamaz; sağlayıcıyı kapatmak için provider=NONE).
+  // (boş bırakılan adres alanı gönderilmez; adapter o zaman Nilvera'nın canlı
+  // host'u api.nilvera.com'u kullanır; sağlayıcıyı kapatmak için provider=NONE).
   @ApiPropertyOptional({
     description: "Nilvera API host (https, *.nilvera.com)",
   })

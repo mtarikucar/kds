@@ -127,7 +127,9 @@
       "planAndAccess": "Settings & Access"
     },
     "expandSidebar": "Expand Sidebar",
-    "collapseSidebar": "Collapse Sidebar"
+    "collapseSidebar": "Collapse Sidebar",
+    "deliveries": "Deliveries",
+    "kiosk": "Kiosk"
   },
   "finance": {
     "groups": {
@@ -408,7 +410,9 @@
         "error": "Error",
         "maintenance": "Maintenance",
         "retired": "Retired"
-      }
+      },
+      "tokenxHint": "Paste the text under the QR code on the Token ÖKC screen (e.g. 123_45_678) into Serial. After payment the receipt goes to the device through Token's cloud and shows as issued here once the device prints it. Take the Z report on the device itself.",
+      "tokenxPlaceholder": "QR code text"
     },
     "callerFeed": {
       "title": "Phone Calls",
@@ -538,6 +542,21 @@
         "hardware": "Hardware",
         "orders": "My orders"
       }
+    },
+    "callerSetup": {
+      "title": "Show the caller at the till",
+      "body": "In your cloud phone system's settings (Netgsm, Verimor, Alo-Tech, 3CX…), paste the address below where it asks for a URL to notify on incoming calls (webhook). When the phone rings, the till shows the caller's name, address and past orders.",
+      "configured": "The phone-system address is set up.",
+      "notConfigured": "No phone-system address yet.",
+      "create": "Create phone-system address",
+      "rotate": "Replace address",
+      "rotateConfirm": "A new address stops the old one; you'll need to enter the new one in the phone system. Continue?",
+      "copyOnce": "This address is shown only now. Copy it into the phone system's settings.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "testLabel": "Test call (number)",
+      "test": "Send test call",
+      "testSent": "Test call sent; it should appear on the till."
     }
   },
   "header": {
@@ -1461,5 +1480,39 @@
     "fetchFailed": "The document could not be loaded. Please refresh the page or try again later.",
     "versionLabel": "Version",
     "effectiveFrom": "Effective from"
+  },
+  "kiosk": {
+    "welcome": "Welcome! Order here",
+    "eatIn": "Eat in",
+    "takeAway": "Take away",
+    "noteEatIn": "Kiosk · Eat in",
+    "noteTakeaway": "Kiosk · Take away",
+    "startOver": "Start over",
+    "menuError": "The menu could not load. Please ask at the counter.",
+    "backToMenu": "Back to menu",
+    "reviewOrder": "Review order",
+    "placeOrder": "Place order",
+    "orderFailed": "The order could not be placed. Please try again or ask at the counter.",
+    "itemsInCart_one": "{{count}} item",
+    "itemsInCart_other": "{{count}} items",
+    "doneTitle": "Order received",
+    "yourNumber": "Your order number",
+    "payAtCounter": "Please pay at the counter. Collect your order when your number is called.",
+    "newOrder": "New order",
+    "exitConfirm": "Turn off kiosk mode on this device?",
+    "notPairedTitle": "This device is not set up as a kiosk",
+    "notPairedBody": "A manager should sign in on this device and press \"Make this device a kiosk\" on the Kiosk screen.",
+    "setupLink": "Go to kiosk settings",
+    "setupTitle": "Kiosk (self-order)",
+    "setupDescription": "Turn a tablet at the entrance into a screen where guests place their own orders.",
+    "setupStep1": "Open this page on the tablet that will be the kiosk, signed in as a manager.",
+    "setupStep2": "Press \"Make this device a kiosk\". The tablet switches to the kiosk screen.",
+    "setupStep3": "Kiosk orders arrive at the till; guests pay at the counter. To leave kiosk mode, hold the restaurant name for 5 seconds.",
+    "startHere": "Make this device a kiosk",
+    "setupFailed": "Could not set up the kiosk",
+    "activeKiosks": "Active kiosks",
+    "noKiosks": "No kiosks yet.",
+    "thisDevice": "this device",
+    "switchOff": "Switch off"
   }
 }

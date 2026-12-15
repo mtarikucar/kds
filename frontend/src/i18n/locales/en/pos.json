@@ -113,7 +113,9 @@
     "methods": {
       "cash": "Cash",
       "card": "Card",
-      "digital": "Digital Payment"
+      "digital": "Digital Payment",
+      "account": "On account",
+      "room": "Room charge"
     },
     "transactionIdLabel": "Transaction ID (Optional)",
     "transactionIdPlaceholder": "Enter transaction ID",
@@ -124,7 +126,33 @@
     "changeDue": "Change due",
     "exactAmount": "Exact",
     "insufficientCash": "Amount is insufficient",
-    "receiptPrintFailed": "Receipt print failed — payment recorded."
+    "receiptPrintFailed": "Receipt print failed — payment recorded.",
+    "account": {
+      "customer": "Customer to charge",
+      "searchPlaceholder": "Search by name or phone",
+      "searching": "Searching…",
+      "noCustomers": "No customer found. Add one on the Customers page first.",
+      "balance": "Owes: {{amount}}",
+      "limit": "Limit: {{amount}}",
+      "overLimit": "This bill would exceed the credit limit",
+      "customerRequired": "Select a customer to put the bill on account"
+    },
+    "deposit": {
+      "title": "Reservation deposit available",
+      "use": "Use deposit",
+      "thisTable": "this table",
+      "applied": "{{amount}} deposit taken off the bill",
+      "leftover": "The deposit was {{amount}} more than the bill. Refund the rest from the reservation."
+    },
+    "room": {
+      "pick": "Charge to which room?",
+      "search": "Room no. or guest name",
+      "refresh": "Refresh list",
+      "loading": "Loading in-house guests…",
+      "loadFailed": "Could not load guests from the hotel system.",
+      "empty": "No in-house guests found.",
+      "note": "The amount goes on the guest's hotel folio; the hotel collects it at checkout and issues the invoice."
+    }
   },
   "notifications": {
     "pending": "Pending",
@@ -293,7 +321,8 @@
     "method": {
       "CASH": "Cash",
       "CARD": "Card",
-      "DIGITAL": "Digital"
+      "DIGITAL": "Digital",
+      "ROOM": "Room charge"
     }
   },
   "transfer": {
@@ -353,5 +382,70 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "offline": {
+    "queued": "No connection: saved on this device, it will be sent automatically when the connection is back.",
+    "synced_one": "{{count}} pending action sent to the server.",
+    "synced_other": "{{count}} pending actions sent to the server.",
+    "syncFailed_one": "{{count}} action was refused by the server. See the notice above.",
+    "syncFailed_other": "{{count}} actions were refused by the server. See the notice above.",
+    "bannerOffline": "The server can't be reached. You are working offline.",
+    "bannerSyncing": "Connection is back, sending pending actions.",
+    "pendingCount_one": "{{count}} action waiting on this device.",
+    "pendingCount_other": "{{count}} actions waiting on this device.",
+    "failedCount_one": "{{count}} action could not be sent",
+    "failedCount_other": "{{count}} actions could not be sent",
+    "retryNow": "Send now",
+    "discard": "Delete",
+    "discardConfirm": "Delete this action? This can't be undone.",
+    "kind": {
+      "createOrder": "New order",
+      "updateOrder": "Order change",
+      "createPayment": "Payment",
+      "updateTableStatus": "Table status"
+    }
+  },
+  "charges": {
+    "guests": "Guests",
+    "guestsLess": "Fewer guests",
+    "guestsMore": "More guests",
+    "cover": "Cover",
+    "service": "Service charge"
+  },
+  "hold": {
+    "hold": "Hold (wait for fire)",
+    "release": "Release hold",
+    "heldLabel": "Waiting for fire",
+    "courseLabel": "Course {{course}} · waiting",
+    "courseHint": "Tap to change the course",
+    "fireButton": "Fire",
+    "saveFirst": "Update the order first",
+    "fired": "Fired, sent to the kitchen",
+    "fireFailed": "Could not fire the course"
+  },
+  "customerDisplay": {
+    "open": "Open customer display",
+    "welcome": "Welcome",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "amountDue": "Amount due",
+    "thanks": "Thank you!",
+    "seeYou": "See you again soon"
+  },
+  "caller": {
+    "incoming": "Incoming call",
+    "newCaller": "New caller",
+    "dismiss": "Dismiss",
+    "history": "{{count}} orders · last {{date}} · {{amount}}",
+    "noHistory": "No previous orders",
+    "takeDelivery": "Take delivery order",
+    "replaceCart": "Clear the current cart and start a delivery order?",
+    "kind": {
+      "incoming": "Ringing",
+      "answered": "On the call",
+      "ended": "Ended",
+      "missed": "Missed call"
+    }
   }
 }

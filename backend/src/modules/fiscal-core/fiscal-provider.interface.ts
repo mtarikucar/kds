@@ -33,7 +33,13 @@ export interface FiscalReceiptRequest {
   payments: FiscalPaymentLine[];
   customer?: { taxId?: string; name?: string; addr?: string };
   idempotencyKey: string;
-  // 'cash_receipt' (yazarkasa receipt) | 'einvoice' (e-Fatura) | 'earsiv' (e-Arşiv)
+  /**
+   * The FiscalReceipt row id, set by FiscalService before dispatch. Cloud
+   * providers that report the result later by callback (TokenX) use it as
+   * their own reference so the callback finds the row.
+   */
+  fiscalReceiptId?: string;
+  // 'cash_receipt'' (yazarkasa receipt) | 'einvoice' (e-Fatura) | 'earsiv' (e-Arşiv)
   kind?: "cash_receipt" | "einvoice" | "earsiv";
 }
 

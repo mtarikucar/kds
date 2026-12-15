@@ -8,6 +8,8 @@ import { HuginFiscalProvider } from "./adapters/hugin-fiscal-provider";
 import { BekoFiscalProvider } from "./adapters/beko-fiscal-provider";
 import { PaygoFiscalProvider } from "./adapters/paygo-fiscal-provider";
 import { FiscalController } from "./fiscal.controller";
+import { TokenxFiscalProvider } from "./adapters/tokenx-fiscal-provider";
+import { TokenxCallbackController } from "./tokenx-callback.controller";
 // v2.8.88: FiscalController gates on `@RequiresIntegration('fiscal')`
 // via PlanFeatureGuard.
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
@@ -23,7 +25,7 @@ import { DeviceMeshModule } from "../device-mesh/device-mesh.module";
 @Global()
 @Module({
   imports: [PrismaModule, SubscriptionsModule, DeviceMeshModule],
-  controllers: [FiscalController],
+  controllers: [FiscalController, TokenxCallbackController],
   providers: [
     FiscalProviderRegistry,
     FiscalService,
@@ -32,6 +34,7 @@ import { DeviceMeshModule } from "../device-mesh/device-mesh.module";
     HuginFiscalProvider,
     BekoFiscalProvider,
     PaygoFiscalProvider,
+    TokenxFiscalProvider,
   ],
   exports: [FiscalProviderRegistry, FiscalService],
 })

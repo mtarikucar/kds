@@ -1,4 +1,8 @@
 import {
+  chargeLines,
+  loadChargesTaxRate,
+} from "../../orders/services/order-charges.calculator";
+import {
   Injectable,
   Logger,
   Optional,
@@ -123,7 +127,12 @@ export class SalesInvoiceService {
     const round2 = (d: Prisma.Decimal) =>
       d.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 
-    const orderGross = D(order.totalAmount);
+    // The discount applies to the items only; kuver / servis ücreti sit on
+    // top of the items inside totalAmount, so apportion against the items.
+    const orderCharges = D((order as any).coverCharge ?? 0).add(
+      D((order as any).serviceCharge ?? 0),
+    );
+    const orderGross = D(order.totalAmount).sub(orderCharges);
     const orderDiscount = D(order.discount);
     // Guard div-by-zero: a fully-comped (gross 0) order with a discount is
     // nonsensical, but if gross is 0 there is nothing to apportion against.
@@ -194,6 +203,26 @@ export class SalesInvoiceService {
         total: netGross,
       };
     });
+
+    // Kuver / servis ücreti as their own invoice lines.
+    const chargesRate = await loadChargesTaxRate(
+      this.prisma as any,
+      order.tenantId,
+    );
+    for (const c of chargeLines(order as any, chargesRate)) {
+      const gross = Math.round(c.unitPrice * c.quantity * 100) / 100;
+      const tax = this.taxService.extractTax(gross, c.taxRate);
+      invoiceItems.push({
+        description: c.productName,
+        quantity: c.quantity,
+        unitPrice:
+          Math.round((tax.subtotalExcludingTax / c.quantity) * 100) / 100,
+        taxRate: c.taxRate,
+        taxAmount: tax.taxAmount,
+        subtotal: tax.subtotalExcludingTax,
+        total: gross,
+      });
+    }
 
     const totalAmount = Number(order.finalAmount);
     const discount = Number(order.discount);

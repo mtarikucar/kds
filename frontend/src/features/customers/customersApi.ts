@@ -4,7 +4,7 @@ import i18n from '../../i18n/config';
 import api from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
-import { Customer, PaginatedResponse } from '../../types';
+import { Customer, CustomerAccount, PaginatedResponse } from '../../types';
 
 export const useCustomers = () => {
   const branchId = useBranchScopeStore((s) => s.branchId);
@@ -76,6 +76,94 @@ export const useDeleteCustomer = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       toast.success(i18n.t('common:notifications.customerDeletedSuccessfully'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
+/** Customer lookup for the POS account (veresiye) picker. */
+export const useCustomerSearch = (search: string, enabled = true) => {
+  const term = search.trim();
+  return useQuery({
+    queryKey: ['customers', 'search', term],
+    queryFn: async (): Promise<PaginatedResponse<Customer>> => {
+      const response = await api.get<PaginatedResponse<Customer>>('/customers', {
+        params: { search: term || undefined, limit: 8 },
+      });
+      return response.data;
+    },
+    enabled,
+    staleTime: 30_000,
+  });
+};
+
+/** Balance, limit and statement of one customer's cari hesap. */
+export const useCustomerAccount = (customerId: string | undefined) =>
+  useQuery({
+    queryKey: ['customer-account', customerId],
+    queryFn: async (): Promise<CustomerAccount> => {
+      const response = await api.get<CustomerAccount>(`/customer-accounts/${customerId}`);
+      return response.data;
+    },
+    enabled: !!customerId,
+  });
+
+/** Customers with an open balance, largest debt first. */
+export const useOpenCustomerAccounts = () =>
+  useQuery({
+    queryKey: ['customer-accounts'],
+    queryFn: async (): Promise<CustomerAccount['customer'][]> => {
+      const response = await api.get<CustomerAccount['customer'][]>('/customer-accounts');
+      return response.data;
+    },
+  });
+
+const invalidateAccount = (queryClient: ReturnType<typeof useQueryClient>, id: string) => {
+  queryClient.invalidateQueries({ queryKey: ['customer-account', id] });
+  queryClient.invalidateQueries({ queryKey: ['customer-accounts'] });
+  queryClient.invalidateQueries({ queryKey: ['customers'] });
+};
+
+export const useCollectAccountPayment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      customerId,
+      ...data
+    }: {
+      customerId: string;
+      amount: number;
+      method: 'CASH' | 'CARD' | 'DIGITAL';
+      note?: string;
+    }) => {
+      const response = await api.post(`/customer-accounts/${customerId}/collections`, {
+        ...data,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      return response.data;
+    },
+    onSuccess: (_d, vars) => {
+      invalidateAccount(queryClient, vars.customerId);
+      toast.success(i18n.t('customers:customers.account.collected'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
+export const useSetCreditLimit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ customerId, creditLimit }: { customerId: string; creditLimit: number | null }) => {
+      const response = await api.patch(`/customer-accounts/${customerId}/credit-limit`, { creditLimit });
+      return response.data;
+    },
+    onSuccess: (_d, vars) => {
+      invalidateAccount(queryClient, vars.customerId);
+      toast.success(i18n.t('customers:customers.account.limitSaved'));
     },
     onError: (error: any) => {
       toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));

@@ -112,7 +112,9 @@
     "methods": {
       "cash": "Nakit",
       "card": "Kart",
-      "digital": "Dijital Ödeme"
+      "digital": "Dijital Ödeme",
+      "account": "Veresiye",
+      "room": "Oda hesabı"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -123,7 +125,33 @@
     "changeDue": "Para üstü",
     "exactAmount": "Tam",
     "insufficientCash": "Tutar yetersiz",
-    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi."
+    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi.",
+    "account": {
+      "customer": "Veresiye yazılacak müşteri",
+      "searchPlaceholder": "Ad veya telefonla ara",
+      "searching": "Aranıyor…",
+      "noCustomers": "Müşteri bulunamadı. Önce Müşteriler sayfasından ekleyin.",
+      "balance": "Borç: {{amount}}",
+      "limit": "Kredi limiti: {{amount}}",
+      "overLimit": "Bu hesapla limit aşılıyor",
+      "customerRequired": "Veresiye için müşteri seçin"
+    },
+    "deposit": {
+      "title": "Rezervasyon kaporası var",
+      "use": "Kaporayı kullan",
+      "thisTable": "bu masa",
+      "applied": "{{amount}} kapora hesaptan düşüldü",
+      "leftover": "Kapora hesaptan {{amount}} fazla. Rezervasyondan artanı iade edin."
+    },
+    "room": {
+      "pick": "Hangi odaya yazılsın?",
+      "search": "Oda no ya da misafir adı",
+      "refresh": "Listeyi yenile",
+      "loading": "Konaklayan misafirler yükleniyor…",
+      "loadFailed": "Otel sisteminden misafir listesi alınamadı.",
+      "empty": "Konaklayan misafir bulunamadı.",
+      "note": "Tutar misafirin otel hesabına (folyo) yazılır; ödemeyi çıkışta otel alır ve faturayı otel keser."
+    }
   },
   "checkout": "Ödeme",
   "notifications": {
@@ -293,7 +321,8 @@
     "method": {
       "CASH": "Nakit",
       "CARD": "Kart",
-      "DIGITAL": "Dijital"
+      "DIGITAL": "Dijital",
+      "ROOM": "Oda hesabı"
     }
   },
   "transfer": {
@@ -353,5 +382,70 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "offline": {
+    "queued": "Bağlantı yok: işlem bu cihazda kaydedildi, bağlantı gelince otomatik gönderilecek.",
+    "synced_one": "{{count}} bekleyen işlem sunucuya gönderildi.",
+    "synced_other": "{{count}} bekleyen işlem sunucuya gönderildi.",
+    "syncFailed_one": "{{count}} işlem sunucu tarafından kabul edilmedi. Ayrıntı üstteki uyarıda.",
+    "syncFailed_other": "{{count}} işlem sunucu tarafından kabul edilmedi. Ayrıntı üstteki uyarıda.",
+    "bannerOffline": "Sunucuya ulaşılamıyor. Çevrimdışı çalışıyorsunuz.",
+    "bannerSyncing": "Bağlantı geri geldi, bekleyen işlemler gönderiliyor.",
+    "pendingCount_one": "{{count}} işlem bu cihazda bekliyor.",
+    "pendingCount_other": "{{count}} işlem bu cihazda bekliyor.",
+    "failedCount_one": "{{count}} işlem gönderilemedi",
+    "failedCount_other": "{{count}} işlem gönderilemedi",
+    "retryNow": "Şimdi gönder",
+    "discard": "Sil",
+    "discardConfirm": "Bu işlem silinsin mi? Geri alınamaz.",
+    "kind": {
+      "createOrder": "Yeni sipariş",
+      "updateOrder": "Sipariş değişikliği",
+      "createPayment": "Ödeme",
+      "updateTableStatus": "Masa durumu"
+    }
+  },
+  "charges": {
+    "guests": "Kişi sayısı",
+    "guestsLess": "Kişi azalt",
+    "guestsMore": "Kişi artır",
+    "cover": "Kuver",
+    "service": "Servis ücreti"
+  },
+  "hold": {
+    "hold": "Beklet (marş bekleyecek)",
+    "release": "Bekletmeyi kaldır",
+    "heldLabel": "Marş bekliyor",
+    "courseLabel": "{{course}}. servis · bekliyor",
+    "courseHint": "Servis sırasını değiştirmek için dokun",
+    "fireButton": "Marş ver",
+    "saveFirst": "Önce siparişi güncelleyin",
+    "fired": "Marş verildi, mutfağa gönderildi",
+    "fireFailed": "Marş verilemedi"
+  },
+  "customerDisplay": {
+    "open": "Müşteri ekranını aç",
+    "welcome": "Hoş geldiniz",
+    "subtotal": "Ara toplam",
+    "discount": "İndirim",
+    "total": "Toplam",
+    "amountDue": "Ödenecek tutar",
+    "thanks": "Teşekkür ederiz!",
+    "seeYou": "Yine bekleriz"
+  },
+  "caller": {
+    "incoming": "Gelen arama",
+    "newCaller": "Yeni arayan",
+    "dismiss": "Kapat",
+    "history": "{{count}} sipariş · son {{date}} · {{amount}}",
+    "noHistory": "Daha önce sipariş yok",
+    "takeDelivery": "Paket sipariş al",
+    "replaceCart": "Sepetteki ürünler silinip paket sipariş başlatılsın mı?",
+    "kind": {
+      "incoming": "Çalıyor",
+      "answered": "Görüşülüyor",
+      "ended": "Bitti",
+      "missed": "Cevapsız arama"
+    }
   }
 }

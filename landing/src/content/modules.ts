@@ -1085,9 +1085,9 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     blocks: [
       {
         title: "Dört teslimat platformu, tek paket, tek sipariş paneli",
-        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek gerçek üretim adaptörleriyle entegredir ve dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
+        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
         bullets: [
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek için gerçek üretim adaptörleri",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek pakette (platform onayları sürüyor, ön kayıt açık)",
           "Bağladığınız platformların siparişi tek panelde birleşir; elle yeniden giriş yok",
           "Çok şubeli eşleştirme: her sipariş doğru şubenin mutfağına düşer",
           "Sandbox simülatörüyle canlıya geçmeden uçtan uca test",
@@ -1095,9 +1095,9 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         title: "e-Fatura / e-Arşiv: mevcut entegratörünüz üzerinden",
-        body: "HummyTummy; Paraşüt, Foriba ve Logo ile e-Fatura / e-Arşiv entegrasyon altyapısına sahiptir. Turnkey bir kutu değildir: hangi entegratörle çalıştığınızı ve erişim bilgilerinizi sağlayıcı olarak tanımladığınızda, ödemesi tamamlanmış siparişler için belge oluşturma akışı devreye girer. Entegrasyon güvenlik gereği varsayılan olarak kapalı gelir; siz sağlayıcınızı bağlayana kadar hiçbir belge üretilmez, böylece yanlış yapılandırmadan kaynaklı hatalı fatura riski olmaz. Bu sayede muhasebe tarafını zaten kullandığınız e-fatura entegratörünüz üzerinden yürütür, ikinci bir sisteme veri kopyalamaktan kurtulursunuz.",
+        body: "HummyTummy; Nilvera, Paraşüt, Foriba ve Logo ile e-Fatura / e-Arşiv entegrasyon altyapısına sahiptir. Turnkey bir kutu değildir: hangi entegratörle çalıştığınızı ve erişim bilgilerinizi sağlayıcı olarak tanımladığınızda, ödemesi tamamlanmış siparişler için belge oluşturma akışı devreye girer. Entegrasyon güvenlik gereği varsayılan olarak kapalı gelir; siz sağlayıcınızı bağlayana kadar hiçbir belge üretilmez, böylece yanlış yapılandırmadan kaynaklı hatalı fatura riski olmaz. Bu sayede muhasebe tarafını zaten kullandığınız e-fatura entegratörünüz üzerinden yürütür, ikinci bir sisteme veri kopyalamaktan kurtulursunuz.",
         bullets: [
-          "Paraşüt, Foriba ve Logo için hazır entegrasyon altyapısı",
+          "Nilvera, Paraşüt, Foriba ve Logo için hazır entegrasyon altyapısı",
           "Belge akışı, ödemesi tamamlanmış siparişler için çalışır",
           "Varsayılan kapalı: sağlayıcı tanımlanana kadar belge üretilmez",
           "Muhasebeyi mevcut entegratörünüz üzerinden yürütün, çift veri girişi olmaz",
@@ -1139,14 +1139,14 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Üç teslimat platformu tek panelde, tablet karmaşasına son",
       "Çok şubeli mimari: her sipariş otomatik olarak doğru şubeye",
       "Sandbox simülatörüyle canlıya geçmeden risksiz test",
-      "e-Fatura / e-Arşiv için Paraşüt, Foriba ve Logo altyapısı",
+      "e-Fatura / e-Arşiv için Nilvera, Paraşüt, Foriba ve Logo altyapısı",
       "Kapsam sınırlı ekran token'larıyla güvenli üçüncü taraf erişimi",
       "PayTR ile online tahsilat, ödeme onayına bağlı işlem",
     ],
     faq: [
       {
         q: "Hangi teslimat platformları destekleniyor?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Dördü de gerçek üretim adaptörleriyle çalışır ve gelen siparişler tek panelde birleşir. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
+        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
       },
       {
         q: "Siparişleri elle POS'a yeniden girmem gerekir mi?",
@@ -1154,7 +1154,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "e-Fatura otomatik mi kesiliyor?",
-        a: "Turnkey değildir; önce Paraşüt, Foriba veya Logo'dan birini sağlayıcı olarak tanımlamanız gerekir. Tanımladığınızda ödemesi tamamlanmış siparişler için belge akışı çalışır. Entegrasyon varsayılan kapalı gelir, siz bağlayana kadar hiçbir belge üretilmez.",
+        a: "Turnkey değildir; önce Nilvera, Paraşüt, Foriba veya Logo'dan birini sağlayıcı olarak tanımlamanız gerekir. Tanımladığınızda ödemesi tamamlanmış siparişler için belge akışı çalışır. Entegrasyon varsayılan kapalı gelir, siz bağlayana kadar hiçbir belge üretilmez.",
       },
       {
         q: "Çok şubeli işletmede nasıl çalışıyor?",
@@ -1173,10 +1173,10 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       eyebrow: "e-Fatura & e-Dönüşüm",
       title: "Ödenen siparişin faturası, elle uğraşmadan hazırlansın",
       subtitle:
-        "Paraşüt, Foriba ve Logo entegrasyonlarıyla e-Fatura ve e-Arşiv. Ödenen her sipariş satış faturasına dönüşür, KDV satır bazlı hesaplanır ve fatura kendi muhasebe sağlayıcınız üzerinden kesilir — kasada ayrıca fatura yazmak zorunda kalmadan.",
+        "Nilvera, Paraşüt, Foriba ve Logo entegrasyonlarıyla e-Fatura ve e-Arşiv. Ödenen her sipariş satış faturasına dönüşür, KDV satır bazlı hesaplanır ve fatura kendi muhasebe sağlayıcınız üzerinden kesilir — kasada ayrıca fatura yazmak zorunda kalmadan.",
     },
     intro:
-      'HummyTummy e-Fatura & e-Dönüşüm modülü, POS\'ta ödemesi tamamlanan siparişi bir satış faturasına dönüştürür ve bu faturayı bağladığınız muhasebe sağlayıcısı üzerinden e-Fatura ya da e-Arşiv olarak keser. Her satır kaleminin KDV oranı (%0, %1, %10 veya %20) yerleşik olarak hesaplanır; unvan, VKN ve vergi dairesi gibi şirket bilgileriniz faturaya işlenir. Bu bir "anahtar teslim" sihir değil, kendi Paraşüt, Foriba veya Logo hesabınıza bağlanan gerçek bir entegrasyondur: Ayarlar → Muhasebe ekranında sağlayıcı seçilene kadar modül varsayılan olarak kapalıdır (NONE). Sağlayıcınızı tanımladığınız andan itibaren satıştan faturaya olan yol kesintisiz akar, muhasebeye ikinci kez elle giriş yapma derdi ortadan kalkar.',
+      'HummyTummy e-Fatura & e-Dönüşüm modülü, POS\'ta ödemesi tamamlanan siparişi bir satış faturasına dönüştürür ve bu faturayı bağladığınız muhasebe sağlayıcısı üzerinden e-Fatura ya da e-Arşiv olarak keser. Her satır kaleminin KDV oranı (%0, %1, %10 veya %20) yerleşik olarak hesaplanır; unvan, VKN ve vergi dairesi gibi şirket bilgileriniz faturaya işlenir. Bu bir "anahtar teslim" sihir değil, kendi Nilvera, Paraşüt, Foriba veya Logo hesabınıza bağlanan gerçek bir entegrasyondur: Ayarlar → Muhasebe ekranında sağlayıcı seçilene kadar modül varsayılan olarak kapalıdır (NONE). Sağlayıcınızı tanımladığınız andan itibaren satıştan faturaya olan yol kesintisiz akar, muhasebeye ikinci kez elle giriş yapma derdi ortadan kalkar.',
     blocks: [
       {
         title: "Ödemeden faturaya tek ve kesintisiz akış",
@@ -1199,10 +1199,10 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         ],
       },
       {
-        title: "Kendi sağlayıcınıza bağlanın: Paraşüt, Foriba, Logo",
-        body: "Modül, hazır bir e-Fatura kontürü satmaz; sizin mevcut Paraşüt, Foriba veya Logo hesabınıza bağlanır. Ayarlar → Muhasebe ekranında sağlayıcıyı seçer, o sağlayıcının kimlik bilgilerini (ör. Paraşüt için firma ve API bilgileri) girersiniz. Sağlayıcı seçilmeden modül kapalıdır (NONE), yani hiçbir fatura sessizce dışarı çıkmaz. Sağlayıcınızı ileride değiştirirseniz, sistem faturaları yeni sağlayıcıya yeniden senkronize eder ve aynı faturanın iki kez kesilmesini önleyecek şekilde çalışır — mükerrer fatura riskini taşımazsınız.",
+        title: "Kendi sağlayıcınıza bağlanın: Nilvera, Paraşüt, Foriba, Logo",
+        body: "Modül, hazır bir e-Fatura kontörü satmaz; sizin mevcut Nilvera, Paraşüt, Foriba veya Logo hesabınıza bağlanır. Ayarlar → Muhasebe ekranında sağlayıcıyı seçer, o sağlayıcının kimlik bilgilerini (ör. Paraşüt için firma ve API bilgileri) girersiniz (Nilvera için yalnızca panelinizden ürettiğiniz API anahtarı yeterlidir). Mevcut hesabınızı bağlarız, kontörü ikinci kez ödemezsiniz; entegratörünüz yoksa hesap açılışında yardımcı oluruz. Sağlayıcı seçilmeden modül kapalıdır (NONE), yani hiçbir fatura sessizce dışarı çıkmaz. Sağlayıcınızı ileride değiştirirseniz, sistem faturaları yeni sağlayıcıya yeniden senkronize eder ve aynı faturanın iki kez kesilmesini önleyecek şekilde çalışır — mükerrer fatura riskini taşımazsınız.",
         bullets: [
-          "Üç sağlayıcı seçeneği: Paraşüt, Foriba ve Logo — kendi hesabınızın kimlik bilgileriyle",
+          "Dört sağlayıcı seçeneği: Nilvera, Paraşüt, Foriba ve Logo — kendi hesabınızın kimlik bilgileriyle",
           "Varsayılan kapalı (NONE): sağlayıcı tanımlanana kadar hiçbir fatura otomatik gönderilmez",
           "Sağlayıcı değişimine dayanıklı: sağlayıcı değiştiğinde faturalar yeniden senkronize edilir",
           "Mükerrer faturaya karşı korumalı: aynı satış için ikinci bir fatura kesilmesini engelleyen senkron mantığı",
@@ -1214,7 +1214,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       steps: [
         {
           title: "Sağlayıcınızı bağlayın",
-          body: "Ayarlar → Muhasebe ekranından Paraşüt, Foriba veya Logo'yu seçin ve ilgili sağlayıcının kimlik bilgilerini girin. Sağlayıcı seçilene kadar modül kapalı (NONE) kalır; hiçbir fatura kendiliğinden gönderilmez.",
+          body: "Ayarlar → Muhasebe ekranından Nilvera, Paraşüt, Foriba veya Logo'yu seçin ve ilgili sağlayıcının kimlik bilgilerini girin. Sağlayıcı seçilene kadar modül kapalı (NONE) kalır; hiçbir fatura kendiliğinden gönderilmez.",
         },
         {
           title: "Şirket ve vergi bilgilerinizi tanımlayın",
@@ -1232,7 +1232,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     },
     advantages: [
       "Ödemeden faturaya kesintisiz akış: ödenen sipariş, çift giriş olmadan satış faturasına dönüşür",
-      "Paraşüt, Foriba ve Logo entegrasyonu — kendi muhasebe hesabınıza bağlanır",
+      "Nilvera, Paraşüt, Foriba ve Logo entegrasyonu — kendi muhasebe hesabınıza bağlanır",
       "Satır bazlı KDV (%0 / %1 / %10 / %20) yerleşik hesaplanır, varsayılan %10",
       "e-Fatura ve e-Arşiv ile satış ve iade faturası desteği",
       "Varsayılan kapalı (NONE): sağlayıcı tanımlanana kadar hiçbir fatura sessizce gönderilmez",
@@ -1241,11 +1241,11 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Bu modül anahtar teslim mi çalışıyor, ayrıca bir muhasebe hesabı gerekiyor mu?",
-        a: "Anahtar teslim değildir; kendi Paraşüt, Foriba veya Logo hesabınıza bağlanan bir entegrasyondur. Ayarlar → Muhasebe ekranında sağlayıcınızı seçip kimlik bilgilerinizi girdiğinizde çalışır. Sağlayıcı tanımlanana kadar modül kapalıdır (NONE).",
+        a: "Anahtar teslim değildir; kendi Nilvera, Paraşüt, Foriba veya Logo hesabınıza bağlanan bir entegrasyondur. Ayarlar → Muhasebe ekranında sağlayıcınızı seçip kimlik bilgilerinizi girdiğinizde çalışır. Sağlayıcı tanımlanana kadar modül kapalıdır (NONE).",
       },
       {
         q: "Hangi e-Dönüşüm sağlayıcılarını destekliyorsunuz?",
-        a: "Paraşüt, Foriba ve Logo entegrasyonları mevcuttur. Varsayılan ayar NONE'dır, yani modül kapalı gelir; hangi sağlayıcıyla çalışacağınızı siz seçersiniz.",
+        a: "Nilvera, Paraşüt, Foriba ve Logo entegrasyonları mevcuttur. Varsayılan ayar NONE'dır, yani modül kapalı gelir; hangi sağlayıcıyla çalışacağınızı siz seçersiniz.",
       },
       {
         q: "e-Fatura mükellefi değilim, yine de belge kesebilir miyim?",

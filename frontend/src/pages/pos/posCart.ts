@@ -197,6 +197,31 @@ export function normalizeCartLines(items: CartItem[]): CartItem[] {
   });
 }
 
+/** Carry a saved line's marş state back into the cart (absent when unset). */
+function holdOf(item: Pick<OrderItem, 'held' | 'course'>): Pick<CartItem, 'held' | 'course'> {
+  return {
+    ...(item.held ? { held: true } : {}),
+    ...(item.course ? { course: item.course } : {}),
+  };
+}
+
+/**
+ * Marş / bekletme: hold a line back from the kitchen (optionally in a
+ * course), or release it. Releasing clears the course too.
+ */
+export function setLineHold(
+  prev: CartItem[],
+  lineId: string,
+  held: boolean,
+  course?: number,
+): CartItem[] {
+  return prev.map((item) => {
+    if (getCartLineId(item) !== lineId) return item;
+    const { held: _h, course: _c, ...rest } = item;
+    return held ? { ...rest, held: true, ...(course ? { course } : {}) } : rest;
+  });
+}
+
 /** Set a line's quantity by lineId, leaving sibling lines of the same product intact. */
 export function updateLineQuantity(
   prev: CartItem[],
@@ -439,6 +464,7 @@ export function mapOrderItemsToCart(
         quantity: qty,
         notes: item.notes || undefined,
         comboSelections: kids.map((k) => ({ groupId: '', componentProductId: k.productId })),
+        ...holdOf(item),
       });
     } else {
       // Standalone → use the CHARGED unit price (item.unitPrice), not the
@@ -449,9 +475,35 @@ export function mapOrderItemsToCart(
         quantity: item.quantity,
         notes: item.notes || undefined,
         modifiers: mapModifiers(item),
+        ...holdOf(item),
       });
     }
   }
   // Stamp line identities (suffix-deduped) so loaded lines are targetable.
   return normalizeCartLines(result);
+}
+
+/**
+ * Kuver and servis ücreti preview for the cart. Mirrors the backend's
+ * computeOrderCharges (order-charges.calculator.ts); the server stays the
+ * source of truth for the stored amounts.
+ */
+export function computeCartCharges(args: {
+  subtotal: number;
+  discount: number;
+  guestCount: number | null | undefined;
+  isDineIn: boolean;
+  coverChargePerGuest?: number | string | null;
+  serviceChargePercent?: number | string | null;
+}): { cover: number; service: number } {
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  if (!args.isDineIn) return { cover: 0, service: 0 };
+  const perGuest = Math.max(0, Number(args.coverChargePerGuest ?? 0) || 0);
+  const percent = Math.max(0, Number(args.serviceChargePercent ?? 0) || 0);
+  const guests = Math.max(0, Math.floor(Number(args.guestCount ?? 0)));
+  const items = Math.max(0, args.subtotal - Math.min(Math.max(0, args.discount), args.subtotal));
+  return {
+    cover: round2(perGuest * guests),
+    service: round2((items * percent) / 100),
+  };
 }

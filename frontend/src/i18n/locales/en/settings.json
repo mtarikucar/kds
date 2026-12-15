@@ -118,6 +118,9 @@
         "password": "Password",
         "integratorId": "Integrator ID (v2)",
         "integratorSecret": "Integrator Secret (v2)",
+        "supplierId": "Supplier ID",
+        "apiSecret": "API Secret Key",
+        "executorEmail": "Operator e-mail",
         "apiKey": "API Key"
       }
     },
@@ -747,7 +750,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Nilvera API URL",
     "nilveraApiKey": "Nilvera API Key",
-    "nilveraApiUrlHint": "Confirm the API URL from your Nilvera panel (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Leave empty to use the live address (https://api.nilvera.com). For a test key, enter https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "Static key generated in your Nilvera panel (Persisted Access Token).",
     "credentialStored": "Stored — enter a new value to replace"
   },
@@ -774,5 +777,40 @@
   "customerSelfPay": {
     "title": "Customer self-pay (PayTR)",
     "description": "Let guests pay from their own phone with PayTR straight from the QR menu. Turkey-region tenants only; a PayTR account is required."
+  },
+  "charges": {
+    "title": "Cover and service charge",
+    "description": "Added automatically to dine-in orders, never to takeaway or delivery. Discounts apply to the items only.",
+    "coverPerGuest": "Cover per guest",
+    "coverPerGuestDesc": "Added per guest once the guest count is entered at the till. 0 turns it off.",
+    "servicePercent": "Service charge (%)",
+    "servicePercentDesc": "A percentage of the items total after discount. 0 turns it off.",
+    "taxRate": "VAT rate",
+    "taxRateDesc": "The VAT the cover and service charge carry on receipts and invoices.",
+    "invalidAmount": "Enter a valid amount",
+    "invalidPercent": "Enter a rate between 0 and 50"
+  },
+  "hotelPms": {
+    "title": "Hotel PMS (HotelRunner)",
+    "connected": "Connected",
+    "intro": "If you run a hotel restaurant you can charge bills to the guest's room. In HotelRunner open Custom Apps → POS Integrations, add an integration and enter its Hotel ID (HR ID), token and POS ID here.",
+    "hrId": "Hotel ID (HR ID)",
+    "posId": "POS ID",
+    "token": "Token",
+    "tokenKept": "Saved (type a new one to replace it)",
+    "department": "Sales department",
+    "revenueAccount": "Revenue account",
+    "useMapping": "Use HotelRunner mapping",
+    "save": "Save",
+    "test": "Test connection",
+    "testOk": "Connection works; departments and revenue accounts loaded.",
+    "mappingHint": "If you leave department and revenue account empty, HotelRunner's Data Conversions mapping or its default is used.",
+    "failedCancels": "Some room charges could not be cancelled in the hotel system. Retry, or remove them in HotelRunner by hand.",
+    "retryCancel": "Retry",
+    "room": "Room",
+    "saved": "Hotel connection saved",
+    "saveFailed": "Could not save the hotel connection",
+    "testFailed": "Could not reach the hotel system",
+    "cancelFailed": "The cancel failed again"
   }
 }
