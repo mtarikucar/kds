@@ -251,8 +251,7 @@ function makeTrendyolContext(
     params?: Record<string, string>;
   } = {},
 ): ExecutionContext {
-  const timestamp =
-    opts.timestamp ?? Math.floor(Date.now() / 1000);
+  const timestamp = opts.timestamp ?? Math.floor(Date.now() / 1000);
   const rawBody = Buffer.from(JSON.stringify(bodyObj), "utf8");
   const signedPayload = `${timestamp}.${rawBody.toString("utf8")}`;
   let signature = createHmac("sha256", opts.secret ?? TY_SECRET)
@@ -278,9 +277,9 @@ function makeTrendyolContext(
 describe("WebhookAuthGuard — Trendyol HMAC (B-webhook-auth)", () => {
   it("accepts a body with a valid sha256 HMAC signature", () => {
     const guard = makeTrendyolGuard();
-    expect(
-      guard.canActivate(makeTrendyolContext({ orderNumber: "123" })),
-    ).toBe(true);
+    expect(guard.canActivate(makeTrendyolContext({ orderNumber: "123" }))).toBe(
+      true,
+    );
   });
 
   it("rejects a tampered signature", () => {
@@ -366,7 +365,9 @@ describe("WebhookAuthGuard — Trendyol HMAC (B-webhook-auth)", () => {
     ).toBe(true);
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(warnSpy.mock.calls[0][0]).toMatch(/none of the known restaurant-id/i);
+    expect(warnSpy.mock.calls[0][0]).toMatch(
+      /none of the known restaurant-id/i,
+    );
     warnSpy.mockRestore();
   });
 
@@ -376,9 +377,9 @@ describe("WebhookAuthGuard — Trendyol HMAC (B-webhook-auth)", () => {
       .spyOn((guard as any).logger, "warn")
       .mockImplementation(() => undefined);
 
-    expect(
-      guard.canActivate(makeTrendyolContext({ orderNumber: "123" })),
-    ).toBe(true);
+    expect(guard.canActivate(makeTrendyolContext({ orderNumber: "123" }))).toBe(
+      true,
+    );
 
     expect(warnSpy).not.toHaveBeenCalled();
     warnSpy.mockRestore();

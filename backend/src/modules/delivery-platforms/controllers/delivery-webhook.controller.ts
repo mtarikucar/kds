@@ -147,7 +147,9 @@ export class DeliveryWebhookController {
    * (customer/platform cancel, courier picked up, ...). remoteOrderId is
    * the value we returned on order creation, i.e. DH's order token.
    */
-  @Put("yemeksepeti/remoteId/:remoteId/remoteOrder/:remoteOrderId/posOrderStatus")
+  @Put(
+    "yemeksepeti/remoteId/:remoteId/remoteOrder/:remoteOrderId/posOrderStatus",
+  )
   @WebhookPlatform("YEMEKSEPETI")
   @HttpCode(HttpStatus.OK)
   async yemeksepetiPosOrderStatus(

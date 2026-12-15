@@ -275,8 +275,18 @@ describe("YemeksepetiAdapter (Delivery Hero POS middleware)", () => {
   describe("catalog and availability", () => {
     it("pushes the catalog in DH's schema to the chain endpoint", async () => {
       await adapter.syncMenu(cfg(), [
-        { externalItemId: "p1", name: "Lahmacun", price: 90, isAvailable: true },
-        { externalItemId: "p2", name: "Ayran", price: 15.5, isAvailable: false },
+        {
+          externalItemId: "p1",
+          name: "Lahmacun",
+          price: 90,
+          isAvailable: true,
+        },
+        {
+          externalItemId: "p2",
+          name: "Ayran",
+          price: 15.5,
+          isAvailable: false,
+        },
       ]);
       expect(sent().method).toBe("PUT");
       expect(sent().url).toBe("/v2/chains/chain-1/catalog");

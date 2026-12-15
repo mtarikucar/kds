@@ -29,9 +29,7 @@ describe("DeliveryWebhookController (yemeksepeti)", () => {
   beforeEach(() => {
     parseWebhookOrder = jest.fn().mockReturnValue({ externalId: "ext-1" });
     configService = {
-      findByRemoteRestaurantId: jest
-        .fn()
-        .mockResolvedValue({ tenantId: "t1" }),
+      findByRemoteRestaurantId: jest.fn().mockResolvedValue({ tenantId: "t1" }),
     };
     orderService = {
       processIncomingOrder: jest.fn().mockResolvedValue({ id: "ord-1" }),
@@ -128,7 +126,9 @@ describe("DeliveryWebhookController (yemeksepeti)", () => {
   });
 
   it("starts a catalog push when DH asks for the menu", async () => {
-    const menuSync = { syncMenuToPlatform: jest.fn().mockResolvedValue(undefined) };
+    const menuSync = {
+      syncMenuToPlatform: jest.fn().mockResolvedValue(undefined),
+    };
     const c = new DeliveryWebhookController(
       configService as unknown as DeliveryConfigService,
       orderService as unknown as DeliveryOrderService,
@@ -203,7 +203,11 @@ describe("DeliveryWebhookController (yemeksepeti)", () => {
         reason: "customer complaint",
         refundId: "rf-1",
       });
-      expect(out).toMatchObject({ status: "ok", applied: true, type: "partial" });
+      expect(out).toMatchObject({
+        status: "ok",
+        applied: true,
+        type: "partial",
+      });
       // Refund is inbound — never starts a new order.
       expect(orderService.processIncomingOrder).not.toHaveBeenCalled();
     });
@@ -241,7 +245,11 @@ describe("DeliveryWebhookController (yemeksepeti)", () => {
         reason: "order is SERVED — too late to amend",
       });
       const out = await ctrl.trendyolAmend("r-1", "ext-9", {});
-      expect(out).toMatchObject({ status: "ok", applied: false, refused: true });
+      expect(out).toMatchObject({
+        status: "ok",
+        applied: false,
+        refused: true,
+      });
     });
   });
 });

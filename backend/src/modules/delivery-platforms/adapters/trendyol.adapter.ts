@@ -422,7 +422,10 @@ export class TrendyolAdapter extends BaseAdapter implements PlatformAdapter {
       notes: notes.join(" · ") || undefined,
       items,
       totalAmount,
-      discount: Math.max(0, Math.round((totalAmount - finalAmount) * 100) / 100),
+      discount: Math.max(
+        0,
+        Math.round((totalAmount - finalAmount) * 100) / 100,
+      ),
       finalAmount,
       rawPayload: raw,
       createdAt:

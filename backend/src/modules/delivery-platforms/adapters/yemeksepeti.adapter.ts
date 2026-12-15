@@ -322,7 +322,9 @@ export class YemeksepetiAdapter extends BaseAdapter implements PlatformAdapter {
   // ---------------------------------------------------------------------
 
   parseWebhookOrder(rawPayload: Record<string, any>): NormalizedOrder {
-    const toModifiers = (toppings: any[] | undefined): NormalizedOrderModifier[] => {
+    const toModifiers = (
+      toppings: any[] | undefined,
+    ): NormalizedOrderModifier[] => {
       const out: NormalizedOrderModifier[] = [];
       for (const t of toppings ?? []) {
         out.push({
@@ -386,13 +388,14 @@ export class YemeksepetiAdapter extends BaseAdapter implements PlatformAdapter {
       noteParts.push(String(rawPayload.comments.customerComment));
     }
     if (rawPayload.shortCode || rawPayload.code) {
-      noteParts.push(
-        `Yemeksepeti #${rawPayload.shortCode || rawPayload.code}`,
-      );
+      noteParts.push(`Yemeksepeti #${rawPayload.shortCode || rawPayload.code}`);
     }
     if (rawPayload.expeditionType === "pickup") {
       noteParts.push("Gel-al siparişi");
-    } else if (rawPayload.delivery && rawPayload.delivery.riderPickupTime == null) {
+    } else if (
+      rawPayload.delivery &&
+      rawPayload.delivery.riderPickupTime == null
+    ) {
       noteParts.push("Restoran kuryesiyle teslim");
     }
     const collect = num(rawPayload.price?.collectFromCustomer);
@@ -414,7 +417,8 @@ export class YemeksepetiAdapter extends BaseAdapter implements PlatformAdapter {
       discount,
       finalAmount: grandTotal,
       rawPayload,
-      ...(rawPayload.createdAt && Number.isFinite(Date.parse(rawPayload.createdAt))
+      ...(rawPayload.createdAt &&
+      Number.isFinite(Date.parse(rawPayload.createdAt))
         ? { createdAt: new Date(rawPayload.createdAt) }
         : {}),
     };

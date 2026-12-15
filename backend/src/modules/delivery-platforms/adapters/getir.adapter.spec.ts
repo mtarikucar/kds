@@ -51,7 +51,10 @@ describe("GetirAdapter (GetirFood external API)", () => {
       }),
     );
     expect(sent().url).toBe("/auth/login");
-    expect(sent().data).toEqual({ appSecretKey: "a", restaurantSecretKey: "b" });
+    expect(sent().data).toEqual({
+      appSecretKey: "a",
+      restaurantSecretKey: "b",
+    });
     expect(out.token).toBe("g");
     expect(out.expiresAt.getTime() - before).toBeLessThanOrEqual(
       55 * 60_000 + 1000,
