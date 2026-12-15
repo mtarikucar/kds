@@ -68,6 +68,7 @@ export function FiscalDevicesPanel() {
             <option value="fiscal_hugin">Hugin</option>
             <option value="fiscal_beko">Beko</option>
             <option value="fiscal_paygo">Paygo (SP630)</option>
+            <option value="fiscal_tokenx">Token (TokenX)</option>
           </select>
         </label>
         <label className="flex flex-col text-xs">
@@ -76,7 +77,11 @@ export function FiscalDevicesPanel() {
             value={serial}
             onChange={(e) => setSerial(e.target.value)}
             className="rounded border px-2 py-1.5 text-sm"
-            placeholder="ÖKC-…"
+            placeholder={
+              providerId === 'fiscal_tokenx'
+                ? t('hummytummy.fiscalDevices.tokenxPlaceholder')
+                : 'ÖKC-…'
+            }
           />
         </label>
         <label className="flex flex-col text-xs">
@@ -95,6 +100,11 @@ export function FiscalDevicesPanel() {
           {t('hummytummy.fiscalDevices.register')}
         </button>
       </form>
+      )}
+      {isAdmin && providerId === 'fiscal_tokenx' && (
+        <p className="rounded bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          {t('hummytummy.fiscalDevices.tokenxHint')}
+        </p>
       )}
 
       <QueryStateGate

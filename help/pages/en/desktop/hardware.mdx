@@ -103,6 +103,22 @@ register, charge a card terminal, and show an order on a screen.
   such as screen commands are retried on their own if needed.
 </Callout>
 
+## Token ÖKC (no bridge)
+
+New-generation Token ÖKCs (e.g. Token 400TR) **need no local bridge**: the receipt goes to the
+device through Token's cloud service.
+
+1. In **Settings → Fiscal Devices**, choose **Token (TokenX)** as the provider.
+2. Paste the text under the QR code on the device screen (e.g. `123_45_678`) into **Serial** and
+   press **Register**. The terminal number is taken from that text automatically.
+3. When a payment is taken the receipt is sent to Token and shows as **queued**. When the cashier
+   completes it on the device, the status turns **issued** by itself, with the receipt and Z numbers.
+
+<Callout type="info">
+  Z reports and reprints are done **from the device's own menu**. A receipt that has not printed
+  yet can be withdrawn from the panel; a printed receipt is voided on the device.
+</Callout>
+
 ## Branch scope and security
 
 - Commands are **branch-scoped**: a manager authorized for a single branch can only drive

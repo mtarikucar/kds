@@ -12,6 +12,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../outbox/outbox.service";
 import { FiscalProviderRegistry } from "./fiscal-provider.registry";
 import { FiscalReceiptRequest } from "./fiscal-provider.interface";
+import { TOKENX_PROVIDER_ID } from "./adapters/tokenx-fiscal-provider";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { MetricsService } from "../../common/metrics/metrics.service";
 import { captureException } from "../../sentry.config";
@@ -82,6 +83,25 @@ export class FiscalService {
           `ÖKC provider (fiscal_hugin / fiscal_beko). e-Fatura/e-Arşiv is issued ` +
           `automatically on order payment via the Accounting integration, not here.`,
       );
+    }
+
+    // Token ÖKC: the device's QR code reads "merchantId_branchId_terminalId".
+    // Accept the whole QR text and keep the terminal id as the serial.
+    if (dto.providerId === TOKENX_PROVIDER_ID && dto.serial.includes("_")) {
+      const parts = dto.serial.trim().split("_");
+      const terminalId = parts[parts.length - 1];
+      if (!terminalId) {
+        throw new BadRequestException("Token QR code has no terminal id.");
+      }
+      dto = {
+        ...dto,
+        serial: terminalId,
+        config: {
+          ...(dto.config ?? {}),
+          tokenxMerchantId: parts[0],
+          tokenxBranchId: parts.length > 2 ? parts[1] : undefined,
+        },
+      };
     }
 
     const branchId = dto.branchId ?? scope.branchId ?? null;
@@ -262,7 +282,10 @@ export class FiscalService {
     // with backoff.
     const provider = this.registry.get(device.providerId);
     try {
-      const result = await provider.issueReceipt(req);
+      const result = await provider.issueReceipt({
+        ...req,
+        fiscalReceiptId: row.id,
+      });
       // Honour the provider's THREE-state result. For on-prem ÖKC (GMP-3) the
       // normal case is `queued`: the receipt was enqueued onto the device-mesh
       // and the bridge has not acked yet. A `queued` result MUST stay queued —
@@ -473,6 +496,78 @@ export class FiscalService {
   // yazarkasa drivers do not handle parallel writes gracefully).
   private static readonly RETRY_COOLDOWN_MS = 30_000;
 
+  /**
+   * Result reported later by a cloud provider's callback (TokenX): the
+   * device printed (issued), the cashier abandoned it (failed) or the fiş
+   * was voided on the device (cancelled). Only a still-open receipt of that
+   * provider moves; a replayed callback is a no-op.
+   */
+  async completeExternal(args: {
+    providerId: string;
+    fiscalReceiptId: string;
+    terminalSerial?: string;
+    outcome: "issued" | "failed" | "cancelled";
+    fiscalNo?: string;
+    fiscalZNo?: string;
+    error?: string;
+  }) {
+    const row = await this.prisma.fiscalReceipt.findFirst({
+      where: { id: args.fiscalReceiptId, providerId: args.providerId },
+      include: { fiscalDevice: { select: { serial: true } } },
+    });
+    if (!row) return null;
+    if (
+      args.terminalSerial &&
+      row.fiscalDevice?.serial &&
+      row.fiscalDevice.serial !== args.terminalSerial
+    ) {
+      this.logger.warn(
+        `Fiscal callback terminal mismatch for receipt=${row.id}: ${args.terminalSerial}`,
+      );
+      return null;
+    }
+    const from =
+      args.outcome === "cancelled"
+        ? ["issued", "queued"]
+        : ["queued", "failed"];
+    const res = await this.prisma.fiscalReceipt.updateMany({
+      where: { id: row.id, status: { in: from } },
+      data: {
+        status: args.outcome,
+        fiscalNo: args.fiscalNo ?? row.fiscalNo,
+        fiscalZNo: args.fiscalZNo ?? row.fiscalZNo,
+        issuedAt: args.outcome === "issued" ? new Date() : row.issuedAt,
+        lastError:
+          args.outcome === "issued" ? null : (args.error ?? args.outcome),
+      },
+    });
+    if (res.count === 0) return null;
+    if (args.outcome !== "cancelled") {
+      this.countIssued(args.outcome);
+      await this.outbox
+        .append({
+          type:
+            args.outcome === "issued"
+              ? "fiscal.receipt.printed.v1"
+              : "fiscal.receipt.failed.v1",
+          tenantId: row.tenantId,
+          payload: {
+            fiscalReceiptId: row.id,
+            fiscalDeviceId: row.fiscalDeviceId,
+            fiscalNo: args.fiscalNo,
+            error: args.error,
+          },
+        })
+        .catch(
+          captureSwallowedEmit(this.logger, {
+            module: "fiscal-core",
+            op: "completeExternal",
+          }),
+        );
+    }
+    return this.prisma.fiscalReceipt.findUnique({ where: { id: row.id } });
+  }
+
   async retryFailed(scope: BranchScope, fiscalReceiptId: string) {
     const row = await this.prisma.fiscalReceipt.findFirst({
       where: { id: fiscalReceiptId, ...this.recoveryScope(scope) },
@@ -503,6 +598,7 @@ export class FiscalService {
         fiscalDeviceId: row.fiscalDeviceId,
         orderId: row.orderId ?? undefined,
         idempotencyKey: row.idempotencyKey, // SAME key — provider dedupes
+        fiscalReceiptId: row.id,
         lines: row.lines.map((l) => ({
           productCode: l.productCode,
           name: l.name,

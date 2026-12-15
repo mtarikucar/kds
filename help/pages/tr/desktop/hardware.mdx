@@ -104,6 +104,22 @@ kart terminalinden tahsilat ve ekranda sipariş gösterme.
   güvenli işlemler ise gerekirse kendiliğinden yeniden denenir.
 </Callout>
 
+## Token yazarkasa (köprüsüz)
+
+Token marka yeni nesil yazarkasalar (ör. Token 400TR) **yerel köprü gerektirmez**: fiş, Token'ın
+bulut servisi üzerinden doğrudan cihaza gider.
+
+1. **Ayarlar → Mali Cihazlar** bölümünde sağlayıcı olarak **Token (TokenX)** seçin.
+2. Yazarkasanın ekranındaki karekodun altındaki metni (ör. `123_45_678`) **Seri No** alanına
+   yapıştırın ve **Kaydet**'e basın. Sistem bu metinden terminal numarasını kendisi ayırır.
+3. Ödeme alındığında fiş Token'a gönderilir ve **kuyrukta** görünür. Kasiyer cihazda fişi
+   tamamladığında durum kendiliğinden **kesildi** olur; fiş ve Z numarası kayda geçer.
+
+<Callout type="info">
+  Z raporu ve fiş yeniden basımı **yazarkasanın kendi menüsünden** yapılır. Henüz basılmamış bir
+  fiş panelden geri çekilebilir; basılmış bir fişin iptali cihaz üzerinden yapılır.
+</Callout>
+
 ## Şube kapsamı ve güvenlik
 
 - Komutlar **şube kapsamına** bağlıdır: tek bir şubeye yetkili bir müdür yalnızca o şubedeki
