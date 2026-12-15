@@ -130,5 +130,58 @@
     "loading": "Huquqiy hujjatlar yuklanmoqda…",
     "unavailable": "Huquqiy hujjatlarni yuklab bo‘lmadi. Ular qabul qilinmaguncha to‘lov boshlanmaydi.",
     "required": "Davom etish uchun uchala hujjatni ham qabul qiling."
+  },
+  "pay": {
+    "title": "Xavfsiz to'lov",
+    "loading": "To'lov ma'lumotlari yuklanmoqda…",
+    "summary": "Buyurtma tafsilotlari",
+    "total": "Jami",
+    "testMode": "SINOV REJIMI",
+    "submit": "{{amount}} to'lash",
+    "secureNote": "Karta ma'lumotlaringiz serverlarimizga kelmaydi: ular to'g'ridan-to'g'ri PayTR'ga yuboriladi va to'lov bankingiz sahifasida 3D Secure orqali tasdiqlanadi.",
+    "fields": {
+      "owner": "Kartadagi ism",
+      "number": "Karta raqami",
+      "expiry": "Amal qilish muddati (OO/YY)",
+      "expiryPlaceholder": "OO/YY",
+      "cvv": "CVV kodi"
+    },
+    "storeCard": {
+      "label": "Avtomatik yangilash: kartam PayTR'da xavfsiz saqlansin va litsenziya tugashidan 1 kun oldin undan {{amount}} TL avtomatik yechilsin. Buni istalgan vaqtda paneldan o'chirib qo'yishim mumkin.",
+      "when": "Birinchi avtomatik yechim: {{date}}"
+    },
+    "errors": {
+      "owner": "Kartadagi ismni kiriting.",
+      "number": "To'g'ri karta raqamini kiriting.",
+      "expiry": "To'g'ri amal qilish muddatini kiriting (OO/YY).",
+      "cvv": "To'g'ri CVV kodini kiriting.",
+      "completed": "Bu to'lov allaqachon amalga oshirilgan.",
+      "failed": "To'lov urinishi muvaffaqiyatsiz bo'ldi. Iltimos, to'lovni paneldan qaytadan boshlang.",
+      "expired": "To'lov havolasining muddati tugagan. Iltimos, to'lovni paneldan qaytadan boshlang.",
+      "notFound": "To'lov havolasi topilmadi.",
+      "generic": "To'lovni boshlab bo'lmadi. Birozdan so'ng qayta urinib ko'ring."
+    }
+  },
+  "autoRenew": {
+    "eyebrow": "Obuna va to'lov",
+    "title": "Avtomatik yangilash",
+    "loading": "Yuklanmoqda…",
+    "loadError": "Avtomatik yangilash ma'lumotlarini yuklab bo'lmadi.",
+    "on": "Avtomatik yangilash yoqilgan",
+    "off": "Avtomatik yangilash o'chirilgan",
+    "nextCharge": "Keyingi yechim: {{date}} — {{amount}} saqlangan kartangizdan yechiladi.",
+    "offHint": "Yoqsangiz, litsenziyangiz tugashidan 1 kun oldin saqlangan kartangizdan yangilanadi.",
+    "noCardHint": "Avtomatik yangilash uchun saqlangan karta kerak.",
+    "toggleLabel": "Avtomatik yangilashni yoqish yoki o'chirish",
+    "card": "Karta",
+    "expires": "Amal qilish muddati: {{date}}",
+    "change": "Kartani almashtirish",
+    "remove": "Kartani o'chirish",
+    "removeConfirm": "Ha, kartani o'chirish",
+    "cancel": "Bekor qilish",
+    "noCard": "Saqlangan kartangiz yo'q. Keyingi to'lovda «Avtomatik yangilash» belgisini qo'yib, kartangizni PayTR'da xavfsiz saqlashingiz mumkin.",
+    "removeWarning": "Karta PayTR'dan o'chiriladi va avtomatik yangilash o'chadi. Litsenziyani muddati tugashidan oldin qo'lda yangilashingiz kerak bo'ladi.",
+    "changeHint": "Kartani almashtirish uchun keyingi yangilashni yangi karta bilan to'lang va «Avtomatik yangilash» belgisini qo'ying. Yangilash davri ochilganda bu tugma sizni to'g'ridan-to'g'ri to'lov sahifasiga olib boradi.",
+    "saveError": "O'zgarishni saqlab bo'lmadi."
   }
 }

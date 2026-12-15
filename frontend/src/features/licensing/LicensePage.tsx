@@ -16,6 +16,9 @@ import {
   useTenantInvoices,
 } from './licensingApi';
 import Button from '../../components/ui/Button';
+import { useAuthStore } from '../../store/authStore';
+import { UserRole } from '../../types';
+import AutoRenewCard from './AutoRenewCard';
 
 /**
  * "Lisans & Erişim" — what the tenant owns, when it renews, and what it costs.
@@ -86,6 +89,8 @@ const LicensePage = () => {
   const navigate = useNavigate();
   const { license, owned, credits, renewal, isLoading } = useEntitlements();
   const { data: invoices = [] } = useTenantInvoices();
+  // The billing endpoints are ADMIN-only; other roles would only see a 403.
+  const isAdmin = useAuthStore((st) => st.user?.role === UserRole.ADMIN);
 
   if (isLoading) {
     return (
@@ -174,6 +179,9 @@ const LicensePage = () => {
           {t('licensing:license.freeCoreNote')}
         </p>
       </section>
+
+      {/* Subscription & payment: stored card and auto-renew. */}
+      {isAdmin && <AutoRenewCard />}
 
       {/* Owned products */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
