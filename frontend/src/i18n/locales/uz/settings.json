@@ -747,7 +747,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Nilvera API manzili",
     "nilveraApiKey": "Nilvera API kaliti",
-    "nilveraApiUrlHint": "API manzilini Nilvera panelidan tasdiqlang (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Bo'sh qoldirsangiz, asosiy manzil (https://api.nilvera.com) ishlatiladi. Test kaliti uchun https://apitest.nilvera.com kiriting.",
     "nilveraApiKeyHint": "Nilvera panelida yaratilgan doimiy kalit (Persisted Access Token).",
     "credentialStored": "Saqlangan — almashtirish uchun yangi qiymat kiriting"
   },

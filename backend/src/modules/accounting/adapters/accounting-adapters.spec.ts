@@ -416,6 +416,7 @@ describe("NilveraAdapter", () => {
     const http = {
       post: jest.fn(),
       get: jest.fn(),
+      put: jest.fn(),
       delete: jest.fn(),
       defaults: { baseURL: "" } as { baseURL?: string },
     };
@@ -471,12 +472,13 @@ describe("NilveraAdapter", () => {
     );
   });
 
-  it("pushInvoice fails CLOSED without a configured apiUrl (never posts to a guessed host)", async () => {
+  it("pushInvoice uses Nilvera's documented live host when apiUrl is empty", async () => {
     const { adapter, http } = nilvera();
-    await expect(adapter.pushInvoice("tok", "", invoice)).rejects.toThrow(
-      /apiUrl/i,
+    http.post.mockResolvedValue({ data: { UUID: "uuid-live" } });
+    await adapter.pushInvoice("tok", "", invoice);
+    expect(http.post.mock.calls[0][0]).toBe(
+      "https://api.nilvera.com/earchive/Send/Xml",
     );
-    expect(http.post).not.toHaveBeenCalled();
   });
 
   it("setApiBase pins the host independent of authenticate (cached-token path — Foriba parity)", async () => {
@@ -486,7 +488,7 @@ describe("NilveraAdapter", () => {
     // "apiUrl is not configured" for the whole 24h token TTL.
     const { adapter, http } = nilvera();
     http.post.mockResolvedValue({ data: { UUID: "uuid-pinned" } });
-    http.delete.mockResolvedValue({ data: {} });
+    http.put.mockResolvedValue({ data: [] });
 
     adapter.setApiBase("https://apitest.nilvera.com");
 
@@ -498,8 +500,8 @@ describe("NilveraAdapter", () => {
 
     const cancelled = await adapter.cancelInvoice("tok", "", "uuid-pinned");
     expect(cancelled.success).toBe(true);
-    expect(http.delete.mock.calls[0][0]).toBe(
-      "https://apitest.nilvera.com/earchive/Cancel",
+    expect(http.put.mock.calls[0][0]).toBe(
+      "https://apitest.nilvera.com/earchive/Invoices/uuid-pinned/Cancel",
     );
   });
 
@@ -515,21 +517,21 @@ describe("NilveraAdapter", () => {
   it("cancelInvoice really calls the e-Arşiv cancel endpoint and reports success", async () => {
     const { adapter, http } = nilvera();
     http.defaults.baseURL = "https://api.example";
-    http.delete.mockResolvedValue({ data: {} });
+    http.put.mockResolvedValue({ data: [] });
 
     const out = await adapter.cancelInvoice("tok", "", "uuid-1");
 
     expect(out).toEqual({ success: true });
-    const [url, opts] = http.delete.mock.calls[0];
-    expect(url).toBe("https://api.example/earchive/Cancel");
-    expect(opts.data).toEqual(["uuid-1"]);
+    const [url, body, opts] = http.put.mock.calls[0];
+    expect(url).toBe("https://api.example/earchive/Invoices/uuid-1/Cancel");
+    expect(body).toBeUndefined();
     expect(opts.headers.Authorization).toBe("Bearer tok");
   });
 
   it("cancelInvoice NEVER throws — provider refusal maps to success:false with a manual-cancel hint", async () => {
     const { adapter, http } = nilvera();
     http.defaults.baseURL = "https://api.example";
-    http.delete.mockRejectedValue({
+    http.put.mockRejectedValue({
       response: { status: 422, data: { Message: "already reported to GİB" } },
     });
 
@@ -565,7 +567,7 @@ describe("NilveraAdapter", () => {
       adapter.isRegisteredEFaturaUser("k", url, "1234567890"),
     ).resolves.toBe(true);
     expect(http.get.mock.calls[0][0]).toBe(
-      "https://api.example/general/GlobalCompany/Check/TaxNumber/1234567890",
+      "https://api.example/general/GlobalCompany/Check/TaxNumber/1234567890?globalUserType=Invoice",
     );
 
     http.get.mockRejectedValueOnce({ response: { status: 404 } });
