@@ -8,6 +8,9 @@ import { RenewalNotificationsService } from "./renewal-notifications.service";
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
 import { CheckoutModule } from "../checkout/checkout.module";
 import { OutboxModule } from "../outbox/outbox.module";
+import { PaytrAdapterModule } from "../payments/adapters/paytr-adapter.module";
+import { BillingProfileModule } from "../billing-profile/billing-profile.module";
+import { RenewalAutoChargeService } from "./renewal-auto-charge.service";
 
 /**
  * Anniversary + proration for the à-la-carte model.
@@ -33,6 +36,9 @@ import { OutboxModule } from "../outbox/outbox.module";
     PrismaModule,
     CheckoutModule,
     OutboxModule,
+    // Auto-renew charges the stored card (PayTR recurring Direkt API).
+    PaytrAdapterModule,
+    BillingProfileModule,
     // NotificationService (the email templates + transporter) still lives in
     // SubscriptionsModule; the renewal reminder reuses it rather than
     // standing up a second mailer.
@@ -44,6 +50,7 @@ import { OutboxModule } from "../outbox/outbox.module";
     RenewalCycleService,
     RenewalSchedulerService,
     RenewalNotificationsService,
+    RenewalAutoChargeService,
   ],
   exports: [LicensingService, RenewalCycleService],
 })

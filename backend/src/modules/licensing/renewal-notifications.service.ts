@@ -81,6 +81,24 @@ export class RenewalNotificationsService implements OnModuleInit {
       return;
     }
 
+    // Auto-renew on + a chargeable stored card → the copy says the card will
+    // be charged (and how to turn it off) instead of asking for a payment.
+    const billing = await this.prisma.tenantBillingProfile.findUnique({
+      where: { tenantId: payload.tenantId },
+      select: {
+        autoRenew: true,
+        ctokenEnc: true,
+        utokenEnc: true,
+        cardLast4: true,
+        cardRequireCvv: true,
+      },
+    });
+    const autoRenew =
+      !!billing?.autoRenew &&
+      !!billing.ctokenEnc &&
+      !!billing.utokenEnc &&
+      !billing.cardRequireCvv;
+
     await this.notifications.sendRenewalReminder(to, {
       tenantName: tenant.name,
       anniversaryAt: new Date(payload.anniversaryAt),
@@ -89,6 +107,8 @@ export class RenewalNotificationsService implements OnModuleInit {
       currency: payload.currency,
       renewalCycleId: payload.renewalCycleId,
       founderPrice: payload.founderPrice === true,
+      autoRenew,
+      cardLast4: autoRenew ? billing?.cardLast4 ?? null : null,
     });
     this.logger.log(
       `Renewal reminder sent tenant=${payload.tenantId} daysLeft=${payload.daysLeft}`,

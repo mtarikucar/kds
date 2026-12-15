@@ -115,4 +115,34 @@ describe("RenewalNotificationsService", () => {
       status: "ACTIVE",
     });
   });
+
+  it("auto-renew on with a chargeable card → the reminder says the card will be charged", async () => {
+    (prisma.tenantBillingProfile.findUnique as any).mockResolvedValue({
+      autoRenew: true,
+      utokenEnc: "v2:x",
+      ctokenEnc: "v2:y",
+      cardLast4: "4242",
+      cardRequireCvv: false,
+    });
+    await fire();
+    expect(notifications.sendRenewalReminder).toHaveBeenCalledWith(
+      "owner@example.com",
+      expect.objectContaining({ autoRenew: true, cardLast4: "4242" }),
+    );
+  });
+
+  it("auto-renew on but no card (or a CVV-only card) → manual reminder copy", async () => {
+    (prisma.tenantBillingProfile.findUnique as any).mockResolvedValue({
+      autoRenew: true,
+      utokenEnc: "v2:x",
+      ctokenEnc: null,
+      cardLast4: null,
+      cardRequireCvv: false,
+    });
+    await fire();
+    expect(notifications.sendRenewalReminder).toHaveBeenCalledWith(
+      "owner@example.com",
+      expect.objectContaining({ autoRenew: false, cardLast4: null }),
+    );
+  });
 });
