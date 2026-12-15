@@ -41,6 +41,7 @@ describe("TenantBillingProfileService", () => {
         update: jest.fn().mockResolvedValue({}),
       },
       renewalCycle: { findFirst: jest.fn().mockResolvedValue(null) },
+      tenant: { findUnique: jest.fn().mockResolvedValue(null) },
     };
     paytr = {
       listCards: jest.fn().mockResolvedValue([card("CT-NEW")]),
@@ -201,8 +202,35 @@ describe("TenantBillingProfileService", () => {
         anniversaryAt: "2027-12-15T00:00:00.000Z",
         amountCents: 695_000,
         currency: "TRY",
+        billingInterval: "annual",
       });
       expect(JSON.stringify(out)).not.toContain("UT");
+    });
+
+    it("summary: interval, pending switch and the next monthly boundary", async () => {
+      prisma.tenantBillingProfile.findUnique.mockResolvedValue({
+        ...stored(),
+        billingInterval: "monthly",
+        pendingBillingInterval: "annual",
+      });
+      prisma.tenant.findUnique.mockResolvedValue({
+        licenseAnchorAt: new Date("2026-01-31T00:00:00Z"),
+        timezone: "UTC",
+      });
+      jest.useFakeTimers().setSystemTime(new Date("2026-02-10T09:00:00Z"));
+      try {
+        const out = await svc.summary("t-1");
+        expect(out.billingInterval).toBe("monthly");
+        expect(out.pendingBillingInterval).toBe("annual");
+        // The running monthly period ends on 28 Feb (31st clamped); the next
+        // period is bought yearly.
+        expect(out.nextRenewal).toEqual({
+          at: "2026-02-28T00:00:00.000Z",
+          interval: "annual",
+        });
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it("turning auto-renew on requires a stored card", async () => {

@@ -5,14 +5,44 @@ import { QuoteService } from "../checkout/quote.service";
 import { Cart } from "../checkout/checkout.types";
 import { findCoupon, normalizeCouponCode } from "../checkout/coupons";
 import { ADDON_GRACE_DAYS } from "../marketplace/marketplace.types";
-import { LicensingService } from "./licensing.service";
-import { anchorDateFor, nextAnniversary } from "./anniversary";
+import {
+  LicensingService,
+  currentIntervalOf,
+  nextRenewalIntervalOf,
+} from "./licensing.service";
+import {
+  BillingInterval,
+  MONTHLY_ROLL_FORWARD_THRESHOLD_DAYS,
+  anchorDateFor,
+  nextBoundary,
+  normalizeInterval,
+} from "./anniversary";
 
 /** How far ahead of the anniversary a renewal is materialized. */
 export const RENEWAL_LEAD_DAYS = 30;
+/**
+ * Monthly renewals are frozen ~3 days ahead. Kept equal to the monthly
+ * roll-forward window, so a purchase made once the cycle exists runs through
+ * the following month instead of missing the frozen cart.
+ */
+export const MONTHLY_RENEWAL_LEAD_DAYS = MONTHLY_ROLL_FORWARD_THRESHOLD_DAYS;
 
 /** Days before the anniversary a reminder is sent. */
 export const REMINDER_DAYS = [30, 7, 1] as const;
+/** Monthly: one reminder, the day before (alongside the auto-charge). */
+export const MONTHLY_REMINDER_DAYS = [1] as const;
+
+/** Lead time for a cycle that BUYS a period of `interval`. */
+export function renewalLeadDays(interval: BillingInterval): number {
+  return interval === "monthly" ? MONTHLY_RENEWAL_LEAD_DAYS : RENEWAL_LEAD_DAYS;
+}
+
+/** Reminder thresholds for a cycle that buys a period of `interval`. */
+export function reminderDaysFor(
+  interval: BillingInterval,
+): readonly number[] {
+  return interval === "monthly" ? MONTHLY_REMINDER_DAYS : REMINDER_DAYS;
+}
 
 /**
  * The tenant's annual renewal, materialized ahead of time.
@@ -38,29 +68,49 @@ export class RenewalCycleService {
   ) {}
 
   /**
-   * Build (and persist) the renewal for a tenant's next anniversary.
+   * The tenant's next renewal: when (the end of the period that is running,
+   * stepped in its CURRENT interval) and in which interval the next period
+   * is bought (a switch requested in the panel, else the current one).
+   */
+  async nextRenewal(tenantId: string, now = new Date()) {
+    const ctx = await this.licensing.loadContext(tenantId, now);
+    if (!ctx.anchorAt) return null;
+    return {
+      ctx,
+      anniversaryAt: nextBoundary(
+        ctx.anchorAt,
+        anchorDateFor(now, ctx.tz),
+        currentIntervalOf(ctx),
+      ),
+      interval: nextRenewalIntervalOf(ctx),
+    };
+  }
+
+  /**
+   * Build (and persist) the renewal for a tenant's next anniversary — the
+   * next yearly one, or the next monthly one for a monthly tenant.
    *
    * Idempotent on `(tenantId, anniversaryAt)`: the generator cron can run on
-   * every replica and only one cycle exists per year.
+   * every replica and only one cycle exists per boundary.
    */
   async generate(tenantId: string, now = new Date()) {
-    const ctx = await this.licensing.loadContext(tenantId, now);
-    if (!ctx.anchorAt) return null; // never licensed — nothing renews
-
-    const anniversaryAt = nextAnniversary(
-      ctx.anchorAt,
-      anchorDateFor(now, ctx.tz),
-    );
+    const next = await this.nextRenewal(tenantId, now);
+    if (!next) return null; // never licensed — nothing renews
+    const { anniversaryAt, interval } = next;
 
     const existing = await this.prisma.renewalCycle.findUnique({
       where: { tenantId_anniversaryAt: { tenantId, anniversaryAt } },
     });
     if (existing) return existing;
 
-    const items = await this.renewableItems(tenantId);
+    const items = await this.renewableItems(tenantId, anniversaryAt);
     if (items.length === 0) return null;
 
-    const founderCoupon = await this.renewalCouponFor(tenantId);
+    // The founder second-year price is a YEARLY price: a tenant renewing
+    // monthly renews at the monthly list price (and keeps the founder
+    // renewal for a later yearly renewal, see renewalCouponFor).
+    const founderCoupon =
+      interval === "annual" ? await this.renewalCouponFor(tenantId) : null;
 
     // A renewal covers a WHOLE cycle, so it is priced at full list. Quoting
     // AS OF the anniversary is what produces that: on the anniversary itself
@@ -77,6 +127,7 @@ export class RenewalCycleService {
         qty: i.quantity,
         branchId: i.branchId ?? undefined,
       })),
+      billingInterval: interval,
       // Founder buyers renew their bundle once at the promised price.
       ...(founderCoupon
         ? { couponCode: founderCoupon, couponRenewal: true }
@@ -84,12 +135,14 @@ export class RenewalCycleService {
     };
     const quote = await this.quotes.quote(cart, tenantId, {
       now: anniversaryAt,
+      renewal: true,
     });
 
     return this.prisma.renewalCycle.create({
       data: {
         tenantId,
         anniversaryAt,
+        billingInterval: interval,
         status: "open",
         cartJson: cart as any,
         quoteJson: quote as any,
@@ -149,7 +202,7 @@ export class RenewalCycleService {
    * mid-year takes effect at renewal, which is the only place it can without
    * refunding a period the tenant already paid for.
    */
-  private async renewableItems(tenantId: string) {
+  private async renewableItems(tenantId: string, anniversaryAt: Date) {
     const rows = await this.prisma.tenantAddOn.findMany({
       where: {
         tenantId,
@@ -157,6 +210,12 @@ export class RenewalCycleService {
         cancelAtPeriodEnd: false,
         // One-time products (credits, services) do not renew.
         addOn: { billing: "annual" },
+        // Already paid PAST this boundary (a roll-forward purchase made just
+        // before it): renewing it here would charge the same period twice.
+        OR: [
+          { currentPeriodEnd: null },
+          { currentPeriodEnd: { lte: anniversaryAt } },
+        ],
       },
       include: { addOn: { select: { code: true } } },
     });
@@ -167,6 +226,44 @@ export class RenewalCycleService {
         branchId: r.branchId,
       }))
       .filter((r) => r.quantity > 0);
+  }
+
+  /**
+   * Re-price the tenant's open cycle in the interval its next renewal should
+   * use, after an interval switch. Only a cycle nobody has started paying is
+   * touched: not paid, no auto-charge attempt, no checkout intent (a buyer
+   * may be on the payment page). A cycle is only (re)created when its
+   * boundary is inside the new interval's lead window; otherwise the daily
+   * generator creates it in time. Returns the cycle now open (or null).
+   */
+  async regenerateForInterval(tenantId: string, now = new Date()) {
+    const open = await this.openFor(tenantId);
+    if (!open) return null;
+    const next = await this.nextRenewal(tenantId, now);
+    if (!next) return open;
+    if (
+      normalizeInterval(open.billingInterval) === next.interval ||
+      open.anniversaryAt.getTime() !== next.anniversaryAt.getTime()
+    ) {
+      return open;
+    }
+    if (open.autoChargeAttempts > 0) return open;
+    const intents = await this.prisma.checkoutIntent.count({
+      where: { renewalCycleId: open.id },
+    });
+    if (intents > 0) return open;
+
+    const removed = await this.prisma.renewalCycle.deleteMany({
+      where: { id: open.id, status: "open", autoChargeAttempts: 0 },
+    });
+    if (removed.count !== 1) return this.openFor(tenantId);
+    this.logger.log(
+      `Renewal cycle ${open.id} for tenant=${tenantId} dropped for an interval switch to ${next.interval}`,
+    );
+
+    const horizon = now.getTime() + renewalLeadDays(next.interval) * 86_400_000;
+    if (next.anniversaryAt.getTime() > horizon) return null;
+    return this.generate(tenantId, now);
   }
 
   /** The open cycle a tenant should be paying, if any. */

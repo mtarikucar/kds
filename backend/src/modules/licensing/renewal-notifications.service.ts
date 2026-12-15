@@ -9,6 +9,8 @@ interface RenewalReminderPayload {
   renewalCycleId: string;
   /** The cycle is priced at the founder (KURUCU) renewal price. */
   founderPrice?: boolean;
+  /** annual | monthly — the period the cycle buys. */
+  billingInterval?: string;
   anniversaryAt: string;
   daysLeft: number;
   totalCents: number;
@@ -107,6 +109,7 @@ export class RenewalNotificationsService implements OnModuleInit {
       currency: payload.currency,
       renewalCycleId: payload.renewalCycleId,
       founderPrice: payload.founderPrice === true,
+      billingInterval: payload.billingInterval,
       autoRenew,
       cardLast4: autoRenew ? (billing?.cardLast4 ?? null) : null,
     });

@@ -21,7 +21,7 @@
     <p>Merhaba {{tenantName}},</p>
 
     <div class="warning">
-      {{anniversaryAt}} tarihli yıllık yenilemeniz için kayıtlı kartınızdan{{#if cardLast4}} (•••• {{cardLast4}}){{/if}} <strong>{{totalFormatted}}</strong> tahsil etmeye çalıştık, ancak ödeme alınamadı.<br>
+      {{anniversaryAt}} tarihli {{periodLabel}} yenilemeniz için kayıtlı kartınızdan{{#if cardLast4}} (•••• {{cardLast4}}){{/if}} <strong>{{totalFormatted}}</strong> tahsil etmeye çalıştık, ancak ödeme alınamadı.<br>
       <span class="muted">Deneme {{attempt}} / {{maxAttempts}}{{#if reason}} — bankanın/PayTR'nin yanıtı: {{reason}}{{/if}}</span>
     </div>
 

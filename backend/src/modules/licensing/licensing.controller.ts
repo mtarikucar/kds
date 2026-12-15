@@ -12,10 +12,18 @@ import {
 import { EntitlementSet } from "../entitlements/entitlement.types";
 import { evaluatePurchasability } from "../checkout/addon-purchasability.rules";
 import { CreditService } from "../credits/credit.service";
-import { LicensingService } from "./licensing.service";
+import {
+  LicensingService,
+  currentIntervalOf,
+  nextRenewalIntervalOf,
+} from "./licensing.service";
 import { RenewalCycleService } from "./renewal-cycle.service";
 import { TenantInvoiceService } from "../checkout/tenant-invoice.service";
 import { anchorDateFor, daysBetweenUtc } from "./anniversary";
+import {
+  cyclePriceCents,
+  effectiveMonthlyPriceCents,
+} from "./monthly-price";
 import { applyRenewalCoupon } from "../checkout/coupons";
 import { CartQuote, PricedLine } from "../checkout/checkout.types";
 
@@ -66,7 +74,9 @@ export class LicensingController {
                 code: true,
                 name: true,
                 kind: true,
+                billing: true,
                 priceCents: true,
+                monthlyPriceCents: true,
                 currency: true,
                 i18n: true,
               },
@@ -83,6 +93,7 @@ export class LicensingController {
             kind: true,
             billing: true,
             priceCents: true,
+            monthlyPriceCents: true,
             currency: true,
             grants: true,
             requiresLicense: true,
@@ -93,17 +104,24 @@ export class LicensingController {
         this.renewals.renewalCouponFor(tenantId),
       ]);
 
+    // What a line costs at the next renewal is priced in the interval the
+    // NEXT period is bought in (a pending switch included).
+    const nextInterval = nextRenewalIntervalOf(ctx);
+    const currentInterval = currentIntervalOf(ctx);
     const renewalPrices = this.renewalPrices(
       owned,
       renewal?.quoteJson as unknown as CartQuote | undefined,
-      renewalCoupon,
+      nextInterval === "annual" ? renewalCoupon : null,
     );
 
     const hasLicense = ent.features?.[featureKey("license")] === true;
+    // The end of the period that is running: the next yearly anniversary, or
+    // the next monthly one for a monthly tenant.
     const anniversaryAt = this.licensing.nextAnniversaryFor(
       ctx.anchorAt,
       now,
       ctx.tz,
+      currentInterval,
     );
 
     // Which of the four states the licence is in decides what the UI offers:
@@ -157,7 +175,9 @@ export class LicensingController {
         // What this line will cost at renewal — a whole year, not the
         // prorated slice they paid mid-year; the founder price when it applies.
         renewalCents:
-          renewalPrices.get(o.addOn.code) ?? o.addOn.priceCents * o.quantity,
+          renewalPrices.get(o.addOn.code) ??
+          (cyclePriceCents(o.addOn, nextInterval) ?? o.addOn.priceCents) *
+            o.quantity,
         currency: o.addOn.currency,
         origin: o.origin,
       })),
@@ -172,8 +192,16 @@ export class LicensingController {
             founderPrice:
               (renewal.quoteJson as unknown as CartQuote | null)
                 ?.couponRenewal === true,
+            billingInterval: renewal.billingInterval,
           }
         : null,
+      // Interval of the running period, and a switch waiting for the next
+      // renewal. Mid-period purchases are priced in `interval`.
+      billing: {
+        interval: currentInterval,
+        pendingInterval: ctx.pendingBillingInterval ?? null,
+        nextInterval,
+      },
       // Every grant key → the cheapest product that provides it, priced for
       // THIS tenant today. The upsell price and the checkout price are the
       // same number because they come from the same read.
@@ -223,6 +251,7 @@ export class LicensingController {
         kind: true,
         billing: true,
         priceCents: true,
+        monthlyPriceCents: true,
         currency: true,
         creditKind: true,
         creditUnits: true,
@@ -247,6 +276,9 @@ export class LicensingController {
           kind: r.kind,
           billing: r.billing,
           priceCents: r.priceCents,
+          // Effective monthly price (override or derived); null for
+          // one-time products, which cannot be paid monthly.
+          monthlyPriceCents: effectiveMonthlyPriceCents(r),
           currency: r.currency,
           creditKind: r.creditKind,
           creditUnits: r.creditUnits,
@@ -347,6 +379,7 @@ export class LicensingController {
       kind: string;
       billing: string;
       priceCents: number;
+      monthlyPriceCents?: number | null;
       currency: string;
       grants: unknown;
       i18n: unknown;
@@ -354,14 +387,18 @@ export class LicensingController {
     ctx: Parameters<LicensingService["price"]>[0],
     locale: string,
   ) {
+    // Offers are priced for a purchase made NOW, i.e. in the interval of the
+    // running period.
+    const interval = currentIntervalOf(ctx);
     const out: Record<string, unknown> = {};
     // Cheapest first, so a key resolves to the least a tenant can spend.
     const sorted = [...catalog].sort((a, b) => a.priceCents - b.priceCents);
     for (const row of sorted) {
       const grants = (row.grants ?? {}) as Record<string, unknown>;
+      const cyclePrice = cyclePriceCents(row, interval);
       const priced =
-        row.billing === "annual"
-          ? this.licensing.price(ctx, row.priceCents)
+        cyclePrice !== null
+          ? this.licensing.price(ctx, cyclePrice, { interval })
           : null;
       const summary = {
         code: row.code,
@@ -370,6 +407,8 @@ export class LicensingController {
             ?.name ?? row.name,
         kind: row.kind,
         annualPriceCents: row.priceCents,
+        monthlyPriceCents: effectiveMonthlyPriceCents(row),
+        billingInterval: interval,
         proratedCents: priced?.unitCents ?? row.priceCents,
         currency: row.currency,
         periodEnd: priced?.periodEnd.toISOString() ?? null,

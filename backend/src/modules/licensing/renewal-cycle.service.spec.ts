@@ -84,6 +84,7 @@ describe("RenewalCycleService", () => {
     await svc.generate(TENANT);
     expect(quotes.quote).toHaveBeenCalledWith(expect.anything(), TENANT, {
       now: NEXT,
+      renewal: true,
     });
   });
 
