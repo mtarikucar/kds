@@ -1234,6 +1234,104 @@ describe("PaymentsService — progressive per-item payments", () => {
       expect(result.orderFullyPaid).toBe(true);
     });
 
+    describe("applyReservationDeposit", () => {
+      const RES_ID = "res-1";
+      function wireDeposit(opts: {
+        deposit: string;
+        method?: string;
+        status?: string;
+        paid?: string;
+        claimCount?: number;
+      }) {
+        const order = makeOrder({ branchId: "branch-1" });
+        (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue(
+          order,
+        );
+        (
+          prisma.reservation.findFirst as unknown as jest.Mock
+        ).mockResolvedValue({
+          id: RES_ID,
+          reservationNumber: "R-7",
+          depositStatus: opts.status ?? "HELD",
+          depositAmount: new Prisma.Decimal(opts.deposit),
+          depositMethod: opts.method ?? "CASH",
+        });
+        (
+          prisma.reservation.updateMany as unknown as jest.Mock
+        ).mockResolvedValue({
+          count: opts.claimCount ?? 1,
+        });
+        (prisma.payment.aggregate as unknown as jest.Mock).mockResolvedValue({
+          _sum: { amount: new Prisma.Decimal(opts.paid ?? "0") },
+        });
+        (prisma.payment.create as unknown as jest.Mock).mockImplementation(
+          async ({ data }: any) => ({ id: "pay-dep", ...data }),
+        );
+        (prisma.order.count as unknown as jest.Mock).mockResolvedValue(0);
+      }
+
+      it("uses a smaller deposit as a partial payment and leaves the order open", async () => {
+        wireDeposit({ deposit: "30.00" });
+        const result = await svc.applyReservationDeposit(
+          ORDER_ID,
+          RES_ID,
+          TENANT_ID,
+        );
+        const data = (prisma.payment.create as unknown as jest.Mock).mock
+          .calls[0][0].data;
+        expect(data.method).toBe("DEPOSIT_CASH");
+        expect(new Prisma.Decimal(data.amount).toFixed(2)).toBe("30.00");
+        expect(data.idempotencyKey).toBe(`deposit:${RES_ID}`);
+        expect(result.orderFullyPaid).toBe(false);
+        expect(result.leftoverToRefund).toBe("0.00");
+        expect(prisma.order.update).not.toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ status: OrderStatus.PAID }),
+          }),
+        );
+        const claim = (prisma.reservation.updateMany as unknown as jest.Mock)
+          .mock.calls[0][0];
+        expect(claim.where.depositStatus).toBe("HELD");
+        expect(claim.data.depositStatus).toBe("APPLIED");
+      });
+
+      it("caps a larger deposit at the remaining bill, closes it and reports the leftover", async () => {
+        wireDeposit({ deposit: "150.00", method: "CARD", paid: "60.00" });
+        const result = await svc.applyReservationDeposit(
+          ORDER_ID,
+          RES_ID,
+          TENANT_ID,
+        );
+        const data = (prisma.payment.create as unknown as jest.Mock).mock
+          .calls[0][0].data;
+        expect(data.method).toBe("DEPOSIT_CARD");
+        expect(new Prisma.Decimal(data.amount).toFixed(2)).toBe("40.00");
+        expect(result.orderFullyPaid).toBe(true);
+        expect(result.leftoverToRefund).toBe("110.00");
+        expect(prisma.order.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ status: OrderStatus.PAID }),
+          }),
+        );
+      });
+
+      it("refuses a deposit that is not held any more", async () => {
+        wireDeposit({ deposit: "30.00", status: "APPLIED" });
+        await expect(
+          svc.applyReservationDeposit(ORDER_ID, RES_ID, TENANT_ID),
+        ).rejects.toThrow(BadRequestException);
+        expect(prisma.payment.create).not.toHaveBeenCalled();
+      });
+
+      it("refuses when another till used the deposit first", async () => {
+        wireDeposit({ deposit: "30.00", claimCount: 0 });
+        await expect(
+          svc.applyReservationDeposit(ORDER_ID, RES_ID, TENANT_ID),
+        ).rejects.toThrow(BadRequestException);
+        expect(prisma.payment.create).not.toHaveBeenCalled();
+      });
+    });
+
     it("per-payment customer linkage bumps stats by THIS payment only", async () => {
       // Customer A pays 25, customer B pays 75 with their own phone.
       // Each gets their own Customer record bumped by their own slice.

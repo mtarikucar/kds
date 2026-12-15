@@ -124,7 +124,14 @@
     "changeDue": "Change due",
     "exactAmount": "Exact",
     "insufficientCash": "Amount is insufficient",
-    "receiptPrintFailed": "Receipt print failed — payment recorded."
+    "receiptPrintFailed": "Receipt print failed — payment recorded.",
+    "deposit": {
+      "title": "Reservation deposit available",
+      "use": "Use deposit",
+      "thisTable": "this table",
+      "applied": "{{amount}} deposit taken off the bill",
+      "leftover": "The deposit was {{amount}} more than the bill. Refund the rest from the reservation."
+    }
   },
   "notifications": {
     "pending": "Pending",

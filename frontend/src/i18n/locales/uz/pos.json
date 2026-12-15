@@ -124,7 +124,14 @@
     "changeDue": "Qaytim",
     "exactAmount": "Aniq",
     "insufficientCash": "Summa yetarli emas",
-    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi."
+    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi.",
+    "deposit": {
+      "title": "Bron zakladi bor",
+      "use": "Zakladni ishlatish",
+      "thisTable": "shu stol",
+      "applied": "{{amount}} zaklad hisobdan ayirildi",
+      "leftover": "Zaklad hisobdan {{amount}} ko'p. Qolganini brondan qaytaring."
+    }
   },
   "notifications": {
     "pending": "Kutilmoqda",

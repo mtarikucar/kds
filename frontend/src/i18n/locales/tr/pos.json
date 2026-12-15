@@ -123,7 +123,14 @@
     "changeDue": "Para üstü",
     "exactAmount": "Tam",
     "insufficientCash": "Tutar yetersiz",
-    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi."
+    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi.",
+    "deposit": {
+      "title": "Rezervasyon kaporası var",
+      "use": "Kaporayı kullan",
+      "thisTable": "bu masa",
+      "applied": "{{amount}} kapora hesaptan düşüldü",
+      "leftover": "Kapora hesaptan {{amount}} fazla. Rezervasyondan artanı iade edin."
+    }
   },
   "checkout": "Ödeme",
   "notifications": {

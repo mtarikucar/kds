@@ -54,6 +54,20 @@ Clicking a reservation lets you:
 - **Assign a table** — bind a table to the reservation (shown in the table).
 - **Admin note** — add an internal note (not visible to the customer).
 
+## Deposits
+
+In a reservation's detail, the **Deposit** section records a deposit taken from the guest. Enter the amount, choose cash or card, and tap **Take deposit**. Managers and owners do this; waiters only see the deposit's state. A reservation holding a deposit shows a "Deposit" tag next to the name in the list.
+
+- A **cash deposit** is recorded as cash into the drawer, so the end-of-day (Z report) expected cash is right.
+- A **card deposit** is charged on the restaurant's own card terminal; the drawer is not touched.
+- When the guest pays, the payment screen shows **"Reservation deposit available"**. Tap **Use deposit** to take it off the bill, then take the rest as a normal payment. If the deposit covers the whole bill, the bill closes by itself.
+- If the deposit is larger than the bill, only the bill's amount is used. The rest shows on the reservation; give it back with **Refund the rest**.
+- If the guest does not come, mark the reservation **No-show**; the deposit is **kept** automatically. You can still give it back with **Refund**.
+- On a cancelled reservation the deposit stays held; close it with **Refund** or **Keep deposit**.
+- A cash refund is recorded as cash out of the drawer.
+
+Note: a deposit is not counted twice in the cash/card payment lines. The money enters the drawer on the day it is taken; when the bill closes it counts as a sale only. On the fiscal receipt the deposit appears as the tender it was paid with (cash or card).
+
 ## Integration with table auto-hold
 
 A confirmed reservation can automatically hold its table as **Reserved** as the start time approaches (governed by the "hold offset" in settings). When a waiter taps that table in POS, they get a dialog with the booking details and can **seat the guest with one tap** (the table moves to Occupied, the reservation to SEATED).

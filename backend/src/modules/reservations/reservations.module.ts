@@ -11,6 +11,7 @@ import { PublicReservationsController } from "./controllers/public-reservations.
 import { ReservationsService } from "./services/reservations.service";
 import { ReservationAvailabilityService } from "./services/reservation-availability.service";
 import { ReservationSettingsService } from "./services/reservation-settings.service";
+import { ReservationDepositService } from "./services/reservation-deposit.service";
 import { ReservationSchedulerService } from "./services/reservation-scheduler.service";
 import { ReservationNotificationService } from "./services/reservation-notification.service";
 
@@ -30,6 +31,7 @@ import { ReservationNotificationService } from "./services/reservation-notificat
     // ReservationsService and the public controller.
     ReservationAvailabilityService,
     ReservationSettingsService,
+    ReservationDepositService,
     // Channel-aware (email-first, SMS-fallback) customer notifications
     // for the 4 reservation lifecycle events. EmailService is provided
     // by the global CommonModule; SmsSettingsModule re-exports the SMS

@@ -1578,10 +1578,21 @@ export interface Reservation {
   completedAt?: string;
   tableId?: string;
   table?: { id: string; number: string; capacity: number; section?: string };
+  // Deposit (kapora) taken by staff. Money fields arrive as decimal strings.
+  depositAmount?: string | number | null;
+  depositMethod?: 'CASH' | 'CARD' | null;
+  depositStatus?: ReservationDepositStatus | null;
+  depositTakenAt?: string | null;
+  depositAppliedAmount?: string | number | null;
+  depositRefundedAmount?: string | number | null;
+  depositSettledAt?: string | null;
+  depositOrderId?: string | null;
   tenantId: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export type ReservationDepositStatus = 'HELD' | 'APPLIED' | 'REFUNDED' | 'FORFEITED';
 
 export interface ReservationSettings {
   id: string;

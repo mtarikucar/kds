@@ -336,5 +336,33 @@
     "actions": "Amallar",
     "noReservations": "Bronlar topilmadi",
     "noReservationsDescription": "Tanlangan sana va filtrlar uchun bronlar topilmadi."
+  },
+  "deposit": {
+    "title": "Zaklad",
+    "badge": "Zaklad",
+    "take": "Zakladni olish",
+    "amount": "Zaklad summasi",
+    "methodLabel": "To'lov usuli",
+    "method": {
+      "CASH": "Naqd",
+      "CARD": "Karta"
+    },
+    "status": {
+      "HELD": "Saqlanmoqda",
+      "APPLIED": "Hisobdan ayirildi",
+      "REFUNDED": "Qaytarildi",
+      "FORFEITED": "Restoranda qoldi"
+    },
+    "heldHint": "Mehmon to'laganda to'lov oynasida \"Zakladni ishlatish\" tugmasini bosing.",
+    "appliedLine": "{{amount}} hisobdan ayirildi",
+    "leftoverLine": "{{amount}} ortib qoldi, qaytarish mumkin",
+    "refund": "Qaytarish",
+    "refundLeftover": "Qolganini qaytarish ({{amount}})",
+    "forfeit": "Zakladni ushlab qolish",
+    "refundConfirm": "Zaklad mehmonga qaytarilsinmi? Naqd qaytarish kassadan chiqim sifatida yoziladi.",
+    "forfeitConfirm": "Zaklad restoranda qolsinmi? (Mehmon kelmadi)",
+    "taken": "Zaklad yozildi",
+    "refunded": "Zaklad qaytarildi",
+    "forfeited": "Zaklad ushlab qolindi"
   }
 }

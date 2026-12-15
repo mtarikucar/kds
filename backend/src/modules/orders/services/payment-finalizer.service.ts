@@ -813,6 +813,8 @@ export class PaymentFinalizer {
    * (a future wallet rail that persists a distinct method can add it).
    */
   private toFiscalTender(method: string): "cash" | "card" {
-    return (method ?? "").toUpperCase() === "CASH" ? "cash" : "card";
+    const m = (method ?? "").toUpperCase();
+    // A reservation deposit paid in cash is still cash on the fiş.
+    return m === "CASH" || m === "DEPOSIT_CASH" ? "cash" : "card";
   }
 }

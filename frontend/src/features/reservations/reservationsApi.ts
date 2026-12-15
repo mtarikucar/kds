@@ -355,3 +355,130 @@ export const useUpdateReservationSettings = () => {
     },
   });
 };
+
+// ── Deposit (kapora) ────────────────────────────────────────────────────
+
+export interface TakeDepositInput {
+  id: string;
+  amount: number;
+  method: 'CASH' | 'CARD';
+  note?: string;
+}
+
+const invalidateDepositViews = (queryClient: ReturnType<typeof useQueryClient>) => {
+  queryClient.invalidateQueries({ queryKey: ['reservations'] });
+  queryClient.invalidateQueries({ queryKey: ['reservation'] });
+};
+
+export const useTakeReservationDeposit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...body }: TakeDepositInput) => {
+      const response = await api.post<Reservation>(`/reservations/${id}/deposit`, body);
+      return response.data;
+    },
+    onSuccess: () => {
+      invalidateDepositViews(queryClient);
+      toast.success(i18n.t('reservations:deposit.taken'));
+    },
+    onError: (error: any) => {
+      invalidateDepositViews(queryClient);
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
+export const useRefundReservationDeposit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
+      const response = await api.post<{ reservation: Reservation; refundedAmount: string }>(
+        `/reservations/${id}/deposit/refund`,
+        { reason },
+      );
+      return response.data;
+    },
+    onSuccess: () => {
+      invalidateDepositViews(queryClient);
+      toast.success(i18n.t('reservations:deposit.refunded'));
+    },
+    onError: (error: any) => {
+      invalidateDepositViews(queryClient);
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
+export const useForfeitReservationDeposit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await api.post<Reservation>(`/reservations/${id}/deposit/forfeit`);
+      return response.data;
+    },
+    onSuccess: () => {
+      invalidateDepositViews(queryClient);
+      toast.success(i18n.t('reservations:deposit.forfeited'));
+    },
+    onError: (error: any) => {
+      invalidateDepositViews(queryClient);
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};
+
+export interface DepositCandidate {
+  id: string;
+  reservationNumber: string;
+  customerName: string;
+  customerPhone?: string | null;
+  date: string;
+  startTime: string;
+  guestCount: number;
+  tableId?: string | null;
+  status: string;
+  depositAmount: string | number;
+  depositMethod: 'CASH' | 'CARD';
+  sameTable: boolean;
+}
+
+/** Held deposits usable on this order (same-table ones first). */
+export const useDepositCandidates = (orderId: string | null | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ['depositCandidates', orderId],
+    queryFn: async () => {
+      const response = await api.get<DepositCandidate[]>(
+        `/orders/${orderId}/payments/deposit-candidates`,
+      );
+      return response.data;
+    },
+    enabled: !!orderId && enabled,
+    staleTime: 10_000,
+  });
+
+export interface ApplyDepositResult {
+  orderFullyPaid: boolean;
+  appliedAmount: string;
+  leftoverToRefund: string;
+}
+
+export const useApplyReservationDeposit = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ orderId, reservationId }: { orderId: string; reservationId: string }) => {
+      const response = await api.post<ApplyDepositResult>(`/orders/${orderId}/payments/deposit`, {
+        reservationId,
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['depositCandidates'] });
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      invalidateDepositViews(queryClient);
+    },
+    onError: (error: any) => {
+      queryClient.invalidateQueries({ queryKey: ['depositCandidates'] });
+      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+    },
+  });
+};

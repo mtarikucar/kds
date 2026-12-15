@@ -124,7 +124,14 @@
     "changeDue": "الباقي",
     "exactAmount": "بالضبط",
     "insufficientCash": "المبلغ غير كافٍ",
-    "receiptPrintFailed": "تعذّرت طباعة الإيصال — تم تسجيل الدفعة."
+    "receiptPrintFailed": "تعذّرت طباعة الإيصال — تم تسجيل الدفعة.",
+    "deposit": {
+      "title": "يوجد عربون حجز",
+      "use": "استخدام العربون",
+      "thisTable": "هذه الطاولة",
+      "applied": "خُصم عربون بقيمة {{amount}} من الفاتورة",
+      "leftover": "العربون أكبر من الفاتورة بمقدار {{amount}}. رُدّ الباقي من الحجز."
+    }
   },
   "notifications": {
     "pending": "قيد الانتظار",

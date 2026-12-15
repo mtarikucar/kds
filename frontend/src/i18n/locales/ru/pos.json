@@ -124,7 +124,14 @@
     "changeDue": "Сдача",
     "exactAmount": "Точно",
     "insufficientCash": "Сумма недостаточна",
-    "receiptPrintFailed": "Не удалось напечатать чек — платёж записан."
+    "receiptPrintFailed": "Не удалось напечатать чек — платёж записан.",
+    "deposit": {
+      "title": "Есть депозит по брони",
+      "use": "Использовать депозит",
+      "thisTable": "этот стол",
+      "applied": "Депозит {{amount}} зачтён в счёт",
+      "leftover": "Депозит больше счёта на {{amount}}. Верните остаток из брони."
+    }
   },
   "notifications": {
     "pending": "Ожидает",

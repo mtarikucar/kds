@@ -12,6 +12,8 @@ import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
 import { CreditCard, Banknote, Smartphone } from 'lucide-react';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
+import DepositSection from './DepositSection';
+import type { ApplyDepositResult } from '../../features/reservations/reservationsApi';
 
 // `customerPhone` is now fed by <PhoneInput>, which only ever emits a canonical
 // E.164 string (or '' while incomplete), so it's valid by construction — no
@@ -32,6 +34,10 @@ interface PaymentModalProps {
   total: number;
   onConfirm: (data: PaymentFormData) => void;
   isLoading?: boolean;
+  /** Order being paid; enables the "use reservation deposit" strip. */
+  orderId?: string | null;
+  /** Called after a reservation deposit was counted against the bill. */
+  onDepositApplied?: (result: ApplyDepositResult) => void;
 }
 
 const PaymentModal = ({
@@ -40,6 +46,8 @@ const PaymentModal = ({
   total,
   onConfirm,
   isLoading = false,
+  orderId,
+  onDepositApplied,
 }: PaymentModalProps) => {
   const { t } = useTranslation(['pos', 'validation']);
   const formatPrice = useFormatCurrency();
@@ -131,6 +139,10 @@ const PaymentModal = ({
             {formatPrice(total)}
           </p>
         </div>
+
+        {isOpen && orderId && onDepositApplied && (
+          <DepositSection orderId={orderId} onApplied={onDepositApplied} />
+        )}
 
         <Controller
           name="customerPhone"
