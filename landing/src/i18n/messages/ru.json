@@ -203,7 +203,8 @@
       "annual": "За год",
       "monthly": "Помесячно",
       "savingGeneric": "экономия 17%"
-    }
+    },
+    "preorder": "Предзаказ"
   },
   "business": {
     "badge": "Почему HummyTummy",

@@ -1085,9 +1085,9 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     blocks: [
       {
         title: "Dört teslimat platformu, tek paket, tek sipariş paneli",
-        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek gerçek üretim adaptörleriyle entegredir ve dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
+        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
         bullets: [
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek için gerçek üretim adaptörleri",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek pakette (platform onayları sürüyor, ön kayıt açık)",
           "Bağladığınız platformların siparişi tek panelde birleşir; elle yeniden giriş yok",
           "Çok şubeli eşleştirme: her sipariş doğru şubenin mutfağına düşer",
           "Sandbox simülatörüyle canlıya geçmeden uçtan uca test",
@@ -1146,7 +1146,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Hangi teslimat platformları destekleniyor?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Dördü de gerçek üretim adaptörleriyle çalışır ve gelen siparişler tek panelde birleşir. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
+        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
       },
       {
         q: "Siparişleri elle POS'a yeniden girmem gerekir mi?",

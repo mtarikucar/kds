@@ -198,10 +198,10 @@ prisma as any,
     // unlicensed tenant would take money for access they cannot exercise.
     catalog.findByCodeOrThrow.mockResolvedValue(
       addonRow({
-        code: "fiscal_hugin",
-        name: "Hugin yazarkasa integration",
+        code: "sms_integration",
+        name: "SMS notifications",
         kind: "integration",
-        grants: { "integration.fiscal": ["hugin"] },
+        grants: { "integration.sms": ["netgsm"] },
       }),
     );
     entitlements.getForTenant.mockResolvedValue({
@@ -211,7 +211,7 @@ prisma as any,
       computedAt: new Date("2026-01-01").toISOString(),
     } as any);
 
-    await expectRejected("LICENSE_REQUIRED", "fiscal_hugin");
+    await expectRejected("LICENSE_REQUIRED", "sms_integration");
   });
 
   it("3b) the SAME cart passes once the licence rides along, and reaches PayTR", async () => {
@@ -227,10 +227,10 @@ prisma as any,
             grants: { "feature.license": true },
           })
         : addonRow({
-            code: "fiscal_hugin",
-            name: "Hugin yazarkasa integration",
+            code: "sms_integration",
+            name: "SMS notifications",
             kind: "integration",
-            grants: { "integration.fiscal": ["hugin"] },
+            grants: { "integration.sms": ["netgsm"] },
           }),
     );
     entitlements.getForTenant.mockResolvedValue({
@@ -255,7 +255,7 @@ prisma as any,
         cart: {
           items: [
             { type: "addon", code: "license_annual" },
-            { type: "addon", code: "fiscal_hugin" },
+            { type: "addon", code: "sms_integration" },
           ],
         } as any,
         buyer: {

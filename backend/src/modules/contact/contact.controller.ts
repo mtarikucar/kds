@@ -7,6 +7,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -21,6 +22,11 @@ import { CreateContactDto } from "./dto/create-contact.dto";
 import { Public } from "../auth/decorators/public.decorator";
 import { SuperAdminGuard } from "../superadmin/guards/superadmin.guard";
 import { SuperAdminRoute } from "../superadmin/decorators/superadmin.decorator";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
+import { RolesGuard } from "../auth/guards/roles.guard";
+import { Roles } from "../auth/decorators/roles.decorator";
+import { UserRole } from "../../common/constants/roles.enum";
+import { CreatePreorderDto } from "./dto/create-preorder.dto";
 
 @ApiTags("contact")
 @Controller("contact")
@@ -37,6 +43,23 @@ export class ContactController {
   @ApiResponse({ status: 201, description: "Message sent successfully" })
   create(@Body() createContactDto: CreateContactDto) {
     return this.contactService.create(createContactDto);
+  }
+
+  // Free pre-order for a product that is listed but not deliverable yet
+  // (marketplace/preorder.const.ts). Lands in the same inbox as the contact
+  // form, so the operator sees who is waiting for what.
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 10, ttl: 60 * 60_000 } })
+  @Post("preorder")
+  @ApiOperation({ summary: "Leave a free pre-order for a not-yet-available product" })
+  preorder(@Req() req: any, @Body() dto: CreatePreorderDto) {
+    return this.contactService.createPreorder(
+      req.user.tenantId,
+      req.user.id,
+      dto.addOnCode,
+    );
   }
 
   // Admin moderation endpoints — SuperAdmin only.

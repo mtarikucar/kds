@@ -134,6 +134,14 @@
       "savingGeneric": "save 17%",
       "locked": "Your billing frequency applies to all your products; change it in Automatic renewal on the Licence page (it takes effect at the next renewal).",
       "monthlyNote": "With monthly billing your card is stored at PayTR and charged every month; you can cancel from the panel at any time and service runs to the end of the paid month."
+    },
+    "preorder": {
+      "badge": "Pre-order",
+      "note": "Not on sale yet. Leave a free pre-order and we will tell you when it opens.",
+      "inBundle": "Part of the founder bundle. It switches on in your account once the platforms approve us.",
+      "cta": "Leave a free pre-order",
+      "done": "Pre-order received",
+      "retry": "Could not send, try again"
     }
   },
   "invoices": {

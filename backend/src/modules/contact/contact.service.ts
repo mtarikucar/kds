@@ -1,4 +1,10 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
+import { isPreorderOnly } from "../marketplace/preorder.const";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CreateContactDto } from "./dto/create-contact.dto";
 import { MailerService } from "./mailer.service";
@@ -62,6 +68,65 @@ export class ContactService {
       message:
         "Your message has been sent successfully. We will get back to you soon!",
     };
+  }
+
+  /**
+   * Record a free pre-order for a product that is listed but cannot be
+   * delivered yet. Idempotent per tenant and product: a second click finds
+   * the first record instead of mailing the operator again.
+   */
+  async createPreorder(tenantId: string, userId: string, addOnCode: string) {
+    if (!isPreorderOnly(addOnCode)) {
+      throw new BadRequestException({
+        code: "NOT_A_PREORDER_PRODUCT",
+        message: "This product can be bought directly.",
+      });
+    }
+    const marker = `[preorder:${addOnCode}:${tenantId}]`;
+    const existing = await this.prisma.contactMessage.findFirst({
+      where: { message: { contains: marker } },
+      select: { id: true },
+    });
+    if (existing) return { success: true, alreadyRegistered: true };
+
+    const [addOn, tenant, user] = await Promise.all([
+      this.prisma.marketplaceAddOn.findUnique({
+        where: { code: addOnCode },
+        select: { name: true },
+      }),
+      this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true, subdomain: true },
+      }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, firstName: true, lastName: true },
+      }),
+    ]);
+    if (!addOn || !tenant || !user) throw new NotFoundException();
+
+    const name = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || tenant.name;
+    const message =
+      `Ön kayıt: ${addOn.name} (${addOnCode})\n` +
+      `İşletme: ${tenant.name}${tenant.subdomain ? ` (${tenant.subdomain})` : ""}\n` +
+      `Ürün açıldığında bu işletmeye haber verin.\n${marker}`;
+    const row = await this.prisma.contactMessage.create({
+      data: {
+        name,
+        email: user.email,
+        
+        message,
+        status: "NEW",
+      },
+    });
+    this.logger.log(`Pre-order ${row.id} for ${addOnCode} (tenant ${tenantId})`);
+    await this.mailerService.sendAdminNotification({
+      name,
+      email: user.email,
+      
+      message,
+    });
+    return { success: true, alreadyRegistered: false };
   }
 
   async findAll(page = 1, limit = 50) {

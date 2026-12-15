@@ -12,6 +12,7 @@ import {
   evaluatePurchasability,
   type PurchaseBlock,
 } from "./addon-purchasability.rules";
+import { preorderExemptCoupon } from "../marketplace/preorder.const";
 
 export type { AddonPurchasabilityErrorCode } from "./addon-purchasability.rules";
 import type { AddonPurchasabilityErrorCode } from "./addon-purchasability.rules";
@@ -41,6 +42,8 @@ export interface CartContext {
    * prerequisite exists for.
    */
   isRenewal?: boolean;
+  /** Normalised coupon code on the cart, if any. */
+  couponCode?: string;
 }
 
 /**
@@ -83,6 +86,9 @@ export class AddonPurchasabilityService {
       quantity: input.quantity ?? 1,
       cartCodes,
       isRenewal: ctx.isRenewal,
+      preorderExempt:
+        !!ctx.couponCode &&
+        preorderExemptCoupon(addOn.code) === ctx.couponCode,
     };
 
     // One implementation of "can this be bought", shared with the storefront.

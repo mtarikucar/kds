@@ -191,7 +191,7 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
     it("does not gate a product that declares requiresLicense=false", async () => {
       catalog.findByCodeOrThrow.mockResolvedValue(
         addonRow({
-          code: "onsite_install_full",
+          code: "example_one_time_service",
           kind: "service",
           billing: "oneTime",
           requiresLicense: false,
@@ -201,7 +201,7 @@ describe("AddonPurchasabilityService.assertPurchasable", () => {
       entitlements.getForTenant.mockResolvedValue(unlicensed());
 
       await expect(
-        svc.assertPurchasable(TENANT, { addOnCode: "onsite_install_full" }),
+        svc.assertPurchasable(TENANT, { addOnCode: "example_one_time_service" }),
       ).resolves.toBeUndefined();
     });
 
