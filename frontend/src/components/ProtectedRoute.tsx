@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types';
 import { isValidUserRole } from '../types/roles';
 import { API_URL } from '../lib/env';
+import { isOfflineError } from '../lib/offline/offlineError';
 import Spinner from './ui/Spinner';
 import AccountRoleInvalid from './AccountRoleInvalid';
 
@@ -18,14 +19,19 @@ interface ProtectedRouteProps {
 // that may share the same "no accessToken" window). Without this, the
 // backend sees the rotating refresh-token used twice and treats the
 // second hit as token reuse → revokes the whole family.
-let inflightRefresh: Promise<{ accessToken: string } | null> | null = null;
+type BootstrapResult = { accessToken: string } | 'offline' | null;
+let inflightRefresh: Promise<BootstrapResult> | null = null;
 
-function bootstrapAccessToken(): Promise<{ accessToken: string } | null> {
+function bootstrapAccessToken(): Promise<BootstrapResult> {
   if (inflightRefresh) return inflightRefresh;
   inflightRefresh = axios
     .post(`${API_URL}/auth/refresh`, {}, { withCredentials: true, timeout: 10_000 })
     .then((res) => ({ accessToken: res.data.accessToken as string }))
-    .catch(() => null)
+    // Offline POS: a terminal started without internet keeps its session and
+    // works from its cached data; the first request after the connection is
+    // back gets a 401 and the response interceptor refreshes the token then.
+    // Only a real answer from the server (401 etc.) ends the session.
+    .catch((error) => (isOfflineError(error) ? ('offline' as const) : null))
     .finally(() => {
       // Clear once settled so a later refresh (after another logout
       // cycle) can re-arm. The successful token is already in the store.
@@ -60,6 +66,7 @@ const ProtectedRoute = ({ children, allowedRoles }: ProtectedRouteProps) => {
     bootstrapAccessToken()
       .then((result) => {
         if (cancelled) return;
+        if (result === 'offline') return;
         if (result) setAccessToken(result.accessToken);
         else logout();
       })

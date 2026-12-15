@@ -1,0 +1,46 @@
+---
+title: Çevrimdışı mod
+description: İnternet kesildiğinde kasada sipariş ve ödeme almaya devam etmek; bağlantı gelince her şeyin kendiliğinden gönderilmesi.
+---
+
+import { Callout } from 'nextra/components'
+
+# Çevrimdışı mod
+
+İnternet kesildiğinde kasa durmaz. HummyTummy sunucuya ulaşamadığını anladığı anda
+siparişleri ve ödemeleri o cihazda saklar, bağlantı geri geldiğinde de sırasıyla gönderir.
+Bir ayar açmanız gerekmez; bu davranış her zaman açıktır.
+
+## Bağlantı yokken ne çalışır
+
+- **Menü ve masalar:** Son açılışta yüklenen menü, ürün seçenekleri ve masa planı cihazda
+  saklanır. Uygulama internet yokken kapatılıp açılsa da menü gelir.
+- **Yeni sipariş ve sipariş düzenleme:** Sipariş `ÇD-1`, `ÇD-2` gibi geçici bir numarayla
+  açılır. Masaüstü uygulamasında mutfak yazıcısı tanımlıysa mutfak fişi hemen basılır.
+- **Ödeme alma:** Nakit ve elle girilen kart ödemeleri kaydedilir, adisyon fişi
+  masaüstü uygulamasında basılır.
+- **Masa durumu:** Masanın dolu ya da boş görünmesi ekranda hemen güncellenir.
+
+Sayfanın üstünde sarı bir uyarı, çevrimdışı olduğunuzu ve kaç işlemin beklediğini gösterir.
+
+## Bağlantı gelince
+
+Uygulama her 15 saniyede bir sunucuyu yoklar ve bekleyen işlemleri sırasıyla gönderir.
+Siparişler ve ödemeler, kasada **gerçekten alındıkları saatle** kaydedilir; raporlarda ve
+Z raporunda doğru güne ve saate düşer. Aynı işlem iki kez gönderilse bile ikinci kez
+kaydedilmez.
+
+Sunucu bir işlemi kabul etmezse (örneğin ürün bu arada silinmişse) uyarı kırmızıya döner.
+Uyarıya dokunup hangi işlemin neden gönderilemediğini görebilir, düzeltip **Şimdi gönder**
+diyebilir ya da işlemi silebilirsiniz.
+
+<Callout type="warning">
+  Çevrimdışıyken alınan siparişler mutfak ekranına (KDS) ve diğer kasalara bağlantı gelince
+  düşer. Bu sürede mutfağa mutfak yazıcısından giden fiş ile çalışın. Entegre kart
+  terminali, online ödeme, paket servis platformları ve mali (ÖKC) fiş internet gerektirir.
+</Callout>
+
+<Callout type="info">
+  Bekleyen işlemler cihazın kendisinde tutulur. Bağlantı gelip uyarı kaybolana kadar
+  tarayıcı verilerini silmeyin ve uygulamayı kaldırmayın.
+</Callout>

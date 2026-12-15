@@ -579,6 +579,9 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       approvedBy: order.approvedBy,
       source: order.source || null,
       externalOrderId: order.externalOrderId || null,
+      // Lets the POS that took an order offline (and already printed its
+      // kitchen ticket locally) skip re-printing it when the replay lands.
+      idempotencyKey: order.idempotencyKey ?? null,
       tenantId: order.tenantId,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,

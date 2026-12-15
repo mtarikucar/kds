@@ -353,5 +353,27 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "offline": {
+    "queued": "No connection: saved on this device, it will be sent automatically when the connection is back.",
+    "synced_one": "{{count}} pending action sent to the server.",
+    "synced_other": "{{count}} pending actions sent to the server.",
+    "syncFailed_one": "{{count}} action was refused by the server. See the notice above.",
+    "syncFailed_other": "{{count}} actions were refused by the server. See the notice above.",
+    "bannerOffline": "The server can't be reached. You are working offline.",
+    "bannerSyncing": "Connection is back, sending pending actions.",
+    "pendingCount_one": "{{count}} action waiting on this device.",
+    "pendingCount_other": "{{count}} actions waiting on this device.",
+    "failedCount_one": "{{count}} action could not be sent",
+    "failedCount_other": "{{count}} actions could not be sent",
+    "retryNow": "Send now",
+    "discard": "Delete",
+    "discardConfirm": "Delete this action? This can't be undone.",
+    "kind": {
+      "createOrder": "New order",
+      "updateOrder": "Order change",
+      "createPayment": "Payment",
+      "updateTableStatus": "Table status"
+    }
   }
 }

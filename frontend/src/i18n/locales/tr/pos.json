@@ -353,5 +353,27 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "offline": {
+    "queued": "Bağlantı yok: işlem bu cihazda kaydedildi, bağlantı gelince otomatik gönderilecek.",
+    "synced_one": "{{count}} bekleyen işlem sunucuya gönderildi.",
+    "synced_other": "{{count}} bekleyen işlem sunucuya gönderildi.",
+    "syncFailed_one": "{{count}} işlem sunucu tarafından kabul edilmedi. Ayrıntı üstteki uyarıda.",
+    "syncFailed_other": "{{count}} işlem sunucu tarafından kabul edilmedi. Ayrıntı üstteki uyarıda.",
+    "bannerOffline": "Sunucuya ulaşılamıyor. Çevrimdışı çalışıyorsunuz.",
+    "bannerSyncing": "Bağlantı geri geldi, bekleyen işlemler gönderiliyor.",
+    "pendingCount_one": "{{count}} işlem bu cihazda bekliyor.",
+    "pendingCount_other": "{{count}} işlem bu cihazda bekliyor.",
+    "failedCount_one": "{{count}} işlem gönderilemedi",
+    "failedCount_other": "{{count}} işlem gönderilemedi",
+    "retryNow": "Şimdi gönder",
+    "discard": "Sil",
+    "discardConfirm": "Bu işlem silinsin mi? Geri alınamaz.",
+    "kind": {
+      "createOrder": "Yeni sipariş",
+      "updateOrder": "Sipariş değişikliği",
+      "createPayment": "Ödeme",
+      "updateTableStatus": "Masa durumu"
+    }
   }
 }

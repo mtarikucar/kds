@@ -29,7 +29,7 @@ vi.mock('../../lib/api', () => ({
 const toastSuccess = vi.fn();
 const toastError = vi.fn();
 vi.mock('sonner', () => ({
-  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) },
+  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a), warning: vi.fn() },
 }));
 
 vi.mock('../../i18n/config', () => ({
@@ -37,7 +37,10 @@ vi.mock('../../i18n/config', () => ({
 }));
 
 vi.mock('../../store/branchScopeStore', () => ({
-  useBranchScopeStore: (selector: (s: any) => unknown) => selector({ branchId: 'b-1' }),
+  useBranchScopeStore: Object.assign(
+    (selector: (s: any) => unknown) => selector({ branchId: 'b-1' }),
+    { getState: () => ({ branchId: 'b-1' }) },
+  ),
 }));
 
 import {
@@ -70,11 +73,11 @@ describe('useCreatePayment — idempotency key + URL/body split', () => {
     result.current.mutate({ orderId: 'o-9', amount: 50, method: 'CASH' } as any);
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(postMock).toHaveBeenCalledWith('/orders/o-9/payments', {
-      amount: 50,
-      method: 'CASH',
-      idempotencyKey: 'uuid-fixed',
-    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/orders/o-9/payments',
+      { amount: 50, method: 'CASH', idempotencyKey: 'uuid-fixed' },
+      { timeout: 15_000 },
+    );
   });
 
   it('honours a caller-supplied idempotency key instead of generating one', async () => {
@@ -84,10 +87,11 @@ describe('useCreatePayment — idempotency key + URL/body split', () => {
     result.current.mutate({ orderId: 'o-9', amount: 10, idempotencyKey: 'caller-key' } as any);
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(postMock).toHaveBeenCalledWith('/orders/o-9/payments', {
-      amount: 10,
-      idempotencyKey: 'caller-key',
-    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/orders/o-9/payments',
+      { amount: 10, idempotencyKey: 'caller-key' },
+      { timeout: 15_000 },
+    );
   });
 
   it('invalidates orders/payments/tables/customers on success', async () => {
@@ -199,5 +203,46 @@ describe('staff query hooks', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(getMock).toHaveBeenCalledWith('/customer-orders/waiter-requests/tenant/active');
     expect(client.getQueryCache().getAll()[0].queryKey).toEqual(['waiterRequests', 'b-1']);
+  });
+});
+
+describe('offline POS writes', () => {
+  it('queues a payment the server cannot receive and returns a local result', async () => {
+    const { AxiosError } = await import('axios');
+    const { useOutboxStore } = await import('../../lib/offline/outbox');
+    useOutboxStore.setState({ entries: [], localOrders: {}, idMap: {}, offlineSince: null });
+    postMock.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    const client = new QueryClient();
+    const { result } = renderHook(() => useCreatePayment(), { wrapper: wrapper(client) });
+    result.current.mutate({ orderId: 'o-7', amount: 20, method: 'CASH' } as any);
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({ orderId: 'o-7', amount: 20, isOffline: true });
+    const entries = useOutboxStore.getState().entries;
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      kind: 'createPayment',
+      url: '/orders/o-7/payments',
+      branchId: 'b-1',
+      body: { amount: 20, method: 'CASH', idempotencyKey: 'uuid-fixed' },
+    });
+    expect(typeof entries[0].body.offlineCreatedAt).toBe('string');
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('still surfaces a real server refusal as an error', async () => {
+    const { AxiosError, AxiosHeaders } = await import('axios');
+    const { useOutboxStore } = await import('../../lib/offline/outbox');
+    useOutboxStore.setState({ entries: [] });
+    postMock.mockRejectedValue(
+      new AxiosError('bad', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }, data: { message: 'x' },
+      }),
+    );
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const { result } = renderHook(() => useCreatePayment(), { wrapper: wrapper(client) });
+    result.current.mutate({ orderId: 'o-7', amount: 20 } as any);
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(useOutboxStore.getState().entries).toHaveLength(0);
   });
 });

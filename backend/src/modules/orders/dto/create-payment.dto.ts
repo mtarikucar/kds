@@ -1,5 +1,6 @@
 import {
   IsEnum,
+  IsISO8601,
   IsNumber,
   IsOptional,
   IsString,
@@ -73,6 +74,14 @@ export class CreatePaymentDto {
   @IsOptional()
   @Length(8, 64)
   idempotencyKey?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Offline POS replay: when the payment was actually taken (ISO 8601). Honoured only within the replay window.",
+  })
+  @IsISO8601()
+  @IsOptional()
+  offlineCreatedAt?: string;
 
   // Same shape as the QR-menu CreateCustomerOrderDto — without this
   // an admin-side payment.create could persist a junk phone that
