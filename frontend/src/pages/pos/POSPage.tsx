@@ -44,6 +44,7 @@ import {
   removeLine,
   stepProductLine,
   updateLineQuantity,
+  computeCartCharges,
 } from './posCart';
 import { useCartPersistence } from './useCartPersistence';
 import { usePosTourSync } from './usePosTourSync';
@@ -78,6 +79,8 @@ const POSPage = () => {
   // normalizeCartLines backfills lineId on carts persisted pre-line-identity.
   const { cartItems, setCartItems } = useCartPersistence<CartItem>(normalizeCartLines);
   const [discount, setDiscount] = useState(0);
+  // Kuver: guests at the selected table (null = not entered).
+  const [guestCount, setGuestCount] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -220,6 +223,11 @@ const POSPage = () => {
     if (!currentOrderId || !tableOrders) return null;
     return tableOrders.find((o) => o.id === currentOrderId) || null;
   }, [currentOrderId, tableOrders]);
+
+  // Kuver: take the guest count from the open order, reset it otherwise.
+  useEffect(() => {
+    setGuestCount((currentOrder as { guestCount?: number | null } | undefined)?.guestCount ?? null);
+  }, [currentOrder?.id, selectedTable?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Live payable amounts. `currentOrderAmount`/`payingOrderAmount` are
   // snapshots captured when the order was created/loaded or when "collect
@@ -429,6 +437,7 @@ const POSPage = () => {
       orderNotes,
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
+      guestCount,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -503,6 +512,7 @@ const POSPage = () => {
       orderNotes,
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
+      guestCount,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -868,7 +878,16 @@ const POSPage = () => {
   // the UI and an over-discount sent to the server. Deriving the effective
   // discount here keeps display, create, and checkout all consistent.
   const effectiveDiscount = Math.max(0, Math.min(discount, subtotal));
-  const total = subtotal - effectiveDiscount;
+  const cartCharges = computeCartCharges({
+    subtotal,
+    discount: effectiveDiscount,
+    guestCount,
+    isDineIn: !!selectedTable,
+    coverChargePerGuest: posSettings?.coverChargePerGuest,
+    serviceChargePercent: posSettings?.serviceChargePercent,
+  });
+  const coverEnabled = Number(posSettings?.coverChargePerGuest ?? 0) > 0;
+  const total = subtotal - effectiveDiscount + cartCharges.cover + cartCharges.service;
   const hasCartItems = cartItems.length > 0;
 
   // Table card status styles
@@ -1194,6 +1213,13 @@ const POSPage = () => {
                   <OrderCart
                     items={cartItems}
                     discount={effectiveDiscount}
+                    charges={cartCharges}
+                    guestCount={guestCount}
+                    showGuestCount={coverEnabled && !!selectedTable}
+                    onUpdateGuestCount={(n) => {
+                      setGuestCount(n);
+                      markCartDirty();
+                    }}
                     customerName={customerName}
                     orderNotes={orderNotes}
                     onUpdateQuantity={handleUpdateQuantity}
@@ -1262,6 +1288,13 @@ const POSPage = () => {
         <OrderCart
           items={cartItems}
           discount={effectiveDiscount}
+          charges={cartCharges}
+          guestCount={guestCount}
+          showGuestCount={coverEnabled && !!selectedTable}
+          onUpdateGuestCount={(n) => {
+            setGuestCount(n);
+            markCartDirty();
+          }}
           customerName={customerName}
           orderNotes={orderNotes}
           onUpdateQuantity={handleUpdateQuantity}

@@ -353,5 +353,12 @@
     "noPrinter": "Standart chek printeri sozlanmagan",
     "noSnapshot": "Bu to'lov uchun saqlangan chek nusxasi yo'q",
     "notReprintable": "Qaytarilgan yoki muvaffaqiyatsiz to'lovlarni qayta chop etib bo'lmaydi"
+  },
+  "charges": {
+    "guests": "Mehmonlar",
+    "guestsLess": "Mehmonni kamaytirish",
+    "guestsMore": "Mehmonni ko'paytirish",
+    "cover": "Kuver",
+    "service": "Xizmat haqi"
   }
 }

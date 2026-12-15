@@ -353,5 +353,12 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "charges": {
+    "guests": "Kişi sayısı",
+    "guestsLess": "Kişi azalt",
+    "guestsMore": "Kişi artır",
+    "cover": "Kuver",
+    "service": "Servis ücreti"
   }
 }

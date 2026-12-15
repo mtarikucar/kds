@@ -353,5 +353,12 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "charges": {
+    "guests": "Guests",
+    "guestsLess": "Fewer guests",
+    "guestsMore": "More guests",
+    "cover": "Cover",
+    "service": "Service charge"
   }
 }

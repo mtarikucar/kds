@@ -774,5 +774,17 @@
   "customerSelfPay": {
     "title": "Customer self-pay (PayTR)",
     "description": "Let guests pay from their own phone with PayTR straight from the QR menu. Turkey-region tenants only; a PayTR account is required."
+  },
+  "charges": {
+    "title": "Cover and service charge",
+    "description": "Added automatically to dine-in orders, never to takeaway or delivery. Discounts apply to the items only.",
+    "coverPerGuest": "Cover per guest",
+    "coverPerGuestDesc": "Added per guest once the guest count is entered at the till. 0 turns it off.",
+    "servicePercent": "Service charge (%)",
+    "servicePercentDesc": "A percentage of the items total after discount. 0 turns it off.",
+    "taxRate": "VAT rate",
+    "taxRateDesc": "The VAT the cover and service charge carry on receipts and invoices.",
+    "invalidAmount": "Enter a valid amount",
+    "invalidPercent": "Enter a rate between 0 and 50"
   }
 }

@@ -675,6 +675,11 @@ export interface Order {
   totalAmount: number;
   discount: number;
   finalAmount: number;
+  /** Guests at the table (kuver). */
+  guestCount?: number | null;
+  /** Kuver and servis ücreti, already inside totalAmount/finalAmount. */
+  coverCharge?: number | string;
+  serviceCharge?: number | string;
   notes: string | null;
   items: OrderItem[];
   orderItems?: OrderItem[];
@@ -793,6 +798,8 @@ export interface CreateOrderDto {
   items: CreateOrderItemDto[];
   notes?: string;
   discount?: number;
+  /** Guests at the table; drives the kuver (cover charge). */
+  guestCount?: number;
   /**
    * Client-generated UUID — same value across retries of the same logical
    * "Send to Kitchen" click so a double-tap or 401-refresh-retry never
@@ -805,6 +812,7 @@ export interface CreateOrderDto {
 
 export interface UpdateOrderDto {
   discount?: number;
+  guestCount?: number;
   notes?: string;
   customerName?: string;
   items?: CreateOrderItemDto[];
@@ -1314,6 +1322,11 @@ export interface PosSettings {
   enableCustomerOrdering: boolean;
   defaultMapView: '2d' | '3d';
   requireServedForDineInPayment: boolean;
+  /** Kuver per guest on dine-in orders (0 = off). Decimal may arrive as string. */
+  coverChargePerGuest?: number | string;
+  /** Servis ücreti percent on dine-in orders (0 = off). */
+  serviceChargePercent?: number | string;
+  chargesTaxRate?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -1325,6 +1338,9 @@ export interface UpdatePosSettingsDto {
   enableCustomerOrdering?: boolean;
   defaultMapView?: '2d' | '3d';
   requireServedForDineInPayment?: boolean;
+  coverChargePerGuest?: number;
+  serviceChargePercent?: number;
+  chargesTaxRate?: number;
 }
 
 // Modifier Types

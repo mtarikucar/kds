@@ -738,3 +738,21 @@ describe('stepProductLine (MenuPanel inline steppers, product-id addressed)', ()
     expect(stepProductLine(cart, 'p9', 1)).toEqual(cart);
   });
 });
+
+describe('computeCartCharges', () => {
+  it('previews cover per guest and service on the discounted subtotal', async () => {
+    const { computeCartCharges } = await import('./posCart');
+    expect(
+      computeCartCharges({
+        subtotal: 300, discount: 50, guestCount: 3, isDineIn: true,
+        coverChargePerGuest: '25.00', serviceChargePercent: '10',
+      }),
+    ).toEqual({ cover: 75, service: 25 });
+  });
+
+  it('charges nothing off the table or when not configured', async () => {
+    const { computeCartCharges } = await import('./posCart');
+    expect(computeCartCharges({ subtotal: 100, discount: 0, guestCount: 2, isDineIn: false, coverChargePerGuest: 10, serviceChargePercent: 10 })).toEqual({ cover: 0, service: 0 });
+    expect(computeCartCharges({ subtotal: 100, discount: 0, guestCount: null, isDineIn: true })).toEqual({ cover: 0, service: 0 });
+  });
+});

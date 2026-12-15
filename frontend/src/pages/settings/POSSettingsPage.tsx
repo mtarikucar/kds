@@ -1,12 +1,13 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Monitor } from 'lucide-react';
+import { Monitor, Users } from 'lucide-react';
 import { useGetPosSettings, useUpdatePosSettings } from '../../features/pos/posApi';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
+import { parseChargeInput } from './parseChargeInput';
 import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
-import { SettingsToggle, SettingsSelect } from '../../components/settings/SettingsToggle';
+import { SettingsToggle, SettingsSelect, SettingsInput } from '../../components/settings/SettingsToggle';
 
 interface PosSettingsState {
   enableTablelessMode: boolean;
@@ -16,6 +17,9 @@ interface PosSettingsState {
   enableCustomerSelfPay: boolean;
   defaultMapView: '2d' | '3d';
   requireServedForDineInPayment: boolean;
+  coverChargePerGuest: number;
+  serviceChargePercent: number;
+  chargesTaxRate: number;
 }
 
 const POSSettingsPage = () => {
@@ -31,7 +35,13 @@ const POSSettingsPage = () => {
     enableCustomerSelfPay: false,
     defaultMapView: '2d',
     requireServedForDineInPayment: false,
+    coverChargePerGuest: 0,
+    serviceChargePercent: 0,
+    chargesTaxRate: 10,
   });
+  // Raw text of the two number fields, so typing "12," isn't fought.
+  const [coverText, setCoverText] = useState('0');
+  const [serviceText, setServiceText] = useState('0');
 
   const savePosSettings = useCallback(
     async (newSettings: PosSettingsState) => {
@@ -68,7 +78,12 @@ const POSSettingsPage = () => {
         enableCustomerSelfPay: (data as any).enableCustomerSelfPay ?? false,
         defaultMapView: data.defaultMapView ?? '2d',
         requireServedForDineInPayment: data.requireServedForDineInPayment ?? false,
+        coverChargePerGuest: Number(data.coverChargePerGuest ?? 0),
+        serviceChargePercent: Number(data.serviceChargePercent ?? 0),
+        chargesTaxRate: data.chargesTaxRate ?? 10,
       });
+      setCoverText(String(Number(data.coverChargePerGuest ?? 0)));
+      setServiceText(String(Number(data.serviceChargePercent ?? 0)));
     },
     { skipWhile: isDirty || posStatus === 'saving' }
   );
@@ -94,6 +109,30 @@ const POSSettingsPage = () => {
     setSettings(newSettings);
     triggerPosSave(newSettings);
   };
+
+  const handleChargeChange = (
+    field: 'coverChargePerGuest' | 'serviceChargePercent',
+    raw: string,
+  ) => {
+    if (field === 'coverChargePerGuest') setCoverText(raw);
+    else setServiceText(raw);
+    const parsed = parseChargeInput(raw, field === 'coverChargePerGuest' ? 100000 : 50);
+    if (parsed === null) return;
+    const newSettings = { ...settings, [field]: parsed };
+    setSettings(newSettings);
+    triggerPosSave(newSettings);
+  };
+
+  const handleChargesTaxRateChange = (value: string) => {
+    const rate = Number(value);
+    if (![0, 1, 10, 20].includes(rate)) return;
+    const newSettings = { ...settings, chargesTaxRate: rate };
+    setSettings(newSettings);
+    triggerPosSave(newSettings);
+  };
+
+  const coverInvalid = parseChargeInput(coverText, 100000) === null;
+  const serviceInvalid = parseChargeInput(serviceText, 50) === null;
 
   if (isLoading) {
     return (
@@ -190,6 +229,52 @@ const POSSettingsPage = () => {
                 { value: '2d', label: t('posSettings.mapView2D') },
                 { value: '3d', label: t('posSettings.mapView3D') },
               ]}
+            />
+          </SettingsGroup>
+        </SettingsSection>
+
+        <div className="mt-6" />
+        <SettingsSection
+          title={t('charges.title', 'Kuver ve servis ücreti')}
+          description={t(
+            'charges.description',
+            'Masada yenen siparişlere otomatik eklenir. Paket ve gel-al siparişlerine eklenmez. İndirim yalnızca ürünlere uygulanır.',
+          )}
+          icon={<Users className="w-4 h-4" />}
+          saveStatus={posStatus}
+          onRetry={retryPosSave}
+        >
+          <SettingsGroup>
+            <SettingsInput
+              label={t('charges.coverPerGuest', 'Kişi başı kuver')}
+              description={t(
+                'charges.coverPerGuestDesc',
+                'Kasada masaya kişi sayısı girildiğinde kişi başına eklenir. 0 ise kapalı.',
+              )}
+              type="text"
+              value={coverText}
+              onChange={(v) => handleChargeChange('coverChargePerGuest', v)}
+              error={coverInvalid ? t('charges.invalidAmount', 'Geçerli bir tutar girin') : undefined}
+            />
+            <SettingsDivider />
+            <SettingsInput
+              label={t('charges.servicePercent', 'Servis ücreti (%)')}
+              description={t(
+                'charges.servicePercentDesc',
+                'İndirimden sonraki ürün toplamının yüzdesi olarak eklenir. 0 ise kapalı.',
+              )}
+              type="text"
+              value={serviceText}
+              onChange={(v) => handleChargeChange('serviceChargePercent', v)}
+              error={serviceInvalid ? t('charges.invalidPercent', '0 ile 50 arasında bir oran girin') : undefined}
+            />
+            <SettingsDivider />
+            <SettingsSelect
+              label={t('charges.taxRate', 'KDV oranı')}
+              description={t('charges.taxRateDesc', 'Kuver ve servis ücretinin fişte ve faturada taşıdığı KDV.')}
+              value={String(settings.chargesTaxRate)}
+              onChange={handleChargesTaxRateChange}
+              options={[0, 1, 10, 20].map((r) => ({ value: String(r), label: `%${r}` }))}
             />
           </SettingsGroup>
         </SettingsSection>

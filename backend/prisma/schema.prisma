@@ -943,6 +943,13 @@ model Order {
   finalAmount Decimal @db.Decimal(14, 2)
   taxAmount   Decimal @default(0) @db.Decimal(14, 2)
 
+  // Kuver (cover) and servis ücreti (service charge), both KDV-inclusive and
+  // already part of totalAmount/finalAmount. The discount applies to the
+  // items only. See order-charges.calculator.ts.
+  guestCount    Int?
+  coverCharge   Decimal @default(0) @db.Decimal(14, 2)
+  serviceCharge Decimal @default(0) @db.Decimal(14, 2)
+
   notes        String?
   customerName String?
 
@@ -1678,6 +1685,12 @@ model PosSettings {
   enableCustomerSelfPay         Boolean @default(false)
   defaultMapView                String  @default("2d") // Default floor plan view: "2d" or "3d"
   requireServedForDineInPayment Boolean @default(false) // Require SERVED status for dine-in payment in two-step checkout
+  // Kuver: amount per guest added to dine-in orders (0 = off).
+  coverChargePerGuest  Decimal @default(0) @db.Decimal(10, 2)
+  // Servis ücreti: percent of the discounted items total on dine-in orders (0 = off).
+  serviceChargePercent Decimal @default(0) @db.Decimal(5, 2)
+  // KDV rate both charges carry on receipts and fiscal lines.
+  chargesTaxRate       Int     @default(10)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
