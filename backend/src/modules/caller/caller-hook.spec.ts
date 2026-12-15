@@ -169,17 +169,15 @@ describe("CallerPopupRelay", () => {
         }),
       },
       order: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            {
-              id: "o1",
-              orderNumber: "A-1",
-              finalAmount: 120,
-              createdAt: new Date(),
-              type: "DELIVERY",
-            },
-          ]),
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: "o1",
+            orderNumber: "A-1",
+            finalAmount: 120,
+            createdAt: new Date(),
+            type: "DELIVERY",
+          },
+        ]),
         count: jest.fn().mockResolvedValue(7),
       },
     };
