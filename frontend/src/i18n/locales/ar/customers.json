@@ -53,6 +53,38 @@
     "noSearchResultsDescription": "حاول تعديل كلمات البحث للعثور على ما تبحث عنه.",
     "addFirstCustomer": "إضافة أول عميل",
     "orders": "الطلبات",
-    "points": "النقاط"
+    "points": "النقاط",
+    "account": {
+      "title": "حساب العميل (آجل)",
+      "balance": "الرصيد المستحق",
+      "creditLimit": "حد الائتمان",
+      "noLimit": "بلا حد",
+      "saveLimit": "حفظ",
+      "limitHint": "اتركه فارغًا لعدم وضع حد. عند تجاوز الحد لن تقبل نقطة البيع الدفع على الحساب.",
+      "limitSaved": "تم حفظ الحد",
+      "collectTitle": "تسجيل دفعة",
+      "amount": "المبلغ",
+      "method": "طريقة الدفع",
+      "note": "ملاحظة (اختياري)",
+      "collect": "تحصيل",
+      "collectAll": "كامل الرصيد",
+      "overBalance": "المبلغ أكبر من الرصيد",
+      "collected": "تم تسجيل الدفعة",
+      "statement": "كشف الحساب",
+      "noEntries": "لا توجد حركات بعد",
+      "type": "العملية",
+      "balanceAfter": "الرصيد",
+      "owes": "مستحق {{amount}}",
+      "types": {
+        "CHARGE": "بيع آجل",
+        "COLLECTION": "دفعة",
+        "REVERSAL": "استرداد"
+      },
+      "methods": {
+        "CASH": "نقدًا",
+        "CARD": "بطاقة",
+        "DIGITAL": "رقمي"
+      }
+    }
   }
 }

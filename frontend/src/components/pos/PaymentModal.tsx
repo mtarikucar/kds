@@ -10,7 +10,8 @@ import NumericKeypad from './NumericKeypad';
 import { PaymentMethod } from '../../types';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Banknote, Smartphone } from 'lucide-react';
+import { CreditCard, Banknote, Smartphone, BookOpen } from 'lucide-react';
+import AccountCustomerPicker from './AccountCustomerPicker';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
 
 // `customerPhone` is now fed by <PhoneInput>, which only ever emits a canonical
@@ -20,6 +21,11 @@ const createPaymentSchema = () => z.object({
   method: z.nativeEnum(PaymentMethod),
   transactionId: z.string().optional(),
   customerPhone: z.string().optional().or(z.literal('')),
+  // Veresiye: the customer whose cari hesap is charged.
+  customerId: z.string().optional(),
+}).refine((d) => d.method !== PaymentMethod.ACCOUNT || !!d.customerId, {
+  path: ['customerId'],
+  message: 'customerRequired',
 });
 
 type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>>;
@@ -50,6 +56,7 @@ const PaymentModal = ({
     watch,
     control,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
@@ -65,6 +72,8 @@ const PaymentModal = ({
   const [tenderedRaw, setTenderedRaw] = useState('');
   const tendered = parseFloat(tenderedRaw) || 0;
   const isCash = paymentMethod === PaymentMethod.CASH;
+  const isAccount = paymentMethod === PaymentMethod.ACCOUNT;
+  const accountCustomerId = watch('customerId');
 
   // Reset the tendered amount whenever the modal (re)opens or the method
   // switches away from cash, so a stale value never carries into a new sale.
@@ -102,6 +111,7 @@ const PaymentModal = ({
     { value: PaymentMethod.CASH, label: t('payment.methods.cash') },
     { value: PaymentMethod.CARD, label: t('payment.methods.card') },
     { value: PaymentMethod.DIGITAL, label: t('payment.methods.digital') },
+    { value: PaymentMethod.ACCOUNT, label: t('payment.methods.account') },
   ];
 
   const getPaymentIcon = (method: PaymentMethod) => {
@@ -112,13 +122,16 @@ const PaymentModal = ({
         return <CreditCard className="h-5 w-5" />;
       case PaymentMethod.DIGITAL:
         return <Smartphone className="h-5 w-5" />;
+      case PaymentMethod.ACCOUNT:
+        return <BookOpen className="h-5 w-5" />;
       default:
         return null;
     }
   };
 
   const onSubmit = (data: PaymentFormData) => {
-    onConfirm(data);
+    // customerId only travels with a veresiye payment.
+    onConfirm(isAccount ? data : { ...data, customerId: undefined });
   };
 
   return (
@@ -150,7 +163,7 @@ const PaymentModal = ({
           <label className="block text-sm font-medium text-slate-700">
             {t('payment.method')}
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {paymentMethodOptions.map((option) => (
               <label
                 key={option.value}
@@ -183,6 +196,23 @@ const PaymentModal = ({
             <p className="mt-1.5 text-sm text-red-600">{errors.method.message}</p>
           )}
         </div>
+
+        {isAccount && (
+          <div>
+            <AccountCustomerPicker
+              value={accountCustomerId}
+              amount={total}
+              onChange={(c) =>
+                setValue('customerId', c?.id, { shouldValidate: true })
+              }
+            />
+            {errors.customerId && (
+              <p className="mt-1.5 text-sm text-red-600">
+                {t('payment.account.customerRequired')}
+              </p>
+            )}
+          </div>
+        )}
 
         {(paymentMethod === PaymentMethod.CARD ||
           paymentMethod === PaymentMethod.DIGITAL) && (
@@ -290,7 +320,7 @@ const PaymentModal = ({
             // Cash sales are additionally blocked while the tendered amount
             // is insufficient (tendered < total) so we never confirm a
             // payment that can't cover the bill.
-            disabled={isLoading || cashBlocked}
+            disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId)}
           >
             {t('payment.confirmPayment')}
           </Button>

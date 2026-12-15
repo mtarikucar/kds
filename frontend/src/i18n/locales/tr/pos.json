@@ -112,7 +112,8 @@
     "methods": {
       "cash": "Nakit",
       "card": "Kart",
-      "digital": "Dijital Ödeme"
+      "digital": "Dijital Ödeme",
+      "account": "Veresiye"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -123,7 +124,17 @@
     "changeDue": "Para üstü",
     "exactAmount": "Tam",
     "insufficientCash": "Tutar yetersiz",
-    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi."
+    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi.",
+    "account": {
+      "customer": "Veresiye yazılacak müşteri",
+      "searchPlaceholder": "Ad veya telefonla ara",
+      "searching": "Aranıyor…",
+      "noCustomers": "Müşteri bulunamadı. Önce Müşteriler sayfasından ekleyin.",
+      "balance": "Borç: {{amount}}",
+      "limit": "Limit: {{amount}}",
+      "overLimit": "Bu hesapla limit aşılıyor",
+      "customerRequired": "Veresiye için müşteri seçin"
+    }
   },
   "checkout": "Ödeme",
   "notifications": {

@@ -676,7 +676,7 @@ const POSPage = () => {
 
   const handleTerminalClose = () => setTerminalCharge(null);
 
-  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string }) => {
+  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string }) => {
     // Determine which order to pay: SERVED order (payingOrderId) or cart order
     // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
     const target = resolvePaymentTarget({
@@ -703,6 +703,7 @@ const POSPage = () => {
         method: data.method as any,
         transactionId: data.transactionId,
         customerPhone: data.customerPhone || undefined,
+        customerId: data.method === 'ACCOUNT' ? data.customerId : undefined,
         // Same idempotency rationale as createOrder: backend has a partial
         // unique index on (orderId, idempotencyKey) — a double-tap or
         // 401-retry returns the existing payment instead of charging twice.

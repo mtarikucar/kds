@@ -113,7 +113,8 @@
     "methods": {
       "cash": "Наличные",
       "card": "Карта",
-      "digital": "Электронный платеж"
+      "digital": "Электронный платеж",
+      "account": "В долг"
     },
     "transactionIdLabel": "ID транзакции (необязательно)",
     "transactionIdPlaceholder": "Введите ID транзакции",
@@ -124,7 +125,17 @@
     "changeDue": "Сдача",
     "exactAmount": "Точно",
     "insufficientCash": "Сумма недостаточна",
-    "receiptPrintFailed": "Не удалось напечатать чек — платёж записан."
+    "receiptPrintFailed": "Не удалось напечатать чек — платёж записан.",
+    "account": {
+      "customer": "Клиент для записи в долг",
+      "searchPlaceholder": "Поиск по имени или телефону",
+      "searching": "Поиск…",
+      "noCustomers": "Клиент не найден. Сначала добавьте его на странице «Клиенты».",
+      "balance": "Долг: {{amount}}",
+      "limit": "Лимит: {{amount}}",
+      "overLimit": "С этим счётом лимит будет превышен",
+      "customerRequired": "Выберите клиента, чтобы записать счёт в долг"
+    }
   },
   "notifications": {
     "pending": "Ожидает",

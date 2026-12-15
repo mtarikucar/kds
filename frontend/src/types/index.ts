@@ -819,6 +819,8 @@ export enum PaymentMethod {
   CASH = 'CASH',
   CARD = 'CARD',
   DIGITAL = 'DIGITAL',
+  /** Cari hesap (veresiye): put on a customer's account, paid later. */
+  ACCOUNT = 'ACCOUNT',
 }
 
 // Mirrors backend Prisma Payment.status. The legacy lowercase
@@ -858,6 +860,8 @@ export interface CreatePaymentDto {
   method: PaymentMethod;
   transactionId?: string;
   customerPhone?: string;
+  /** Required when method is ACCOUNT: the customer whose account is charged. */
+  customerId?: string;
   /**
    * Client-generated UUID for the "Confirm Payment" click. Backend has
    * a partial unique index on (orderId, idempotencyKey) — repeating the
@@ -1417,6 +1421,10 @@ export interface OrderItemModifier {
 export interface Customer {
   id: string;
   name: string;
+  /** Cari hesap balance (positive = owes the restaurant). Decimal as string or number. */
+  accountBalance?: number | string;
+  /** Maximum balance allowed; null = no limit. */
+  creditLimit?: number | string | null;
   email?: string;
   phone?: string;
   phoneVerified: boolean;
@@ -1853,3 +1861,21 @@ export interface CreateSwapRequestDto {
 
 // Re-export hardware types
 export * from './hardware';
+
+/** One row of a customer's cari hesap statement. */
+export interface CustomerAccountEntry {
+  id: string;
+  type: 'CHARGE' | 'COLLECTION' | 'REVERSAL';
+  amount: number | string;
+  balanceAfter: number | string;
+  method?: string | null;
+  orderId?: string | null;
+  paymentId?: string | null;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface CustomerAccount {
+  customer: Pick<Customer, 'id' | 'name' | 'phone' | 'accountBalance' | 'creditLimit'>;
+  entries: CustomerAccountEntry[];
+}

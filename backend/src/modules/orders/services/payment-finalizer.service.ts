@@ -812,7 +812,11 @@ export class PaymentFinalizer {
    * no QR/wallet payment producer in the system today, so we never emit `qr`
    * (a future wallet rail that persists a distinct method can add it).
    */
-  private toFiscalTender(method: string): "cash" | "card" {
-    return (method ?? "").toUpperCase() === "CASH" ? "cash" : "card";
+  private toFiscalTender(method: string): "cash" | "card" | "voucher" {
+    const m = (method ?? "").toUpperCase();
+    if (m === "CASH") return "cash";
+    // Veresiye is neither cash nor card on the fiş: GMP-3 "DİĞER" tender.
+    if (m === "ACCOUNT") return "voucher";
+    return "card";
   }
 }
