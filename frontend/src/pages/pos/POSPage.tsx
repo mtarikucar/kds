@@ -30,6 +30,9 @@ import { usePosSocket } from '../../features/pos/usePosSocket';
 import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import IncomingCallPopup from '../../components/pos/IncomingCallPopup';
+import { useIncomingCalls } from '../../features/caller/useIncomingCalls';
+import { linkCallToOrder, type IncomingCall } from '../../features/caller/callerApi';
 import Spinner from '../../components/ui/Spinner';
 import { HardwareService, isTauri } from '../../lib/tauri';
 import { useUiStore } from '../../store/uiStore';
@@ -312,6 +315,22 @@ const POSPage = () => {
     setDeliveryMode(true);
   };
 
+  // Caller ID: a ringing phone pops a card; "take delivery" starts a paket
+  // servis order with the caller's number, name and saved address filled in,
+  // and the order is linked back to the call once it is created.
+  const { calls: incomingCalls, dismiss: dismissCall } = useIncomingCalls();
+  const [callerEventForOrder, setCallerEventForOrder] = useState<string | null>(null);
+  const handleTakeDeliveryFromCall = (call: IncomingCall) => {
+    if (cartItems.length > 0 && !window.confirm(t('caller.replaceCart'))) return;
+    handleTakeawayMode();
+    setDeliveryMode(true);
+    setDeliveryPhone(call.phone ?? '');
+    setDeliveryAddress(call.customer?.address ?? '');
+    if (call.customer?.name) setCustomerName(call.customer.name);
+    setCallerEventForOrder(call.callerEventId);
+    dismissCall(call.callId);
+  };
+
   const handleAddItem = (product: Product) => {
     // In tableless mode, table selection is optional
     if (!isTablelessMode && !selectedTable && !deliveryMode) {
@@ -485,6 +504,10 @@ const POSPage = () => {
             // Paket servis: the order now lives on the delivery board, so
             // clear the screen for the next phone order.
             if (deliveryMode) {
+              if (callerEventForOrder) {
+                void linkCallToOrder(callerEventForOrder, order.id);
+                setCallerEventForOrder(null);
+              }
               setCartItems([]);
               setDiscount(0);
               setCurrentOrderId(null);
@@ -1400,6 +1423,12 @@ const POSPage = () => {
       </CartDrawer>
 
       {/* Payment Modal */}
+      <IncomingCallPopup
+        calls={incomingCalls}
+        onTakeDelivery={handleTakeDeliveryFromCall}
+        onDismiss={dismissCall}
+      />
+
       <PaymentModal
         isOpen={isPaymentModalOpen}
         onClose={() => {

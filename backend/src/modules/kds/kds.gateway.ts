@@ -766,6 +766,23 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     );
   }
 
+  /**
+   * Phone ringing / answered / ended / missed, for the POS caller popup.
+   * Sent to the POS room of each listed branch (a line that isn't tied to a
+   * branch rings every branch of the tenant).
+   */
+  emitCallerEvent(
+    tenantId: string,
+    branchIds: string[],
+    payload: Record<string, unknown>,
+  ) {
+    for (const branchId of branchIds) {
+      this.server
+        .to(`pos-${tenantId}-${branchId}`)
+        .emit("caller:event", { ...payload, timestamp: new Date() });
+    }
+  }
+
   // ========================================
   // CUSTOMER-SPECIFIC EVENTS
   // ========================================

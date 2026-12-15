@@ -353,5 +353,20 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "caller": {
+    "incoming": "Gelen arama",
+    "newCaller": "Yeni arayan",
+    "dismiss": "Kapat",
+    "history": "{{count}} sipariş · son {{date}} · {{amount}}",
+    "noHistory": "Daha önce sipariş yok",
+    "takeDelivery": "Paket sipariş al",
+    "replaceCart": "Sepetteki ürünler silinip paket sipariş başlatılsın mı?",
+    "kind": {
+      "incoming": "Çalıyor",
+      "answered": "Görüşülüyor",
+      "ended": "Bitti",
+      "missed": "Cevapsız arama"
+    }
   }
 }

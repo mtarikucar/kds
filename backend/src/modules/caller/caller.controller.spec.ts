@@ -33,7 +33,13 @@ describe('CallerController.webhook prod refusal (iter-55 + v2.8.93)', () => {
       get: (k: string) =>
         k === 'CALLER_WEBHOOK_SECRET__TWILIO' ? TWILIO_SECRET : undefined,
     } as any);
-    ctrl = new CallerController(caller as any, mockProvider as any, registry);
+    ctrl = new CallerController(
+      caller as any,
+      mockProvider as any,
+      registry,
+      {} as any,
+      {} as any,
+    );
   });
 
   afterEach(() => {

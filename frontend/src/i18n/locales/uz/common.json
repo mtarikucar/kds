@@ -539,6 +539,21 @@
         "hardware": "Qurilmalar",
         "orders": "Buyurtmalarim"
       }
+    },
+    "callerSetup": {
+      "title": "Qo'ng'iroq qiluvchini kassada ko'rsatish",
+      "body": "Bulutli telefon tizimingiz sozlamalarida (Netgsm, Verimor, Alo-Tech, 3CX…) kiruvchi qo'ng'iroqlar haqida xabar beriladigan manzil (webhook) maydoniga quyidagi manzilni joylang. Telefon jiringlaganda kassada qo'ng'iroq qiluvchining ismi, manzili va oldingi buyurtmalari chiqadi.",
+      "configured": "Telefon tizimi manzili yaratilgan.",
+      "notConfigured": "Telefon tizimi manzili hali yaratilmagan.",
+      "create": "Telefon tizimi manzilini yaratish",
+      "rotate": "Manzilni almashtirish",
+      "rotateConfirm": "Yangi manzil eskisini to'xtatadi; uni telefon tizimiga kiritishingiz kerak bo'ladi. Davom etilsinmi?",
+      "copyOnce": "Bu manzil faqat hozir ko'rsatiladi. Uni telefon tizimi sozlamalariga nusxalang.",
+      "copy": "Nusxalash",
+      "copied": "Nusxalandi",
+      "testLabel": "Sinov qo'ng'irog'i (raqam)",
+      "test": "Sinov qo'ng'irog'ini yuborish",
+      "testSent": "Sinov qo'ng'irog'i yuborildi; u kassada ko'rinishi kerak."
     }
   },
   "header": {

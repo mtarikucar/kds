@@ -353,5 +353,20 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "caller": {
+    "incoming": "Incoming call",
+    "newCaller": "New caller",
+    "dismiss": "Dismiss",
+    "history": "{{count}} orders · last {{date}} · {{amount}}",
+    "noHistory": "No previous orders",
+    "takeDelivery": "Take delivery order",
+    "replaceCart": "Clear the current cart and start a delivery order?",
+    "kind": {
+      "incoming": "Ringing",
+      "answered": "On the call",
+      "ended": "Ended",
+      "missed": "Missed call"
+    }
   }
 }
