@@ -40,6 +40,8 @@ describe('isTenantWidePath', () => {
       // The PayTR card page is opened logged out (no branch resolved).
       '/v1/payments/paytr/sessions/abc',
       '/v1/payments/paytr/sessions/abc/submit',
+      // Public price list, fetched logged out.
+      '/v1/catalog/pricing',
     ]) {
       expect(isTenantWidePath(url), url).toBe(true);
     }
