@@ -41,6 +41,7 @@ function makeYsJwt(
   ).toString("base64url");
   const payload = Buffer.from(
     JSON.stringify({
+      service: "middleware",
       iat: Math.floor(Date.now() / 1000),
       exp: Math.floor(Date.now() / 1000) + 60,
       ...payloadOverride,
@@ -124,12 +125,20 @@ describe("WebhookAuthGuard — Yemeksepeti JWT (iter-27)", () => {
     ).toThrow(UnauthorizedException);
   });
 
-  it("rejects a token without iat (freshness gate cannot verify)", () => {
+  it("accepts Delivery Hero's real token shape: only the service claim, no iat/exp", () => {
     const guard = makeGuard();
-    const token = makeYsJwt(
-      {},
-      { iat: undefined, exp: Math.floor(Date.now() / 1000) + 60 },
-    );
+    const token = makeYsJwt({}, { iat: undefined, exp: undefined });
+
+    expect(
+      guard.canActivate(
+        makeContext("YEMEKSEPETI", { authorization: `Bearer ${token}` }),
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects a correctly signed token without the middleware service claim", () => {
+    const guard = makeGuard();
+    const token = makeYsJwt({}, { service: undefined });
 
     expect(() =>
       guard.canActivate(

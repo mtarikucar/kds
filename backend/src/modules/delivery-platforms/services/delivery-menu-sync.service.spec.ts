@@ -144,11 +144,61 @@ describe('DeliveryMenuSyncService (iter-38)', () => {
         syncMenu: jest.fn().mockResolvedValue(undefined),
       });
       authService.ensureValidToken.mockResolvedValue({ id: 'cfg-1' });
+      (prisma.product.findMany as any).mockResolvedValue([]);
       (prisma.menuItemMapping.findMany as any).mockResolvedValue([]);
 
       await svc.syncMenuToPlatform('t1', 'YEMEKSEPETI');
 
       expect(configService.recordError).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Yemeksepeti takes its menu from the POS', () => {
+    it('maps unmapped products to their own id before pushing the catalog', async () => {
+      (prisma.deliveryPlatformConfig.findUnique as any).mockResolvedValue({
+        id: 'cfg-1',
+        isEnabled: true,
+        tenantId: 't1',
+        platform: 'YEMEKSEPETI',
+      });
+      const syncMenu = jest.fn().mockResolvedValue(undefined);
+      adapterFactory.getAdapter.mockReturnValue({ syncMenu });
+      authService.ensureValidToken.mockResolvedValue({ id: 'cfg-1' });
+      (prisma.product.findMany as any).mockResolvedValue([
+        { id: 'p1' },
+        { id: 'p2' },
+      ]);
+      (prisma.menuItemMapping.createMany as any).mockResolvedValue({ count: 2 });
+      (prisma.menuItemMapping.findMany as any).mockResolvedValue([]);
+
+      await svc.syncMenuToPlatform('t1', 'YEMEKSEPETI');
+
+      expect(prisma.menuItemMapping.createMany).toHaveBeenCalledWith({
+        data: [
+          { tenantId: 't1', platform: 'YEMEKSEPETI', productId: 'p1', externalItemId: 'p1' },
+          { tenantId: 't1', platform: 'YEMEKSEPETI', productId: 'p2', externalItemId: 'p2' },
+        ],
+        skipDuplicates: true,
+      });
+      expect(syncMenu).toHaveBeenCalled();
+    });
+
+    it('does not auto-map for platforms that own their menu', async () => {
+      (prisma.deliveryPlatformConfig.findUnique as any).mockResolvedValue({
+        id: 'cfg-1',
+        isEnabled: true,
+        tenantId: 't1',
+        platform: 'GETIR',
+      });
+      adapterFactory.getAdapter.mockReturnValue({
+        syncMenu: jest.fn().mockResolvedValue(undefined),
+      });
+      authService.ensureValidToken.mockResolvedValue({ id: 'cfg-1' });
+      (prisma.menuItemMapping.findMany as any).mockResolvedValue([]);
+
+      await svc.syncMenuToPlatform('t1', 'GETIR');
+
+      expect(prisma.menuItemMapping.createMany).not.toHaveBeenCalled();
     });
   });
 

@@ -1,7 +1,10 @@
 import {
   Controller,
+  Get,
+  Optional,
   Post,
   Put,
+  Query,
   Param,
   Body,
   Logger,
@@ -22,6 +25,7 @@ import { DeliveryConfigService } from "../services/delivery-config.service";
 import { DeliveryOrderService } from "../services/delivery-order.service";
 import { DeliveryLogService } from "../services/delivery-log.service";
 import { AdapterFactory } from "../adapters/adapter-factory";
+import { DeliveryMenuSyncService } from "../services/delivery-menu-sync.service";
 import {
   DeliveryPlatform,
   PlatformLogDirection,
@@ -45,8 +49,17 @@ export class DeliveryWebhookController {
     private readonly orderService: DeliveryOrderService,
     private readonly logService: DeliveryLogService,
     private readonly adapterFactory: AdapterFactory,
+    @Optional() private readonly menuSyncService?: DeliveryMenuSyncService,
   ) {}
 
+  /**
+   * Delivery Hero POS plugin API: new order.
+   * Contract (pluginApi.yaml): answer 200/202 with
+   * `{ remoteResponse: { remoteOrderId } }` — the remoteOrderId is mandatory.
+   * Allowed error codes are 400 (with `{reason, message}`), 401, 429, 500, 502;
+   * DH retries 429/5xx. We use DH's order token as our remoteOrderId so every
+   * later call (posOrderStatus, accept, prepared) keys the same order.
+   */
   @Post("yemeksepeti/order/:remoteId")
   @WebhookPlatform("YEMEKSEPETI")
   @HttpCode(HttpStatus.OK)
@@ -67,7 +80,21 @@ export class DeliveryWebhookController {
       this.logger.warn(
         `No config found for Yemeksepeti restaurant ${remoteId}`,
       );
-      return { status: "ignored", reason: "restaurant not configured" };
+      throw new HttpException(
+        {
+          reason: "MENU_ACCOUNT_SETTINGS",
+          message: `Restaurant ${remoteId} is not connected on this POS`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const token = body?.token || body?.id;
+    if (!token) {
+      throw new HttpException(
+        { reason: "TECHNICAL_PROBLEM", message: "Order token missing" },
+        HttpStatus.BAD_REQUEST,
+      );
     }
 
     try {
@@ -79,16 +106,14 @@ export class DeliveryWebhookController {
       }
       const normalizedOrder = adapter.parseWebhookOrder(body);
 
-      const order = await this.orderService.processIncomingOrder(
+      // null = duplicate delivery (DH retries) or no active branch; either
+      // way the token is the id DH must keep using.
+      await this.orderService.processIncomingOrder(
         config.tenantId,
         normalizedOrder,
       );
 
-      if (!order) {
-        return { status: "ok", message: "duplicate order ignored" };
-      }
-
-      return { status: "ok" };
+      return { remoteResponse: { remoteOrderId: String(token) } };
     } catch (error: any) {
       this.logger.error(
         `Failed to process Yemeksepeti webhook: ${error.message}`,
@@ -101,7 +126,7 @@ export class DeliveryWebhookController {
           platform: DeliveryPlatform.YEMEKSEPETI,
           direction: PlatformLogDirection.INBOUND,
           action: PlatformLogAction.ORDER_RECEIVED,
-          externalId: body?.id || body?.orderToken,
+          externalId: token,
           request: this.logService.scrubPii(body),
           success: false,
           error: error.message,
@@ -109,13 +134,150 @@ export class DeliveryWebhookController {
         })
         .catch(() => undefined);
 
+      // 500 is in DH's allowed list and makes it retry the delivery.
       throw new HttpException(
-        { status: "error", message: "Order processing failed" },
-        HttpStatus.SERVICE_UNAVAILABLE,
+        { reason: "TECHNICAL_PROBLEM", message: "Order processing failed" },
+        HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
   }
 
+  /**
+   * Delivery Hero POS plugin API: order status pushed by the platform
+   * (customer/platform cancel, courier picked up, ...). remoteOrderId is
+   * the value we returned on order creation, i.e. DH's order token.
+   */
+  @Put("yemeksepeti/remoteId/:remoteId/remoteOrder/:remoteOrderId/posOrderStatus")
+  @WebhookPlatform("YEMEKSEPETI")
+  @HttpCode(HttpStatus.OK)
+  async yemeksepetiPosOrderStatus(
+    @Param("remoteId") remoteId: string,
+    @Param("remoteOrderId") remoteOrderId: string,
+    @Body() body: any,
+  ) {
+    const config = await this.configService.findByRemoteRestaurantId(
+      DeliveryPlatform.YEMEKSEPETI,
+      remoteId,
+    );
+    if (!config) {
+      throw new HttpException(
+        {
+          reason: "MENU_ACCOUNT_SETTINGS",
+          message: `Restaurant ${remoteId} is not connected on this POS`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const raw = String(body?.status ?? "");
+    const mapped =
+      raw === "ORDER_CANCELLED"
+        ? "cancelled"
+        : raw === "ORDER_PICKED_UP"
+          ? "picked_up"
+          : raw;
+    const result = await this.orderService.applyPlatformStatusUpdate({
+      platform: DeliveryPlatform.YEMEKSEPETI,
+      remoteOrderId,
+      tenantId: config.tenantId,
+      platformStatus: mapped,
+    });
+    this.logger.log(
+      `Yemeksepeti posOrderStatus '${raw}' for ${remoteOrderId} -> ${
+        result.mappedTo ?? "unmapped"
+      }${result.matched ? "" : " (no-op)"}`,
+    );
+    return {};
+  }
+
+  /**
+   * Delivery Hero POS plugin API: vendor availability changed on the
+   * platform side (closed for being too busy, unreachable, ...). We record
+   * it so the restaurant can see why Yemeksepeti stopped sending orders.
+   */
+  @Put("yemeksepeti/remoteId/:remoteId/availability")
+  @WebhookPlatform("YEMEKSEPETI")
+  @HttpCode(HttpStatus.OK)
+  async yemeksepetiAvailability(
+    @Param("remoteId") remoteId: string,
+    @Body() body: any,
+  ) {
+    const config = await this.configService.findByRemoteRestaurantId(
+      DeliveryPlatform.YEMEKSEPETI,
+      remoteId,
+    );
+    if (!config) {
+      throw new HttpException(
+        {
+          reason: "MENU_ACCOUNT_SETTINGS",
+          message: `Restaurant ${remoteId} is not connected on this POS`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const now = Date.now();
+    const closures: any[] = Array.isArray(body?.closures) ? body.closures : [];
+    const closed = closures.some((c) => {
+      const start = Date.parse(c?.start);
+      const end = c?.end ? Date.parse(c.end) : NaN;
+      return (
+        Number.isFinite(start) &&
+        start <= now &&
+        (!Number.isFinite(end) || end > now)
+      );
+    });
+    await this.logService
+      .log({
+        tenantId: config.tenantId,
+        platform: DeliveryPlatform.YEMEKSEPETI,
+        direction: PlatformLogDirection.INBOUND,
+        action: closed
+          ? PlatformLogAction.RESTAURANT_CLOSE
+          : PlatformLogAction.RESTAURANT_OPEN,
+        request: { closures, timestamp: body?.timestamp },
+        success: true,
+      })
+      .catch(() => undefined);
+    return {};
+  }
+
+  /**
+   * Delivery Hero POS plugin API: DH asks for our menu. Answer 202 at once
+   * and push the catalog asynchronously (PUT /v2/chains/{chain}/catalog).
+   */
+  @Get("yemeksepeti/menuimport/:remoteId")
+  @WebhookPlatform("YEMEKSEPETI")
+  @HttpCode(HttpStatus.ACCEPTED)
+  async yemeksepetiMenuImport(
+    @Param("remoteId") remoteId: string,
+    @Query("menuImportId") menuImportId?: string,
+  ) {
+    const config = await this.configService.findByRemoteRestaurantId(
+      DeliveryPlatform.YEMEKSEPETI,
+      remoteId,
+    );
+    if (!config) {
+      throw new HttpException(
+        {
+          reason: "MENU_ACCOUNT_SETTINGS",
+          message: `Restaurant ${remoteId} is not connected on this POS`,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    if (this.menuSyncService) {
+      void this.menuSyncService
+        .syncMenuToPlatform(config.tenantId, DeliveryPlatform.YEMEKSEPETI)
+        .catch((e: any) =>
+          this.logger.error(
+            `Yemeksepeti menu import ${menuImportId ?? ""} failed: ${e?.message}`,
+          ),
+        );
+    }
+    return {};
+  }
+
+  /** Legacy route kept for configs pointed at the old path. */
   @Put("yemeksepeti/:remoteId/order/:remoteOrderId/status")
   @WebhookPlatform("YEMEKSEPETI")
   @HttpCode(HttpStatus.OK)
@@ -124,8 +286,6 @@ export class DeliveryWebhookController {
     @Param("remoteOrderId") remoteOrderId: string,
     @Body() body: any,
   ) {
-    // Resolve tenant first — Yemeksepeti's path doesn't carry the tenant
-    // directly; we look it up by the chain-id (`remoteId`).
     const config = await this.configService.findByRemoteRestaurantId(
       DeliveryPlatform.YEMEKSEPETI,
       remoteId,

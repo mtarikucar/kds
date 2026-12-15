@@ -16,10 +16,12 @@ const PLATFORM_FIELDS: Record<string, CredentialField[]> = {
     { key: 'appSecretKey', type: 'password', required: true },
     { key: 'restaurantSecretKey', type: 'password', required: true },
   ],
+  // Delivery Hero POS middleware: DH issues username + password for the
+  // integration; chainCode is required for menu and availability calls.
   YEMEKSEPETI: [
-    { key: 'clientId', type: 'text', required: true },
-    { key: 'clientSecret', type: 'password', required: true },
-    { key: 'chainCode', type: 'text' },
+    { key: 'username', type: 'text', required: true },
+    { key: 'password', type: 'password', required: true },
+    { key: 'chainCode', type: 'text', required: true },
     { key: 'posVendorId', type: 'text' },
   ],
   TRENDYOL: [

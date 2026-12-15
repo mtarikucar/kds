@@ -60,29 +60,88 @@ describe("DeliveryWebhookController (yemeksepeti)", () => {
     );
   });
 
-  it("ignores a webhook for an unconfigured restaurant (no throw)", async () => {
+  it("answers 400 MENU_ACCOUNT_SETTINGS for a restaurant we do not serve", async () => {
     configService.findByRemoteRestaurantId.mockResolvedValue(null);
-    const out = await ctrl.yemeksepetiNewOrder("r-unknown", {});
-    expect(out).toMatchObject({ status: "ignored" });
+    await expect(
+      ctrl.yemeksepetiNewOrder("r-unknown", { token: "tok-1" }),
+    ).rejects.toMatchObject({
+      status: 400,
+      response: { reason: "MENU_ACCOUNT_SETTINGS" },
+    });
     expect(orderService.processIncomingOrder).not.toHaveBeenCalled();
   });
 
-  it("parses the order and routes it to the resolved tenant", async () => {
-    await ctrl.yemeksepetiNewOrder("r-1", { foo: "bar" });
+  it("parses the order, routes it to the tenant and returns remoteOrderId", async () => {
+    const out = await ctrl.yemeksepetiNewOrder("r-1", { token: "tok-1" });
     expect(adapterFactory.getAdapter).toHaveBeenCalledWith(
       DeliveryPlatform.YEMEKSEPETI,
     );
-    expect(parseWebhookOrder).toHaveBeenCalledWith({ foo: "bar" });
-    expect(orderService.processIncomingOrder).toHaveBeenCalledWith(
-      "t1",
-      { externalId: "ext-1" },
+    expect(parseWebhookOrder).toHaveBeenCalledWith({ token: "tok-1" });
+    expect(orderService.processIncomingOrder).toHaveBeenCalledWith("t1", {
+      externalId: "ext-1",
+    });
+    // Delivery Hero makes remoteOrderId mandatory in the acknowledgement.
+    expect(out).toEqual({ remoteResponse: { remoteOrderId: "tok-1" } });
+  });
+
+  it("acknowledges a duplicate delivery with the same remoteOrderId", async () => {
+    orderService.processIncomingOrder.mockResolvedValue(null);
+    const out = await ctrl.yemeksepetiNewOrder("r-1", { token: "tok-1" });
+    expect(out).toEqual({ remoteResponse: { remoteOrderId: "tok-1" } });
+  });
+
+  it("answers 500 (a code DH retries) when processing fails", async () => {
+    orderService.processIncomingOrder.mockRejectedValue(new Error("db down"));
+    await expect(
+      ctrl.yemeksepetiNewOrder("r-1", { token: "tok-1" }),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("maps DH posOrderStatus ORDER_CANCELLED to a cancellation", async () => {
+    const out = await ctrl.yemeksepetiPosOrderStatus("r-1", "tok-1", {
+      status: "ORDER_CANCELLED",
+      message: "customer cancelled",
+    });
+    expect(orderService.applyPlatformStatusUpdate).toHaveBeenCalledWith({
+      platform: DeliveryPlatform.YEMEKSEPETI,
+      remoteOrderId: "tok-1",
+      tenantId: "t1",
+      platformStatus: "cancelled",
+    });
+    expect(out).toEqual({});
+  });
+
+  it("records a platform-side closure from the availability webhook", async () => {
+    await ctrl.yemeksepetiAvailability("r-1", {
+      timestamp: new Date().toISOString(),
+      closures: [
+        {
+          reason: "TOO_BUSY_KITCHEN",
+          start: new Date(Date.now() - 60_000).toISOString(),
+          changeable: true,
+        },
+      ],
+    });
+    expect(logService.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "RESTAURANT_CLOSE", tenantId: "t1" }),
     );
   });
 
-  it("acknowledges a duplicate order without re-processing downstream", async () => {
-    orderService.processIncomingOrder.mockResolvedValue(null);
-    const out = await ctrl.yemeksepetiNewOrder("r-1", {});
-    expect(out).toMatchObject({ status: "ok" });
+  it("starts a catalog push when DH asks for the menu", async () => {
+    const menuSync = { syncMenuToPlatform: jest.fn().mockResolvedValue(undefined) };
+    const c = new DeliveryWebhookController(
+      configService as unknown as DeliveryConfigService,
+      orderService as unknown as DeliveryOrderService,
+      logService as unknown as DeliveryLogService,
+      adapterFactory as unknown as AdapterFactory,
+      menuSync as any,
+    );
+    const out = await c.yemeksepetiMenuImport("r-1", "imp-1");
+    expect(out).toEqual({});
+    expect(menuSync.syncMenuToPlatform).toHaveBeenCalledWith(
+      "t1",
+      DeliveryPlatform.YEMEKSEPETI,
+    );
   });
 
   describe("trendyol status/cancellation route", () => {
