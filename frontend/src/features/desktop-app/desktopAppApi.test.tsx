@@ -12,6 +12,7 @@ vi.mock('../../lib/api', () => ({
 }));
 
 import {
+  macDownloadUrl,
   useLatestRelease,
   usePublishedReleases,
   trackDownload,
@@ -92,5 +93,18 @@ describe('getPlatformInfo', () => {
       'intel',
     );
     expect(platforms.find((p) => p.id === 'linux')?.downloadUrl).toBe('lin');
+  });
+});
+
+describe('macDownloadUrl', () => {
+  it('points first-time downloads at the DMG built next to the updater bundle', () => {
+    expect(
+      macDownloadUrl('https://github.com/o/r/releases/download/v1.2.3/hummytummy-kds_1.2.3_universal.app.tar.gz'),
+    ).toBe('https://github.com/o/r/releases/download/v1.2.3/hummytummy-kds_1.2.3_universal.dmg');
+  });
+
+  it('leaves other URLs alone', () => {
+    expect(macDownloadUrl('https://x/HummyTummy.dmg')).toBe('https://x/HummyTummy.dmg');
+    expect(macDownloadUrl(undefined)).toBeUndefined();
   });
 });
