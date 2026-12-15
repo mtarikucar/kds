@@ -421,5 +421,20 @@
     "amountDue": "Ödenecek tutar",
     "thanks": "Teşekkür ederiz!",
     "seeYou": "Yine bekleriz"
+  },
+  "caller": {
+    "incoming": "Gelen arama",
+    "newCaller": "Yeni arayan",
+    "dismiss": "Kapat",
+    "history": "{{count}} sipariş · son {{date}} · {{amount}}",
+    "noHistory": "Daha önce sipariş yok",
+    "takeDelivery": "Paket sipariş al",
+    "replaceCart": "Sepetteki ürünler silinip paket sipariş başlatılsın mı?",
+    "kind": {
+      "incoming": "Çalıyor",
+      "answered": "Görüşülüyor",
+      "ended": "Bitti",
+      "missed": "Cevapsız arama"
+    }
   }
 }

@@ -14,6 +14,7 @@ import type { CallerEvent } from './callerApi';
 // so there is no longer an "Open" link to assert on.
 
 const state: { data: CallerEvent[]; isLoading: boolean } = { data: [], isLoading: false };
+vi.mock('./CallerSetupCard', () => ({ default: () => null }));
 vi.mock('./callerApi', () => ({
   useListCallerEvents: () => state,
 }));

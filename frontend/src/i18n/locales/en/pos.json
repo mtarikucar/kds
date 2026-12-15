@@ -421,5 +421,20 @@
     "amountDue": "Amount due",
     "thanks": "Thank you!",
     "seeYou": "See you again soon"
+  },
+  "caller": {
+    "incoming": "Incoming call",
+    "newCaller": "New caller",
+    "dismiss": "Dismiss",
+    "history": "{{count}} orders · last {{date}} · {{amount}}",
+    "noHistory": "No previous orders",
+    "takeDelivery": "Take delivery order",
+    "replaceCart": "Clear the current cart and start a delivery order?",
+    "kind": {
+      "incoming": "Ringing",
+      "answered": "On the call",
+      "ended": "Ended",
+      "missed": "Missed call"
+    }
   }
 }

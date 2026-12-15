@@ -540,6 +540,21 @@
         "hardware": "Hardware",
         "orders": "My orders"
       }
+    },
+    "callerSetup": {
+      "title": "Show the caller at the till",
+      "body": "In your cloud phone system's settings (Netgsm, Verimor, Alo-Tech, 3CX…), paste the address below where it asks for a URL to notify on incoming calls (webhook). When the phone rings, the till shows the caller's name, address and past orders.",
+      "configured": "The phone-system address is set up.",
+      "notConfigured": "No phone-system address yet.",
+      "create": "Create phone-system address",
+      "rotate": "Replace address",
+      "rotateConfirm": "A new address stops the old one; you'll need to enter the new one in the phone system. Continue?",
+      "copyOnce": "This address is shown only now. Copy it into the phone system's settings.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "testLabel": "Test call (number)",
+      "test": "Send test call",
+      "testSent": "Test call sent; it should appear on the till."
     }
   },
   "header": {

@@ -421,5 +421,20 @@
     "amountDue": "To'lanadigan summa",
     "thanks": "Rahmat!",
     "seeYou": "Yana kutib qolamiz"
+  },
+  "caller": {
+    "incoming": "Kiruvchi qo'ng'iroq",
+    "newCaller": "Yangi qo'ng'iroq qiluvchi",
+    "dismiss": "Yopish",
+    "history": "{{count}} buyurtma · oxirgisi {{date}} · {{amount}}",
+    "noHistory": "Oldin buyurtma yo'q",
+    "takeDelivery": "Yetkazib berish buyurtmasini olish",
+    "replaceCart": "Savatcha tozalanib, yetkazib berish buyurtmasi boshlansinmi?",
+    "kind": {
+      "incoming": "Jiringlamoqda",
+      "answered": "Suhbatda",
+      "ended": "Tugadi",
+      "missed": "Javobsiz qo'ng'iroq"
+    }
   }
 }

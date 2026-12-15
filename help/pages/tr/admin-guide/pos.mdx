@@ -105,6 +105,14 @@ Kasada ikinci bir ekran (müşteriye dönük monitör ya da çift ekranlı POS c
 
 Müşteri ekranı kasayla aynı bilgisayarda (aynı tarayıcı ya da aynı masaüstü uygulaması) çalışır, ayrıca giriş istemez. Ayrı bir tablete müşteri ekranı olarak bağlanmaz.
 
+## Arayan numara (caller ID)
+
+Telefon çaldığında kasa ekranının sağ üstünde bir kart çıkar. Kartta arayanın numarası, kayıtlı müşteriyse adı, son teslimat adresi, notu ve kaç kez sipariş verdiği görünür. **Paket sipariş al**'a basınca paket servis ekranı açılır; telefon, ad ve adres hazır gelir. Sipariş kaydedilince arama o siparişe bağlanır. Cevapsız aramalar 30 saniye ekranda kalır ki geri arayabilesiniz.
+
+Kurulum (yönetici): **Telefon Çağrıları** sayfasında **Santral adresi oluştur**'a basın, çıkan adresi kopyalayıp bulut santralinizin (Netgsm, Verimor, Alo-Tech, 3CX vb.) "çağrı geldiğinde bildir / webhook" ayarına yapıştırın. Adres yalnızca bir kez gösterilir; kaybolursa **Adresi yenile** ile yenisini alın (eski adres çalışmaz olur). Aynı sayfadaki **Deneme araması** ile kurulumu santral olmadan deneyebilirsiniz.
+
+Not: Santraller alan adlarını farklı verir; sistem yaygın adların hepsini tanır. Kurulumdan sonra bir deneme araması yapıp kartın çıktığını kontrol edin. Bilgisayara USB ile takılan arayan numara cihazları henüz desteklenmiyor.
+
 ## Masa işlemleri
 
 Sipariş ekranındaki sepet araç çubuğundan:

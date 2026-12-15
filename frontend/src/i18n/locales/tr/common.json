@@ -540,6 +540,21 @@
         "hardware": "Donanım",
         "orders": "Siparişlerim"
       }
+    },
+    "callerSetup": {
+      "title": "Arayan numarayı kasada göster",
+      "body": "Bulut santralinizin (Netgsm, Verimor, Alo-Tech, 3CX vb.) ayarlarında \"çağrı geldiğinde adrese bildir\" (webhook) bölümüne aşağıdaki adresi yapıştırın. Telefon çaldığında kasada arayanın adı, adresi ve eski siparişleri çıkar.",
+      "configured": "Santral adresi oluşturuldu.",
+      "notConfigured": "Henüz santral adresi oluşturulmadı.",
+      "create": "Santral adresi oluştur",
+      "rotate": "Adresi yenile",
+      "rotateConfirm": "Yeni adres oluşturulursa eski adres çalışmaz; santrale yenisini girmeniz gerekir. Devam edilsin mi?",
+      "copyOnce": "Bu adres yalnızca şimdi gösteriliyor. Kopyalayıp santral ayarına yapıştırın.",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı",
+      "testLabel": "Deneme araması (numara)",
+      "test": "Deneme araması gönder",
+      "testSent": "Deneme araması gönderildi; kasa ekranında görünmeli."
     }
   },
   "header": {

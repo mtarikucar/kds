@@ -437,5 +437,20 @@
     "amountDue": "المبلغ المستحق",
     "thanks": "شكرًا لكم!",
     "seeYou": "نراكم قريبًا"
+  },
+  "caller": {
+    "incoming": "مكالمة واردة",
+    "newCaller": "متصل جديد",
+    "dismiss": "إغلاق",
+    "history": "{{count}} طلبات · آخرها {{date}} · {{amount}}",
+    "noHistory": "لا توجد طلبات سابقة",
+    "takeDelivery": "أخذ طلب توصيل",
+    "replaceCart": "مسح السلة الحالية وبدء طلب توصيل؟",
+    "kind": {
+      "incoming": "يرن",
+      "answered": "قيد المكالمة",
+      "ended": "انتهت",
+      "missed": "مكالمة فائتة"
+    }
   }
 }
