@@ -410,7 +410,9 @@
         "error": "Error",
         "maintenance": "Maintenance",
         "retired": "Retired"
-      }
+      },
+      "tokenxHint": "Paste the text under the QR code on the Token ÖKC screen (e.g. 123_45_678) into Serial. After payment the receipt goes to the device through Token's cloud and shows as issued here once the device prints it. Take the Z report on the device itself.",
+      "tokenxPlaceholder": "QR code text"
     },
     "callerFeed": {
       "title": "Phone Calls",

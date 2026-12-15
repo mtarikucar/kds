@@ -410,7 +410,9 @@
         "error": "Hata",
         "maintenance": "Bakımda",
         "retired": "Emekli"
-      }
+      },
+      "tokenxHint": "Token yazarkasanın ekranındaki karekodu okutun ya da altındaki metni (ör. 123_45_678) Seri No alanına yapıştırın. Fiş, ödeme alınınca Token bulutu üzerinden cihaza gider; cihazda onaylanınca burada 'kesildi' olur. Z raporu cihazın kendisinden alınır.",
+      "tokenxPlaceholder": "Karekod metni"
     },
     "callerFeed": {
       "title": "Telefon Çağrıları",

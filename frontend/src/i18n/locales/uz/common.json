@@ -410,7 +410,9 @@
         "error": "Xato",
         "maintenance": "Texnik xizmatda",
         "retired": "Chiqarilgan"
-      }
+      },
+      "tokenxHint": "Token kassasi ekranidagi QR kod ostidagi matnni (masalan, 123_45_678) Seriya raqami maydoniga joylang. To'lovdan so'ng chek Token buluti orqali kassaga boradi va kassa chop etgach bu yerda berilgan deb ko'rinadi. Z hisobot kassaning o'zida olinadi.",
+      "tokenxPlaceholder": "QR kod matni"
     },
     "callerFeed": {
       "title": "Telefon qo'ng'iroqlari",
