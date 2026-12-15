@@ -37,6 +37,9 @@ describe('isTenantWidePath', () => {
       // must fly without X-Branch-Id or the interceptor rejects it and the
       // dropdown is stuck disabled.
       '/tenants/public',
+      // The PayTR card page is opened logged out (no branch resolved).
+      '/v1/payments/paytr/sessions/abc',
+      '/v1/payments/paytr/sessions/abc/submit',
     ]) {
       expect(isTenantWidePath(url), url).toBe(true);
     }

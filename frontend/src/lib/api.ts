@@ -12,6 +12,9 @@ import { API_URL } from "./env";
 export const TENANT_WIDE_PATH_PREFIXES = [
   "/auth/",
   "/billing/",
+  // Public PayTR card page (/pay/:sessionId): opened by logged-out buyers
+  // (QR self-pay customers, a fresh browser), so there is no branch scope.
+  "/payments/paytr/",
   "/branches",
   "/me",
   // Subscriptions, plan usage and invoices are tenant-level (one per tenant,
