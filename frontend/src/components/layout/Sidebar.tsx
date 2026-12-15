@@ -9,6 +9,7 @@ import {
   BarChart3,
   Settings,
   QrCode,
+  MonitorSmartphone,
   UserCircle,
   ChevronRight,
   ChevronLeft,
@@ -137,6 +138,12 @@ const SECTIONS: NavSection[] = [
         to: '/admin/qr-codes',
         icon: QrCode,
         labelKey: 'navigation.qrCodes',
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+      },
+      {
+        to: '/admin/kiosk',
+        icon: MonitorSmartphone,
+        labelKey: 'navigation.kiosk',
         roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
       {

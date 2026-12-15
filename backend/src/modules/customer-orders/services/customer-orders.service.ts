@@ -104,7 +104,12 @@ export class CustomerOrdersService {
   // CUSTOMER ORDERS
   // ========================================
 
-  async createOrder(dto: CreateCustomerOrderDto) {
+  /**
+   * `opts.kiosk`: the order comes from a staff-installed self-order kiosk
+   * (a first-party screen). The venue chose to run it, so the QR-menu
+   * switches (customer ordering, tableless mode) don't gate it.
+   */
+  async createOrder(dto: CreateCustomerOrderDto, opts: { kiosk?: boolean } = {}) {
     // tenantId is resolved from the server-trusted session record, never
     // from the request body — mirrors the customer-public controller fix.
     const session = await this.customerSessionService.requireSession(
@@ -127,7 +132,7 @@ export class CustomerOrdersService {
       throw new ForbiddenException("Tenant is not active");
 
     const posSettings = await this.posSettingsService.findByTenant(tenantId);
-    if (!posSettings.enableCustomerOrdering) {
+    if (!posSettings.enableCustomerOrdering && !opts.kiosk) {
       throw new ForbiddenException(
         "Customer ordering is currently disabled. Please contact staff to place your order.",
       );
@@ -189,7 +194,7 @@ export class CustomerOrdersService {
       orderType = dto.type || OrderType.DINE_IN;
       branchId = table.branchId;
     } else {
-      if (!posSettings.enableTablelessMode) {
+      if (!posSettings.enableTablelessMode && !opts.kiosk) {
         throw new BadRequestException(
           "Tableless ordering is not enabled. Please scan a table QR code to place your order.",
         );

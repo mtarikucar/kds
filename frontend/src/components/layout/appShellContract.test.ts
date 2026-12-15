@@ -50,6 +50,7 @@ const OUTSIDE_THE_SHELL = [
   'src/features/reservations/public/',
   'src/pages/reservations/ReservationLookupPage.tsx',
   'src/features/payments/paytr/PaytrPaymentPage.tsx',
+  'src/pages/kiosk/KioskPage.tsx',
   'src/components/ErrorBoundary.tsx',
   'src/components/AccountRoleInvalid.tsx',
   'src/components/ProtectedRoute.tsx',

@@ -127,7 +127,8 @@
       "planAndAccess": "Sozlamalar va kirish"
     },
     "expandSidebar": "Yon panelni kengaytirish",
-    "collapseSidebar": "Yon panelni yig'ish"
+    "collapseSidebar": "Yon panelni yig'ish",
+    "kiosk": "Kiosk"
   },
   "finance": {
     "groups": {
@@ -1461,5 +1462,39 @@
     "fetchFailed": "Hujjat yuklanmadi. Sahifani yangilang yoki keyinroq urinib ko'ring.",
     "versionLabel": "Versiya",
     "effectiveFrom": "Kuchga kirish sanasi"
+  },
+  "kiosk": {
+    "welcome": "Xush kelibsiz! Buyurtmani shu yerda bering",
+    "eatIn": "Shu yerda",
+    "takeAway": "Olib ketaman",
+    "noteEatIn": "Kiosk · Shu yerda",
+    "noteTakeaway": "Kiosk · Olib ketish",
+    "startOver": "Boshidan",
+    "menuError": "Menyu yuklanmadi. Iltimos, kassaga murojaat qiling.",
+    "backToMenu": "Menyuga qaytish",
+    "reviewOrder": "Buyurtmani ko'rish",
+    "placeOrder": "Buyurtma berish",
+    "orderFailed": "Buyurtma berilmadi. Qayta urinib ko'ring yoki kassaga murojaat qiling.",
+    "itemsInCart_one": "{{count}} ta mahsulot",
+    "itemsInCart_other": "{{count}} ta mahsulot",
+    "doneTitle": "Buyurtmangiz qabul qilindi",
+    "yourNumber": "Buyurtma raqamingiz",
+    "payAtCounter": "To'lovni kassada qiling. Raqamingiz chaqirilganda buyurtmani oling.",
+    "newOrder": "Yangi buyurtma",
+    "exitConfirm": "Ushbu qurilmada kiosk rejimi o'chirilsinmi?",
+    "notPairedTitle": "Bu qurilma kiosk sifatida sozlanmagan",
+    "notPairedBody": "Menejer ushbu qurilmada tizimga kirib, Kiosk ekranida \"Bu qurilmani kiosk qilish\" tugmasini bosishi kerak.",
+    "setupLink": "Kiosk sozlamalariga o'tish",
+    "setupTitle": "Kiosk (o'zi buyurtma)",
+    "setupDescription": "Kirishdagi planshetni mehmonlar o'zi buyurtma beradigan ekranga aylantiring.",
+    "setupStep1": "Ushbu sahifani kiosk bo'ladigan planshetda menejer hisobi bilan oching.",
+    "setupStep2": "\"Bu qurilmani kiosk qilish\" tugmasini bosing. Planshet kiosk ekraniga o'tadi.",
+    "setupStep3": "Kiosk buyurtmalari kassaga tushadi; mehmon kassada to'laydi. Chiqish uchun restoran nomini 5 soniya bosib turing.",
+    "startHere": "Bu qurilmani kiosk qilish",
+    "setupFailed": "Kiosk sozlanmadi",
+    "activeKiosks": "Faol kiosklar",
+    "noKiosks": "Hali kiosk yo'q.",
+    "thisDevice": "bu qurilma",
+    "switchOff": "O'chirish"
   }
 }

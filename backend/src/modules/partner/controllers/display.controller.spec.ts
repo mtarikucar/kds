@@ -98,7 +98,21 @@ describe("DisplayController", () => {
         notes: "no onions",
         items: [{ productId: "p1", quantity: 2 }],
       }),
+      { kiosk: false },
     );
+  });
+
+  it("POST /orders marks orders from the built-in kiosk key as kiosk", async () => {
+    const { ctrl, prisma, customerOrders } = makeDeps();
+    prisma.partnerApiKey.findUnique.mockResolvedValueOnce({ keyId: "pk_kiosk_abc" });
+    await ctrl.createOrder(makeReq(), {
+      items: [{ productId: "p1", quantity: 1 }] as any,
+    });
+    expect(prisma.partnerApiKey.findUnique).toHaveBeenCalledWith({
+      where: { id: "key-1" },
+      select: { keyId: true },
+    });
+    expect(customerOrders.createOrder).toHaveBeenCalledWith(expect.anything(), { kiosk: true });
   });
 
   it("POST /orders injects the venue's tenant coords when configured", async () => {
@@ -116,6 +130,7 @@ describe("DisplayController", () => {
     });
     expect(customerOrders.createOrder).toHaveBeenCalledWith(
       expect.objectContaining({ latitude: 41.01, longitude: 28.97 }),
+      { kiosk: false },
     );
   });
 

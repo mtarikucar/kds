@@ -127,7 +127,8 @@
       "planAndAccess": "Ayarlar & Erişim"
     },
     "expandSidebar": "Kenar Çubuğunu Genişlet",
-    "collapseSidebar": "Kenar Çubuğunu Daralt"
+    "collapseSidebar": "Kenar Çubuğunu Daralt",
+    "kiosk": "Kiosk"
   },
   "finance": {
     "groups": {
@@ -1461,5 +1462,39 @@
     "fetchFailed": "Belge yüklenemedi. Lütfen sayfayı yenileyin veya daha sonra tekrar deneyin.",
     "versionLabel": "Versiyon",
     "effectiveFrom": "Yürürlük"
+  },
+  "kiosk": {
+    "welcome": "Hoş geldiniz! Siparişinizi buradan verin",
+    "eatIn": "Burada yiyeceğim",
+    "takeAway": "Paket alacağım",
+    "noteEatIn": "Kiosk · Burada",
+    "noteTakeaway": "Kiosk · Paket",
+    "startOver": "Baştan başla",
+    "menuError": "Menü yüklenemedi. Lütfen kasaya başvurun.",
+    "backToMenu": "Menüye dön",
+    "reviewOrder": "Siparişi gözden geçir",
+    "placeOrder": "Siparişi ver",
+    "orderFailed": "Sipariş verilemedi. Lütfen tekrar deneyin ya da kasaya başvurun.",
+    "itemsInCart_one": "{{count}} ürün",
+    "itemsInCart_other": "{{count}} ürün",
+    "doneTitle": "Siparişiniz alındı",
+    "yourNumber": "Sipariş numaranız",
+    "payAtCounter": "Ödemenizi kasada yapın. Numaranız çağrılınca siparişinizi alın.",
+    "newOrder": "Yeni sipariş",
+    "exitConfirm": "Bu cihazda kiosk modu kapatılsın mı?",
+    "notPairedTitle": "Bu cihaz kiosk olarak ayarlı değil",
+    "notPairedBody": "Bir yönetici bu cihazda oturum açıp Kiosk ekranından \"Bu cihazı kiosk yap\" demeli.",
+    "setupLink": "Kiosk ayarlarına git",
+    "setupTitle": "Kiosk (self-sipariş)",
+    "setupDescription": "Girişe koyacağınız bir tableti, müşterilerin kendi siparişini verdiği kiosk ekranına çevirin.",
+    "setupStep1": "Bu sayfayı kiosk olacak tablette, yönetici hesabıyla açın.",
+    "setupStep2": "\"Bu cihazı kiosk yap\" düğmesine basın. Tablet kiosk ekranına geçer.",
+    "setupStep3": "Kiosk siparişleri kasaya düşer; müşteri ödemeyi kasada yapar. Kiosktan çıkmak için restoran adına 5 saniye basılı tutun.",
+    "startHere": "Bu cihazı kiosk yap",
+    "setupFailed": "Kiosk ayarlanamadı",
+    "activeKiosks": "Açık kiosklar",
+    "noKiosks": "Henüz kiosk yok.",
+    "thisDevice": "bu cihaz",
+    "switchOff": "Kapat"
   }
 }
