@@ -131,7 +131,7 @@
       "searching": "Aranıyor…",
       "noCustomers": "Müşteri bulunamadı. Önce Müşteriler sayfasından ekleyin.",
       "balance": "Borç: {{amount}}",
-      "limit": "Limit: {{amount}}",
+      "limit": "Kredi limiti: {{amount}}",
       "overLimit": "Bu hesapla limit aşılıyor",
       "customerRequired": "Veresiye için müşteri seçin"
     }

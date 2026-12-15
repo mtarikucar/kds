@@ -132,7 +132,7 @@
       "searching": "Qidirilmoqda…",
       "noCustomers": "Mijoz topilmadi. Avval Mijozlar sahifasida qo'shing.",
       "balance": "Qarz: {{amount}}",
-      "limit": "Limit: {{amount}}",
+      "limit": "Kredit limiti: {{amount}}",
       "overLimit": "Bu hisob bilan limit oshib ketadi",
       "customerRequired": "Nasiya uchun mijozni tanlang"
     }
