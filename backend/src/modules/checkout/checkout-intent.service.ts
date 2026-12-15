@@ -43,9 +43,18 @@ import {
 // guards on (tenant, paymentRef) and the CheckoutIntent.status check
 // short-circuits a second provisioning pass.
 
-// PayTR's merchant_oid limit is 64 chars. "CK-" + 36-char uuid = 39 chars,
-// well under the cap.
-const PAYMENT_REF_PREFIX = "CK-";
+// PayTR's merchant_oid must be ALPHANUMERIC (Direkt API) and at most 64
+// chars: "CK" + the 32 hex digits of a uuid v7 = 34 chars. Refs minted before
+// v3.20 carry a dash ("CK-<uuid>"); the webhook dispatches on "CK" so those
+// still settle.
+const PAYMENT_REF_PREFIX = "CK";
+
+/** consentSource of an unattended stored-card renewal charge. */
+export const AUTO_RENEW_CONSENT_SOURCE = "auto_renew_stored";
+
+export function newCheckoutPaymentRef(): string {
+  return `${PAYMENT_REF_PREFIX}${uuidv7().replace(/-/g, "")}`;
+}
 
 /**
  * How long a priced intent stays settleable. Long enough to cover a bank's
@@ -53,6 +62,22 @@ const PAYMENT_REF_PREFIX = "CK-";
  * that a settlement can never provision a period that has already ended.
  */
 const INTENT_TTL_HOURS = 48;
+
+/** One buyer-facing basket entry (kuruş). */
+export interface CheckoutBasketLine {
+  name: string;
+  priceCents: number;
+  qty: number;
+}
+
+/** A priced, persisted CheckoutIntent before any gateway call. */
+export interface PreparedIntent {
+  paymentRef: string;
+  quote: CartQuote;
+  cart: Cart;
+  basket: CheckoutBasketLine[];
+  providerId: string;
+}
 
 export interface CreateIntentResult {
   paymentRef: string;
@@ -125,28 +150,12 @@ export class CheckoutIntentService {
     // before pricing/guard/stock checks or any PayTR call.
     await this.demoGuard?.assertNotDemo(tenantId);
 
-    // A renewal pays the cart the server froze for that anniversary, never
-    // what the client sent: the client names the cycle, the cycle supplies
-    // the lines (and the founder renewal price, which a client cart cannot
-    // ask for). It is priced AS OF the anniversary, so it buys the whole
-    // year that starts there, at the amount the reminder email quoted —
-    // pricing it "now", a few weeks early, would bill the stub of the
-    // current year instead.
-    let cart = args.cart;
-    let pricingInstant: Date | null = null;
-    if (args.cart.renewalCycleId) {
-      const cycle = await this.prisma.renewalCycle.findFirst({
-        where: { id: args.cart.renewalCycleId, tenantId, status: "open" },
-      });
-      if (!cycle) {
-        throw new NotFoundException("Renewal not found or already paid");
-      }
-      cart = {
-        ...(cycle.cartJson as unknown as Cart),
-        renewalCycleId: cycle.id,
-      };
-      pricingInstant = cycle.anniversaryAt;
-    }
+    // A renewal pays the cycle's frozen cart, never the client's (see
+    // resolveCart).
+    const { cart, pricingInstant } = await this.resolveCart(
+      tenantId,
+      args.cart,
+    );
 
     // Country capability gate (Task 10) — resolve which payment provider
     // this tenant's country actually has, before consent/addon/stock work
@@ -175,6 +184,152 @@ export class CheckoutIntentService {
       });
     }
 
+    const prepared = await this.prepareAndPersist({
+      tenantId,
+      cart,
+      pricingInstant,
+      providerId: paymentProvider.id,
+      referralCode,
+      consentSource: null,
+    });
+    const { paymentRef, quote, basket } = prepared;
+
+    const intent = await this.payments.createIntent(paymentProvider.id, {
+      tenantId,
+      externalRef: paymentRef,
+      idempotencyKey: paymentRef,
+      amountCents: quote.totalCents,
+      currency: quote.currency,
+      purpose: "mixed-cart-checkout",
+      buyer: {
+        email: buyer.email,
+        name: buyer.name,
+        phone: buyer.phone,
+        address: buyer.address,
+      },
+      buyerIp,
+      returnUrl,
+      basket,
+      // Direkt API hosted page: offer card storage for automatic renewal
+      // when the cart has annual items, and show what that renewal costs.
+      metadata: this.storeCardHints(quote, cart),
+    });
+
+    const clientAction = (intent.clientAction ?? {}) as Record<string, unknown>;
+    const iframeToken = String(clientAction.iframeToken ?? "");
+    const paymentLink = String(clientAction.paymentLink ?? "");
+
+    return {
+      paymentRef,
+      iframeToken,
+      paymentLink,
+      amountCents: quote.totalCents,
+      currency: quote.currency,
+      quote,
+    };
+  }
+
+  /**
+   * Create the intent for an UNATTENDED stored-card renewal charge.
+   *
+   * Same pricing/guards/persistence as a buyer-initiated checkout (shared
+   * prepareAndPersist), minus consent capture: the distance-selling consent
+   * for this charge is the auto-renew consent the buyer gave when storing the
+   * card, recorded on the intent as consentSource=auto_renew_stored.
+   */
+  async createAutoRenewIntent(args: {
+    tenantId: string;
+    renewalCycleId: string;
+  }): Promise<PreparedIntent> {
+    await this.demoGuard?.assertNotDemo(args.tenantId);
+    const { cart, pricingInstant } = await this.resolveCart(args.tenantId, {
+      items: [],
+      renewalCycleId: args.renewalCycleId,
+    });
+    const paymentProvider = await this.countryCapability.paymentProviderFor(
+      args.tenantId,
+    );
+    return this.prepareAndPersist({
+      tenantId: args.tenantId,
+      cart,
+      pricingInstant,
+      providerId: paymentProvider.id,
+      referralCode: undefined,
+      consentSource: AUTO_RENEW_CONSENT_SOURCE,
+    });
+  }
+
+  /**
+   * A renewal pays the cart the server froze for that anniversary, never
+   * what the client sent: the client names the cycle, the cycle supplies
+   * the lines (and the founder renewal price, which a client cart cannot
+   * ask for). It is priced AS OF the anniversary, so it buys the whole
+   * year that starts there, at the amount the reminder email quoted —
+   * pricing it "now", a few weeks early, would bill the stub of the
+   * current year instead.
+   */
+  private async resolveCart(
+    tenantId: string,
+    requested: Cart,
+  ): Promise<{ cart: Cart; pricingInstant: Date | null }> {
+    if (!requested.renewalCycleId) {
+      return { cart: requested, pricingInstant: null };
+    }
+    const cycle = await this.prisma.renewalCycle.findFirst({
+      where: { id: requested.renewalCycleId, tenantId, status: "open" },
+    });
+    if (!cycle) {
+      throw new NotFoundException("Renewal not found or already paid");
+    }
+    return {
+      cart: {
+        ...(cycle.cartJson as unknown as Cart),
+        renewalCycleId: cycle.id,
+      },
+      pricingInstant: cycle.anniversaryAt,
+    };
+  }
+
+  /**
+   * Hints for the PayTR Direkt API hosted page: whether to offer storing the
+   * card for automatic renewal (only carts with annual items renew), what the
+   * next renewal will cost (quote.renewalCents: the founder renewal price for
+   * a founder purchase, list otherwise) and when the stored card would be
+   * charged (one day before the purchased period ends).
+   */
+  private storeCardHints(quote: CartQuote, cart: Cart): Record<string, unknown> {
+    const yearly = quote.lines.filter(
+      (l) => l.type === "addon" && l.cadence === "yearly",
+    );
+    const periodEnds = yearly
+      .map((l) => (l.meta?.periodEnd ? Date.parse(l.meta.periodEnd) : NaN))
+      .filter((t) => Number.isFinite(t));
+    const periodEnd = periodEnds.length ? Math.max(...periodEnds) : null;
+    return {
+      paytrPurpose: cart.renewalCycleId ? "renewal" : "checkout",
+      offerStoreCard: yearly.length > 0 && quote.renewalCents > 0,
+      renewalCents: yearly.length > 0 ? quote.renewalCents : null,
+      renewalChargeAt:
+        periodEnd !== null
+          ? new Date(periodEnd - 86_400_000).toISOString()
+          : null,
+    };
+  }
+
+  /**
+   * Price the cart, run every pre-payment guard and persist the
+   * CheckoutIntent row. Shared by the buyer-initiated checkout and the
+   * unattended auto-renew charge so both go through identical checks.
+   */
+  private async prepareAndPersist(args: {
+    tenantId: string;
+    cart: Cart;
+    pricingInstant: Date | null;
+    providerId: string;
+    referralCode?: string;
+    consentSource: string | null;
+  }): Promise<PreparedIntent> {
+    const { tenantId, cart, pricingInstant, referralCode } = args;
     // Tahsilat-önü guard (DEF-1/2/4/8): every `addon` cart line must clear
     // included-in-plan / already-owned / deps-tier / redundant-limit BEFORE
     // we price it, mint a CheckoutIntent row, or call PayTR. A rejection
@@ -274,7 +429,7 @@ export class CheckoutIntentService {
       );
     }
 
-    const paymentRef = `${PAYMENT_REF_PREFIX}${uuidv7()}`;
+    const paymentRef = newCheckoutPaymentRef();
 
     // Build the buyer-facing basket from priced lines. PayTR sums
     // (price * qty) across the basket and rejects any mismatch with
@@ -328,7 +483,7 @@ export class CheckoutIntentService {
         cartJson: cart as any,
         amountCents: quote.totalCents,
         currency: quote.currency,
-        providerId: paymentProvider.id,
+        providerId: args.providerId,
         status: "pending",
         pricedAt,
         quoteJson: quote as any,
@@ -339,39 +494,11 @@ export class CheckoutIntentService {
         referralCode: referral?.referralCode ?? null,
         referredByMarketingUserId: referral?.marketingUserId ?? null,
         renewalCycleId: cart.renewalCycleId ?? null,
+        consentSource: args.consentSource,
       },
     });
 
-    const intent = await this.payments.createIntent(paymentProvider.id, {
-      tenantId,
-      externalRef: paymentRef,
-      idempotencyKey: paymentRef,
-      amountCents: quote.totalCents,
-      currency: quote.currency,
-      purpose: "mixed-cart-checkout",
-      buyer: {
-        email: buyer.email,
-        name: buyer.name,
-        phone: buyer.phone,
-        address: buyer.address,
-      },
-      buyerIp,
-      returnUrl,
-      basket,
-    });
-
-    const clientAction = (intent.clientAction ?? {}) as Record<string, unknown>;
-    const iframeToken = String(clientAction.iframeToken ?? "");
-    const paymentLink = String(clientAction.paymentLink ?? "");
-
-    return {
-      paymentRef,
-      iframeToken,
-      paymentLink,
-      amountCents: quote.totalCents,
-      currency: quote.currency,
-      quote,
-    };
+    return { paymentRef, quote, cart, basket, providerId: args.providerId };
   }
 
   /**

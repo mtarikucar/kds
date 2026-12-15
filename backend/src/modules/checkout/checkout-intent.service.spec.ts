@@ -7,7 +7,8 @@ import { Cart, CartQuote } from './checkout.types';
  *
  * The service:
  *   1. Re-prices the cart server-side (don't trust client totals).
- *   2. Mints a CK- prefix paymentRef per call.
+ *   2. Mints an alphanumeric "CK<hex>" paymentRef per call (PayTR Direkt
+ *      API rejects non-alphanumeric merchant_oid).
  *   3. Persists a CheckoutIntent row BEFORE calling PayTR so the
  *      asynchronous webhook callback can recover the cart.
  *   4. Builds a multi-line PayTR basket from the priced lines. Basket
@@ -156,7 +157,7 @@ describe('CheckoutIntentService (v2.8.85)', () => {
     expect(callOrder).toEqual(['prisma', 'payments']);
   });
 
-  it('mints a paymentRef with the "CK-" prefix and persists it on the intent row', async () => {
+  it('mints an alphanumeric "CK" paymentRef (PayTR merchant_oid) and persists it on the intent row', async () => {
     quoteSvc.quote.mockResolvedValue(mockQuote());
     const out = await svc.createIntent({
       tenantId: 't-1',
@@ -164,7 +165,7 @@ describe('CheckoutIntentService (v2.8.85)', () => {
       buyer,
       buyerIp: '1.2.3.4',
     });
-    expect(out.paymentRef).toMatch(/^CK-/);
+    expect(out.paymentRef).toMatch(/^CK[0-9a-f]{32}$/);
     const persisted = prisma.checkoutIntent.create.mock.calls[0][0].data;
     expect(persisted.paymentRef).toBe(out.paymentRef);
     expect(persisted.tenantId).toBe('t-1');
