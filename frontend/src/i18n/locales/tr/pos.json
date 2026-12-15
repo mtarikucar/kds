@@ -375,5 +375,12 @@
       "createPayment": "Ödeme",
       "updateTableStatus": "Masa durumu"
     }
+  },
+  "charges": {
+    "guests": "Kişi sayısı",
+    "guestsLess": "Kişi azalt",
+    "guestsMore": "Kişi artır",
+    "cover": "Kuver",
+    "service": "Servis ücreti"
   }
 }

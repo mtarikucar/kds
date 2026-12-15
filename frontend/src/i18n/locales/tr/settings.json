@@ -777,5 +777,17 @@
   "customerSelfPay": {
     "title": "Müşteri Self-Pay (PayTR)",
     "description": "QR menüden müşterilerin kendi telefonlarından PayTR ile ödeme yapmasına izin ver. Yalnızca Türkiye bölgesindeki tenantlar için ve PayTR hesabı gerektirir."
+  },
+  "charges": {
+    "title": "Kuver ve servis ücreti",
+    "description": "Masada yenen siparişlere otomatik eklenir. Paket ve gel-al siparişlerine eklenmez. İndirim yalnızca ürünlere uygulanır.",
+    "coverPerGuest": "Kişi başı kuver",
+    "coverPerGuestDesc": "Kasada masaya kişi sayısı girildiğinde kişi başına eklenir. 0 ise kapalı.",
+    "servicePercent": "Servis ücreti (%)",
+    "servicePercentDesc": "İndirimden sonraki ürün toplamının yüzdesi olarak eklenir. 0 ise kapalı.",
+    "taxRate": "KDV oranı",
+    "taxRateDesc": "Kuver ve servis ücretinin fişte ve faturada taşıdığı KDV.",
+    "invalidAmount": "Geçerli bir tutar girin",
+    "invalidPercent": "0 ile 50 arasında bir oran girin"
   }
 }

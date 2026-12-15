@@ -375,5 +375,12 @@
       "createPayment": "To'lov",
       "updateTableStatus": "Stol holati"
     }
+  },
+  "charges": {
+    "guests": "Mehmonlar",
+    "guestsLess": "Mehmonni kamaytirish",
+    "guestsMore": "Mehmonni ko'paytirish",
+    "cover": "Kuver",
+    "service": "Xizmat haqi"
   }
 }

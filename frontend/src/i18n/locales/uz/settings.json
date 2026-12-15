@@ -777,5 +777,17 @@
   "customerSelfPay": {
     "title": "Mijozning o'zi to'lashi (PayTR)",
     "description": "Mehmonlar QR menyudan o'z telefoni orqali PayTR bilan to'lay olsin. Faqat Turkiya hududidagi ijarachilar uchun; PayTR hisobi talab qilinadi."
+  },
+  "charges": {
+    "title": "Kuver va xizmat haqi",
+    "description": "Zalda yeyiladigan buyurtmalarga avtomatik qo'shiladi, olib ketish va yetkazib berishga qo'shilmaydi. Chegirma faqat taomlarga qo'llanadi.",
+    "coverPerGuest": "Har bir mehmon uchun kuver",
+    "coverPerGuestDesc": "Kassada mehmonlar soni kiritilganda har bir mehmon uchun qo'shiladi. 0 — o'chirilgan.",
+    "servicePercent": "Xizmat haqi (%)",
+    "servicePercentDesc": "Chegirmadan keyingi taomlar summasining foizi. 0 — o'chirilgan.",
+    "taxRate": "QQS stavkasi",
+    "taxRateDesc": "Kuver va xizmat haqining chek va hisob-fakturadagi QQSi.",
+    "invalidAmount": "To'g'ri summa kiriting",
+    "invalidPercent": "0 dan 50 gacha stavka kiriting"
   }
 }

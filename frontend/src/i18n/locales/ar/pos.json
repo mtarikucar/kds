@@ -391,5 +391,12 @@
     "failedCount_few": "تعذر إرسال {{count}} عملية",
     "failedCount_many": "تعذر إرسال {{count}} عملية",
     "failedCount_other": "تعذر إرسال {{count}} عملية"
+  },
+  "charges": {
+    "guests": "عدد الضيوف",
+    "guestsLess": "تقليل الضيوف",
+    "guestsMore": "زيادة الضيوف",
+    "cover": "رسوم الغطاء",
+    "service": "رسوم الخدمة"
   }
 }

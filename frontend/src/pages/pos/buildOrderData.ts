@@ -37,6 +37,8 @@ export interface BuildOrderDataArgs {
   orderNotes: string;
   discount: number;
   cartItems: CartItem[];
+  /** Guests at the table (kuver). Omitted from the payload when not set. */
+  guestCount?: number | null;
   /** UUID generator — injected for deterministic tests. */
   generateId?: () => string;
 }
@@ -48,6 +50,7 @@ export function buildOrderData({
   orderNotes,
   discount,
   cartItems,
+  guestCount,
   generateId = () => crypto.randomUUID(),
 }: BuildOrderDataArgs): BuiltOrderData {
   // Determine order type based on mode
@@ -60,6 +63,7 @@ export function buildOrderData({
     customerName: customerName || undefined,
     notes: orderNotes || undefined,
     discount,
+    ...(guestCount != null ? { guestCount } : {}),
     items: cartItems.map((item) => ({
       productId: item.id,
       quantity: item.quantity,

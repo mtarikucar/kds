@@ -1,4 +1,5 @@
 import { resolveOfflineTimestamp } from "../../../common/utils/offline-timestamp.util";
+import { computeOrderCharges, includedTax } from "./order-charges.calculator";
 import {
   Injectable,
   NotFoundException,
@@ -190,6 +191,20 @@ export class OrdersService {
    * number. Bails with ConflictException after a handful of attempts
    * rather than looping forever.
    */
+  /** Tenant POS settings that drive kuver / servis ücreti. */
+  private async loadChargeSettings(tenantId: string) {
+    const db: any = this.prisma as any;
+    if (!db.posSettings?.findFirst) return null;
+    return db.posSettings.findFirst({
+      where: { tenantId, branchId: null },
+      select: {
+        coverChargePerGuest: true,
+        serviceChargePercent: true,
+        chargesTaxRate: true,
+      },
+    });
+  }
+
   private async createWithOrderNumberRetry<T>(
     op: (orderNumber: string) => Promise<T>,
   ): Promise<T> {
@@ -697,7 +712,7 @@ export class OrdersService {
         const orderItems = [...standard.orderItems, ...combo.parents];
         const comboChildren = combo.children;
         const round2 = (n: number) => Math.round(n * 100) / 100;
-        const totalAmount = round2(standard.totalAmount + combo.totalAmount);
+        const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
         const totalTaxAmount = round2(
           standard.totalTaxAmount + combo.totalTaxAmount,
         );
@@ -707,18 +722,24 @@ export class OrdersService {
         // blocks negative discounts but not over-discounts, and a free-form
         // admin field can hit this even on legit flows (typo, copy/paste).
         const requestedDiscount = createOrderDto.discount || 0;
-        if (requestedDiscount > totalAmount) {
+        if (requestedDiscount > itemsTotal) {
           throw new BadRequestException(
-            `Discount (${requestedDiscount}) cannot exceed order total (${totalAmount}).`,
+            `Discount (${requestedDiscount}) cannot exceed order total (${itemsTotal}).`,
           );
         }
-        const discount = requestedDiscount;
-        const finalAmount = totalAmount - discount;
-
-        // Recalculate tax after discount (proportional)
-        const discountRatio = totalAmount > 0 ? discount / totalAmount : 0;
-        const adjustedTaxAmount =
-          Math.round(totalTaxAmount * (1 - discountRatio) * 100) / 100;
+        // Kuver + servis ücreti (dine-in only), folded into the totals.
+        const charges = computeOrderCharges({
+          orderType: createOrderDto.type,
+          guestCount: createOrderDto.guestCount,
+          itemsTotal,
+          itemsTax: totalTaxAmount,
+          discount: requestedDiscount,
+          settings: await this.loadChargeSettings(tenantId),
+        });
+        const totalAmount = charges.totalAmount;
+        const discount = charges.discount;
+        const finalAmount = charges.finalAmount;
+        const adjustedTaxAmount = charges.taxAmount;
 
         // Shared read shape for the created order (both the plain and the
         // combo-atomic write branches return exactly this).
@@ -754,6 +775,9 @@ export class OrdersService {
               discount,
               finalAmount,
               taxAmount: adjustedTaxAmount,
+              guestCount: createOrderDto.guestCount ?? null,
+              coverCharge: charges.coverCharge,
+              serviceCharge: charges.serviceCharge,
               notes: createOrderDto.notes,
               customerName: createOrderDto.customerName,
               userId,
@@ -1154,7 +1178,7 @@ export class OrdersService {
       const orderItems = [...standard.orderItems, ...combo.parents];
       comboChildren = combo.children;
       const round2 = (n: number) => Math.round(n * 100) / 100;
-      const totalAmount = round2(standard.totalAmount + combo.totalAmount);
+      const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
       const totalTaxAmount = round2(
         standard.totalTaxAmount + combo.totalTaxAmount,
       );
@@ -1163,54 +1187,112 @@ export class OrdersService {
         updateOrderDto.discount !== undefined
           ? updateOrderDto.discount
           : Number(order.discount);
-      // Cap discount at totalAmount — same protection as the
-      // create() path. Shrinking the item set during update could
-      // leave a stored discount > new totalAmount, which would mint
-      // a negative finalAmount (we'd be paying the customer).
-      const discount = Math.min(rawDiscount, totalAmount);
-      const finalAmount = totalAmount - discount;
-
-      // Recalculate tax after discount (proportional)
-      const discountRatio = totalAmount > 0 ? discount / totalAmount : 0;
-      const adjustedTaxAmount =
-        Math.round(totalTaxAmount * (1 - discountRatio) * 100) / 100;
+      // The discount is capped at the items total inside
+      // computeOrderCharges — same protection as the create() path.
+      // Shrinking the item set during update could leave a stored discount
+      // > new items total, which would mint a negative finalAmount.
+      const guestCount =
+        updateOrderDto.guestCount !== undefined
+          ? updateOrderDto.guestCount
+          : ((order as any).guestCount ?? null);
+      const charges = computeOrderCharges({
+        orderType: updateOrderDto.type ?? order.type,
+        guestCount,
+        itemsTotal,
+        itemsTax: totalTaxAmount,
+        discount: rawDiscount,
+        settings: await this.loadChargeSettings(scope.tenantId),
+      });
 
       updateData.orderItems = {
         create: orderItems,
       };
-      updateData.totalAmount = totalAmount;
-      updateData.discount = discount;
-      updateData.finalAmount = finalAmount;
-      updateData.taxAmount = adjustedTaxAmount;
-    } else if (updateOrderDto.discount !== undefined) {
-      // Discount-only update: cap the value here (cheap), but defer
-      // the allocation + self-pay-intent guards to INSIDE the tx —
-      // outside-tx reads can miss a webhook that lands between the
-      // check and the write. The tx-scoped guards are in the
-      // transaction body below.
-      const totalAmountDec = new Prisma.Decimal(order.totalAmount);
-      const rawDiscount = new Prisma.Decimal(updateOrderDto.discount);
-      const cappedDiscount = rawDiscount.gt(totalAmountDec)
-        ? totalAmountDec
-        : rawDiscount;
-      updateData.discount = cappedDiscount;
-      const newFinalAmount = totalAmountDec.sub(cappedDiscount);
-      updateData.finalAmount = newFinalAmount;
-      // Re-derive the (KDV-inclusive) tax proportionally — the other three
-      // money paths (createInner, items-rewrite at 905-908, removeItem) all
-      // recompute taxAmount after a discount; the discount-only branch used to
-      // leave order.taxAmount stale, so the printed fiş showed KDV for the
-      // pre-discount total. taxAmount scales linearly with the discounted
-      // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
-      // newTax = currentTax × newFinal/oldFinal — exact even when a discount
-      // already existed (a flat (1−ratio) on the stored tax would double-count).
-      const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
-      updateData.taxAmount = oldFinalAmount.gt(0)
-        ? new Prisma.Decimal(order.taxAmount)
-            .mul(newFinalAmount)
-            .div(oldFinalAmount)
-            .toDecimalPlaces(2)
-        : new Prisma.Decimal(0);
+      updateData.totalAmount = charges.totalAmount;
+      updateData.discount = charges.discount;
+      updateData.finalAmount = charges.finalAmount;
+      updateData.taxAmount = charges.taxAmount;
+      updateData.guestCount = guestCount;
+      updateData.coverCharge = charges.coverCharge;
+      updateData.serviceCharge = charges.serviceCharge;
+    } else if (
+      updateOrderDto.discount !== undefined ||
+      updateOrderDto.guestCount !== undefined
+    ) {
+      // Discount and/or guest-count change without an item rewrite: re-run
+      // the charges on the stored items total.
+      const totalsDiscount =
+        updateOrderDto.discount !== undefined
+          ? updateOrderDto.discount
+          : Number(order.discount);
+      if (
+        Number((order as any).coverCharge ?? 0) > 0 ||
+        Number((order as any).serviceCharge ?? 0) > 0 ||
+        updateOrderDto.guestCount !== undefined
+      ) {
+        const oldCharges =
+          Number((order as any).coverCharge ?? 0) +
+          Number((order as any).serviceCharge ?? 0);
+        const itemsTotal =
+          Math.round((Number(order.totalAmount) - oldCharges) * 100) / 100;
+        const settings = await this.loadChargeSettings(scope.tenantId);
+        const rate = settings?.chargesTaxRate ?? 10;
+        const oldChargesTax = includedTax(oldCharges, rate);
+        const oldDiscountRatio =
+          itemsTotal > 0 ? Number(order.discount) / itemsTotal : 0;
+        // Stored items KDV before any discount.
+        const itemsTax =
+          oldDiscountRatio < 1
+            ? (Number(order.taxAmount) - oldChargesTax) / (1 - oldDiscountRatio)
+            : 0;
+        const guestCount =
+          updateOrderDto.guestCount !== undefined
+            ? updateOrderDto.guestCount
+            : ((order as any).guestCount ?? null);
+        const charges = computeOrderCharges({
+          orderType: order.type,
+          guestCount,
+          itemsTotal,
+          itemsTax: Math.max(0, itemsTax),
+          discount: totalsDiscount,
+          settings,
+        });
+        updateData.totalAmount = charges.totalAmount;
+        updateData.discount = charges.discount;
+        updateData.finalAmount = charges.finalAmount;
+        updateData.taxAmount = charges.taxAmount;
+        updateData.guestCount = guestCount;
+        updateData.coverCharge = charges.coverCharge;
+        updateData.serviceCharge = charges.serviceCharge;
+      } else {
+        // Discount-only update: cap the value here (cheap), but defer
+        // the allocation + self-pay-intent guards to INSIDE the tx —
+        // outside-tx reads can miss a webhook that lands between the
+        // check and the write. The tx-scoped guards are in the
+        // transaction body below.
+        const totalAmountDec = new Prisma.Decimal(order.totalAmount);
+        const rawDiscount = new Prisma.Decimal(updateOrderDto.discount ?? 0);
+        const cappedDiscount = rawDiscount.gt(totalAmountDec)
+          ? totalAmountDec
+          : rawDiscount;
+        updateData.discount = cappedDiscount;
+        const newFinalAmount = totalAmountDec.sub(cappedDiscount);
+        updateData.finalAmount = newFinalAmount;
+        // Re-derive the (KDV-inclusive) tax proportionally — the other three
+        // money paths (createInner, items-rewrite at 905-908, removeItem) all
+        // recompute taxAmount after a discount; the discount-only branch used to
+        // leave order.taxAmount stale, so the printed fiş showed KDV for the
+        // pre-discount total. taxAmount scales linearly with the discounted
+        // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
+        // newTax = currentTax × newFinal/oldFinal — exact even when a discount
+        // already existed (a flat (1−ratio) on the stored tax would double-count).
+        const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
+        updateData.taxAmount = oldFinalAmount.gt(0)
+          ? new Prisma.Decimal(order.taxAmount)
+              .mul(newFinalAmount)
+              .div(oldFinalAmount)
+              .toDecimalPlaces(2)
+          : new Prisma.Decimal(0);
+      }
     }
 
     // Atomic replace of the item set: a crash between the deleteMany
@@ -1738,23 +1820,26 @@ export class OrdersService {
         (s, i) => s.add(new Prisma.Decimal(i.taxAmount)),
         new Prisma.Decimal(0),
       );
-      const discount = new Prisma.Decimal(order.discount);
-      const cappedDiscount = discount.gt(newTotal) ? newTotal : discount;
-      const newFinal = newTotal.sub(cappedDiscount);
-      const discountRatio = newTotal.gt(0)
-        ? cappedDiscount.div(newTotal)
-        : new Prisma.Decimal(0);
-      const adjustedTax = grossTax
-        .mul(new Prisma.Decimal(1).sub(discountRatio))
-        .toDecimalPlaces(2);
+      // Re-run kuver / servis ücreti on the surviving items; the discount
+      // stays capped at the items total.
+      const charges = computeOrderCharges({
+        orderType: order.type,
+        guestCount: (order as any).guestCount ?? null,
+        itemsTotal: newTotal.toNumber(),
+        itemsTax: grossTax.toNumber(),
+        discount: new Prisma.Decimal(order.discount).toNumber(),
+        settings: await this.loadChargeSettings(scope.tenantId),
+      });
 
       const updated = await tx.order.update({
         where: { id: orderId },
         data: {
-          totalAmount: newTotal,
-          discount: cappedDiscount,
-          finalAmount: newFinal,
-          taxAmount: adjustedTax,
+          totalAmount: charges.totalAmount,
+          discount: charges.discount,
+          finalAmount: charges.finalAmount,
+          taxAmount: charges.taxAmount,
+          coverCharge: charges.coverCharge,
+          serviceCharge: charges.serviceCharge,
         },
         include: { orderItems: { include: { product: true } } },
       });

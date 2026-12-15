@@ -1,3 +1,4 @@
+import { chargeLines, loadChargesTaxRate } from "./order-charges.calculator";
 import {
   Injectable,
   NotFoundException,
@@ -22,7 +23,7 @@ import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { FiscalService } from "../../fiscal-core/fiscal.service";
 import { TableAnalyticsProducerService } from "../../analytics/services/table-analytics-producer.service";
-import { buildFiscalLines } from "./fiscal-line-builder";
+import { buildFiscalLines, type FiscalLineItem } from "./fiscal-line-builder";
 
 /**
  * PASS 2 of the payments.service refactor. The finalization cluster —
@@ -727,14 +728,23 @@ export class PaymentFinalizer {
       const { lines, netCents } = buildFiscalLines(
         order.orderItems
           .filter((it) => !comboParentIds.has(it.id))
-          .map((it) => ({
-            productId: it.productId,
-            productName: it.product?.name,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            modifierTotal: it.modifierTotal,
-            taxRate: it.taxRate,
-          })),
+          .map(
+            (it): FiscalLineItem => ({
+              productId: it.productId,
+              productName: it.product?.name,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              modifierTotal: it.modifierTotal,
+              taxRate: it.taxRate,
+            }),
+          )
+          // Kuver / servis ücreti lines so the fiş still adds up to finalAmount.
+          .concat(
+            chargeLines(
+              order,
+              await loadChargesTaxRate(this.prisma as any, tenantId),
+            ),
+          ),
         order.discount,
       );
 

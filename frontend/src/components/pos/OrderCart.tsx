@@ -20,6 +20,11 @@ interface CartItem extends Product {
 interface OrderCartProps {
   items: CartItem[];
   discount: number;
+  /** Kuver / servis ücreti preview (dine-in). */
+  charges?: { cover: number; service: number };
+  guestCount?: number | null;
+  showGuestCount?: boolean;
+  onUpdateGuestCount?: (n: number | null) => void;
   customerName: string;
   orderNotes: string;
   // Line ops address a LINE (product + modifiers + combo picks), not a bare
@@ -53,6 +58,10 @@ interface OrderCartProps {
 const OrderCart = ({
   items,
   discount,
+  charges,
+  guestCount,
+  showGuestCount,
+  onUpdateGuestCount,
   customerName,
   orderNotes,
   onUpdateQuantity,
@@ -80,7 +89,9 @@ const OrderCart = ({
   // Subtotal via the shared, tested money-math helper so modifier prices are
   // included (the old inline `price * quantity` silently dropped them).
   const subtotal = calculateSubtotal(items);
-  const total = subtotal - discount;
+  const cover = charges?.cover ?? 0;
+  const service = charges?.service ?? 0;
+  const total = subtotal - discount + cover + service;
 
   // Optional customer-name / notes / discount inputs are collapsed behind a
   // disclosure so the fast path (add → pay) stays unobstructed. Auto-open it
@@ -318,10 +329,56 @@ const OrderCart = ({
 
             {/* STICKY CHECKOUT FOOTER — total + primary CTA always visible. */}
             <div className="flex-shrink-0 sticky bottom-0 p-4 space-y-3 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-2px_8px_rgba(15,23,42,0.04)]">
-              {discount > 0 && (
+              {showGuestCount && onUpdateGuestCount && (
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">{t('charges.guests', 'Kişi sayısı')}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={t('charges.guestsLess', 'Kişi azalt')}
+                      className="h-8 w-8 rounded-lg border border-slate-200 text-slate-700 disabled:opacity-40"
+                      disabled={!guestCount}
+                      onClick={() => onUpdateGuestCount(guestCount && guestCount > 1 ? guestCount - 1 : null)}
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center font-semibold tabular-nums" data-testid="guest-count">
+                      {guestCount ?? 0}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('charges.guestsMore', 'Kişi artır')}
+                      className="h-8 w-8 rounded-lg border border-slate-200 text-slate-700"
+                      onClick={() => onUpdateGuestCount(Math.min(500, (guestCount ?? 0) + 1))}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {(discount > 0 || cover > 0 || service > 0) && (
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">{t('subtotal')}:</span>
                   <span className="font-medium text-slate-900">{formatPrice(subtotal)}</span>
+                </div>
+              )}
+              {discount > 0 && (cover > 0 || service > 0) && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">{t('discount')}:</span>
+                  <span className="font-medium text-slate-900">−{formatPrice(discount)}</span>
+                </div>
+              )}
+              {cover > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">{t('charges.cover', 'Kuver')} ({guestCount ?? 0}):</span>
+                  <span className="font-medium text-slate-900">{formatPrice(cover)}</span>
+                </div>
+              )}
+              {service > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-500">{t('charges.service', 'Servis ücreti')}:</span>
+                  <span className="font-medium text-slate-900">{formatPrice(service)}</span>
                 </div>
               )}
 

@@ -375,5 +375,12 @@
       "createPayment": "Payment",
       "updateTableStatus": "Table status"
     }
+  },
+  "charges": {
+    "guests": "Guests",
+    "guestsLess": "Fewer guests",
+    "guestsMore": "More guests",
+    "cover": "Cover",
+    "service": "Service charge"
   }
 }
