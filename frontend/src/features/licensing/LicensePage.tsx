@@ -36,7 +36,7 @@ const STATUS_TONE: Record<string, string> = {
   none: 'text-gray-500 dark:text-gray-400',
 };
 
-function OwnedRow({ item }: { item: OwnedProduct }) {
+function OwnedRow({ item, monthly }: { item: OwnedProduct; monthly: boolean }) {
   const { t } = useTranslation('licensing');
   const lapsed = item.status !== 'active';
   return (
@@ -78,7 +78,9 @@ function OwnedRow({ item }: { item: OwnedProduct }) {
       </td>
       <td className="py-3 text-right text-sm text-gray-900 dark:text-gray-100">
         {formatCents(item.renewalCents, item.currency)}
-        <span className="ml-1 text-xs text-gray-500">{t('owned.perYear')}</span>
+        <span className="ml-1 text-xs text-gray-500">
+          {t(monthly ? 'owned.perMonth' : 'owned.perYear')}
+        </span>
       </td>
     </tr>
   );
@@ -87,7 +89,9 @@ function OwnedRow({ item }: { item: OwnedProduct }) {
 const LicensePage = () => {
   const { t } = useTranslation(['licensing', 'common']);
   const navigate = useNavigate();
-  const { license, owned, credits, renewal, isLoading } = useEntitlements();
+  const { license, owned, credits, renewal, isLoading, snapshot } = useEntitlements();
+  // Renewal prices are quoted in the interval the NEXT renewal buys.
+  const nextMonthly = snapshot?.billing?.nextInterval === 'monthly';
   const { data: invoices = [] } = useTenantInvoices();
   // The billing endpoints are ADMIN-only; other roles would only see a 403.
   const isAdmin = useAuthStore((st) => st.user?.role === UserRole.ADMIN);
@@ -161,6 +165,11 @@ const LicensePage = () => {
                   })}
                 </p>
               )}
+              {snapshot?.billing && license.status !== 'none' && (
+                <p className="mt-0.5 text-xs text-gray-500">
+                  {t(`licensing:license.interval_${snapshot.billing.interval}`)}
+                </p>
+              )}
             </div>
           </div>
           {license.status !== 'active' && (
@@ -210,7 +219,11 @@ const LicensePage = () => {
               </thead>
               <tbody>
                 {owned.map((item) => (
-                  <OwnedRow key={`${item.code}-${item.periodEnd ?? ''}`} item={item} />
+                  <OwnedRow
+                    key={`${item.code}-${item.periodEnd ?? ''}`}
+                    item={item}
+                    monthly={nextMonthly}
+                  />
                 ))}
               </tbody>
             </table>

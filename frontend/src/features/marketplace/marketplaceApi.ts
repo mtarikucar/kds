@@ -132,6 +132,12 @@ export const usePurchaseAddOnViaCheckout = () => {
       couponCode?: string;
       /** Pay this open renewal; the server bills its frozen cart. */
       renewalCycleId?: string;
+      /**
+       * Yearly or monthly. Only a first purchase may choose; a licensed
+       * tenant's cart must match its current interval (the server refuses a
+       * mismatch). Monthly requires the card to be stored at PayTR.
+       */
+      billingInterval?: 'annual' | 'monthly';
     }): Promise<AddOnCheckoutIntent> => {
       const user = useAuthStore.getState().user;
       if (!user) throw new Error('Not authenticated');
@@ -147,6 +153,7 @@ export const usePurchaseAddOnViaCheckout = () => {
         cart: {
           items,
           ...(input.couponCode ? { couponCode: input.couponCode } : {}),
+          ...(input.billingInterval ? { billingInterval: input.billingInterval } : {}),
           ...(input.renewalCycleId ? { renewalCycleId: input.renewalCycleId } : {}),
         },
         acceptedDocumentIds: input.acceptedDocumentIds,

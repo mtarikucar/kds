@@ -86,6 +86,11 @@ const RenewalPage = () => {
               date: new Date(renewal.graceEndsAt).toLocaleDateString('tr-TR'),
             })}
           </p>
+          {renewal.billingInterval === 'monthly' && (
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {t('licensing:renewal.monthlyNote')}
+            </p>
+          )}
         </div>
       </header>
 

@@ -87,6 +87,7 @@ describe('CatalogStore — coupon', () => {
     expect(post).toHaveBeenCalledWith('/v1/checkout/quote', {
       items: [{ type: 'addon', code: 'module_personnel', qty: 1 }],
       couponCode: 'KURUCU',
+      billingInterval: 'annual',
     });
     expect(within(bill()).getByText('−₺490,00')).toBeInTheDocument();
 

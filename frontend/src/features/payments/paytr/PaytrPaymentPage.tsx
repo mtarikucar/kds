@@ -83,6 +83,9 @@ const PaytrPaymentPage = () => {
 
   const offer = session.data?.storeCard;
   const offered = !!offer?.offered;
+  // Monthly is charged from the stored card every month: no card, no monthly.
+  const storeRequired = offered && !!offer?.required;
+  const monthly = offer?.billingInterval === 'monthly';
 
   const renewalDate = useMemo(() => {
     if (!offer?.renewalChargeAt) return null;
@@ -111,7 +114,11 @@ const PaytrPaymentPage = () => {
     setSubmitError(null);
     try {
       // Only the store-card choice goes to our API.
-      const form = await submitPaytrSession(sessionId, offered && storeCard, lang);
+      const form = await submitPaytrSession(
+        sessionId,
+        offered && (storeRequired || storeCard),
+        lang,
+      );
       postToPaytr(form, {
         ccOwner: owner,
         cardNumber: number,
@@ -226,13 +233,28 @@ const PaytrPaymentPage = () => {
           <div className="rounded-xl border border-primary-200 bg-primary-50/60 p-3">
             <Checkbox
               id="paytr-store-card"
-              checked={storeCard}
-              onChange={(e) => setStoreCard(e.target.checked)}
-              label={t('pay.storeCard.label', { amount: plainAmount(offer.renewalCents) })}
+              checked={storeRequired || storeCard}
+              disabled={storeRequired}
+              aria-readonly={storeRequired || undefined}
+              onChange={(e) => {
+                if (storeRequired) return;
+                setStoreCard(e.target.checked);
+              }}
+              label={t(monthly ? 'pay.storeCard.monthlyLabel' : 'pay.storeCard.label', {
+                amount: plainAmount(offer.renewalCents),
+              })}
               description={
                 renewalDate ? t('pay.storeCard.when', { date: renewalDate }) : undefined
               }
             />
+            {storeRequired && (
+              <p
+                data-testid="paytr-store-card-locked"
+                className="mt-2 text-xs text-slate-600"
+              >
+                {t('pay.storeCard.monthlyLocked')}
+              </p>
+            )}
           </div>
         )}
 

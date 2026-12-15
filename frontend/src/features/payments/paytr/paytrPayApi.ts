@@ -17,6 +17,12 @@ export interface PaytrSessionView {
     offered: boolean;
     renewalCents: number | null;
     renewalChargeAt: string | null;
+    /**
+     * Monthly billing: the card MUST be stored (it is charged every month),
+     * so the box is shown ticked and locked. Absent on older backends.
+     */
+    required?: boolean;
+    billingInterval?: 'annual' | 'monthly';
   };
   testMode: boolean;
   expiresAt: string;

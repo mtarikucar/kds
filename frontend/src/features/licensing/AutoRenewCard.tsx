@@ -6,11 +6,15 @@ import Button from '../../components/ui/Button';
 import Switch from '../../components/ui/switch';
 import { getApiErrorMessage } from '../../lib/api-error';
 import {
+  BillingInterval,
   formatCents,
   useAutoRenew,
   useRemoveStoredCard,
   useSetAutoRenew,
+  useSetBillingInterval,
 } from './licensingApi';
+
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('tr-TR');
 
 /**
  * "Abonelik ve ödeme / Otomatik yenileme" — the stored PayTR card and the
@@ -23,11 +27,19 @@ const AutoRenewCard = () => {
   const { data, isLoading, isError } = useAutoRenew();
   const setAutoRenew = useSetAutoRenew();
   const removeCard = useRemoveStoredCard();
+  const changeInterval = useSetBillingInterval();
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [changeHint, setChangeHint] = useState(false);
 
-  const busy = setAutoRenew.isPending || removeCard.isPending;
-  const mutationError = setAutoRenew.error ?? removeCard.error;
+  const busy = setAutoRenew.isPending || removeCard.isPending || changeInterval.isPending;
+  const mutationError = setAutoRenew.error ?? removeCard.error ?? changeInterval.error;
+
+  // Yearly ↔ monthly. The running period is never touched: the choice applies
+  // at the next renewal (`nextRenewal.at`).
+  const current: BillingInterval = data?.billingInterval ?? 'annual';
+  const next: BillingInterval = data?.pendingBillingInterval ?? current;
+  const effectiveAt = data?.nextRenewal?.at ?? null;
+  const monthlyAhead = current === 'monthly' || next === 'monthly';
 
   const onChangeCard = () => {
     if (data?.nextCharge) {
@@ -82,6 +94,59 @@ const AutoRenewCard = () => {
               onCheckedChange={(on) => setAutoRenew.mutate(on)}
             />
           </div>
+
+          {effectiveAt && (
+            <div className="space-y-2 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+              <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                {t('autoRenew.interval.title')}
+              </p>
+              <div
+                role="radiogroup"
+                aria-label={t('autoRenew.interval.title')}
+                className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800"
+              >
+                {(['annual', 'monthly'] as const).map((value) => {
+                  const active = next === value;
+                  // Monthly is charged from the stored card every month.
+                  const needsCard = value === 'monthly' && !data.card;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      data-testid={`auto-renew-interval-${value}`}
+                      disabled={busy || active || needsCard}
+                      onClick={() => changeInterval.mutate(value)}
+                      className={`rounded-md px-3 py-1 text-sm font-medium disabled:cursor-not-allowed ${
+                        active
+                          ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100'
+                          : 'text-gray-600 hover:text-gray-900 disabled:opacity-50 dark:text-gray-400'
+                      }`}
+                    >
+                      {t(`autoRenew.interval.${value}`)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {next !== current
+                  ? t(`autoRenew.interval.pending_${next}`, { date: fmtDate(effectiveAt) })
+                  : t(`autoRenew.interval.current_${current}`, { date: fmtDate(effectiveAt) })}
+              </p>
+              {!data.card && (
+                <p className="text-xs text-gray-500">{t('autoRenew.interval.needsCard')}</p>
+              )}
+              {monthlyAhead && !data.autoRenew && (
+                <p
+                  data-testid="monthly-lapse-warning"
+                  className="text-sm text-amber-700 dark:text-amber-400"
+                >
+                  {t('autoRenew.interval.monthlyOffWarning', { date: fmtDate(effectiveAt) })}
+                </p>
+              )}
+            </div>
+          )}
 
           {data.card ? (
             <div className="flex flex-col gap-3 rounded-lg bg-gray-50 p-3 dark:bg-gray-800/60 sm:flex-row sm:items-center sm:justify-between">

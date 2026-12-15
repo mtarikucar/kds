@@ -35,6 +35,8 @@ export interface AdminAddOn {
   kind: AddOnKind;
   billing: AddOnBilling;
   priceCents: number;
+  /** Monthly price override (kuruş); null = derived from the yearly price. */
+  monthlyPriceCents?: number | null;
   currency: string;
   grants: Record<string, unknown>;
   deps: string[];

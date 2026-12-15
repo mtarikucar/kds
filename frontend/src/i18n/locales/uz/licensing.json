@@ -14,7 +14,9 @@
     "anniversary": "Yangilanish {{date}} ({{days}} kun qoldi)",
     "buyCta": "Litsenziya sotib olish",
     "renewCta": "Litsenziyani yangilash",
-    "freeCoreNote": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa va jamoa boshqaruvi litsenziyasiz — cheksiz va bepul."
+    "freeCoreNote": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa va jamoa boshqaruvi litsenziyasiz — cheksiz va bepul.",
+    "interval_annual": "Yillik to'lov",
+    "interval_monthly": "Oylik to'lov — har oy saqlangan kartadan yechiladi"
   },
   "owned": {
     "title": "Sizdagi mahsulotlar",
@@ -33,7 +35,8 @@
       "past_due": "Qo'shimcha muddat",
       "expired": "Tugagan",
       "cancelled": "Bekor qilingan"
-    }
+    },
+    "perMonth": "/oy"
   },
   "credits": {
     "title": "Kredit qoldiqlari",
@@ -55,7 +58,8 @@
     "backToLicense": "Litsenziyaga qaytish",
     "graceNote": "To'lov muddati {{date}}. Undan keyin pullik modullar o'chadi, ma'lumotlaringiz saqlanadi.",
     "total": "Jami",
-    "payCta": "{{total}} to'lash"
+    "payCta": "{{total}} to'lash",
+    "monthlyNote": "Bu yangilash bir oylik davrni qamrab oladi; to'lov saqlangan kartangizdan yechiladi."
   },
   "store": {
     "title": "Do'kon",
@@ -116,7 +120,20 @@
       "coupon_expired": "Bu kuponning muddati tugagan.",
       "coupon_exhausted": "Bu kupon uchun joy qolmadi.",
       "coupon_already_used": "Siz bu kupondan allaqachon foydalangansiz.",
-      "coupon_not_applicable": "Asoschilar paketi uchun litsenziya, yetkazib berish integratsiyalari va kengaytirilgan hisobotlar birga tanlanishi kerak."
+      "coupon_not_applicable": "Asoschilar paketi uchun litsenziya, yetkazib berish integratsiyalari va kengaytirilgan hisobotlar birga tanlanishi kerak.",
+      "coupon_yearly_only": "Bu kupon faqat yillik to'lovda amal qiladi."
+    },
+    "perMonth": "/oy",
+    "thenPerMonth": "keyin {{monthly}}/oy",
+    "renewalNoteMonthly": "Har oy yangilanadi: {{amount}}/oy",
+    "interval": {
+      "label": "To'lov davriyligi",
+      "annual": "Yillik",
+      "monthly": "Oylik",
+      "saving": "{{amount}} tejash",
+      "savingGeneric": "17% tejash",
+      "locked": "To'lov davriyligi barcha mahsulotlaringiz uchun umumiy; uni Litsenziya sahifasidagi Avtomatik yangilash bo'limida o'zgartiring (keyingi yangilashda kuchga kiradi).",
+      "monthlyNote": "Oylik to'lovda kartangiz PayTR'da saqlanadi va har oy avtomatik yechiladi; istalgan vaqtda paneldan bekor qilishingiz mumkin, xizmat to'langan oy oxirigacha ishlaydi."
     }
   },
   "invoices": {
@@ -148,7 +165,9 @@
     },
     "storeCard": {
       "label": "Avtomatik yangilash: kartam PayTR'da xavfsiz saqlansin va litsenziya tugashidan 1 kun oldin undan {{amount}} TL avtomatik yechilsin. Buni istalgan vaqtda paneldan o'chirib qo'yishim mumkin.",
-      "when": "Birinchi avtomatik yechim: {{date}}"
+      "when": "Birinchi avtomatik yechim: {{date}}",
+      "monthlyLabel": "Oylik to'lov: kartam PayTR'da xavfsiz saqlansin va har oy undan {{amount}} TL avtomatik yechilsin. Istalgan vaqtda paneldan bekor qilishim mumkin; xizmat to'langan oy oxirigacha ishlaydi.",
+      "monthlyLocked": "Oylik to'lov har oy saqlangan kartadan yechilgani uchun bu tanlov majburiy."
     },
     "errors": {
       "owner": "Kartadagi ismni kiriting.",
@@ -182,6 +201,17 @@
     "noCard": "Saqlangan kartangiz yo'q. Keyingi to'lovda «Avtomatik yangilash» belgisini qo'yib, kartangizni PayTR'da xavfsiz saqlashingiz mumkin.",
     "removeWarning": "Karta PayTR'dan o'chiriladi va avtomatik yangilash o'chadi. Litsenziyani muddati tugashidan oldin qo'lda yangilashingiz kerak bo'ladi.",
     "changeHint": "Kartani almashtirish uchun keyingi yangilashni yangi karta bilan to'lang va «Avtomatik yangilash» belgisini qo'ying. Yangilash davri ochilganda bu tugma sizni to'g'ridan-to'g'ri to'lov sahifasiga olib boradi.",
-    "saveError": "O'zgarishni saqlab bo'lmadi."
+    "saveError": "O'zgarishni saqlab bo'lmadi.",
+    "interval": {
+      "title": "To'lov davriyligi",
+      "annual": "Yillik",
+      "monthly": "Oylik",
+      "current_annual": "Siz yillik to'layapsiz. Oylikka o'tsangiz, o'zgarish keyingi yangilashda ({{date}}) kuchga kiradi.",
+      "current_monthly": "Siz oylik to'layapsiz; keyingi yechim {{date}}. Yillikka o'tsangiz, o'zgarish shu sanada kuchga kiradi.",
+      "pending_annual": "{{date}} dan boshlab yillik to'laysiz; shu kungacha joriy oylik davr davom etadi.",
+      "pending_monthly": "{{date}} dan boshlab oylik to'laysiz, har oy saqlangan kartangizdan yechiladi. Shu kungacha joriy yillik davr davom etadi.",
+      "needsCard": "Oylik to'lov uchun saqlangan karta kerak.",
+      "monthlyOffWarning": "Avtomatik yangilash o'chirilgan: oylik to'lovda xizmat to'langan oy oxirida ({{date}}) to'xtaydi."
+    }
   }
 }

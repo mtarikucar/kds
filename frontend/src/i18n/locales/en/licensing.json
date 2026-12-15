@@ -14,7 +14,9 @@
     "anniversary": "Renews on {{date}} ({{days}} days left)",
     "buyCta": "Buy licence",
     "renewCta": "Renew licence",
-    "freeCoreNote": "POS, kitchen display, menu, tables & floor plan, QR menu, orders, cash and team management need no licence — they are unlimited and free."
+    "freeCoreNote": "POS, kitchen display, menu, tables & floor plan, QR menu, orders, cash and team management need no licence — they are unlimited and free.",
+    "interval_annual": "Paid yearly",
+    "interval_monthly": "Paid monthly — charged to the stored card every month"
   },
   "owned": {
     "title": "Products you own",
@@ -33,7 +35,8 @@
       "past_due": "Grace",
       "expired": "Expired",
       "cancelled": "Cancelled"
-    }
+    },
+    "perMonth": "/mo"
   },
   "credits": {
     "title": "Credit balances",
@@ -55,7 +58,8 @@
     "backToLicense": "Back to licence",
     "graceNote": "Payment due by {{date}}. After that paid modules switch off; your data is kept.",
     "total": "Total",
-    "payCta": "Pay {{total}}"
+    "payCta": "Pay {{total}}",
+    "monthlyNote": "This renewal covers one month; it is charged to your stored card."
   },
   "store": {
     "title": "Store",
@@ -116,7 +120,20 @@
       "coupon_expired": "This coupon has expired.",
       "coupon_exhausted": "This coupon has no places left.",
       "coupon_already_used": "You have already used this coupon.",
-      "coupon_not_applicable": "The founder bundle needs the Licence, Delivery Integrations and Advanced Reports together."
+      "coupon_not_applicable": "The founder bundle needs the Licence, Delivery Integrations and Advanced Reports together.",
+      "coupon_yearly_only": "This coupon is valid for yearly billing only."
+    },
+    "perMonth": "/mo",
+    "thenPerMonth": "then {{monthly}}/month",
+    "renewalNoteMonthly": "Renews every month at {{amount}}/month",
+    "interval": {
+      "label": "Billing frequency",
+      "annual": "Yearly",
+      "monthly": "Monthly",
+      "saving": "save {{amount}}",
+      "savingGeneric": "save 17%",
+      "locked": "Your billing frequency applies to all your products; change it in Automatic renewal on the Licence page (it takes effect at the next renewal).",
+      "monthlyNote": "With monthly billing your card is stored at PayTR and charged every month; you can cancel from the panel at any time and service runs to the end of the paid month."
     }
   },
   "invoices": {
@@ -148,7 +165,9 @@
     },
     "storeCard": {
       "label": "Automatic renewal: store my card securely at PayTR and charge {{amount}} TL to it automatically 1 day before my licence expires. I can turn this off from the panel at any time.",
-      "when": "First automatic charge: {{date}}"
+      "when": "First automatic charge: {{date}}",
+      "monthlyLabel": "Monthly billing: store my card securely at PayTR and charge {{amount}} TL to it automatically every month. I can cancel from the panel at any time; service runs to the end of the paid month.",
+      "monthlyLocked": "Monthly billing is charged to the stored card every month, so this option is required."
     },
     "errors": {
       "owner": "Enter the name on the card.",
@@ -182,6 +201,17 @@
     "noCard": "You have no stored card. Tick \"Automatic renewal\" on your next payment to store your card securely at PayTR.",
     "removeWarning": "The card is deleted at PayTR and automatic renewal is turned off. You will need to renew your licence manually before it expires.",
     "changeHint": "To change your card, pay your next renewal with the new card and tick \"Automatic renewal\". Once the renewal period opens, this button takes you straight to the payment page.",
-    "saveError": "The change could not be saved."
+    "saveError": "The change could not be saved.",
+    "interval": {
+      "title": "Billing frequency",
+      "annual": "Yearly",
+      "monthly": "Monthly",
+      "current_annual": "You pay yearly. Switching to monthly takes effect at the next renewal ({{date}}).",
+      "current_monthly": "You pay monthly; the next charge is on {{date}}. Switching to yearly takes effect on that date.",
+      "pending_annual": "You will pay yearly from {{date}}; the current monthly period runs until then.",
+      "pending_monthly": "You will pay monthly from {{date}}, charged to your stored card every month. The current yearly period runs until then.",
+      "needsCard": "Monthly billing requires a stored card.",
+      "monthlyOffWarning": "Automatic renewal is off: on monthly billing the service stops at the end of the paid month ({{date}})."
+    }
   }
 }
