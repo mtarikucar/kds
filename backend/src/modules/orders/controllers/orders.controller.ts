@@ -34,6 +34,7 @@ import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../../common/scoping/branch-scope";
 import { UserRole } from "../../../common/constants/roles.enum";
 import { OrderStatus } from "../../../common/constants/order-status.enum";
+import { FireItemsDto } from "../dto/fire-items.dto";
 
 @ApiTags("orders")
 @ApiBearerAuth()
@@ -258,6 +259,19 @@ export class OrdersController {
     @CurrentScope() scope: BranchScope,
   ) {
     return this.ordersService.updateStatus(scope, id, updateStatusDto);
+  }
+
+  @Post(":id/fire")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @ApiOperation({
+    summary: "Fire held items to the kitchen (marş); optionally one course",
+  })
+  fireHeldItems(
+    @Param("id") id: string,
+    @CurrentScope() scope: BranchScope,
+    @Body() dto: FireItemsDto,
+  ) {
+    return this.ordersService.fireHeldItems(scope, id, dto?.course);
   }
 
   @Post(":id/approve")

@@ -74,6 +74,9 @@
       "preparingDescription": "Tayyorlanayotgan buyurtmalar bu yerda ko'rinadi",
       "readyTitle": "Tayyor buyurtmalar yo'q",
       "readyDescription": "Bajarilgan buyurtmalar bu yerda ko'rinadi"
-    }
+    },
+    "heldItem": "Navbat kutmoqda",
+    "heldCourse": "{{course}}-navbat · kutmoqda",
+    "courseFiredNotification": "Navbat berildi: №{{orderNumber}}"
   }
 }

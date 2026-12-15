@@ -492,6 +492,30 @@ export const usePosSocket = () => {
       }
     };
 
+    // Marş: held course(s) were fired from a POS/waiter tablet. The event
+    // carries a kitchen ticket with ONLY the fired lines, so the desktop
+    // POS prints just those (the first ticket at order:new left them off).
+    const handleItemsFired = (event: any) => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      if (isTauri() && event?.kitchenTicketSnapshot) {
+        const kitchenPrinterId = useUiStore.getState().defaultKitchenPrinterId;
+        if (kitchenPrinterId) {
+          HardwareService.printKitchenOrder(
+            kitchenPrinterId,
+            event.kitchenTicketSnapshot,
+          ).catch((err) => {
+            console.error('Fired-course kitchen ticket print failed:', err);
+            toast.error(
+              i18n.t(
+                'pos.kitchen.printFailed',
+                'Kitchen ticket print failed — reprint from the order.',
+              ),
+            );
+          });
+        }
+      }
+    };
+
     // Hourly stock-alert pushes (StockAlertsService → KdsGateway). The POS
     // room is a subscriber the backend emit was missing — without a listener
     // the alert rendered nowhere. Mirror the request-toast pattern: a single
@@ -539,6 +563,7 @@ export const usePosSocket = () => {
     socket.on('order:updated', handleOrderUpdated);
     socket.on('order:status-changed', handleOrderStatusChanged);
     socket.on('order:item-status-changed', handleOrderItemStatusChanged);
+    socket.on('order:items-fired', handleItemsFired);
     socket.on('table:orders-transferred', handleTableTransfer);
     socket.on('bill-request:new', handleBillRequestNew);
     socket.on('bill-request:updated', handleBillRequestUpdated);
@@ -568,6 +593,7 @@ export const usePosSocket = () => {
       socket.off('order:updated', handleOrderUpdated);
       socket.off('order:status-changed', handleOrderStatusChanged);
       socket.off('order:item-status-changed', handleOrderItemStatusChanged);
+      socket.off('order:items-fired', handleItemsFired);
       socket.off('payment:success', handlePaymentSuccess);
       socket.off('table:orders-transferred', handleTableTransfer);
       socket.off('bill-request:new', handleBillRequestNew);

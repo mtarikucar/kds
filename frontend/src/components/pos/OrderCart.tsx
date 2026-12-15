@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal, Hourglass, Flame } from 'lucide-react';
 import { Product, ComboSelectionInput } from '../../types';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import Button from '../ui/Button';
@@ -15,6 +15,8 @@ interface CartItem extends Product {
   modifiers?: SelectedModifier[];
   comboSelections?: ComboSelectionInput[];
   lineId?: string;
+  held?: boolean;
+  course?: number;
 }
 
 interface OrderCartProps {
@@ -53,6 +55,14 @@ interface OrderCartProps {
   // Order" first — otherwise two-step checkout would charge the stale server
   // amount and drop the newly added items from the bill/kitchen.
   cartDirty?: boolean;
+  // Marş / bekletme. onToggleHold holds/releases a line; onCycleCourse steps
+  // a held line's course (2 → 3 → … → 5 → 2). onFireHeld sends the saved
+  // order's held lines to the kitchen; heldCount is how many are waiting.
+  onToggleHold?: (lineId: string) => void;
+  onCycleCourse?: (lineId: string) => void;
+  onFireHeld?: () => void;
+  heldCount?: number;
+  isFiring?: boolean;
 }
 
 const OrderCart = ({
@@ -83,6 +93,11 @@ const OrderCart = ({
   canProceedToPayment = true,
   paymentBlockedReason = null,
   cartDirty = false,
+  onToggleHold,
+  onCycleCourse,
+  onFireHeld,
+  heldCount = 0,
+  isFiring = false,
 }: OrderCartProps) => {
   const { t } = useTranslation('pos');
   const formatPrice = useFormatCurrency();
@@ -151,6 +166,22 @@ const OrderCart = ({
               </span>
             </Button>
           )}
+          {hasActiveOrder && onFireHeld && heldCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onFireHeld}
+              disabled={isFiring || cartDirty}
+              title={cartDirty ? t('hold.saveFirst') : t('hold.fireButton')}
+              className="text-amber-700 hover:text-orange-600 gap-1.5"
+              data-testid="fire-held"
+            >
+              <Flame className="h-4 w-4" />
+              <span className="text-xs font-medium">
+                {t('hold.fireButton')} ({heldCount})
+              </span>
+            </Button>
+          )}
           {hasActiveOrder && hasSelectedTable && onTransferTable && (
             <Button
               variant="ghost"
@@ -193,10 +224,28 @@ const OrderCart = ({
                 return (
                 <div
                   key={lineId}
-                  className="flex items-center justify-between p-3 bg-slate-50/80 rounded-xl border border-slate-100"
+                  className={
+                    item.held
+                      ? 'flex items-center justify-between p-3 bg-amber-50/80 rounded-xl border border-amber-200'
+                      : 'flex items-center justify-between p-3 bg-slate-50/80 rounded-xl border border-slate-100'
+                  }
                 >
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-slate-900 truncate">{item.name}</h4>
+                    {item.held && (
+                      <button
+                        type="button"
+                        onClick={() => onCycleCourse?.(lineId)}
+                        disabled={!onCycleCourse}
+                        className="mt-0.5 inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800"
+                        title={t('hold.courseHint')}
+                      >
+                        <Hourglass className="h-3 w-3" />
+                        {item.course
+                          ? t('hold.courseLabel', { course: item.course })
+                          : t('hold.heldLabel')}
+                      </button>
+                    )}
                     {/* Combo components as sub-text (resolved from the product's
                         combo slots + the line's chosen selections). */}
                     {item.comboSelections && item.comboSelections.length > 0 && (
@@ -252,6 +301,23 @@ const OrderCart = ({
                         <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
+
+                    {onToggleHold && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleHold(lineId)}
+                        aria-pressed={!!item.held}
+                        title={item.held ? t('hold.release') : t('hold.hold')}
+                        aria-label={item.held ? t('hold.release') : t('hold.hold')}
+                        className={
+                          item.held
+                            ? 'p-1.5 rounded-lg text-amber-700 bg-amber-100 hover:bg-amber-200 transition-all'
+                            : 'p-1.5 rounded-lg text-slate-400 hover:text-amber-700 hover:bg-amber-50 transition-all'
+                        }
+                      >
+                        <Hourglass className="h-4 w-4" />
+                      </button>
+                    )}
 
                     <button
                       onClick={() => onRemoveItem(lineId)}

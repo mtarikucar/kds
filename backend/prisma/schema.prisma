@@ -1055,6 +1055,14 @@ model OrderItem {
   notes         String?
   status        String  @default("PENDING") // PENDING, PREPARING, READY
 
+  // Course firing (marş / bekletme). A held item is saved with the order but
+  // is not printed on the kitchen ticket and is shown as waiting on the KDS
+  // until the waiter fires it (POST /orders/:id/fire). `course` is the
+  // service sequence the waiter picked (1 = starters ...), null = none.
+  held    Boolean   @default(false)
+  course  Int?
+  firedAt DateTime?
+
   // Combo explosion: a COMBO sale writes one 0₺ parent grouping line + N child
   // lines that carry the money (money-on-children, spec §2/§4). listUnitPrice
   // snapshots the pre-combo/pre-campaign catalog unit price for "you saved X"

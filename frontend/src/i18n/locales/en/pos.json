@@ -393,5 +393,16 @@
     "guestsMore": "More guests",
     "cover": "Cover",
     "service": "Service charge"
+  },
+  "hold": {
+    "hold": "Hold (wait for fire)",
+    "release": "Release hold",
+    "heldLabel": "Waiting for fire",
+    "courseLabel": "Course {{course}} · waiting",
+    "courseHint": "Tap to change the course",
+    "fireButton": "Fire",
+    "saveFirst": "Update the order first",
+    "fired": "Fired, sent to the kitchen",
+    "fireFailed": "Could not fire the course"
   }
 }

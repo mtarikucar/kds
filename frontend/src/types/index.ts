@@ -648,6 +648,11 @@ export interface OrderItem {
   status?: string; // Item-level status (e.g., PENDING, PREPARING, READY)
   notes: string | null;
   modifiers?: OrderItemModifier[]; // Applied modifiers for this order item
+  // Marş / bekletme: a held line is saved but kept off the kitchen until
+  // fired; `course` groups lines that fire together (1 = starters…).
+  held?: boolean;
+  course?: number | null;
+  firedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -789,6 +794,8 @@ export interface CreateOrderItemDto {
   quantity: number;
   notes?: string;
   comboSelections?: ComboSelectionInput[];
+  held?: boolean;
+  course?: number;
 }
 
 export interface CreateOrderDto {

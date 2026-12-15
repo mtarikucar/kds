@@ -393,5 +393,16 @@
     "guestsMore": "Mehmonni ko'paytirish",
     "cover": "Kuver",
     "service": "Xizmat haqi"
+  },
+  "hold": {
+    "hold": "Ushlab turish (navbatni kutadi)",
+    "release": "Ushlab turishni bekor qilish",
+    "heldLabel": "Navbat kutmoqda",
+    "courseLabel": "{{course}}-navbat · kutmoqda",
+    "courseHint": "Navbatni o'zgartirish uchun bosing",
+    "fireButton": "Navbatni berish",
+    "saveFirst": "Avval buyurtmani yangilang",
+    "fired": "Oshxonaga yuborildi",
+    "fireFailed": "Navbatni berib bo'lmadi"
   }
 }

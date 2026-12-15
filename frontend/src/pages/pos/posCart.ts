@@ -197,6 +197,31 @@ export function normalizeCartLines(items: CartItem[]): CartItem[] {
   });
 }
 
+/** Carry a saved line's marş state back into the cart (absent when unset). */
+function holdOf(item: Pick<OrderItem, 'held' | 'course'>): Pick<CartItem, 'held' | 'course'> {
+  return {
+    ...(item.held ? { held: true } : {}),
+    ...(item.course ? { course: item.course } : {}),
+  };
+}
+
+/**
+ * Marş / bekletme: hold a line back from the kitchen (optionally in a
+ * course), or release it. Releasing clears the course too.
+ */
+export function setLineHold(
+  prev: CartItem[],
+  lineId: string,
+  held: boolean,
+  course?: number,
+): CartItem[] {
+  return prev.map((item) => {
+    if (getCartLineId(item) !== lineId) return item;
+    const { held: _h, course: _c, ...rest } = item;
+    return held ? { ...rest, held: true, ...(course ? { course } : {}) } : rest;
+  });
+}
+
 /** Set a line's quantity by lineId, leaving sibling lines of the same product intact. */
 export function updateLineQuantity(
   prev: CartItem[],
@@ -439,6 +464,7 @@ export function mapOrderItemsToCart(
         quantity: qty,
         notes: item.notes || undefined,
         comboSelections: kids.map((k) => ({ groupId: '', componentProductId: k.productId })),
+        ...holdOf(item),
       });
     } else {
       // Standalone → use the CHARGED unit price (item.unitPrice), not the
@@ -449,6 +475,7 @@ export function mapOrderItemsToCart(
         quantity: item.quantity,
         notes: item.notes || undefined,
         modifiers: mapModifiers(item),
+        ...holdOf(item),
       });
     }
   }

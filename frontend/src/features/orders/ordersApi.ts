@@ -159,6 +159,28 @@ export const useUpdateOrder = () => {
   });
 };
 
+/**
+ * Marş: send held lines to the kitchen — every held line, or one course.
+ * The server prints a kitchen ticket with only those lines.
+ */
+export const useFireHeldItems = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, course }: { id: string; course?: number }): Promise<Order> => {
+      const response = await api.post(`/orders/${id}/fire`, course ? { course } : {});
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
+      toast.success(i18n.t('pos:hold.fired'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('pos:hold.fireFailed')));
+    },
+  });
+};
+
 export const useUpdateOrderStatus = () => {
   const queryClient = useQueryClient();
 

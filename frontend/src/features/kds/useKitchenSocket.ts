@@ -98,6 +98,19 @@ export const useKitchenSocket = () => {
       queryClient.invalidateQueries({ queryKey: ['orders', event.orderId] });
     };
 
+    // Marş: the waiter fired a held course — those lines go live now.
+    const handleItemsFired = (event: { orderNumber?: string; course?: number | null }) => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      playNotificationSound();
+      toast.success(
+        i18n.t('kitchen:kitchen.courseFiredNotification', {
+          orderNumber: event?.orderNumber ?? '',
+          defaultValue: 'Course fired: {{orderNumber}}',
+        }),
+        { duration: 6000, position: 'top-center' },
+      );
+    };
+
     // Hourly stock-alert pushes (StockAlertsService → KdsGateway). These are
     // the kitchen-room subscribers the backend emit was missing — without a
     // listener the alert rendered nowhere. Mirror the order-toast pattern:
@@ -148,6 +161,7 @@ export const useKitchenSocket = () => {
     socket.on('order:new', handleNewOrder);
     socket.on('order:updated', handleOrderUpdated);
     socket.on('order:status-changed', handleOrderStatusChanged);
+    socket.on('order:items-fired', handleItemsFired);
     socket.on('table:orders-transferred', handleTableTransfer);
     socket.on('stock:low-alert', handleStockLowAlert);
     socket.on('stock:expiry-alert', handleStockExpiryAlert);
@@ -162,6 +176,7 @@ export const useKitchenSocket = () => {
       socket.off('order:new', handleNewOrder);
       socket.off('order:updated', handleOrderUpdated);
       socket.off('order:status-changed', handleOrderStatusChanged);
+      socket.off('order:items-fired', handleItemsFired);
       socket.off('table:orders-transferred', handleTableTransfer);
       socket.off('stock:low-alert', handleStockLowAlert);
       socket.off('stock:expiry-alert', handleStockExpiryAlert);

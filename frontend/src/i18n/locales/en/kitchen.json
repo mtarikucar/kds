@@ -74,6 +74,9 @@
       "preparingDescription": "Orders being prepared will appear here",
       "readyTitle": "No orders ready",
       "readyDescription": "Completed orders will appear here"
-    }
+    },
+    "heldItem": "Waiting for fire",
+    "heldCourse": "Course {{course}} · waiting",
+    "courseFiredNotification": "Course fired: #{{orderNumber}}"
   }
 }

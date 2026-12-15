@@ -74,6 +74,9 @@
       "preparingDescription": "Заказы в процессе приготовления появятся здесь",
       "readyTitle": "Нет готовых заказов",
       "readyDescription": "Завершенные заказы появятся здесь"
-    }
+    },
+    "heldItem": "Ждёт подачи",
+    "heldCourse": "Подача {{course}} · ждёт",
+    "courseFiredNotification": "Подача отправлена: №{{orderNumber}}"
   }
 }

@@ -74,6 +74,9 @@
       "preparingDescription": "ستظهر الطلبات التي يتم تحضيرها هنا",
       "readyTitle": "لا توجد طلبات جاهزة",
       "readyDescription": "ستظهر الطلبات المكتملة هنا"
-    }
+    },
+    "heldItem": "بانتظار الإطلاق",
+    "heldCourse": "الطبق {{course}} · بانتظار",
+    "courseFiredNotification": "تم إطلاق الطبق: #{{orderNumber}}"
   }
 }
