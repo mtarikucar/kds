@@ -780,7 +780,7 @@
     "connected": "Подключено",
     "intro": "Если ваш ресторан при отеле, счёт можно записать на номер гостя. В HotelRunner откройте Custom Apps → POS Integrations, создайте интеграцию и введите здесь Hotel ID (HR ID), токен и POS ID.",
     "hrId": "ID отеля (HR ID)",
-    "posId": "POS ID",
+    "posId": "ID кассы (POS ID)",
     "token": "Токен",
     "tokenKept": "Сохранён (введите новый для замены)",
     "department": "Отдел продаж",

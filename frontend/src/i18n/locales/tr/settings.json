@@ -780,7 +780,7 @@
     "connected": "Bağlı",
     "intro": "Otel restoranıysanız adisyonu misafirin oda hesabına yazabilirsiniz. HotelRunner'da Custom Apps → POS Integrations altında bir entegrasyon açın; verdiği Otel ID (HR ID), token ve POS ID'yi buraya girin.",
     "hrId": "Otel ID (HR ID)",
-    "posId": "POS ID",
+    "posId": "POS kimliği (POS ID)",
     "token": "Token",
     "tokenKept": "Kayıtlı (değiştirmek için yenisini yazın)",
     "department": "Satış departmanı",

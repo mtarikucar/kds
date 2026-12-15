@@ -780,7 +780,7 @@
     "connected": "Ulangan",
     "intro": "Restoraningiz mehmonxonada bo'lsa, hisobni mehmon xonasiga yozishingiz mumkin. HotelRunner'da Custom Apps → POS Integrations bo'limida integratsiya oching va bu yerga Hotel ID (HR ID), token va POS ID kiriting.",
     "hrId": "Mehmonxona ID (HR ID)",
-    "posId": "POS ID",
+    "posId": "POS identifikatori (POS ID)",
     "token": "Token",
     "tokenKept": "Saqlangan (almashtirish uchun yangisini yozing)",
     "department": "Savdo bo'limi",

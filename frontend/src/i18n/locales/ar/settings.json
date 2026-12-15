@@ -780,7 +780,7 @@
     "connected": "متصل",
     "intro": "إذا كان مطعمك تابعًا لفندق يمكنك تسجيل الفاتورة على غرفة النزيل. في HotelRunner افتح Custom Apps ← POS Integrations وأضف تكاملًا ثم أدخل هنا معرّف الفندق (HR ID) والرمز وPOS ID.",
     "hrId": "معرّف الفندق (HR ID)",
-    "posId": "POS ID",
+    "posId": "معرّف نقطة البيع (POS ID)",
     "token": "الرمز",
     "tokenKept": "محفوظ (اكتب رمزًا جديدًا لاستبداله)",
     "department": "قسم المبيعات",
