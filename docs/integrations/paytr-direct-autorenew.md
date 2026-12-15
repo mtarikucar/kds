@@ -70,7 +70,8 @@ with `autoRenew=true` and a stored card.
 
 - It creates the intent with `createAutoRenewIntent` (`consentSource =
   auto_renew_stored`) and charges the stored card (`recurring_payment=1`,
-  `non_3d=1`, `sync_mode=1`).
+  `non_3d=1`; no `sync_mode` — the store lacks that permission and the
+  recurring answer is synchronous JSON anyway).
 - It makes up to **4 attempts**, at least 20 h apart, inside the 7-day grace.
   Each failure emails the tenant admins and `BILLING_ALERT_EMAIL`.
 - A network error or an unreadable answer is recorded as `unknown`, and the

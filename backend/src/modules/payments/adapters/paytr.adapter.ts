@@ -814,7 +814,9 @@ export class PaytrAdapter {
       utoken: input.utoken,
       ctoken: input.ctoken,
       recurring_payment: "1",
-      sync_mode: "1",
+      // No sync_mode: the store has no sync_mode permission (PayTR answers
+      // "yetkisi yok (sync_mode)"), and a recurring charge answers with
+      // JSON {status, msg, try_again} synchronously without it anyway.
     });
 
     let response;

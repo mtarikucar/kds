@@ -148,10 +148,18 @@ export class PaytrWebhookController {
       return "OK";
     }
 
-    await this.sessions?.markOutcome(
-      merchantOid,
-      status === "success" ? "completed" : "failed",
-    );
+    // Bookkeeping only: a DB blip here must not turn into a non-200 that
+    // makes PayTR retry the whole notification.
+    try {
+      await this.sessions?.markOutcome(
+        merchantOid,
+        status === "success" ? "completed" : "failed",
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Could not mark payment session outcome for oid=${merchantOid}: ${(err as Error).message}`,
+      );
+    }
 
     // Dispatch by merchantOid prefix:
     //   "SP" → customer self-pay (QR-menu restaurant-order flow)
