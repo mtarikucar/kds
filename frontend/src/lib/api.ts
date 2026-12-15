@@ -15,6 +15,10 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // Public PayTR card page (/pay/:sessionId): opened by logged-out buyers
   // (QR self-pay customers, a fresh browser), so there is no branch scope.
   "/payments/paytr/",
+  // Public price list (/fiyatlandirma) reads the live catalog logged out;
+  // without this the interceptor refused the request and visitors saw the
+  // free core only, with no product prices.
+  "/v1/catalog/pricing",
   "/branches",
   "/me",
   // Subscriptions, plan usage and invoices are tenant-level (one per tenant,
