@@ -4766,6 +4766,10 @@ model MarketplaceAddOn {
   // KDV-INCLUSIVE list price in kuruş: per CYCLE for annual rows, flat for
   // oneTime rows. Proration divides this; it is never the charged amount.
   priceCents  Int
+  /// KDV-inclusive MONTHLY price in kuruş for annual rows paid monthly. Null:
+  /// derived as priceCents / 12 × 1.2 rounded to the nearest 10 TL (see
+  /// licensing/monthly-price.ts). Ignored for oneTime rows.
+  monthlyPriceCents Int?
   currency    String   @default("TRY")
   // Entitlement delta — see header comment.
   grants      Json
@@ -4984,6 +4988,10 @@ model RenewalCycle {
 
   /// The anniversary this cycle covers (UTC midnight).
   anniversaryAt DateTime
+  /// annual | monthly — the interval of the period this cycle BUYS (its cart
+  /// is priced in it). Monthly cycles are generated 3 days ahead and remind
+  /// only at 1 day; annual keeps 30 days and 30/7/1.
+  billingInterval String @default("annual")
   /// open | paid | lapsed | cancelled
   status        String   @default("open")
 
@@ -6120,6 +6128,11 @@ model PaytrPaymentSession {
   /// The buyer's choice, recorded by POST /submit right before the browser
   /// posts to PayTR. null = never submitted / unknown.
   storeCardChosen Boolean?
+  /// Monthly billing: storing the card is a condition of the purchase, so
+  /// the page shows the box ticked and locked and /submit forces store_card.
+  requireStoreCard Boolean  @default(false)
+  /// annual | monthly — the interval the renewal offer below is quoted in.
+  billingInterval String?
   /// Display-only renewal offer (amount the stored card will be charged at
   /// the next renewal and when).
   renewalCents    Int?
@@ -6150,8 +6163,13 @@ model TenantBillingProfile {
   tenantId        String    @unique
   tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   autoRenew       Boolean   @default(false)
-  /// annual (monthly billing is a later release; the column is reserved).
+  /// annual | monthly — the interval of the CURRENT paid period. A
+  /// mid-period purchase is priced and prorated in this interval.
   billingInterval String    @default("annual")
+  /// annual | monthly, set when the admin switches interval in the panel. It
+  /// takes effect at the next renewal: the next generated cycle is priced in
+  /// it, and paying that cycle moves it into billingInterval. Null: no switch.
+  pendingBillingInterval String?
   provider        String    @default("paytr")
   utokenEnc       String?
   ctokenEnc       String?

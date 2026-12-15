@@ -66,6 +66,15 @@ export class CreateAddOnDto {
   @Max(100_000_000)
   priceCents!: number;
 
+  // Monthly price override (kuruş) for annual rows paid monthly. Omit/null:
+  // derived from priceCents (yearly / 12 × 1.2, nearest 10 TL).
+  @ApiPropertyOptional({ example: 49000, nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  monthlyPriceCents?: number | null;
+
   @ApiPropertyOptional({ default: "TRY" })
   @IsOptional()
   @IsString()
@@ -167,6 +176,14 @@ export class UpdateAddOnDto {
   @IsInt()
   @Min(0)
   priceCents?: number;
+
+  // null clears the override (back to the derived monthly price).
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  monthlyPriceCents?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()

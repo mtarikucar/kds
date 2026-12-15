@@ -46,6 +46,8 @@ export interface CatalogRowShape {
   kind: string;
   billing: string;
   priceCents: number;
+  /** Monthly override; null/undefined = derived. */
+  monthlyPriceCents?: number | null;
   status: string;
   grants: Record<string, unknown>;
   deps: string[];
@@ -247,6 +249,28 @@ export function validateCatalogRow(row: CatalogRowShape): string[] {
       `a published product must have priceCents > 0 — a zero price bypasses ` +
         `the payment guard and grants the product to everyone for free`,
     );
+  }
+
+  if (row.monthlyPriceCents !== null && row.monthlyPriceCents !== undefined) {
+    if (
+      !Number.isInteger(row.monthlyPriceCents) ||
+      row.monthlyPriceCents < 0
+    ) {
+      problems.push(`monthlyPriceCents must be a non-negative integer`);
+    }
+    if (row.billing !== "annual") {
+      // Credits and services are bought once; there is no month to bill.
+      problems.push(
+        `monthlyPriceCents applies only to annual products — clear it for a ` +
+          `'${row.billing}' product`,
+      );
+    }
+    if (row.status === "published" && row.monthlyPriceCents === 0) {
+      problems.push(
+        `a published product must have monthlyPriceCents > 0 (or leave it ` +
+          `empty to derive it) — a zero monthly price gives it away`,
+      );
+    }
   }
 
   return problems;
