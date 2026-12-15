@@ -186,6 +186,8 @@ model Tenant {
   creditLedger   CreditLedger[]
   renewalCycles  RenewalCycle[]
   tenantInvoices TenantInvoice[]
+  // PayTR stored card + auto-renew preference.
+  billingProfile TenantBillingProfile?
 
   @@index([currentPlanId])
   @@index([status])
@@ -5004,6 +5006,16 @@ model RenewalCycle {
   paidAt      DateTime?
   lapsedAt    DateTime?
 
+  /// Auto-renew bookkeeping (stored-card charge). The job claims an attempt
+  /// with a conditional UPDATE on (autoChargeAttempts, nextAutoChargeAt), so
+  /// two replicas or a rerun cannot both charge the same cycle.
+  autoChargeAttempts      Int       @default(0)
+  lastAutoChargeAt        DateTime?
+  nextAutoChargeAt        DateTime?
+  lastAutoChargeError     String?
+  /// Set once the "charged by auto-renew" receipt email went out.
+  autoChargeReceiptSentAt DateTime?
+
   @@unique([tenantId, anniversaryAt])
   @@index([status, graceEndsAt])
   @@index([status, anniversaryAt])
@@ -5545,6 +5557,12 @@ model CheckoutIntent {
   /// Set when this intent settles a generated RenewalCycle.
   renewalCycleId  String?
 
+  /// Where the distance-selling consent for this charge comes from:
+  /// null = ticked on this checkout (ConsentService rows),
+  /// "auto_renew_stored" = the auto-renew consent stored on the tenant's
+  /// billing profile (an unattended stored-card renewal charge).
+  consentSource   String?
+
   createdAt       DateTime  @default(now())
   succeededAt     DateTime?
   provisionedAt   DateTime?
@@ -6071,4 +6089,85 @@ model WebhookDelivery {
   @@index([status, nextAttemptAt])
   @@index([subscriptionId, createdAt])
   @@map("webhook_deliveries")
+}
+
+/// A PayTR Direkt API hosted payment page session (`/pay/:id`).
+///
+/// Card data never touches our servers: the browser posts the card straight
+/// to https://www.paytr.com/odeme. This row only carries what the page needs
+/// to render the order summary and to sign the form (paytr_token is computed
+/// per request for the caller's IP). The id is unguessable (uuid v4) and is
+/// the only credential for the public endpoints.
+model PaytrPaymentSession {
+  id              String    @id @default(uuid())
+  /// PayTR merchant_oid. Alphanumeric only (PayTR rejects anything else).
+  merchantOid     String    @unique
+  tenantId        String?
+  /// checkout | renewal | self_pay | other — display + store-card policy.
+  purpose         String
+  amountCents     Int
+  currency        String    @default("TRY")
+  email           String
+  userName        String
+  userAddress     String
+  userPhone       String
+  /// [[name, "12.34", qty], ...] exactly as PayTR's user_basket wants it.
+  basketJson      Json
+  okUrl           String
+  failUrl         String
+  /// Whether the page offers "store my card for auto-renew".
+  offerStoreCard  Boolean   @default(false)
+  /// The buyer's choice, recorded by POST /submit right before the browser
+  /// posts to PayTR. null = never submitted / unknown.
+  storeCardChosen Boolean?
+  /// Display-only renewal offer (amount the stored card will be charged at
+  /// the next renewal and when).
+  renewalCents    Int?
+  renewalChargeAt DateTime?
+  /// utoken PayTR returned for this payment (encrypted). Also captured from
+  /// test-mode notifications, which never settle anything.
+  utokenEnc       String?
+  /// created | submitted | completed | failed
+  status          String    @default("created")
+  expiresAt       DateTime
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([status, expiresAt])
+  @@map("paytr_payment_sessions")
+}
+
+/// Per-tenant billing preferences and the PayTR stored card (card storage /
+/// "Kart Saklama"). Only PayTR's opaque tokens are kept, encrypted; the card
+/// itself lives at PayTR. last4/brand/bank/expiry are display metadata from
+/// PayTR's capi/list.
+model TenantBillingProfile {
+  id              String    @id @default(uuid())
+  tenantId        String    @unique
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  autoRenew       Boolean   @default(false)
+  /// annual (monthly billing is a later release; the column is reserved).
+  billingInterval String    @default("annual")
+  provider        String    @default("paytr")
+  utokenEnc       String?
+  ctokenEnc       String?
+  cardLast4       String?
+  cardBrand       String?
+  cardBank        String?
+  cardExpMonth    String?
+  cardExpYear     String?
+  /// PayTR says this card needs the CVV on every charge — such a card cannot
+  /// be charged unattended.
+  cardRequireCvv  Boolean   @default(false)
+  cardSavedAt     DateTime?
+  /// Buyer IP of the 3-D Secure payment that stored the card; sent as
+  /// user_ip on unattended recurring charges.
+  cardIp          String?
+  /// When the buyer accepted auto-renewal (ticked the box on the pay page).
+  consentAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("tenant_billing_profiles")
 }
