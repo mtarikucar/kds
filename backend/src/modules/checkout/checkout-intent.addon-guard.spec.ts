@@ -60,7 +60,9 @@ function addonRow(overrides: Record<string, unknown> = {}) {
 // v3.3.0 — the checkout rail snapshots marketing-rep attribution itself now
 // (the retiring subscription rail was the only emitter of PaymentSucceeded,
 // the sole input to the commission ledger).
-const referralDirectory = { resolveReferralCode: jest.fn().mockResolvedValue(null) };
+const referralDirectory = {
+  resolveReferralCode: jest.fn().mockResolvedValue(null),
+};
 
 describe("CheckoutIntentService.createIntent — add-on purchasability guard (Task 1)", () => {
   let prisma: MockPrismaClient;
@@ -104,7 +106,7 @@ describe("CheckoutIntentService.createIntent — add-on purchasability guard (Ta
       paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }),
     };
     svc = new CheckoutIntentService(
-prisma as any,
+      prisma as any,
       quoteSvc,
       payments,
       addonGuard,
@@ -166,7 +168,10 @@ prisma as any,
 
   it("1) ADDON_ALREADY_GRANTED — the feature is already active on the account", async () => {
     catalog.findByCodeOrThrow.mockResolvedValue(
-      addonRow({ code: "advanced_reports", grants: { "feature.advancedReports": true } }),
+      addonRow({
+        code: "advanced_reports",
+        grants: { "feature.advancedReports": true },
+      }),
     );
     entitlements.getForTenant.mockResolvedValue(
       ent({ features: { "feature.advancedReports": true } }),
@@ -177,7 +182,10 @@ prisma as any,
 
   it("2) ADDON_ALREADY_OWNED — tenant already has an active advanced_reports TenantAddOn", async () => {
     catalog.findByCodeOrThrow.mockResolvedValue(
-      addonRow({ code: "advanced_reports", grants: { "feature.advancedReports": true } }),
+      addonRow({
+        code: "advanced_reports",
+        grants: { "feature.advancedReports": true },
+      }),
     );
     entitlements.getForTenant.mockResolvedValue(ent());
     (prisma.tenantAddOn.findFirst as any).mockResolvedValue({

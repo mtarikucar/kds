@@ -32,11 +32,14 @@ function facts(code: string, extra: Record<string, unknown> = {}) {
 }
 
 describe("pre-order products (listed, not deliverable yet)", () => {
-  it.each([...PREORDER_ADDON_CODES])("%s cannot be bought on its own", (code) => {
-    expect(evaluatePurchasability(facts(code))?.code).toBe(
-      "ADDON_PREORDER_ONLY",
-    );
-  });
+  it.each([...PREORDER_ADDON_CODES])(
+    "%s cannot be bought on its own",
+    (code) => {
+      expect(evaluatePurchasability(facts(code))?.code).toBe(
+        "ADDON_PREORDER_ONLY",
+      );
+    },
+  );
 
   it("a renewal of something already held is never blocked", () => {
     expect(
@@ -47,7 +50,9 @@ describe("pre-order products (listed, not deliverable yet)", () => {
   });
 
   it("the founder bundle may still carry the delivery integrations", () => {
-    expect(preorderExemptCoupon("delivery_platforms")).toBe(FOUNDER_COUPON.code);
+    expect(preorderExemptCoupon("delivery_platforms")).toBe(
+      FOUNDER_COUPON.code,
+    );
     expect(
       evaluatePurchasability(
         facts("delivery_platforms", { preorderExempt: true }),

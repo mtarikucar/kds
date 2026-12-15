@@ -321,7 +321,12 @@ export class LicensingController {
 
     const out: Record<
       string,
-      { ok: boolean; reason?: string; message?: string; preorderCoupon?: string }
+      {
+        ok: boolean;
+        reason?: string;
+        message?: string;
+        preorderCoupon?: string;
+      }
     > = {};
     for (const row of catalog) {
       const ownedQuantity = activeByCode.get(row.code) ?? 0;

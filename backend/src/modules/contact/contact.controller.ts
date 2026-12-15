@@ -53,7 +53,9 @@ export class ContactController {
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60 * 60_000 } })
   @Post("preorder")
-  @ApiOperation({ summary: "Leave a free pre-order for a not-yet-available product" })
+  @ApiOperation({
+    summary: "Leave a free pre-order for a not-yet-available product",
+  })
   preorder(@Req() req: any, @Body() dto: CreatePreorderDto) {
     return this.contactService.createPreorder(
       req.user.tenantId,

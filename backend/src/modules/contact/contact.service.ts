@@ -105,7 +105,8 @@ export class ContactService {
     ]);
     if (!addOn || !tenant || !user) throw new NotFoundException();
 
-    const name = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || tenant.name;
+    const name =
+      `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || tenant.name;
     const message =
       `Ön kayıt: ${addOn.name} (${addOnCode})\n` +
       `İşletme: ${tenant.name}${tenant.subdomain ? ` (${tenant.subdomain})` : ""}\n` +
@@ -114,16 +115,18 @@ export class ContactService {
       data: {
         name,
         email: user.email,
-        
+
         message,
         status: "NEW",
       },
     });
-    this.logger.log(`Pre-order ${row.id} for ${addOnCode} (tenant ${tenantId})`);
+    this.logger.log(
+      `Pre-order ${row.id} for ${addOnCode} (tenant ${tenantId})`,
+    );
     await this.mailerService.sendAdminNotification({
       name,
       email: user.email,
-      
+
       message,
     });
     return { success: true, alreadyRegistered: false };

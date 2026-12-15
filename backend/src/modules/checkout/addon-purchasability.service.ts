@@ -87,8 +87,7 @@ export class AddonPurchasabilityService {
       cartCodes,
       isRenewal: ctx.isRenewal,
       preorderExempt:
-        !!ctx.couponCode &&
-        preorderExemptCoupon(addOn.code) === ctx.couponCode,
+        !!ctx.couponCode && preorderExemptCoupon(addOn.code) === ctx.couponCode,
     };
 
     // One implementation of "can this be bought", shared with the storefront.
