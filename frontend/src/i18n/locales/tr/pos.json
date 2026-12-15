@@ -112,7 +112,8 @@
     "methods": {
       "cash": "Nakit",
       "card": "Kart",
-      "digital": "Dijital Ödeme"
+      "digital": "Dijital Ödeme",
+      "room": "Oda hesabı"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -123,7 +124,16 @@
     "changeDue": "Para üstü",
     "exactAmount": "Tam",
     "insufficientCash": "Tutar yetersiz",
-    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi."
+    "receiptPrintFailed": "Fiş yazdırılamadı — ödeme kaydedildi.",
+    "room": {
+      "pick": "Hangi odaya yazılsın?",
+      "search": "Oda no ya da misafir adı",
+      "refresh": "Listeyi yenile",
+      "loading": "Konaklayan misafirler yükleniyor…",
+      "loadFailed": "Otel sisteminden misafir listesi alınamadı.",
+      "empty": "Konaklayan misafir bulunamadı.",
+      "note": "Tutar misafirin otel hesabına (folyo) yazılır; ödemeyi çıkışta otel alır ve faturayı otel keser."
+    }
   },
   "checkout": "Ödeme",
   "notifications": {
@@ -293,7 +303,8 @@
     "method": {
       "CASH": "Nakit",
       "CARD": "Kart",
-      "DIGITAL": "Dijital"
+      "DIGITAL": "Dijital",
+      "ROOM": "Oda hesabı"
     }
   },
   "transfer": {

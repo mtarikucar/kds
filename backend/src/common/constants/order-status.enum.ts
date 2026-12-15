@@ -34,6 +34,15 @@ export enum PaymentMethod {
    */
   HOUSE = "HOUSE",
 
+  /**
+   * Oda hesabı: the bill is posted to a hotel guest's folio in the hotel PMS
+   * (HotelRunner) and settled at checkout. Requires `roomCharge` on the
+   * payment; the PMS post must succeed before the payment is recorded.
+   * Whole-bill payments only (not split / pay-by-items). The hotel invoices
+   * the folio, so no fiş or e-Arşiv is issued for the order here.
+   */
+  ROOM = "ROOM",
+
   // Meal-voucher (yemek çeki / yemek kartı) tenders. First-class TR tender
   // types so they reconcile as their own line in the payment-method breakdown
   // and the Z-report instead of collapsing into "CARD". Fiscally treated as a

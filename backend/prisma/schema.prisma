@@ -6195,3 +6195,28 @@ model TenantBillingProfile {
 
   @@map("tenant_billing_profiles")
 }
+
+/// A restaurant bill charged to a hotel guest's room through the hotel's PMS
+/// (HotelRunner today). One row per room-charge Payment. `transactionId` is
+/// the id sent to the PMS and is what cancels the posting on refund.
+model PmsPosting {
+  id             String    @id @default(uuid())
+  tenantId       String
+  branchId       String?
+  orderId        String
+  paymentId      String?   @unique
+  provider       String // hotelrunner
+  transactionId  String    @unique
+  reservationRef String // HotelRunner reservation_id_customer_id
+  roomNumber     String?
+  guestName      String?
+  amount         Decimal   @db.Decimal(14, 2)
+  status         String    @default("POSTED") // POSTED, CANCELLED, CANCEL_FAILED
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  cancelledAt    DateTime?
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, orderId])
+  @@map("pms_postings")
+}

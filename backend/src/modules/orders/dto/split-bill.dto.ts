@@ -12,6 +12,7 @@ import {
   Max,
   ArrayMinSize,
   ArrayMaxSize,
+  IsNotIn,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -39,6 +40,9 @@ export class SplitPaymentEntry {
 
   @ApiProperty({ enum: PaymentMethod })
   @IsEnum(PaymentMethod)
+  @IsNotIn([PaymentMethod.ROOM], {
+    message: "ROOM (oda hesabı) is only available for whole-bill payments",
+  })
   method: PaymentMethod;
 
   @ApiPropertyOptional({

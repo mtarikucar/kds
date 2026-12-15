@@ -26,7 +26,7 @@ import ManualLockDialog from '../../components/pos/ManualLockDialog';
 import { useTables, useUpdateTableStatus, useMergeTables, useUnmergeTable, useUnmergeAll } from '../../features/tables/tablesApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
-import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput } from '../../types';
+import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput, RoomChargeTarget } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import Spinner from '../../components/ui/Spinner';
@@ -52,6 +52,7 @@ import { buildOrderData } from './buildOrderData';
 import { useTableSelection } from './useTableSelection';
 import type { POSView, CartItem } from './posTypes';
 import TerminalChargeModal from '../../components/pos/TerminalChargeModal';
+import { useHotelPmsStatus } from '../../features/hotelPms/hotelPmsApi';
 import {
   useActiveTerminal,
   startTerminalCharge,
@@ -165,6 +166,7 @@ const POSPage = () => {
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
   const { mutate: updateOrder, isPending: isUpdatingOrder } = useUpdateOrder();
   const { mutate: createPayment, isPending: isCreatingPayment } = useCreatePayment();
+  const { data: hotelPmsStatus } = useHotelPmsStatus();
   const { mutate: updateTableStatus } = useUpdateTableStatus();
   const { mutate: transferTableOrders, isPending: isTransferring } = useTransferTableOrders();
   const { mutate: mergeTables, isPending: isMerging } = useMergeTables();
@@ -676,7 +678,12 @@ const POSPage = () => {
 
   const handleTerminalClose = () => setTerminalCharge(null);
 
-  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string }) => {
+  const handlePaymentConfirm = (data: {
+    method: string;
+    transactionId?: string;
+    customerPhone?: string;
+    roomCharge?: RoomChargeTarget;
+  }) => {
     // Determine which order to pay: SERVED order (payingOrderId) or cart order
     // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
     const target = resolvePaymentTarget({
@@ -703,6 +710,7 @@ const POSPage = () => {
         method: data.method as any,
         transactionId: data.transactionId,
         customerPhone: data.customerPhone || undefined,
+        ...(data.method === 'ROOM' && data.roomCharge ? { roomCharge: data.roomCharge } : {}),
         // Same idempotency rationale as createOrder: backend has a partial
         // unique index on (orderId, idempotencyKey) — a double-tap or
         // 401-retry returns the existing payment instead of charging twice.
@@ -1316,6 +1324,7 @@ const POSPage = () => {
         total={livePayingOrderAmount ?? liveCurrentOrderAmount ?? total}
         onConfirm={handlePaymentConfirm}
         isLoading={isCreatingPayment}
+        roomChargeEnabled={Boolean(hotelPmsStatus?.enabled)}
       />
 
       {/* Integrated card-terminal status (only mounts when a charge is active) */}

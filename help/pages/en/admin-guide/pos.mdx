@@ -69,6 +69,24 @@ The **Pay** button opens the **Payment Modal**. You pick the payment method (cas
   network drop won't charge the same payment twice.
 </Callout>
 
+## Charging to a hotel room
+
+If your hotel uses HotelRunner you can post the bill to an in-house guest's room folio.
+
+1. In **Settings → Integrations → Hotel PMS (HotelRunner)** enter the **Hotel ID (HR ID)**,
+   **token** and **POS ID** HotelRunner gives you. You get them by adding an integration under
+   *Custom Apps → POS Integrations* in HotelRunner.
+2. Use **Test connection** to load departments and revenue accounts, and pick where restaurant
+   sales are booked (leave them empty to use HotelRunner's own mapping).
+3. At the till choose **Room charge**, search by room number or guest name, pick the guest and
+   confirm. The payment is only recorded once the hotel system has accepted the charge.
+
+<Callout type="info">
+  No fiş or e-Arşiv is issued at the till for a room charge: the guest pays the hotel at checkout
+  and the hotel invoices it. A refund also cancels the charge in the hotel system; if the hotel
+  refuses the cancel, the refund is refused too. Room charge is for whole bills only (not split bills).
+</Callout>
+
 ## Table operations
 
 From the cart toolbar on the order screen:

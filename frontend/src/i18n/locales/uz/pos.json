@@ -113,7 +113,8 @@
     "methods": {
       "cash": "Naqd pul",
       "card": "Karta",
-      "digital": "Elektron to'lov"
+      "digital": "Elektron to'lov",
+      "room": "Xona hisobiga"
     },
     "transactionIdLabel": "Tranzaksiya ID (Ixtiyoriy)",
     "transactionIdPlaceholder": "Tranzaksiya ID kiriting",
@@ -124,7 +125,16 @@
     "changeDue": "Qaytim",
     "exactAmount": "Aniq",
     "insufficientCash": "Summa yetarli emas",
-    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi."
+    "receiptPrintFailed": "Chek chop etilmadi — to'lov qayd etildi.",
+    "room": {
+      "pick": "Qaysi xonaga yozilsin?",
+      "search": "Xona raqami yoki mehmon ismi",
+      "refresh": "Ro'yxatni yangilash",
+      "loading": "Yashayotgan mehmonlar yuklanmoqda…",
+      "loadFailed": "Mehmonxona tizimidan mehmonlar ro'yxatini olib bo'lmadi.",
+      "empty": "Yashayotgan mehmon topilmadi.",
+      "note": "Summa mehmonning mehmonxona hisobiga (folio) yoziladi; to'lovni chiqishda mehmonxona oladi va hisob-fakturani beradi."
+    }
   },
   "notifications": {
     "pending": "Kutilmoqda",
@@ -284,7 +294,8 @@
     "method": {
       "CASH": "Naqd",
       "CARD": "Karta",
-      "DIGITAL": "Raqamli"
+      "DIGITAL": "Raqamli",
+      "ROOM": "Xona hisobiga"
     }
   },
   "awaitingPayment": {

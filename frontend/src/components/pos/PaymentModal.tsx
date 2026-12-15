@@ -10,7 +10,9 @@ import NumericKeypad from './NumericKeypad';
 import { PaymentMethod } from '../../types';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Banknote, Smartphone } from 'lucide-react';
+import { CreditCard, Banknote, Smartphone, BedDouble } from 'lucide-react';
+import RoomGuestPicker from './RoomGuestPicker';
+import type { RoomChargeTarget } from '../../types';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
 
 // `customerPhone` is now fed by <PhoneInput>, which only ever emits a canonical
@@ -22,7 +24,10 @@ const createPaymentSchema = () => z.object({
   customerPhone: z.string().optional().or(z.literal('')),
 });
 
-type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>>;
+type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>> & {
+  /** Set when method is ROOM: the hotel guest whose folio is charged. */
+  roomCharge?: RoomChargeTarget;
+};
 
 export type { PaymentFormData };
 
@@ -32,6 +37,8 @@ interface PaymentModalProps {
   total: number;
   onConfirm: (data: PaymentFormData) => void;
   isLoading?: boolean;
+  /** Show "Oda hesabı" (the business has a hotel PMS connected). */
+  roomChargeEnabled?: boolean;
 }
 
 const PaymentModal = ({
@@ -40,6 +47,7 @@ const PaymentModal = ({
   total,
   onConfirm,
   isLoading = false,
+  roomChargeEnabled = false,
 }: PaymentModalProps) => {
   const { t } = useTranslation(['pos', 'validation']);
   const formatPrice = useFormatCurrency();
@@ -65,6 +73,11 @@ const PaymentModal = ({
   const [tenderedRaw, setTenderedRaw] = useState('');
   const tendered = parseFloat(tenderedRaw) || 0;
   const isCash = paymentMethod === PaymentMethod.CASH;
+  const isRoom = paymentMethod === PaymentMethod.ROOM;
+  const [roomGuest, setRoomGuest] = useState<RoomChargeTarget | null>(null);
+  useEffect(() => {
+    if (!isOpen || !isRoom) setRoomGuest(null);
+  }, [isOpen, isRoom]);
 
   // Reset the tendered amount whenever the modal (re)opens or the method
   // switches away from cash, so a stale value never carries into a new sale.
@@ -102,6 +115,9 @@ const PaymentModal = ({
     { value: PaymentMethod.CASH, label: t('payment.methods.cash') },
     { value: PaymentMethod.CARD, label: t('payment.methods.card') },
     { value: PaymentMethod.DIGITAL, label: t('payment.methods.digital') },
+    ...(roomChargeEnabled
+      ? [{ value: PaymentMethod.ROOM, label: t('payment.methods.room') }]
+      : []),
   ];
 
   const getPaymentIcon = (method: PaymentMethod) => {
@@ -112,12 +128,19 @@ const PaymentModal = ({
         return <CreditCard className="h-5 w-5" />;
       case PaymentMethod.DIGITAL:
         return <Smartphone className="h-5 w-5" />;
+      case PaymentMethod.ROOM:
+        return <BedDouble className="h-5 w-5" />;
       default:
         return null;
     }
   };
 
   const onSubmit = (data: PaymentFormData) => {
+    if (data.method === PaymentMethod.ROOM) {
+      if (!roomGuest) return;
+      onConfirm({ ...data, roomCharge: roomGuest });
+      return;
+    }
     onConfirm(data);
   };
 
@@ -150,7 +173,7 @@ const PaymentModal = ({
           <label className="block text-sm font-medium text-slate-700">
             {t('payment.method')}
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className={`grid gap-3 ${roomChargeEnabled ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {paymentMethodOptions.map((option) => (
               <label
                 key={option.value}
@@ -192,6 +215,14 @@ const PaymentModal = ({
             error={errors.transactionId?.message}
             {...register('transactionId')}
           />
+        )}
+
+        {isRoom && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-slate-700">{t('payment.room.pick')}</p>
+            <RoomGuestPicker value={roomGuest} onChange={setRoomGuest} />
+            <p className="text-xs text-slate-500">{t('payment.room.note')}</p>
+          </div>
         )}
 
         {/* CASH: amount-tendered keypad + auto change-due */}
@@ -290,7 +321,7 @@ const PaymentModal = ({
             // Cash sales are additionally blocked while the tendered amount
             // is insufficient (tendered < total) so we never confirm a
             // payment that can't cover the bill.
-            disabled={isLoading || cashBlocked}
+            disabled={isLoading || cashBlocked || (isRoom && !roomGuest)}
           >
             {t('payment.confirmPayment')}
           </Button>
