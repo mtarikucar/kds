@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { PaytrAdapter } from "./paytr.adapter";
+import { PaytrSessionService } from "./paytr-session.service";
 
 /**
  * Standalone module wrapping the PayTR HTTP adapter.
@@ -12,7 +13,9 @@ import { PaytrAdapter } from "./paytr.adapter";
  * breaks the cycle cleanly.
  */
 @Module({
-  providers: [PaytrAdapter],
-  exports: [PaytrAdapter],
+  // PaytrSessionService backs the Direkt API hosted page (/pay/:id); the
+  // adapter creates sessions through it. PrismaModule is @Global().
+  providers: [PaytrAdapter, PaytrSessionService],
+  exports: [PaytrAdapter, PaytrSessionService],
 })
 export class PaytrAdapterModule {}

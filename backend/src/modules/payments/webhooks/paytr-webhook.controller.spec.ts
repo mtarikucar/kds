@@ -148,4 +148,173 @@ describe("PaytrWebhookController", () => {
     );
     expect(res).toBe("OK");
   });
+
+  it("dispatches a new alphanumeric CK<hex> ref to checkout settlement", async () => {
+    const ctrl = make();
+    await ctrl.handle(
+      signedBody({ merchant_oid: "CK0193abcdef0123", status: "success" }),
+    );
+    expect(checkoutSettlement.handleSuccess).toHaveBeenCalledWith(
+      "CK0193abcdef0123",
+      undefined,
+    );
+  });
+
+  it("dispatches a CK failure with the reason", async () => {
+    const ctrl = make();
+    await ctrl.handle(
+      signedBody({
+        merchant_oid: "CK0193",
+        status: "failed",
+        failed_reason_msg: "Yetersiz bakiye",
+      }),
+    );
+    expect(checkoutSettlement.handleFailure).toHaveBeenCalledWith(
+      "CK0193",
+      "Yetersiz bakiye",
+    );
+  });
+
+  describe("Direkt API: sessions, stored cards, test mode", () => {
+    let sessions: Record<string, jest.Mock>;
+    let billing: Record<string, jest.Mock>;
+
+    function makeFull(testMode: string | undefined = "0") {
+      const map: Record<string, string | undefined> = {
+        PAYTR_MERCHANT_KEY: KEY,
+        PAYTR_MERCHANT_SALT: SALT,
+        PAYTR_TEST_MODE: testMode,
+      };
+      const ctrl = make({ get: (k: string) => map[k] } as any);
+      sessions = {
+        markOutcome: jest.fn().mockResolvedValue(undefined),
+        saveUtoken: jest.fn().mockResolvedValue(true),
+      };
+      billing = {
+        saveCardFromNotification: jest.fn().mockResolvedValue("saved"),
+      };
+      return new PaytrWebhookController(
+        (ctrl as any).config,
+        selfPay as any,
+        checkoutSettlement as any,
+        sessions as any,
+        billing as any,
+      );
+    }
+
+    it("a live success with a utoken settles, marks the session and saves the card", async () => {
+      const ctrl = makeFull("0");
+      const res = await ctrl.handle(
+        signedBody({
+          merchant_oid: "CK0193",
+          status: "success",
+          test_mode: "0",
+          utoken: "UT-NEW",
+          ctoken: "CT-NEW",
+        }),
+      );
+      expect(res).toBe("OK");
+      expect(checkoutSettlement.handleSuccess).toHaveBeenCalledWith(
+        "CK0193",
+        undefined,
+      );
+      expect(sessions.markOutcome).toHaveBeenCalledWith("CK0193", "completed");
+      expect(billing.saveCardFromNotification).toHaveBeenCalledWith({
+        merchantOid: "CK0193",
+        utoken: "UT-NEW",
+        ctoken: "CT-NEW",
+      });
+    });
+
+    it("no utoken → no card save; ctoken absent is passed as null", async () => {
+      const ctrl = makeFull("0");
+      await ctrl.handle(signedBody({ merchant_oid: "CK0193", status: "success" }));
+      expect(billing.saveCardFromNotification).not.toHaveBeenCalled();
+      await ctrl.handle(
+        signedBody({ merchant_oid: "CK0194", status: "success", utoken: "U" }),
+      );
+      expect(billing.saveCardFromNotification).toHaveBeenCalledWith({
+        merchantOid: "CK0194",
+        utoken: "U",
+        ctoken: null,
+      });
+    });
+
+    it("a failed payment never saves a card and marks the session failed", async () => {
+      const ctrl = makeFull("0");
+      await ctrl.handle(
+        signedBody({ merchant_oid: "CK0193", status: "failed", utoken: "U" }),
+      );
+      expect(billing.saveCardFromNotification).not.toHaveBeenCalled();
+      expect(sessions.markOutcome).toHaveBeenCalledWith("CK0193", "failed");
+    });
+
+    it("card-saving errors never break the OK reply", async () => {
+      const ctrl = makeFull("0");
+      billing.saveCardFromNotification.mockRejectedValue(new Error("boom"));
+      const res = await ctrl.handle(
+        signedBody({ merchant_oid: "CK0193", status: "success", utoken: "U" }),
+      );
+      expect(res).toBe("OK");
+    });
+
+    it("self-pay never stores a card even if a utoken appears", async () => {
+      const ctrl = makeFull("0");
+      await ctrl.handle(
+        signedBody({ merchant_oid: "SP1", status: "success", utoken: "U" }),
+      );
+      expect(selfPay.handleWebhookSuccess).toHaveBeenCalled();
+      expect(billing.saveCardFromNotification).not.toHaveBeenCalled();
+    });
+
+    it("TEST-mode notification on a LIVE deployment: settles nothing, keeps the utoken on the session", async () => {
+      const ctrl = makeFull("0");
+      const res = await ctrl.handle(
+        signedBody({
+          merchant_oid: "CK0193",
+          status: "success",
+          test_mode: "1",
+          utoken: "UT-TEST",
+        }),
+      );
+      expect(res).toBe("OK");
+      expect(checkoutSettlement.handleSuccess).not.toHaveBeenCalled();
+      expect(billing.saveCardFromNotification).not.toHaveBeenCalled();
+      expect(sessions.markOutcome).not.toHaveBeenCalled();
+      expect(sessions.saveUtoken).toHaveBeenCalledWith("CK0193", "UT-TEST");
+    });
+
+    it("TEST-mode notification on a TEST deployment settles normally", async () => {
+      const ctrl = makeFull("1");
+      await ctrl.handle(
+        signedBody({ merchant_oid: "CK0193", status: "success", test_mode: "1" }),
+      );
+      expect(checkoutSettlement.handleSuccess).toHaveBeenCalled();
+    });
+
+    it("TEST-mode self-pay on a LIVE deployment is not settled either", async () => {
+      const ctrl = makeFull("false");
+      await ctrl.handle(
+        signedBody({ merchant_oid: "SP1", status: "success", test_mode: "1" }),
+      );
+      expect(selfPay.handleWebhookSuccess).not.toHaveBeenCalled();
+    });
+
+    it("logs field NAMES, never values", async () => {
+      const ctrl = makeFull("0");
+      const logSpy = jest
+        .spyOn((ctrl as any).logger, "log")
+        .mockImplementation(() => undefined);
+      await ctrl.handle(
+        signedBody({
+          merchant_oid: "CK0193",
+          status: "success",
+          utoken: "SECRET-UTOKEN-VALUE",
+        }),
+      );
+      const logged = logSpy.mock.calls.map((c) => String(c[0])).join("\n");
+      expect(logged).toContain("utoken");
+      expect(logged).not.toContain("SECRET-UTOKEN-VALUE");
+    });
+  });
 });

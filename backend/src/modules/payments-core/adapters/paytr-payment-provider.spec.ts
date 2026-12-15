@@ -150,3 +150,74 @@ describe('PaytrPaymentProvider.parseWebhook (iter-90)', () => {
     expect(events[0].type).toBe('payment.succeeded');
   });
 });
+
+describe('PaytrPaymentProvider.createIntent — Direkt API hints', () => {
+  it('forwards tenantId, purpose, store-card offer and renewal info to the adapter', async () => {
+    const paytrAdapter = {
+      getIframeToken: jest.fn().mockResolvedValue({
+        token: 'sess-1',
+        paymentLink: 'https://hummytummy.com/pay/sess-1',
+        merchantOid: 'CK0193',
+      }),
+    };
+    const provider = new PaytrPaymentProvider(
+      new PaymentProviderRegistry(),
+      paytrAdapter as any,
+      { get: () => undefined } as any,
+    );
+    const out = await provider.createIntent({
+      tenantId: 't-1',
+      externalRef: 'CK0193',
+      idempotencyKey: 'CK0193',
+      amountCents: 499_000,
+      currency: 'TRY',
+      purpose: 'mixed-cart-checkout',
+      buyer: { email: 'a@b.com', name: 'A', phone: '+905551112233' },
+      buyerIp: '1.2.3.4',
+      basket: [{ name: 'Lisans', priceCents: 499_000, qty: 1 }],
+      metadata: {
+        paytrPurpose: 'renewal',
+        offerStoreCard: true,
+        renewalCents: 695_000,
+        renewalChargeAt: '2027-12-14T00:00:00.000Z',
+      },
+    });
+    expect(paytrAdapter.getIframeToken).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 't-1',
+        purpose: 'renewal',
+        offerStoreCard: true,
+        renewalCents: 695_000,
+        renewalChargeAt: new Date('2027-12-14T00:00:00.000Z'),
+      }),
+    );
+    expect(out.clientAction).toEqual({
+      iframeToken: 'sess-1',
+      paymentLink: 'https://hummytummy.com/pay/sess-1',
+    });
+  });
+
+  it('defaults to no store-card offer', async () => {
+    const paytrAdapter = {
+      getIframeToken: jest.fn().mockResolvedValue({ token: 't', paymentLink: 'l', merchantOid: 'CK1' }),
+    };
+    const provider = new PaytrPaymentProvider(
+      new PaymentProviderRegistry(),
+      paytrAdapter as any,
+      { get: () => undefined } as any,
+    );
+    await provider.createIntent({
+      tenantId: 't-1',
+      externalRef: 'CK1',
+      idempotencyKey: 'CK1',
+      amountCents: 100,
+      currency: 'TRY',
+      purpose: 'x',
+      buyer: { email: 'a@b.com', name: 'A', phone: '+905551112233' },
+      buyerIp: '1.2.3.4',
+    });
+    expect(paytrAdapter.getIframeToken).toHaveBeenCalledWith(
+      expect.objectContaining({ offerStoreCard: false, purpose: 'checkout', renewalCents: null }),
+    );
+  });
+});

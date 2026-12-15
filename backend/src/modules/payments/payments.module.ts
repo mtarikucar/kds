@@ -5,6 +5,8 @@ import { PaytrWebhookController } from "./webhooks/paytr-webhook.controller";
 import { PaytrIpAllowlistGuard } from "./webhooks/paytr-ip-allowlist.guard";
 import { CheckoutModule } from "../checkout/checkout.module";
 import { CustomerOrdersModule } from "../customer-orders/customer-orders.module";
+import { BillingProfileModule } from "../billing-profile/billing-profile.module";
+import { PaytrSessionController } from "./direct/paytr-session.controller";
 
 /**
  * What is left of payments after v3.3.0: the PayTR adapter and the webhook
@@ -20,7 +22,7 @@ import { CustomerOrdersModule } from "../customer-orders/customer-orders.module"
  * load-bearing for that:
  *   "SP"  → CustomerSelfPayService (QR-menu customer self-pay) — unrelated to
  *           licensing and very much alive.
- *   "CK-" → CheckoutSettlementService.
+ *   "CK"  → CheckoutSettlementService ("CK<hex>", legacy "CK-<uuid>").
  * Both are forwardRef'd because those modules import back into this one for
  * the PayTR adapter.
  */
@@ -28,10 +30,13 @@ import { CustomerOrdersModule } from "../customer-orders/customer-orders.module"
   imports: [
     PrismaModule,
     PaytrAdapterModule,
+    BillingProfileModule,
     forwardRef(() => CustomerOrdersModule),
     forwardRef(() => CheckoutModule),
   ],
-  controllers: [PaytrWebhookController],
+  // PaytrSessionController: the public endpoints behind the Direkt API
+  // hosted page (/pay/:id).
+  controllers: [PaytrWebhookController, PaytrSessionController],
   providers: [PaytrIpAllowlistGuard],
   // Re-exported so consumers that imported PaymentsModule for the adapter
   // still resolve.

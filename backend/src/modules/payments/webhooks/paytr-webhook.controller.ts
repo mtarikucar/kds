@@ -5,6 +5,7 @@ import {
   Logger,
   HttpCode,
   Header,
+  Optional,
   UseGuards,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -13,6 +14,12 @@ import { verifyCallbackHash } from "./paytr-hash.util";
 import { PaytrIpAllowlistGuard } from "./paytr-ip-allowlist.guard";
 import { CustomerSelfPayService } from "../../customer-orders/services/customer-self-pay.service";
 import { CheckoutSettlementService } from "../../checkout/checkout-settlement.service";
+import { PaytrSessionService } from "../adapters/paytr-session.service";
+import { TenantBillingProfileService } from "../../billing-profile/tenant-billing-profile.service";
+import {
+  normalizeTestMode,
+  notificationFieldNames,
+} from "../adapters/paytr-direct.util";
 
 interface PaytrCallbackBody {
   merchant_oid?: string;
@@ -24,6 +31,11 @@ interface PaytrCallbackBody {
   payment_type?: string;
   currency?: string;
   test_mode?: string;
+  // Direkt API card storage (store_card=1): PayTR returns the user token in
+  // the notification. The field table does not document it, so both it and
+  // a possible ctoken are read defensively.
+  utoken?: string;
+  ctoken?: string;
 }
 
 /**
@@ -54,6 +66,10 @@ export class PaytrWebhookController {
     private readonly selfPay: CustomerSelfPayService,
     // v2.8.85: "CK-" prefix lands here for the mixed-cart checkout flow.
     private readonly checkoutSettlement: CheckoutSettlementService,
+    // Optional only so hand-constructed specs keep compiling; PaymentsModule
+    // always provides both.
+    @Optional() private readonly sessions?: PaytrSessionService,
+    @Optional() private readonly billing?: TenantBillingProfileService,
   ) {}
 
   @Post()
@@ -101,9 +117,47 @@ export class PaytrWebhookController {
       return "FAIL";
     }
 
+    // Field NAMES only — values can carry tokens. Tells us what PayTR
+    // actually sends on the Direkt API (e.g. whether utoken/ctoken appear).
+    this.logger.log(
+      `PayTR notification oid=${merchantOid} status=${status} fields=[${notificationFieldNames(body as Record<string, unknown>)}]`,
+    );
+
+    const utoken = typeof body.utoken === "string" ? body.utoken.trim() : "";
+    const ctoken = typeof body.ctoken === "string" ? body.ctoken.trim() : "";
+
+    // A test-mode notification (test_mode=1 — allowed on a live store) while
+    // this deployment runs LIVE must never settle anything: no real money
+    // moved. Keep the utoken it may carry on the payment session for
+    // diagnostics, acknowledge, stop.
+    const liveDeployment =
+      normalizeTestMode(this.config.get<string>("PAYTR_TEST_MODE")) === "0";
+    if (String(body.test_mode ?? "") === "1" && liveDeployment) {
+      if (utoken && this.sessions) {
+        try {
+          await this.sessions.saveUtoken(merchantOid, utoken);
+        } catch (err) {
+          this.logger.warn(
+            `Could not keep test-mode utoken for oid=${merchantOid}: ${(err as Error).message}`,
+          );
+        }
+      }
+      this.logger.warn(
+        `PayTR TEST-mode notification for oid=${merchantOid} (status=${status}) on a live deployment — acknowledged, nothing settled`,
+      );
+      return "OK";
+    }
+
+    await this.sessions?.markOutcome(
+      merchantOid,
+      status === "success" ? "completed" : "failed",
+    );
+
     // Dispatch by merchantOid prefix:
-    //   "SP"  → customer self-pay (QR-menu restaurant-order flow)
-    //   "CK-" → the mixed-cart checkout rail (catalog products + hardware)
+    //   "SP" → customer self-pay (QR-menu restaurant-order flow)
+    //   "CK" → the mixed-cart checkout rail (catalog products + hardware).
+    //          New refs are "CK<hex>" (PayTR wants alphanumeric oids);
+    //          refs minted before v3.20 are "CK-<uuid>" and still settle.
     //
     // v3.3.0 removed the third branch. Anything without a known prefix used to
     // fall through to subscription settlement; plans are retired and that rail
@@ -136,7 +190,7 @@ export class PaytrWebhookController {
       return "OK";
     }
 
-    if (merchantOid.startsWith("CK-")) {
+    if (merchantOid.startsWith("CK")) {
       try {
         if (status === "success") {
           await this.checkoutSettlement.handleSuccess(
@@ -158,6 +212,21 @@ export class PaytrWebhookController {
         this.logger.error(
           `Checkout settlement raised for oid=${merchantOid}: ${(err as Error).message}`,
         );
+      }
+      // The buyer ticked "store my card": PayTR returned a utoken. Saving it
+      // is separate from settlement and must never change the reply.
+      if (status === "success" && utoken && this.billing) {
+        try {
+          await this.billing.saveCardFromNotification({
+            merchantOid,
+            utoken,
+            ctoken: ctoken || null,
+          });
+        } catch (err) {
+          this.logger.error(
+            `Stored-card save raised for oid=${merchantOid}: ${(err as Error).message}`,
+          );
+        }
       }
       return "OK";
     }
