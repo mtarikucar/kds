@@ -10,8 +10,10 @@ import NumericKeypad from './NumericKeypad';
 import { PaymentMethod } from '../../types';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Banknote, Smartphone, BookOpen } from 'lucide-react';
+import { CreditCard, Banknote, Smartphone, BookOpen, BedDouble } from 'lucide-react';
 import AccountCustomerPicker from './AccountCustomerPicker';
+import RoomGuestPicker from './RoomGuestPicker';
+import type { RoomChargeTarget } from '../../types';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
 import DepositSection from './DepositSection';
 import type { ApplyDepositResult } from '../../features/reservations/reservationsApi';
@@ -30,7 +32,10 @@ const createPaymentSchema = () => z.object({
   message: 'customerRequired',
 });
 
-type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>>;
+type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>> & {
+  /** Set when method is ROOM: the hotel guest whose folio is charged. */
+  roomCharge?: RoomChargeTarget;
+};
 
 export type { PaymentFormData };
 
@@ -44,6 +49,8 @@ interface PaymentModalProps {
   orderId?: string | null;
   /** Called after a reservation deposit was counted against the bill. */
   onDepositApplied?: (result: ApplyDepositResult) => void;
+  /** Show "Oda hesabı" (the business has a hotel PMS connected). */
+  roomChargeEnabled?: boolean;
 }
 
 const PaymentModal = ({
@@ -54,6 +61,7 @@ const PaymentModal = ({
   isLoading = false,
   orderId,
   onDepositApplied,
+  roomChargeEnabled = false,
 }: PaymentModalProps) => {
   const { t } = useTranslation(['pos', 'validation']);
   const formatPrice = useFormatCurrency();
@@ -82,6 +90,11 @@ const PaymentModal = ({
   const isCash = paymentMethod === PaymentMethod.CASH;
   const isAccount = paymentMethod === PaymentMethod.ACCOUNT;
   const accountCustomerId = watch('customerId');
+  const isRoom = paymentMethod === PaymentMethod.ROOM;
+  const [roomGuest, setRoomGuest] = useState<RoomChargeTarget | null>(null);
+  useEffect(() => {
+    if (!isOpen || !isRoom) setRoomGuest(null);
+  }, [isOpen, isRoom]);
 
   // Reset the tendered amount whenever the modal (re)opens or the method
   // switches away from cash, so a stale value never carries into a new sale.
@@ -120,6 +133,9 @@ const PaymentModal = ({
     { value: PaymentMethod.CARD, label: t('payment.methods.card') },
     { value: PaymentMethod.DIGITAL, label: t('payment.methods.digital') },
     { value: PaymentMethod.ACCOUNT, label: t('payment.methods.account') },
+    ...(roomChargeEnabled
+      ? [{ value: PaymentMethod.ROOM, label: t('payment.methods.room') }]
+      : []),
   ];
 
   const getPaymentIcon = (method: PaymentMethod) => {
@@ -132,6 +148,8 @@ const PaymentModal = ({
         return <Smartphone className="h-5 w-5" />;
       case PaymentMethod.ACCOUNT:
         return <BookOpen className="h-5 w-5" />;
+      case PaymentMethod.ROOM:
+        return <BedDouble className="h-5 w-5" />;
       default:
         return null;
     }
@@ -139,7 +157,13 @@ const PaymentModal = ({
 
   const onSubmit = (data: PaymentFormData) => {
     // customerId only travels with a veresiye payment.
-    onConfirm(isAccount ? data : { ...data, customerId: undefined });
+    const payload = isAccount ? data : { ...data, customerId: undefined };
+    if (data.method === PaymentMethod.ROOM) {
+      if (!roomGuest) return;
+      onConfirm({ ...payload, roomCharge: roomGuest });
+      return;
+    }
+    onConfirm(payload);
   };
 
   return (
@@ -175,7 +199,7 @@ const PaymentModal = ({
           <label className="block text-sm font-medium text-slate-700">
             {t('payment.method')}
           </label>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-3 ${roomChargeEnabled ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
             {paymentMethodOptions.map((option) => (
               <label
                 key={option.value}
@@ -234,6 +258,14 @@ const PaymentModal = ({
             error={errors.transactionId?.message}
             {...register('transactionId')}
           />
+        )}
+
+        {isRoom && (
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium text-slate-700">{t('payment.room.pick')}</p>
+            <RoomGuestPicker value={roomGuest} onChange={setRoomGuest} />
+            <p className="text-xs text-slate-500">{t('payment.room.note')}</p>
+          </div>
         )}
 
         {/* CASH: amount-tendered keypad + auto change-due */}
@@ -332,7 +364,7 @@ const PaymentModal = ({
             // Cash sales are additionally blocked while the tendered amount
             // is insufficient (tendered < total) so we never confirm a
             // payment that can't cover the bill.
-            disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId)}
+            disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId) || (isRoom && !roomGuest)}
           >
             {t('payment.confirmPayment')}
           </Button>

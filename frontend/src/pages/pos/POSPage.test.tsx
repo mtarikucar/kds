@@ -161,6 +161,9 @@ vi.mock('../../features/tables/tablesApi', () => {
 vi.mock('../../features/pos/posApi', () => ({
   useGetPosSettings: () => ({ data: { enableTablelessMode: false } }),
 }));
+vi.mock('../../features/hotelPms/hotelPmsApi', () => ({
+  useHotelPmsStatus: () => ({ data: { enabled: false } }),
+}));
 vi.mock('../../features/pos/usePosSocket', () => ({ usePosSocket: () => ({ isConnected: true }) }));
 
 // --- local hooks ---------------------------------------------------------

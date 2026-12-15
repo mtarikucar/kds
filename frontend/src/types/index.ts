@@ -847,6 +847,14 @@ export enum PaymentMethod {
   DIGITAL = 'DIGITAL',
   /** Cari hesap (veresiye): put on a customer's account, paid later. */
   ACCOUNT = 'ACCOUNT',
+  /** Oda hesabı: posted to a hotel guest's folio (HotelRunner). */
+  ROOM = 'ROOM',
+}
+
+export interface RoomChargeTarget {
+  reservationRef: string;
+  roomNumber?: string;
+  guestName?: string;
 }
 
 // Mirrors backend Prisma Payment.status. The legacy lowercase
@@ -899,6 +907,8 @@ export interface CreatePaymentDto {
    */
   idempotencyKey?: string;
   notes?: string;
+  /** Required when method is ROOM. */
+  roomCharge?: RoomChargeTarget;
 }
 
 export interface UpdatePaymentDto {

@@ -789,5 +789,28 @@
     "taxRateDesc": "Kuver va xizmat haqining chek va hisob-fakturadagi QQSi.",
     "invalidAmount": "To'g'ri summa kiriting",
     "invalidPercent": "0 dan 50 gacha stavka kiriting"
+  },
+  "hotelPms": {
+    "title": "Mehmonxona PMS (HotelRunner)",
+    "connected": "Ulangan",
+    "intro": "Restoraningiz mehmonxonada bo'lsa, hisobni mehmon xonasiga yozishingiz mumkin. HotelRunner'da Custom Apps → POS Integrations bo'limida integratsiya oching va bu yerga Hotel ID (HR ID), token va POS ID kiriting.",
+    "hrId": "Mehmonxona ID (HR ID)",
+    "posId": "POS identifikatori (POS ID)",
+    "token": "Token",
+    "tokenKept": "Saqlangan (almashtirish uchun yangisini yozing)",
+    "department": "Savdo bo'limi",
+    "revenueAccount": "Daromad hisobi",
+    "useMapping": "HotelRunner moslashtirishidan foydalanish",
+    "save": "Saqlash",
+    "test": "Ulanishni tekshirish",
+    "testOk": "Ulanish ishlayapti; bo'limlar va daromad hisoblari yuklandi.",
+    "mappingHint": "Bo'lim va daromad hisobini bo'sh qoldirsangiz, HotelRunner'dagi Data Conversions moslashtirishi yoki standart tanlov ishlatiladi.",
+    "failedCancels": "Ba'zi xona yozuvlarini mehmonxona tizimida bekor qilib bo'lmadi. Qayta urinib ko'ring yoki HotelRunner'da qo'lda o'chiring.",
+    "retryCancel": "Qayta urinish",
+    "room": "Xona",
+    "saved": "Mehmonxona ulanishi saqlandi",
+    "saveFailed": "Mehmonxona ulanishini saqlab bo'lmadi",
+    "testFailed": "Mehmonxona tizimiga ulanib bo'lmadi",
+    "cancelFailed": "Bekor qilish yana muvaffaqiyatsiz"
   }
 }

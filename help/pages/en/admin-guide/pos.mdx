@@ -111,6 +111,23 @@ When the phone rings, a card appears at the top right of the POS. It shows the c
 Setup (admin): on the **Phone Calls** page tap **Create phone-system address**, copy the address and paste it into your cloud phone system's "notify on incoming call / webhook" setting (Netgsm, Verimor, Alo-Tech, 3CX…). The address is shown only once; if you lose it, **Replace address** makes a new one (the old one stops working). **Test call** on the same page tries the setup without the phone system.
 
 Note: phone systems name their fields differently; the system recognises the common names. After setup, make a test call and check that the card appears. USB caller-ID boxes plugged into the computer are not supported yet.
+## Charging to a hotel room
+
+If your hotel uses HotelRunner you can post the bill to an in-house guest's room folio.
+
+1. In **Settings → Integrations → Hotel PMS (HotelRunner)** enter the **Hotel ID (HR ID)**,
+   **token** and **POS ID** HotelRunner gives you. You get them by adding an integration under
+   *Custom Apps → POS Integrations* in HotelRunner.
+2. Use **Test connection** to load departments and revenue accounts, and pick where restaurant
+   sales are booked (leave them empty to use HotelRunner's own mapping).
+3. At the till choose **Room charge**, search by room number or guest name, pick the guest and
+   confirm. The payment is only recorded once the hotel system has accepted the charge.
+
+<Callout type="info">
+  No fiş or e-Arşiv is issued at the till for a room charge: the guest pays the hotel at checkout
+  and the hotel invoices it. A refund also cancels the charge in the hotel system; if the hotel
+  refuses the cancel, the refund is refused too. Room charge is for whole bills only (not split bills).
+</Callout>
 
 ## Table operations
 

@@ -543,6 +543,7 @@ export class PaymentFinalizer {
       const accSettings =
         await this.accountingSettingsService.findByTenant(tenantId);
       if (!accSettings.autoGenerateInvoice) return;
+      if (await this.hasRoomCharge(orderId, tenantId)) return;
       let lastErr: unknown;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
@@ -712,6 +713,20 @@ export class PaymentFinalizer {
       });
       if (!order || order.orderItems.length === 0) return;
 
+      // ROOM-CHARGE GUARD: a bill posted to a hotel folio is invoiced by the
+      // hotel at checkout. Printing a fiş here as well would report the same
+      // sale twice.
+      if (
+        order.payments.some(
+          (p) => p.status === "COMPLETED" && p.method === "ROOM",
+        )
+      ) {
+        this.logger.log(
+          `Skipping yazarkasa receipt for order ${orderId}: charged to a hotel room (the hotel invoices it).`,
+        );
+        return;
+      }
+
       // Build GMP-3 fiscal lines from the paid order (shared with the
       // fiscal-coupled terminal so charge+fiş prints identical lines/KDV).
       // Money in integer kuruş; the order-level discount is apportioned across
@@ -822,6 +837,17 @@ export class PaymentFinalizer {
    * no QR/wallet payment producer in the system today, so we never emit `qr`
    * (a future wallet rail that persists a distinct method can add it).
    */
+  private async hasRoomCharge(
+    orderId: string,
+    tenantId: string,
+  ): Promise<boolean> {
+    const hit = await this.prisma.payment.findFirst({
+      where: { orderId, tenantId, method: "ROOM", status: "COMPLETED" },
+      select: { id: true },
+    });
+    return Boolean(hit);
+  }
+
   private toFiscalTender(method: string): "cash" | "card" | "voucher" {
     const m = (method ?? "").toUpperCase();
     // A reservation deposit paid in cash is still cash on the fiş.

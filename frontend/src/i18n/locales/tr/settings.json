@@ -789,5 +789,28 @@
     "taxRateDesc": "Kuver ve servis ücretinin fişte ve faturada taşıdığı KDV.",
     "invalidAmount": "Geçerli bir tutar girin",
     "invalidPercent": "0 ile 50 arasında bir oran girin"
+  },
+  "hotelPms": {
+    "title": "Otel PMS (HotelRunner)",
+    "connected": "Bağlı",
+    "intro": "Otel restoranıysanız adisyonu misafirin oda hesabına yazabilirsiniz. HotelRunner'da Custom Apps → POS Integrations altında bir entegrasyon açın; verdiği Otel ID (HR ID), token ve POS ID'yi buraya girin.",
+    "hrId": "Otel ID (HR ID)",
+    "posId": "POS kimliği (POS ID)",
+    "token": "Token",
+    "tokenKept": "Kayıtlı (değiştirmek için yenisini yazın)",
+    "department": "Satış departmanı",
+    "revenueAccount": "Gelir hesabı",
+    "useMapping": "HotelRunner eşleştirmesini kullan",
+    "save": "Kaydet",
+    "test": "Bağlantıyı test et",
+    "testOk": "Bağlantı çalışıyor; departman ve gelir hesapları listelendi.",
+    "mappingHint": "Departman ve gelir hesabını boş bırakırsanız HotelRunner'daki Data Conversions eşleştirmesi ya da varsayılan seçim kullanılır.",
+    "failedCancels": "Otel sisteminde iptal edilemeyen oda yazımları var. Tekrar deneyin ya da HotelRunner'dan elle düşün.",
+    "retryCancel": "Tekrar dene",
+    "room": "Oda",
+    "saved": "Otel bağlantısı kaydedildi",
+    "saveFailed": "Otel bağlantısı kaydedilemedi",
+    "testFailed": "Otel sistemine bağlanılamadı",
+    "cancelFailed": "İptal yine yapılamadı"
   }
 }

@@ -10,6 +10,7 @@ import {
   useToggleIntegration,
 } from '@/features/settings/settingsApi';
 import { toast } from 'sonner';
+import HotelPmsSettingsCard from '@/features/hotelPms/HotelPmsSettingsCard';
 
 const IntegrationsSettingsPage = () => {
   const { t } = useTranslation('settings');
@@ -91,6 +92,8 @@ const IntegrationsSettingsPage = () => {
           </div>
         </div>
       </div>
+
+      <HotelPmsSettingsCard />
 
       {/* Other Integrations */}
       <Card>

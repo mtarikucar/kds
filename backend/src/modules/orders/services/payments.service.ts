@@ -39,6 +39,10 @@ import {
   chargeCustomerAccount,
   reverseAccountCharge,
 } from "../../customers/account/customer-account.ledger";
+import {
+  HotelPmsService,
+  PostedRoomCharge,
+} from "../../hotel-pms/hotel-pms.service";
 
 // v2.8.97 — single source of truth for the cross-payment-path rounding
 // tolerance. Both the single-payment overpayment check (here, reading the
@@ -95,6 +99,8 @@ export class PaymentsService {
     paymentFinalizer?: PaymentFinalizer,
     @Optional()
     paymentValidator?: PaymentValidator,
+    @Optional()
+    private hotelPms?: HotelPmsService,
   ) {
     this.math = paymentMathCalculator ?? new PaymentMathCalculator();
     this.finalizer =
@@ -386,6 +392,15 @@ export class PaymentsService {
             "HOUSE is recorded through the write-off endpoint only",
           );
         }
+        const isRoomCharge = createPaymentDto.method === PaymentMethod.ROOM;
+        if (isRoomCharge && !createPaymentDto.roomCharge?.reservationRef) {
+          throw new BadRequestException(
+            "Select the hotel guest to charge the bill to their room",
+          );
+        }
+        if (isRoomCharge && !this.hotelPms) {
+          throw new BadRequestException("Hotel PMS is not available");
+        }
 
         // Verify order exists and belongs to tenant (lightweight pre-check for tenant isolation)
         await this.ordersService.findOneByTenant(orderId, tenantId);
@@ -418,6 +433,10 @@ export class PaymentsService {
 
         // Create payment and update order status in a transaction
         let result;
+        // Set once a room charge is on the hotel folio; if the transaction
+        // below does not commit, the charge is taken back off the folio.
+        let roomPosted: PostedRoomCharge | null = null;
+        let roomBranchId: string | null = null;
         try {
           result = await this.prisma.$transaction(async (tx) => {
             // Serialize concurrent payment paths on the same order.
@@ -491,6 +510,40 @@ export class PaymentsService {
               );
             }
 
+            // Oda hesabı: post to the hotel folio before recording the
+            // payment. A PMS refusal aborts the payment (nothing recorded).
+            if (isRoomCharge) {
+              const items = await tx.orderItem.findMany({
+                where: { orderId },
+                select: {
+                  id: true,
+                  parentOrderItemId: true,
+                  quantity: true,
+                  subtotal: true,
+                  product: { select: { name: true } },
+                },
+              });
+              roomBranchId = order.branchId;
+              roomPosted = await this.hotelPms!.post({
+                tenantId,
+                order: {
+                  id: order.id,
+                  orderNumber: order.orderNumber,
+                  discount: order.discount,
+                },
+                items: items.map((i) => ({
+                  id: i.id,
+                  parentOrderItemId: i.parentOrderItemId,
+                  quantity: i.quantity,
+                  subtotal: i.subtotal,
+                  productName: i.product?.name,
+                })),
+                alreadyPaid: Number(alreadyPaid),
+                amount: createPaymentDto.amount,
+                target: createPaymentDto.roomCharge!,
+              });
+            }
+
             // Build the receipt snapshot before payment.create so it's persisted
             // in the same transaction. Fail-soft: if tenant or order data is
             // unexpectedly missing pieces, fall back to JsonNull rather than
@@ -537,11 +590,26 @@ export class PaymentsService {
                 // Persist external gateway reference + client-provided idempotency
                 // key so retries of the same request return the same payment row
                 // (enforced by the partial unique index on the schema side).
-                transactionId: createPaymentDto.transactionId,
+                transactionId: roomPosted
+                  ? roomPosted.transactionId
+                  : createPaymentDto.transactionId,
                 idempotencyKey: createPaymentDto.idempotencyKey,
                 receiptSnapshot,
                 ...(createPaymentDto.method === PaymentMethod.ACCOUNT
                   ? { customerId: createPaymentDto.customerId }
+                  : {}),
+                ...(roomPosted && !createPaymentDto.notes
+                  ? {
+                      notes: [
+                        createPaymentDto.roomCharge?.roomNumber
+                          ? `Oda ${createPaymentDto.roomCharge.roomNumber}`
+                          : null,
+                        createPaymentDto.roomCharge?.guestName,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                        .slice(0, 500),
+                    }
                   : {}),
               },
               include: {
@@ -556,6 +624,16 @@ export class PaymentsService {
                 },
               },
             });
+
+            if (roomPosted) {
+              await this.hotelPms!.recordPosting(tx, {
+                tenantId,
+                branchId: order.branchId,
+                orderId,
+                paymentId: payment.id,
+                posted: roomPosted,
+              });
+            }
 
             // Veresiye: the amount goes onto the customer's account in the
             // same transaction (credit-limit breach rolls the payment back).
@@ -609,8 +687,21 @@ export class PaymentsService {
               paymentId: payment.id,
             });
             return payment;
-          });
+          },
+          // A room charge makes one HTTP call to the PMS inside the
+          // transaction; give it room beyond Prisma's 5s default.
+          isRoomCharge ? { timeout: 30_000, maxWait: 5_000 } : undefined,
+          );
         } catch (err) {
+          // The folio was charged but the till recorded nothing: undo it.
+          if (roomPosted) {
+            await this.hotelPms!.compensate(
+              tenantId,
+              roomBranchId,
+              orderId,
+              roomPosted,
+            );
+          }
           // Partial unique index on (orderId, idempotencyKey) WHERE key IS NOT
           // NULL — a concurrent retry with the same key races to insert and
           // only one wins. Losers surface the already-stored payment so the
@@ -713,6 +804,11 @@ export class PaymentsService {
     // order as PAID and the customer's lifetime spend inflated — so
     // reports, loyalty, and accounting all drifted.
     if (status === PaymentStatus.REFUNDED) {
+      // Oda hesabı: take the charge off the hotel folio first. If the PMS
+      // refuses, the refund is refused too (the guest would still owe it).
+      if (payment.method === PaymentMethod.ROOM && this.hotelPms) {
+        await this.hotelPms.cancelForPayment(tenantId, id);
+      }
       // Track whether the refund flipped the order out of PAID so we can
       // run stock reversal AFTER the tx commits (mirrors the pattern in
       // orders.service.ts:719-728). Doing it inside the tx would tie the

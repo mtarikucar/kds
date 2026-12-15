@@ -112,6 +112,24 @@ Telefon çaldığında kasa ekranının sağ üstünde bir kart çıkar. Kartta 
 Kurulum (yönetici): **Telefon Çağrıları** sayfasında **Santral adresi oluştur**'a basın, çıkan adresi kopyalayıp bulut santralinizin (Netgsm, Verimor, Alo-Tech, 3CX vb.) "çağrı geldiğinde bildir / webhook" ayarına yapıştırın. Adres yalnızca bir kez gösterilir; kaybolursa **Adresi yenile** ile yenisini alın (eski adres çalışmaz olur). Aynı sayfadaki **Deneme araması** ile kurulumu santral olmadan deneyebilirsiniz.
 
 Not: Santraller alan adlarını farklı verir; sistem yaygın adların hepsini tanır. Kurulumdan sonra bir deneme araması yapıp kartın çıktığını kontrol edin. Bilgisayara USB ile takılan arayan numara cihazları henüz desteklenmiyor.
+## Oda hesabına yazma (otel restoranı)
+
+Otelinizde HotelRunner kullanıyorsanız adisyonu konaklayan misafirin oda hesabına (folyo) yazabilirsiniz.
+
+1. **Ayarlar → Entegrasyonlar → Otel PMS (HotelRunner)** kartına HotelRunner'ın verdiği
+   **Otel ID (HR ID)**, **token** ve **POS ID** bilgilerini girin. Bunları HotelRunner'da
+   *Custom Apps → POS Integrations* altında yeni bir entegrasyon açarak alırsınız.
+2. **Bağlantıyı test et** ile departman ve gelir hesaplarını getirip restoran satışlarının
+   hangi departmana yazılacağını seçin (boş bırakırsanız HotelRunner'daki eşleştirme kullanılır).
+3. Kasada ödeme alırken **Oda hesabı**'nı seçin, oda numarası ya da misafir adıyla arayıp
+   misafiri seçin ve onaylayın. Tutar otelin sistemine yazılmadan ödeme kaydedilmez.
+
+<Callout type="info">
+  Oda hesabına yazılan adisyon için kasada mali fiş ya da e-Arşiv kesilmez: misafir çıkışta
+  otele öder ve faturayı otel keser. İade ederseniz yazım otel sisteminde de iptal edilir;
+  otel iptali kabul etmezse iade yapılmaz. Oda hesabı yalnızca hesabın tamamı için kullanılır
+  (bölünmüş hesapta değil).
+</Callout>
 
 ## Masa işlemleri
 

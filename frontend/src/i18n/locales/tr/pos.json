@@ -113,7 +113,8 @@
       "cash": "Nakit",
       "card": "Kart",
       "digital": "Dijital Ödeme",
-      "account": "Veresiye"
+      "account": "Veresiye",
+      "room": "Oda hesabı"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -141,6 +142,15 @@
       "thisTable": "bu masa",
       "applied": "{{amount}} kapora hesaptan düşüldü",
       "leftover": "Kapora hesaptan {{amount}} fazla. Rezervasyondan artanı iade edin."
+    },
+    "room": {
+      "pick": "Hangi odaya yazılsın?",
+      "search": "Oda no ya da misafir adı",
+      "refresh": "Listeyi yenile",
+      "loading": "Konaklayan misafirler yükleniyor…",
+      "loadFailed": "Otel sisteminden misafir listesi alınamadı.",
+      "empty": "Konaklayan misafir bulunamadı.",
+      "note": "Tutar misafirin otel hesabına (folyo) yazılır; ödemeyi çıkışta otel alır ve faturayı otel keser."
     }
   },
   "checkout": "Ödeme",
@@ -311,7 +321,8 @@
     "method": {
       "CASH": "Nakit",
       "CARD": "Kart",
-      "DIGITAL": "Dijital"
+      "DIGITAL": "Dijital",
+      "ROOM": "Oda hesabı"
     }
   },
   "transfer": {

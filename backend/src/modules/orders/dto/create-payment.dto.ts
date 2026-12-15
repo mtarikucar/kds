@@ -1,6 +1,8 @@
+import { Type } from "class-transformer";
 import {
   IsEnum,
   IsISO8601,
+  ValidateNested,
   IsNumber,
   IsOptional,
   IsString,
@@ -15,6 +17,29 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PaymentMethod } from "../../../common/constants/order-status.enum";
 import { EmptyStringToUndefined } from "../../../common/dto/transforms";
 import { E164_PATTERN } from "../../../common/phone/e164.const";
+
+export class RoomChargeTargetDto {
+  @ApiProperty({
+    description:
+      "HotelRunner reservation_id_customer_id of the guest (from the in-house list)",
+  })
+  @IsString()
+  @Length(1, 64)
+  @Matches(/^[A-Za-z0-9:_-]+$/)
+  reservationRef: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  roomNumber?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  guestName?: string;
+}
 
 export class CreatePaymentDto {
   // 10,000,000 currency-units cap. No legitimate restaurant order
@@ -107,4 +132,13 @@ export class CreatePaymentDto {
   @IsOptional()
   @IsUUID()
   customerId?: string;
+
+  @ApiPropertyOptional({
+    type: RoomChargeTargetDto,
+    description: "Hotel guest to charge. Required when method is ROOM.",
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RoomChargeTargetDto)
+  roomCharge?: RoomChargeTargetDto;
 }
