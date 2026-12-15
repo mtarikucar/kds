@@ -97,7 +97,13 @@ export interface LicensingSnapshot {
    */
   purchasability: Record<
     string,
-    { ok: boolean; reason?: string; message?: string }
+    {
+      ok: boolean;
+      reason?: string;
+      message?: string;
+      /** A pre-order product the named coupon's bundle may still carry. */
+      preorderCoupon?: string;
+    }
   >;
 }
 
@@ -147,6 +153,8 @@ export interface PricingProduct {
   /** Catalog codes that must be owned (ACTIVE) or in the same cart. */
   deps: string[];
   sortOrder: number;
+  /** Listed but not deliverable yet: a free pre-order, not a sale. */
+  preorder?: boolean;
 }
 
 export interface InvoiceLine {

@@ -134,6 +134,14 @@
       "savingGeneric": "%17 tasarruf",
       "locked": "Ödeme sıklığınız tüm ürünleriniz için ortaktır; değiştirmek için Lisans sayfasındaki Otomatik yenileme bölümünü kullanın (bir sonraki yenilemede geçerli olur).",
       "monthlyNote": "Aylık ödemede kartınız PayTR'de saklanır ve her ay otomatik çekilir; panelden istediğiniz zaman iptal edebilirsiniz, hizmet ödenen ayın sonuna kadar sürer."
+    },
+    "preorder": {
+      "badge": "Ön kayıt",
+      "note": "Henüz satışta değil. Ücretsiz ön kayıt bırakın; açıldığında size haber verelim.",
+      "inBundle": "Kurucu paketin içinde. Platform onayları tamamlanınca hesabınızda otomatik açılır.",
+      "cta": "Ücretsiz ön kayıt bırak",
+      "done": "Ön kaydınız alındı",
+      "retry": "Gönderilemedi, tekrar deneyin"
     }
   },
   "invoices": {

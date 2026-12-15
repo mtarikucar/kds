@@ -53,6 +53,11 @@ function ProductRow({
       <div>
         <div className="font-medium text-gray-900 dark:text-gray-100">
           {product.name}
+          {product.preorder && (
+            <span className="ms-2 inline-block rounded bg-amber-50 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+              {t('store.preorder.badge')}
+            </span>
+          )}
         </div>
         {product.description && (
           <div className="text-sm text-gray-600 dark:text-gray-400">

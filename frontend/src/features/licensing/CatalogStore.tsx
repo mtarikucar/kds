@@ -104,6 +104,17 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   // code → quantity. Absent means unticked.
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [acceptedDocs, setAcceptedDocs] = useState<string[]>([]);
+  // Products the tenant left a free pre-order for in this session.
+  const [preordered, setPreordered] = useState<Record<string, 'sending' | 'done' | 'error'>>({});
+  const leavePreorder = async (code: string) => {
+    setPreordered((prev) => ({ ...prev, [code]: 'sending' }));
+    try {
+      await api.post('/contact/preorder', { addOnCode: code });
+      setPreordered((prev) => ({ ...prev, [code]: 'done' }));
+    } catch {
+      setPreordered((prev) => ({ ...prev, [code]: 'error' }));
+    }
+  };
   const consentGiven = useConsentComplete(acceptedDocs);
 
   // Yearly or monthly. The interval is tenant-wide: once a licence runs, every
@@ -308,6 +319,22 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     // cartKey stands in for cartItems, which is a new array every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupon, cartKey, interval]);
+  // A pre-order line only rides in on its coupon's bundle; take it off the
+  // bill when that coupon goes, or checkout refuses the whole cart.
+  useEffect(() => {
+    setPicked((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const code of Object.keys(prev)) {
+        const verdict = snapshot?.purchasability?.[code];
+        if (verdict?.reason !== 'ADDON_PREORDER_ONLY') continue;
+        if (verdict.preorderCoupon && verdict.preorderCoupon === coupon) continue;
+        delete next[code];
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [coupon, snapshot]);
   const couponApplied = !!coupon && !!couponQuote.data?.couponCode;
   const couponWarning = coupon
     ? couponQuote.data?.warnings.find((w) => w.code.startsWith('coupon_'))
@@ -460,13 +487,22 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                 // Credits and extra branches are bought repeatedly; a module is
                 // owned once, so owning it takes it off the menu.
                 const repeatable = COUNTABLE_KINDS.has(product.kind);
-                const blocked = blockedReason(product.code);
+                const rawBlocked = blockedReason(product.code);
+                // Listed but not deliverable yet. Not for sale on its own; the
+                // founder bundle may still carry it while its coupon is on.
+                const isPreorder = rawBlocked === 'ADDON_PREORDER_ONLY';
+                const preorderCoupon =
+                  snapshot?.purchasability?.[product.code]?.preorderCoupon;
+                const preorderInBundle =
+                  isPreorder && !!preorderCoupon && coupon === preorderCoupon;
+                const blocked = isPreorder ? null : rawBlocked;
                 // A blocked line is unbuyable for a reason the server named.
                 // `LICENSE_REQUIRED` is not one of them here: the store adds
                 // the licence itself, so those stay tickable.
                 const isOwned = !!blocked && blocked !== 'LICENSE_REQUIRED';
                 const depBlocked = dependencyBlocked(product);
-                const unbuyable = isOwned || !!depBlocked;
+                const unbuyable =
+                  isOwned || !!depBlocked || (isPreorder && !preorderInBundle);
                 const isLicenceAuto =
                   product.code === LICENCE_CODE && licenceAutoAdded;
                 const checked = product.code in picked || isLicenceAuto;
@@ -523,6 +559,11 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                                 : t('licensing:store.owned')}
                             </span>
                           )}
+                          {isPreorder && (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                              {t('licensing:store.preorder.badge')}
+                            </span>
+                          )}
                           {isLicenceAuto && (
                             <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
                               <Lock size={12} />
@@ -534,6 +575,35 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                           <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-400">
                             {product.description}
                           </p>
+                        )}
+                        {isPreorder && (
+                          <span className="mt-1 block text-xs text-amber-700 dark:text-amber-400">
+                            {preorderInBundle
+                              ? t('licensing:store.preorder.inBundle')
+                              : t('licensing:store.preorder.note')}
+                          </span>
+                        )}
+                        {isPreorder && !preorderInBundle && (
+                          <button
+                            type="button"
+                            data-testid={`preorder-${product.code}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              if (preordered[product.code] === 'done') return;
+                              void leavePreorder(product.code);
+                            }}
+                            disabled={
+                              preordered[product.code] === 'sending' ||
+                              preordered[product.code] === 'done'
+                            }
+                            className="mt-2 rounded-md border border-amber-300 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-60 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                          >
+                            {preordered[product.code] === 'done'
+                              ? t('licensing:store.preorder.done')
+                              : preordered[product.code] === 'error'
+                                ? t('licensing:store.preorder.retry')
+                                : t('licensing:store.preorder.cta')}
+                          </button>
                         )}
                         {depBlocked && (
                           <span className="block text-xs text-amber-600 dark:text-amber-400">

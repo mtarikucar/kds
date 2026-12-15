@@ -134,6 +134,14 @@
       "savingGeneric": "17% tejash",
       "locked": "To'lov davriyligi barcha mahsulotlaringiz uchun umumiy; uni Litsenziya sahifasidagi Avtomatik yangilash bo'limida o'zgartiring (keyingi yangilashda kuchga kiradi).",
       "monthlyNote": "Oylik to'lovda kartangiz PayTR'da saqlanadi va har oy avtomatik yechiladi; istalgan vaqtda paneldan bekor qilishingiz mumkin, xizmat to'langan oy oxirigacha ishlaydi."
+    },
+    "preorder": {
+      "badge": "Oldindan buyurtma",
+      "note": "Hali sotuvda emas. Bepul oldindan buyurtma qoldiring, ochilganda xabar beramiz.",
+      "inBundle": "Asoschilar paketiga kiradi. Platformalar tasdiqlagach, hisobingizda avtomatik yoqiladi.",
+      "cta": "Bepul oldindan buyurtma qoldirish",
+      "done": "Oldindan buyurtmangiz qabul qilindi",
+      "retry": "Yuborilmadi, qayta urinib ko'ring"
     }
   },
   "invoices": {

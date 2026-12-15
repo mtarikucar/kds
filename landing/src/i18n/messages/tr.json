@@ -203,7 +203,8 @@
       "annual": "Yıllık",
       "monthly": "Aylık",
       "savingGeneric": "%17 tasarruf"
-    }
+    },
+    "preorder": "Ön kayıt"
   },
   "business": {
     "badge": "Neden HummyTummy",

@@ -203,7 +203,8 @@
       "annual": "Yearly",
       "monthly": "Monthly",
       "savingGeneric": "save 17%"
-    }
+    },
+    "preorder": "Pre-order"
   },
   "business": {
     "badge": "Why HummyTummy",

@@ -55,6 +55,8 @@ export interface CatalogProduct {
   creditUnits: number | null;
   requiresLicense: boolean;
   sortOrder: number;
+  /** Listed but not deliverable yet: a free pre-order, not a sale. */
+  preorder?: boolean;
 }
 
 export async function getCatalog(locale = 'tr'): Promise<CatalogProduct[]> {
