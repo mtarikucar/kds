@@ -667,6 +667,12 @@ export interface Order {
   type?: OrderType; // Order type: DINE_IN, TAKEAWAY, DELIVERY
   customerName?: string; // Customer name (for non-QR orders)
   customerPhone?: string; // Customer phone (for QR menu orders)
+  // Paket servis with own couriers.
+  deliveryAddress?: string | null;
+  deliveryStatus?: 'ASSIGNED' | 'ON_THE_WAY' | 'DELIVERED' | null;
+  courierId?: string | null;
+  dispatchedAt?: string | null;
+  deliveredAt?: string | null;
   sessionId?: string; // Customer session ID (for QR menu orders)
   status: OrderStatus;
   requiresApproval?: boolean; // If order requires staff approval (QR orders)
@@ -815,6 +821,9 @@ export interface CreateOrderDto {
    * succeed (just without the dedup guarantee).
    */
   idempotencyKey?: string;
+  // Paket servis: required address for DELIVERY; phone links the customer.
+  customerPhone?: string;
+  deliveryAddress?: string;
 }
 
 export interface UpdateOrderDto {
@@ -823,6 +832,8 @@ export interface UpdateOrderDto {
   notes?: string;
   customerName?: string;
   items?: CreateOrderItemDto[];
+  customerPhone?: string;
+  deliveryAddress?: string;
 }
 
 export interface UpdateOrderStatusDto {

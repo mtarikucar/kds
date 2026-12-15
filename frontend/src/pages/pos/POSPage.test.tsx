@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
 // OrderCart: expose onProgressivePay so the progressive-modal lifecycle spec
 // can open the modal the way a cashier does.
+vi.mock('../../components/pos/DeliveryDetailsForm', () => ({ default: () => null }));
 vi.mock('../../components/pos/OrderCart', () => ({
   default: ({ onProgressivePay }: any) => (
     <div data-testid="order-cart">

@@ -44,5 +44,53 @@
     "rejectFailed": "Не удалось отклонить заказ",
     "prepTimeSet": "Время приготовления установлено: {{minutes}} мин",
     "prepTimeFailed": "Не удалось установить время приготовления"
+  },
+  "courier": {
+    "title": "Доставка",
+    "description": "Назначайте курьеров и отслеживайте, что в пути и что доставлено.",
+    "posTitle": "Доставка",
+    "phonePlaceholder": "Телефон клиента",
+    "namePlaceholder": "Имя клиента",
+    "addressPlaceholder": "Адрес доставки",
+    "addressRequired": "Укажите адрес доставки",
+    "knownCustomer": "Постоянный клиент: {{name}} ({{count}} заказов)",
+    "columns": {
+      "waiting": "Ждут курьера",
+      "out": "У курьера",
+      "done": "Доставлено сегодня"
+    },
+    "emptyColumn": "Заказов нет",
+    "assignLabel": "Выбрать курьера",
+    "noCourier": "Выберите курьера",
+    "noCouriersHint": "Курьеров нет. Добавьте пользователей с ролью «Курьер».",
+    "withCourier": "Курьер: {{name}}",
+    "onTheWay": "в пути",
+    "dispatch": "Выехал",
+    "delivered": "Доставлено",
+    "toCollect": "К оплате: {{amount}}",
+    "paid": "Оплачено",
+    "collectCash": "Принять наличные",
+    "collectCard": "Принять картой",
+    "actionFailed": "Не удалось выполнить",
+    "myRuns": "Мои доставки",
+    "noRuns": "Сейчас у вас нет назначенных доставок.",
+    "deliveredToday": "Доставлено сегодня ({{count}})",
+    "kitchenStatus": {
+      "PENDING": "На кухне",
+      "PREPARING": "Готовится",
+      "READY": "Готово",
+      "SERVED": "Доставлено",
+      "PAID": "Оплачено"
+    },
+    "report": {
+      "title": "Отчёт по курьерам (сегодня)",
+      "empty": "Сегодня доставок не было.",
+      "courier": "Курьер",
+      "runs": "Заказы",
+      "delivered": "Доставлено",
+      "avgMinutes": "Ср. мин",
+      "total": "Сумма",
+      "toHandIn": "Сдать"
+    }
   }
 }

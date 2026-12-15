@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock, Bike } from 'lucide-react';
 import LiveFloorMap from '../../features/floor-plan/components/LiveFloorMap';
 import MenuPanel from '../../components/pos/MenuPanel';
 import OrderCart from '../../components/pos/OrderCart';
+import DeliveryDetailsForm from '../../components/pos/DeliveryDetailsForm';
 import PaymentModal from '../../components/pos/PaymentModal';
 import ProductOptionsModal, { SelectedModifier } from '../../components/pos/ProductOptionsModal';
 import StickyCartBar from '../../components/pos/StickyCartBar';
@@ -86,6 +87,10 @@ const POSPage = () => {
   const [guestCount, setGuestCount] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
+  // Paket servis (phone/delivery order): no table, customer phone + address.
+  const [deliveryMode, setDeliveryMode] = useState(false);
+  const [deliveryPhone, setDeliveryPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [currentOrderAmount, setCurrentOrderAmount] = useState<number | null>(null);
@@ -345,9 +350,21 @@ const POSPage = () => {
     t,
   });
 
+  // Seating a table always leaves paket servis mode.
+  useEffect(() => {
+    if (selectedTable) setDeliveryMode(false);
+  }, [selectedTable]);
+
+  const handleStartDelivery = () => {
+    handleTakeawayMode();
+    setDeliveryPhone('');
+    setDeliveryAddress('');
+    setDeliveryMode(true);
+  };
+
   const handleAddItem = (product: Product) => {
     // In tableless mode, table selection is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTableFirst'));
       return;
     }
@@ -490,13 +507,18 @@ const POSPage = () => {
   // Create or update order (for two-step checkout)
   const handleCreateOrder = () => {
     // In tableless mode, table is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTable'));
       return;
     }
 
     if (cartItems.length === 0) {
   toast.error(t('cartEmpty'));
+      return;
+    }
+
+    if (deliveryMode && !deliveryAddress.trim()) {
+      toast.error(t('deliveryOrders:courier.addressRequired'));
       return;
     }
 
@@ -509,6 +531,9 @@ const POSPage = () => {
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
       guestCount,
+      delivery: deliveryMode
+        ? { phone: deliveryPhone.trim() || undefined, address: deliveryAddress.trim() }
+        : undefined,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -537,6 +562,21 @@ const POSPage = () => {
             setCartDirtySinceOrder(false); // deep-review FH2
             toast.success(t('orderCreatedSuccess', { orderNumber: order.orderNumber }));
 
+            // Paket servis: the order now lives on the delivery board, so
+            // clear the screen for the next phone order.
+            if (deliveryMode) {
+              setCartItems([]);
+              setDiscount(0);
+              setCurrentOrderId(null);
+              setCurrentOrderAmount(null);
+              setCustomerName('');
+              setOrderNotes('');
+              setDeliveryPhone('');
+              setDeliveryAddress('');
+              setCartDirtySinceOrder(false);
+              return;
+            }
+
             // Mark table as occupied after successful order creation (if table mode)
             if (selectedTable && selectedTable.status === TableStatus.AVAILABLE) {
               updateTableStatus({
@@ -553,13 +593,18 @@ const POSPage = () => {
   // Checkout (create order + open payment modal for single-step, or just open payment for two-step)
   const handleCheckout = () => {
     // In tableless mode, table is optional
-    if (!isTablelessMode && !selectedTable) {
+    if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTable'));
       return;
     }
 
     if (cartItems.length === 0) {
   toast.error(t('cartEmpty'));
+      return;
+    }
+
+    if (deliveryMode && !deliveryAddress.trim()) {
+      toast.error(t('deliveryOrders:courier.addressRequired'));
       return;
     }
 
@@ -584,6 +629,9 @@ const POSPage = () => {
       discount: Math.max(0, Math.min(discount, calculateSubtotal(cartItems))),
       cartItems,
       guestCount,
+      delivery: deliveryMode
+        ? { phone: deliveryPhone.trim() || undefined, address: deliveryAddress.trim() }
+        : undefined,
     });
 
     // Update existing order if currentOrderId exists, otherwise create new
@@ -1016,6 +1064,15 @@ const POSPage = () => {
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleStartDelivery}
+                className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-primary-300 hover:text-primary-700"
+                data-testid="start-delivery-order"
+              >
+                <Bike className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
+              </button>
               {/* Persistent delivery-inbox opener — the NotificationBar hides
                   itself at 0 pending counts, but accepted delivery orders
                   (PREPARING/READY) still need a way into the panel. */}
@@ -1213,6 +1270,8 @@ const POSPage = () => {
                   <>
                     {t('table')} {selectedTable.number}
                   </>
+                ) : deliveryMode ? (
+                  t('deliveryOrders:courier.posTitle')
                 ) : (
                   t('tableSelection.takeawayOrder')
                 )}
@@ -1230,6 +1289,17 @@ const POSPage = () => {
             {/* Persistent delivery-inbox opener — mirrored from the
                 table-selection header so it stays reachable mid-order and in
                 tableless mode (where table-selection never renders). */}
+            {!selectedTable && (
+              <button
+                type="button"
+                onClick={() => setDeliveryMode((v) => !v)}
+                aria-pressed={deliveryMode}
+                className={`flex items-center gap-1.5 h-9 px-3 rounded-lg border text-sm font-medium ${deliveryMode ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-slate-200 bg-white text-slate-700'}`}
+              >
+                <Bike className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
+              </button>
+            )}
             <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
             {/* Cart pill for mobile (only when the side cart is hidden). Now
                 surfaces the running TOTAL alongside the count so the cashier
@@ -1307,7 +1377,7 @@ const POSPage = () => {
                     onSplitBill={() => setIsBillSplitModalOpen(true)}
                     onProgressivePay={() => setIsProgressiveModalOpen(true)}
                     isCheckingOut={isCreatingOrder || isUpdatingOrder}
-                    isTwoStepCheckout={isTwoStepCheckout}
+                    isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
                     hasActiveOrder={!!currentOrderId}
                     hasSelectedTable={!!selectedTable}
                     canProceedToPayment={canProceedToPayment}
@@ -1318,6 +1388,18 @@ const POSPage = () => {
                     onFireHeld={handleFireHeld}
                     heldCount={heldCountToFire}
                     isFiring={isFiring}
+                    topSlot={
+                      deliveryMode ? (
+                        <DeliveryDetailsForm
+                          phone={deliveryPhone}
+                          address={deliveryAddress}
+                          customerName={customerName}
+                          onPhoneChange={setDeliveryPhone}
+                          onAddressChange={setDeliveryAddress}
+                          onCustomerNameChange={setCustomerName}
+                        />
+                      ) : undefined
+                    }
                   />
                 </div>
               </div>
@@ -1351,7 +1433,7 @@ const POSPage = () => {
           onCreateOrder={handleCreateOrder}
           isCheckingOut={isCreatingOrder || isUpdatingOrder}
           hasItems={hasCartItems}
-          isTwoStepCheckout={isTwoStepCheckout}
+          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
           hasActiveOrder={!!currentOrderId}
           canProceedToPayment={canProceedToPayment}
         />
@@ -1406,7 +1488,7 @@ const POSPage = () => {
             setIsProgressiveModalOpen(true);
           }}
           isCheckingOut={isCreatingOrder || isUpdatingOrder}
-          isTwoStepCheckout={isTwoStepCheckout}
+          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
           hasActiveOrder={!!currentOrderId}
           hasSelectedTable={!!selectedTable}
           canProceedToPayment={canProceedToPayment}
@@ -1417,6 +1499,18 @@ const POSPage = () => {
           onFireHeld={handleFireHeld}
           heldCount={heldCountToFire}
           isFiring={isFiring}
+          topSlot={
+            deliveryMode ? (
+              <DeliveryDetailsForm
+                phone={deliveryPhone}
+                address={deliveryAddress}
+                customerName={customerName}
+                onPhoneChange={setDeliveryPhone}
+                onAddressChange={setDeliveryAddress}
+                onCustomerNameChange={setCustomerName}
+              />
+            ) : undefined
+          }
         />
       </CartDrawer>
 

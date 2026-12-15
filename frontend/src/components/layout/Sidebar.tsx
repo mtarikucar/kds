@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   ShoppingCart,
   ChefHat,
+  Bike,
   UtensilsCrossed,
   Table,
   BarChart3,
@@ -99,6 +100,12 @@ const SECTIONS: NavSection[] = [
         // route itself is also wrapped in <FeatureGate feature="posAccess">;
         // hiding the nav prevents the dead-end click.
         gate: { feature: 'posAccess' },
+      },
+      {
+        to: '/deliveries',
+        icon: Bike,
+        labelKey: 'navigation.deliveries',
+        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER, UserRole.COURIER],
       },
       {
         to: '/kitchen',

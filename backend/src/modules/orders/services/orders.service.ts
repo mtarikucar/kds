@@ -18,6 +18,7 @@ import { UpdateOrderDto } from "../dto/update-order.dto";
 import { UpdateOrderStatusDto } from "../dto/update-order-status.dto";
 import {
   OrderStatus,
+  OrderType,
   StockMovementType,
 } from "../../../common/constants/order-status.enum";
 import { validateTransition } from "../../../common/utils/order-state-machine";
@@ -235,12 +236,61 @@ export class OrdersService {
   }
 
   async create(scope: BranchScope, createOrderDto: CreateOrderDto) {
+    if (
+      createOrderDto.type === OrderType.DELIVERY &&
+      !createOrderDto.deliveryAddress?.trim()
+    ) {
+      throw new BadRequestException("A delivery order needs an address");
+    }
     const created = await this.createInner(scope, createOrderDto);
     // Outbox emit happens AFTER the transaction commits so consumers don't
     // see an order that later rolled back. Best-effort: a failed emit logs
     // a warning but never undoes a committed order.
     this.emitOrderEvent("order.created.v1", created);
     return created;
+  }
+
+  /**
+   * Paket servis: find the customer by phone (creating one on first call)
+   * and store the delivery address on them for the next phone order.
+   * Best-effort — a customer write failure never blocks the order.
+   */
+  private async resolveDeliveryCustomer(
+    tenantId: string,
+    dto: CreateOrderDto,
+  ): Promise<string | null> {
+    if (dto.type !== OrderType.DELIVERY || !dto.customerPhone) return null;
+    const address = dto.deliveryAddress?.trim() || undefined;
+    try {
+      const existing = await this.prisma.customer.findFirst({
+        where: { tenantId, phone: dto.customerPhone },
+        select: { id: true },
+      });
+      if (existing) {
+        if (address) {
+          await this.prisma.customer.update({
+            where: { id: existing.id },
+            data: { address },
+          });
+        }
+        return existing.id;
+      }
+      const created = await this.prisma.customer.create({
+        data: {
+          tenantId,
+          phone: dto.customerPhone,
+          name: dto.customerName?.trim() || dto.customerPhone,
+          ...(address ? { address } : {}),
+        },
+        select: { id: true },
+      });
+      return created.id;
+    } catch (err: any) {
+      this.logger.warn(
+        `Delivery customer link failed for tenant ${tenantId}: ${err?.message}`,
+      );
+      return null;
+    }
   }
 
   /**
@@ -857,6 +907,13 @@ export class OrdersService {
           user: { select: { id: true, firstName: true, lastName: true } },
         } satisfies Prisma.OrderInclude;
 
+        // Paket servis: a phone/address delivery order links (or creates)
+        // the customer by phone and remembers the address for next time.
+        const deliveryCustomerId = await this.resolveDeliveryCustomer(
+          tenantId,
+          createOrderDto,
+        );
+
         // Create order with items — wrapped in a retry so two near-simultaneous
         // POSTs that happen to mint the same orderNumber don't both 500 out.
         const createdOrder = await this.createWithOrderNumberRetry(
@@ -875,6 +932,13 @@ export class OrdersService {
               serviceCharge: charges.serviceCharge,
               notes: createOrderDto.notes,
               customerName: createOrderDto.customerName,
+              ...(createOrderDto.customerPhone
+                ? { customerPhone: createOrderDto.customerPhone }
+                : {}),
+              ...(createOrderDto.deliveryAddress
+                ? { deliveryAddress: createOrderDto.deliveryAddress.trim() }
+                : {}),
+              ...(deliveryCustomerId ? { customerId: deliveryCustomerId } : {}),
               userId,
               tenantId,
               idempotencyKey: createOrderDto.idempotencyKey,
@@ -1132,6 +1196,12 @@ export class OrdersService {
     const updateData: any = {
       notes: updateOrderDto.notes,
       customerName: updateOrderDto.customerName,
+      ...(updateOrderDto.customerPhone
+        ? { customerPhone: updateOrderDto.customerPhone }
+        : {}),
+      ...(updateOrderDto.deliveryAddress?.trim()
+        ? { deliveryAddress: updateOrderDto.deliveryAddress.trim() }
+        : {}),
     };
 
     // Combo children written in the atomic second step of the item rewrite.

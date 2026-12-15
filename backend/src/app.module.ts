@@ -37,6 +37,7 @@ import { SuperAdminModule } from "./modules/superadmin/superadmin.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { ReservationsModule } from "./modules/reservations/reservations.module";
 import { DeliveryPlatformsModule } from "./modules/delivery-platforms/delivery-platforms.module";
+import { DeliveriesModule } from "./modules/deliveries/deliveries.module";
 import { PersonnelModule } from "./modules/personnel/personnel.module";
 import { StockManagementModule } from "./modules/stock-management/stock-management.module";
 import { ProvisioningModule } from "./modules/provisioning/provisioning.module";
@@ -122,6 +123,7 @@ import { validate } from "./config/env.validation";
     AnalyticsModule,
     ReservationsModule,
     DeliveryPlatformsModule,
+    DeliveriesModule,
     PersonnelModule,
     StockManagementModule,
     // Composition root for the cross-context ports

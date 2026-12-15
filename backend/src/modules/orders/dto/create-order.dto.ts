@@ -16,6 +16,7 @@ import {
   IsISO8601,
 } from "class-validator";
 import { Type } from "class-transformer";
+import { NormalizePhone } from "../../../common/dto/normalize-phone";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { OrderType } from "../../../common/constants/order-status.enum";
 import { EmptyStringToNumber } from "../../../common/dto/transforms";
@@ -125,6 +126,24 @@ export class CreateOrderDto {
   @IsString()
   @IsOptional()
   customerName?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Customer phone (paket servis). Any local format; stored as E.164.",
+  })
+  @NormalizePhone()
+  @IsString()
+  @MaxLength(32)
+  @IsOptional()
+  customerPhone?: string;
+
+  @ApiPropertyOptional({
+    description: "Delivery address — required when type is DELIVERY",
+  })
+  @IsString()
+  @MaxLength(500)
+  @IsOptional()
+  deliveryAddress?: string;
 
   @ApiPropertyOptional({ description: "Order notes" })
   @IsString()

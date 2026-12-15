@@ -315,6 +315,7 @@ model User {
   refreshTokens               RefreshToken[]
   orders                      Order[]
   approvedOrders              Order[]                @relation("ApprovedOrders")
+  courierOrders               Order[]                @relation("CourierOrders")
   acknowledgedWaiterRequests  WaiterRequest[]        @relation("AcknowledgedWaiterRequests")
   acknowledgedBillRequests    BillRequest[]          @relation("AcknowledgedBillRequests")
   stockMovements              StockMovement[]
@@ -974,6 +975,17 @@ model Order {
   // Customer ordering fields
   sessionId        String? // UUID for customer session tracking
   customerPhone    String? // Optional customer phone
+
+  // Own-courier delivery (paket servis). deliveryStatus tracks the courier
+  // leg separately from the kitchen status: null → ASSIGNED → ON_THE_WAY →
+  // DELIVERED. Payment stays on the order as usual (collected on return).
+  deliveryAddress   String?
+  deliveryStatus    String?
+  courierId         String?
+  courier           User?     @relation("CourierOrders", fields: [courierId], references: [id], onDelete: SetNull)
+  courierAssignedAt DateTime?
+  dispatchedAt      DateTime?
+  deliveredAt       DateTime?
   requiresApproval Boolean   @default(false) // If true, waiter must approve before going to kitchen
   approvedAt       DateTime? // When the order was approved
 
@@ -1038,6 +1050,7 @@ model Order {
   // Reports / z-report hot path: WHERE tenantId AND status='PAID' AND
   // paidAt BETWEEN ?. With the prior [tenantId, status] + [tenantId, createdAt]
   // pair, Postgres had to filter by paidAt in-memory on every report query.
+  @@index([tenantId, courierId, deliveryStatus])
   @@index([tenantId, status, paidAt])
   // Cancelled-order section of the z-report keys on cancelledAt.
   @@index([tenantId, status, cancelledAt])
@@ -1979,6 +1992,8 @@ model Customer {
   email         String?
   phone         String?
   phoneVerified Boolean @default(false)
+  // Last delivery address used for this customer (paket servis prefill).
+  address       String?
 
   // Loyalty & Engagement
   loyaltyPoints Int      @default(0)
