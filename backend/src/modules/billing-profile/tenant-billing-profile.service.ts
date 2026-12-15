@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import {
   decryptString,
@@ -285,7 +281,9 @@ export class TenantBillingProfileService {
     if (profile) {
       await this.prisma.tenantBillingProfile.update({
         where: { tenantId },
-        data: on ? { autoRenew: true, consentAt: new Date() } : { autoRenew: false },
+        data: on
+          ? { autoRenew: true, consentAt: new Date() }
+          : { autoRenew: false },
       });
     }
     return this.summary(tenantId);

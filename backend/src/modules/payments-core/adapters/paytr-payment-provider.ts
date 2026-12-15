@@ -139,8 +139,8 @@ export class PaytrPaymentProvider implements PaymentProvider, OnModuleInit {
       // checkout rail decides whether the buyer is offered card storage for
       // automatic renewal and what that renewal would cost.
       tenantId: req.tenantId,
-      purpose: (meta.paytrPurpose as "checkout" | "renewal" | undefined) ??
-        "checkout",
+      purpose:
+        (meta.paytrPurpose as "checkout" | "renewal" | undefined) ?? "checkout",
       offerStoreCard: meta.offerStoreCard === true,
       renewalCents:
         typeof meta.renewalCents === "number" ? meta.renewalCents : null,

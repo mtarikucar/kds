@@ -43,9 +43,7 @@ describe("RenewalAutoChargeService", () => {
     prisma = {
       renewalCycle: {
         findMany: jest.fn().mockResolvedValue([]),
-        findUnique: jest
-          .fn()
-          .mockResolvedValue({ ...cycle(), status: "paid" }),
+        findUnique: jest.fn().mockResolvedValue({ ...cycle(), status: "paid" }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         update: jest.fn().mockResolvedValue({}),
       },
@@ -114,7 +112,10 @@ describe("RenewalAutoChargeService", () => {
       paytr as any,
       billing as any,
       notifications as any,
-      { get: (k: string) => (k === "FRONTEND_URL" ? "https://hummytummy.com" : undefined) } as any,
+      {
+        get: (k: string) =>
+          k === "FRONTEND_URL" ? "https://hummytummy.com" : undefined,
+      } as any,
     );
   });
 
@@ -184,7 +185,9 @@ describe("RenewalAutoChargeService", () => {
       where: { id: "rc-1" },
       data: { lastAutoChargeError: "Yetersiz bakiye" },
     });
-    const recipients = notifications.sendAutoRenewFailed.mock.calls.map((c) => c[0]);
+    const recipients = notifications.sendAutoRenewFailed.mock.calls.map(
+      (c) => c[0],
+    );
     expect(recipients).toEqual([
       "owner@example.com",
       "partner@example.com",
@@ -215,7 +218,9 @@ describe("RenewalAutoChargeService", () => {
       cycle({ graceEndsAt: new Date(NOW.getTime() + 3_600_000) }),
       NOW,
     );
-    expect(notifications.sendAutoRenewFailed.mock.calls[0][1].nextAttemptAt).toBeNull();
+    expect(
+      notifications.sendAutoRenewFailed.mock.calls[0][1].nextAttemptAt,
+    ).toBeNull();
   });
 
   it("wait_callback: leaves the intent pending for the notification, no emails", async () => {
@@ -228,7 +233,10 @@ describe("RenewalAutoChargeService", () => {
   });
 
   it("unknown outcome (network error) is treated like wait_callback, never as a failure", async () => {
-    paytr.chargeStoredCard.mockResolvedValue({ status: "unknown", reason: "paytr_unreachable" });
+    paytr.chargeStoredCard.mockResolvedValue({
+      status: "unknown",
+      reason: "paytr_unreachable",
+    });
     await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("pending");
     expect(settlement.handleFailure).not.toHaveBeenCalled();
   });
@@ -245,7 +253,12 @@ describe("RenewalAutoChargeService", () => {
       "an intent for the cycle is %s → skip",
       async (status) => {
         prisma.checkoutIntent.findMany.mockResolvedValue([
-          { paymentRef: "CKx", status, createdAt: new Date(0), consentSource: null },
+          {
+            paymentRef: "CKx",
+            status,
+            createdAt: new Date(0),
+            consentSource: null,
+          },
         ]);
         await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("skipped");
         expect(paytr.chargeStoredCard).not.toHaveBeenCalled();
@@ -304,16 +317,24 @@ describe("RenewalAutoChargeService", () => {
           consentSource: AUTO_RENEW_CONSENT_SOURCE,
         },
       ]);
-      paytr.inquiryStatus.mockResolvedValue({ status: "failed", failedReasonMsg: "declined" });
+      paytr.inquiryStatus.mockResolvedValue({
+        status: "failed",
+        failedReasonMsg: "declined",
+      });
       await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("charged");
-      expect(settlement.handleFailure).toHaveBeenCalledWith("CKauto0", "declined");
+      expect(settlement.handleFailure).toHaveBeenCalledWith(
+        "CKauto0",
+        "declined",
+      );
       expect(paytr.chargeStoredCard).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("skips", () => {
     it("auto-renew off", async () => {
-      prisma.tenantBillingProfile.findUnique.mockResolvedValue({ autoRenew: false });
+      prisma.tenantBillingProfile.findUnique.mockResolvedValue({
+        autoRenew: false,
+      });
       await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("skipped");
       expect(prisma.renewalCycle.updateMany).not.toHaveBeenCalled();
     });
@@ -339,25 +360,35 @@ describe("RenewalAutoChargeService", () => {
     });
     await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("failed");
     expect(paytr.chargeStoredCard).not.toHaveBeenCalled();
-    expect(notifications.sendAutoRenewFailed.mock.calls[0][1].reason).toMatch(/CVV/);
+    expect(notifications.sendAutoRenewFailed.mock.calls[0][1].reason).toMatch(
+      /CVV/,
+    );
   });
 
   it("an intent-creation error is ours, not the card's: only the billing inbox hears about it", async () => {
     intents.createAutoRenewIntent.mockRejectedValue(new Error("catalog broke"));
     await expect(svc.processCycle(cycle(), NOW)).resolves.toBe("failed");
     expect(paytr.chargeStoredCard).not.toHaveBeenCalled();
-    expect(notifications.sendAutoRenewFailed.mock.calls.map((c) => c[0])).toEqual([
-      "contact@hummytummy.com",
-    ]);
+    expect(
+      notifications.sendAutoRenewFailed.mock.calls.map((c) => c[0]),
+    ).toEqual(["contact@hummytummy.com"]);
   });
 
   it("run(): one tenant crashing does not stop the others", async () => {
     prisma.renewalCycle.findMany
       .mockResolvedValueOnce([]) // pending receipts
-      .mockResolvedValueOnce([cycle({ id: "rc-a", tenantId: "t-a" }), cycle({ id: "rc-b" })]);
+      .mockResolvedValueOnce([
+        cycle({ id: "rc-a", tenantId: "t-a" }),
+        cycle({ id: "rc-b" }),
+      ]);
     billing.chargeableCard
       .mockRejectedValueOnce(new Error("decrypt failed"))
-      .mockResolvedValueOnce({ utoken: "UT", ctoken: "CT", cardIp: "1.2.3.4", requireCvv: false });
+      .mockResolvedValueOnce({
+        utoken: "UT",
+        ctoken: "CT",
+        cardIp: "1.2.3.4",
+        requireCvv: false,
+      });
     const tally = await svc.run(NOW);
     expect(tally).toMatchObject({ skipped: 1, charged: 1 });
   });
@@ -374,8 +405,8 @@ describe("RenewalAutoChargeService", () => {
   });
 
   it("toPaytrBasket formats kuruş as major units", () => {
-    expect(
-      toPaytrBasket([{ name: "A", priceCents: 12_345, qty: 1 }]),
-    ).toEqual([["A", "123.45", 1]]);
+    expect(toPaytrBasket([{ name: "A", priceCents: 12_345, qty: 1 }])).toEqual([
+      ["A", "123.45", 1],
+    ]);
   });
 });

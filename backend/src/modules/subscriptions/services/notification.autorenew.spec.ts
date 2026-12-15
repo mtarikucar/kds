@@ -9,7 +9,12 @@ import { NotificationService } from "./notification.service";
 describe("NotificationService — renewal / auto-renew emails", () => {
   const originalCwd = process.cwd();
   let svc: NotificationService;
-  let sent: Array<{ to: string; subject: string; template: string; context: any }>;
+  let sent: Array<{
+    to: string;
+    subject: string;
+    template: string;
+    context: any;
+  }>;
 
   beforeAll(() => {
     // Run from backend/ regardless of where jest was launched.
@@ -20,7 +25,11 @@ describe("NotificationService — renewal / auto-renew emails", () => {
   beforeEach(() => {
     svc = new NotificationService({
       get: jest.fn((key: string, fallback?: any) =>
-        key === "APP_URL" ? "https://hummytummy.com" : key.startsWith("EMAIL_") ? undefined : fallback,
+        key === "APP_URL"
+          ? "https://hummytummy.com"
+          : key.startsWith("EMAIL_")
+            ? undefined
+            : fallback,
       ),
     } as any);
     sent = [];

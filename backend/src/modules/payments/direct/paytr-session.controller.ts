@@ -72,8 +72,9 @@ export class PaytrSessionController {
       status: session.status,
       amountCents: session.amountCents,
       currency: session.currency,
-      basket: ((session.basketJson ?? []) as Array<[string, string, number]>)
-        .map(([name, price, qty]) => ({ name, price, qty })),
+      basket: (
+        (session.basketJson ?? []) as Array<[string, string, number]>
+      ).map(([name, price, qty]) => ({ name, price, qty })),
       storeCard: {
         offered: session.offerStoreCard,
         renewalCents: session.offerStoreCard ? session.renewalCents : null,
@@ -99,7 +100,9 @@ export class PaytrSessionController {
   @Public()
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: "Record the store-card choice; returns the signed form" })
+  @ApiOperation({
+    summary: "Record the store-card choice; returns the signed form",
+  })
   async submit(
     @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
     @Body() body: SubmitPaytrSessionDto,
@@ -174,7 +177,8 @@ export class PaytrSessionController {
     if (session.expiresAt.getTime() <= Date.now()) {
       throw new GoneException({
         code: "PAYMENT_SESSION_EXPIRED",
-        message: "Ödeme bağlantısının süresi doldu. Lütfen ödemeyi yeniden başlatın.",
+        message:
+          "Ödeme bağlantısının süresi doldu. Lütfen ödemeyi yeniden başlatın.",
       });
     }
     return session;

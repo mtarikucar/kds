@@ -228,7 +228,9 @@ describe("PaytrWebhookController", () => {
 
     it("no utoken → no card save; ctoken absent is passed as null", async () => {
       const ctrl = makeFull("0");
-      await ctrl.handle(signedBody({ merchant_oid: "CK0193", status: "success" }));
+      await ctrl.handle(
+        signedBody({ merchant_oid: "CK0193", status: "success" }),
+      );
       expect(billing.saveCardFromNotification).not.toHaveBeenCalled();
       await ctrl.handle(
         signedBody({ merchant_oid: "CK0194", status: "success", utoken: "U" }),
@@ -287,7 +289,11 @@ describe("PaytrWebhookController", () => {
     it("TEST-mode notification on a TEST deployment settles normally", async () => {
       const ctrl = makeFull("1");
       await ctrl.handle(
-        signedBody({ merchant_oid: "CK0193", status: "success", test_mode: "1" }),
+        signedBody({
+          merchant_oid: "CK0193",
+          status: "success",
+          test_mode: "1",
+        }),
       );
       expect(checkoutSettlement.handleSuccess).toHaveBeenCalled();
     });

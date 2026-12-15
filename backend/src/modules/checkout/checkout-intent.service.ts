@@ -297,7 +297,10 @@ export class CheckoutIntentService {
    * a founder purchase, list otherwise) and when the stored card would be
    * charged (one day before the purchased period ends).
    */
-  private storeCardHints(quote: CartQuote, cart: Cart): Record<string, unknown> {
+  private storeCardHints(
+    quote: CartQuote,
+    cart: Cart,
+  ): Record<string, unknown> {
     const yearly = quote.lines.filter(
       (l) => l.type === "addon" && l.cadence === "yearly",
     );

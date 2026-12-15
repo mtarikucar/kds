@@ -25,7 +25,10 @@ import {
   PAYTR_DIRECT_ENDPOINT,
   resolveIntegration,
 } from "./paytr-direct.util";
-import { PaytrSessionPurpose, PaytrSessionService } from "./paytr-session.service";
+import {
+  PaytrSessionPurpose,
+  PaytrSessionService,
+} from "./paytr-session.service";
 
 /**
  * PayTR's TR merchant account only supports collecting TRY. The adapter
@@ -629,11 +632,13 @@ export class PaytrAdapter {
    * 303s to the caller's real ok/fail URL.
    */
   directReturnUrls(sessionId: string): { okUrl: string; failUrl: string } {
-    const base = (
-      this.config.get<string>("PAYTR_RETURN_BASE_URL") ??
-      this.config.get<string>("FRONTEND_URL") ??
-      "http://localhost:5173"
-    ).replace(/\/+$/, "");
+    const base =
+      // `||`, not `??`: compose passes an unset variable through as "".
+      (
+        this.config.get<string>("PAYTR_RETURN_BASE_URL") ||
+        this.config.get<string>("FRONTEND_URL") ||
+        "http://localhost:5173"
+      ).replace(/\/+$/, "");
     const root = `${base}/api/v1/payments/paytr/return/${sessionId}`;
     return { okUrl: `${root}/ok`, failUrl: `${root}/fail` };
   }
@@ -835,7 +840,8 @@ export class PaytrAdapter {
       return {
         status: "failed",
         reason: reason ? String(reason).slice(0, 300) : "declined",
-        tryAgain: String(body?.try_again ?? "") === "1" || body?.try_again === true,
+        tryAgain:
+          String(body?.try_again ?? "") === "1" || body?.try_again === true,
         raw: body,
       };
     }

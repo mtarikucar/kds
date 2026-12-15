@@ -68,7 +68,8 @@ describe("TenantBillingProfileService", () => {
       });
       expect(out).toBe("saved");
       expect(paytr.listCards).toHaveBeenCalledWith("UT");
-      const { create, where } = prisma.tenantBillingProfile.upsert.mock.calls[0][0];
+      const { create, where } =
+        prisma.tenantBillingProfile.upsert.mock.calls[0][0];
       expect(where).toEqual({ tenantId: "t-1" });
       expect(create).toMatchObject({
         tenantId: "t-1",
@@ -96,7 +97,10 @@ describe("TenantBillingProfileService", () => {
         cardSourceOid: "CK0",
         cardIp: "1.1.1.1",
       });
-      paytr.listCards.mockResolvedValue([card("CT-OLD", "1111"), card("CT-NEW", "2222")]);
+      paytr.listCards.mockResolvedValue([
+        card("CT-OLD", "1111"),
+        card("CT-NEW", "2222"),
+      ]);
       await svc.saveCardFromNotification({ merchantOid: "CK1", utoken: "UT" });
       const { update } = prisma.tenantBillingProfile.upsert.mock.calls[0][0];
       expect(decryptString(update.ctokenEnc, PAYTR_CTOKEN_CTX)).toBe("CT-NEW");
@@ -131,7 +135,9 @@ describe("TenantBillingProfileService", () => {
     it("unknown choice but a utoken came → auto-renew on", async () => {
       sessions.findByOid.mockResolvedValue(null);
       await svc.saveCardFromNotification({ merchantOid: "CK1", utoken: "UT" });
-      expect(prisma.tenantBillingProfile.upsert.mock.calls[0][0].create.autoRenew).toBe(true);
+      expect(
+        prisma.tenantBillingProfile.upsert.mock.calls[0][0].create.autoRenew,
+      ).toBe(true);
     });
 
     it("prefers PayTR's ctoken hint; falls back to it when capi/list is down", async () => {
@@ -225,7 +231,11 @@ describe("TenantBillingProfileService", () => {
       await svc.removeCard("t-1");
       expect(paytr.deleteCard).toHaveBeenCalledWith("UT", "CT");
       const data = prisma.tenantBillingProfile.update.mock.calls[0][0].data;
-      expect(data).toMatchObject({ autoRenew: false, ctokenEnc: null, cardLast4: null });
+      expect(data).toMatchObject({
+        autoRenew: false,
+        ctokenEnc: null,
+        cardLast4: null,
+      });
     });
 
     it("removeCard still clears locally when PayTR delete fails", async () => {
@@ -273,10 +283,16 @@ describe("BillingProfileController", () => {
   });
 
   it("is ADMIN-only", () => {
-    const roles = Reflect.getMetadata("roles", BillingProfileController.prototype.set);
+    const roles = Reflect.getMetadata(
+      "roles",
+      BillingProfileController.prototype.set,
+    );
     expect(roles).toEqual(["ADMIN"]);
     expect(
-      Reflect.getMetadata("roles", BillingProfileController.prototype.removeCard),
+      Reflect.getMetadata(
+        "roles",
+        BillingProfileController.prototype.removeCard,
+      ),
     ).toEqual(["ADMIN"]);
     expect(
       Reflect.getMetadata("roles", BillingProfileController.prototype.get),

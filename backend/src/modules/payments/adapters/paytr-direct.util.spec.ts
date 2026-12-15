@@ -231,11 +231,15 @@ describe("PayTR Direkt API primitives", () => {
       });
     });
     it("accepts an index-keyed object and a JSON string", () => {
-      expect(parseCapiCards({ 0: card, 1: { ...card, ctoken: "c2" } })).toHaveLength(2);
+      expect(
+        parseCapiCards({ 0: card, 1: { ...card, ctoken: "c2" } }),
+      ).toHaveLength(2);
       expect(parseCapiCards(JSON.stringify([card]))[0].ctoken).toBe("c1");
     });
     it("reads require_cvv=1", () => {
-      expect(parseCapiCards([{ ...card, require_cvv: "1" }])[0].requireCvv).toBe(true);
+      expect(
+        parseCapiCards([{ ...card, require_cvv: "1" }])[0].requireCvv,
+      ).toBe(true);
     });
     it("throws on status=error", () => {
       expect(() =>

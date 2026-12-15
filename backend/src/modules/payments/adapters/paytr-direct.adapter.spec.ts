@@ -224,9 +224,13 @@ describe("PaytrAdapter — Direkt API", () => {
         data: { status: "failed", msg: "Yetersiz bakiye", try_again: "1" },
       });
       const adapter = new PaytrAdapter(makeConfig(), sessions as any);
-      await expect(adapter.chargeStoredCard(chargeInput)).resolves.toMatchObject(
-        { status: "failed", reason: "Yetersiz bakiye", tryAgain: true },
-      );
+      await expect(
+        adapter.chargeStoredCard(chargeInput),
+      ).resolves.toMatchObject({
+        status: "failed",
+        reason: "Yetersiz bakiye",
+        tryAgain: true,
+      });
     });
 
     it("maps wait_callback", async () => {
@@ -234,25 +238,25 @@ describe("PaytrAdapter — Direkt API", () => {
         data: JSON.stringify({ status: "wait_callback" }),
       });
       const adapter = new PaytrAdapter(makeConfig(), sessions as any);
-      await expect(adapter.chargeStoredCard(chargeInput)).resolves.toMatchObject(
-        { status: "wait_callback" },
-      );
+      await expect(
+        adapter.chargeStoredCard(chargeInput),
+      ).resolves.toMatchObject({ status: "wait_callback" });
     });
 
     it("a network error is UNKNOWN, not failed (the card may be charged)", async () => {
       mockedAxios.post.mockRejectedValue(new Error("timeout of 30000ms"));
       const adapter = new PaytrAdapter(makeConfig(), sessions as any);
-      await expect(adapter.chargeStoredCard(chargeInput)).resolves.toMatchObject(
-        { status: "unknown" },
-      );
+      await expect(
+        adapter.chargeStoredCard(chargeInput),
+      ).resolves.toMatchObject({ status: "unknown" });
     });
 
     it("a garbage response is UNKNOWN", async () => {
       mockedAxios.post.mockResolvedValue({ data: "<html>err</html>" });
       const adapter = new PaytrAdapter(makeConfig(), sessions as any);
-      await expect(adapter.chargeStoredCard(chargeInput)).resolves.toMatchObject(
-        { status: "unknown" },
-      );
+      await expect(
+        adapter.chargeStoredCard(chargeInput),
+      ).resolves.toMatchObject({ status: "unknown" });
     });
 
     it("fake adapter: deterministic, overridable, no HTTP", async () => {
@@ -263,9 +267,9 @@ describe("PaytrAdapter — Direkt API", () => {
         }),
         sessions as any,
       );
-      await expect(adapter.chargeStoredCard(chargeInput)).resolves.toMatchObject(
-        { status: "failed" },
-      );
+      await expect(
+        adapter.chargeStoredCard(chargeInput),
+      ).resolves.toMatchObject({ status: "failed" });
       expect(mockedAxios.post).not.toHaveBeenCalled();
       expect((await adapter.listCards("UT-123456"))[0].ctoken).toBe(
         "fake-ctoken-123456",
@@ -277,7 +281,10 @@ describe("PaytrAdapter — Direkt API", () => {
     expect(
       () =>
         new PaytrAdapter(
-          makeConfig({ NODE_ENV: "production", PAYTR_USE_FAKE_ADAPTER: "true" }),
+          makeConfig({
+            NODE_ENV: "production",
+            PAYTR_USE_FAKE_ADAPTER: "true",
+          }),
         ),
     ).toThrow(/forbidden in production/);
   });

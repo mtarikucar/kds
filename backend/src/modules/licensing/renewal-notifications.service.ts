@@ -108,7 +108,7 @@ export class RenewalNotificationsService implements OnModuleInit {
       renewalCycleId: payload.renewalCycleId,
       founderPrice: payload.founderPrice === true,
       autoRenew,
-      cardLast4: autoRenew ? billing?.cardLast4 ?? null : null,
+      cardLast4: autoRenew ? (billing?.cardLast4 ?? null) : null,
     });
     this.logger.log(
       `Renewal reminder sent tenant=${payload.tenantId} daysLeft=${payload.daysLeft}`,

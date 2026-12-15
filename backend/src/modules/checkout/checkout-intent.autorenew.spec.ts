@@ -79,7 +79,9 @@ describe("CheckoutIntentService — Direkt API / auto-renew", () => {
       { assertPurchasable: jest.fn().mockResolvedValue(undefined) } as any,
       { getAvailableStock: jest.fn().mockResolvedValue(999) } as any,
       { resolveReferralCode: jest.fn().mockResolvedValue(null) } as any,
-      { paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }) } as any,
+      {
+        paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }),
+      } as any,
       { assertNotDemo: jest.fn().mockResolvedValue(undefined) } as any,
       consent,
     );
@@ -106,7 +108,9 @@ describe("CheckoutIntentService — Direkt API / auto-renew", () => {
       // one day before the purchased period ends
       renewalChargeAt: "2027-12-14T00:00:00.000Z",
     });
-    expect(prisma.checkoutIntent.create.mock.calls[0][0].data.consentSource).toBeNull();
+    expect(
+      prisma.checkoutIntent.create.mock.calls[0][0].data.consentSource,
+    ).toBeNull();
   });
 
   it("does not offer card storage for hardware-only / one-time carts", async () => {

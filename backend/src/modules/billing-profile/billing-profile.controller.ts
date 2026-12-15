@@ -44,7 +44,9 @@ export class BillingProfileController {
 
   @Patch("auto-renew")
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: "Turn auto-renew on/off (on requires a stored card)" })
+  @ApiOperation({
+    summary: "Turn auto-renew on/off (on requires a stored card)",
+  })
   set(@Req() req: any, @Body() body: SetAutoRenewDto) {
     return this.billing.setAutoRenew(req.user.tenantId, body.autoRenew);
   }
@@ -52,7 +54,9 @@ export class BillingProfileController {
   @Delete("card")
   @Roles(UserRole.ADMIN)
   @HttpCode(200)
-  @ApiOperation({ summary: "Delete the stored card (also turns auto-renew off)" })
+  @ApiOperation({
+    summary: "Delete the stored card (also turns auto-renew off)",
+  })
   removeCard(@Req() req: any) {
     return this.billing.removeCard(req.user.tenantId);
   }

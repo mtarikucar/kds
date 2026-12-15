@@ -148,7 +148,11 @@ describe("PaytrSessionController", () => {
 
     it("storeCard=false → no store_card, no utoken", async () => {
       const out = await ctrl.submit(ID, { storeCard: false }, req());
-      expect(sessions.markSubmitted).toHaveBeenCalledWith(ID, false, "85.105.1.2");
+      expect(sessions.markSubmitted).toHaveBeenCalledWith(
+        ID,
+        false,
+        "85.105.1.2",
+      );
       expect(out.form.fields).not.toHaveProperty("store_card");
       expect(out.form.fields).not.toHaveProperty("utoken");
       expect(billing.existingUtoken).not.toHaveBeenCalled();
@@ -157,15 +161,19 @@ describe("PaytrSessionController", () => {
     it("a page that does not offer storage ignores storeCard=true", async () => {
       sessions.findById.mockResolvedValue(session({ offerStoreCard: false }));
       const out = await ctrl.submit(ID, { storeCard: true }, req());
-      expect(sessions.markSubmitted).toHaveBeenCalledWith(ID, false, "85.105.1.2");
+      expect(sessions.markSubmitted).toHaveBeenCalledWith(
+        ID,
+        false,
+        "85.105.1.2",
+      );
       expect(out.form.fields).not.toHaveProperty("store_card");
     });
 
     it("refuses a completed session", async () => {
       sessions.findById.mockResolvedValue(session({ status: "completed" }));
-      await expect(
-        ctrl.submit(ID, { storeCard: true }, req()),
-      ).rejects.toThrow(ConflictException);
+      await expect(ctrl.submit(ID, { storeCard: true }, req())).rejects.toThrow(
+        ConflictException,
+      );
       expect(sessions.markSubmitted).not.toHaveBeenCalled();
     });
   });
@@ -184,7 +192,12 @@ describe("PaytrSessionController", () => {
     });
     it("303s a POSTed fail to the caller's fail URL", async () => {
       const r = res();
-      await ctrl.return(ID, "fail", req("1.1.1.1", { fail_message: "Yetersiz bakiye" }), r);
+      await ctrl.return(
+        ID,
+        "fail",
+        req("1.1.1.1", { fail_message: "Yetersiz bakiye" }),
+        r,
+      );
       expect(r.redirect).toHaveBeenCalledWith(
         303,
         "https://hummytummy.com/admin/license?failed=1",

@@ -36,11 +36,7 @@ type CycleRow = {
   autoChargeAttempts: number;
 };
 
-export type AutoChargeOutcome =
-  | "skipped"
-  | "charged"
-  | "failed"
-  | "pending";
+export type AutoChargeOutcome = "skipped" | "charged" | "failed" | "pending";
 
 /**
  * Automatic renewal from the stored card.
@@ -169,7 +165,8 @@ export class RenewalAutoChargeService {
     const pending = existing.filter((i) => i.status === "pending");
     if (
       pending.some(
-        (i) => now.getTime() - i.createdAt.getTime() < AUTO_CHARGE_PENDING_GUARD_MS,
+        (i) =>
+          now.getTime() - i.createdAt.getTime() < AUTO_CHARGE_PENDING_GUARD_MS,
       )
     ) {
       this.logger.log(
@@ -427,7 +424,7 @@ export class RenewalAutoChargeService {
 
   private billingInbox(): string | null {
     return (
-      this.config.get<string>("BILLING_ALERT_EMAIL") ??
+      this.config.get<string>("BILLING_ALERT_EMAIL")?.trim() ||
       "contact@hummytummy.com"
     );
   }
