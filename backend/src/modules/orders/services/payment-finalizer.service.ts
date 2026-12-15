@@ -728,16 +728,23 @@ export class PaymentFinalizer {
       const { lines, netCents } = buildFiscalLines(
         order.orderItems
           .filter((it) => !comboParentIds.has(it.id))
-          .map((it): FiscalLineItem => ({
-            productId: it.productId,
-            productName: it.product?.name,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            modifierTotal: it.modifierTotal,
-            taxRate: it.taxRate,
-          }))
+          .map(
+            (it): FiscalLineItem => ({
+              productId: it.productId,
+              productName: it.product?.name,
+              quantity: it.quantity,
+              unitPrice: it.unitPrice,
+              modifierTotal: it.modifierTotal,
+              taxRate: it.taxRate,
+            }),
+          )
           // Kuver / servis ücreti lines so the fiş still adds up to finalAmount.
-          .concat(chargeLines(order, await loadChargesTaxRate(this.prisma as any, tenantId))),
+          .concat(
+            chargeLines(
+              order,
+              await loadChargesTaxRate(this.prisma as any, tenantId),
+            ),
+          ),
         order.discount,
       );
 

@@ -1,4 +1,7 @@
-import { chargeLines, loadChargesTaxRate } from "../../orders/services/order-charges.calculator";
+import {
+  chargeLines,
+  loadChargesTaxRate,
+} from "../../orders/services/order-charges.calculator";
 import {
   Injectable,
   Logger,
@@ -202,14 +205,18 @@ export class SalesInvoiceService {
     });
 
     // Kuver / servis ücreti as their own invoice lines.
-    const chargesRate = await loadChargesTaxRate(this.prisma as any, order.tenantId);
+    const chargesRate = await loadChargesTaxRate(
+      this.prisma as any,
+      order.tenantId,
+    );
     for (const c of chargeLines(order as any, chargesRate)) {
       const gross = Math.round(c.unitPrice * c.quantity * 100) / 100;
       const tax = this.taxService.extractTax(gross, c.taxRate);
       invoiceItems.push({
         description: c.productName,
         quantity: c.quantity,
-        unitPrice: Math.round((tax.subtotalExcludingTax / c.quantity) * 100) / 100,
+        unitPrice:
+          Math.round((tax.subtotalExcludingTax / c.quantity) * 100) / 100,
         taxRate: c.taxRate,
         taxAmount: tax.taxAmount,
         subtotal: tax.subtotalExcludingTax,

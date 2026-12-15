@@ -1,4 +1,13 @@
-import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min } from "class-validator";
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+} from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
 export class UpdatePosSettingsDto {
@@ -53,7 +62,8 @@ export class UpdatePosSettingsDto {
   requireServedForDineInPayment?: boolean;
 
   @ApiPropertyOptional({
-    description: "Kuver: amount per guest on dine-in orders, KDV-inclusive (0 = off)",
+    description:
+      "Kuver: amount per guest on dine-in orders, KDV-inclusive (0 = off)",
   })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -62,7 +72,8 @@ export class UpdatePosSettingsDto {
   coverChargePerGuest?: number;
 
   @ApiPropertyOptional({
-    description: "Servis ücreti: percent of the discounted items total on dine-in orders (0 = off)",
+    description:
+      "Servis ücreti: percent of the discounted items total on dine-in orders (0 = off)",
   })
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
@@ -70,7 +81,9 @@ export class UpdatePosSettingsDto {
   @IsOptional()
   serviceChargePercent?: number;
 
-  @ApiPropertyOptional({ description: "KDV rate of the cover and service charges" })
+  @ApiPropertyOptional({
+    description: "KDV rate of the cover and service charges",
+  })
   @IsInt()
   @IsIn([0, 1, 10, 20])
   @IsOptional()

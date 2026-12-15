@@ -1,21 +1,42 @@
-import { chargeLines, computeOrderCharges, includedTax } from "./order-charges.calculator";
+import {
+  chargeLines,
+  computeOrderCharges,
+  includedTax,
+} from "./order-charges.calculator";
 
 describe("computeOrderCharges", () => {
-  const settings = { coverChargePerGuest: "25.00", serviceChargePercent: "10", chargesTaxRate: 10 };
+  const settings = {
+    coverChargePerGuest: "25.00",
+    serviceChargePercent: "10",
+    chargesTaxRate: 10,
+  };
 
   it("leaves an order without charges exactly as before", () => {
     const r = computeOrderCharges({
-      orderType: "DINE_IN", itemsTotal: 200, itemsTax: 18.18, discount: 20, settings: null,
+      orderType: "DINE_IN",
+      itemsTotal: 200,
+      itemsTax: 18.18,
+      discount: 20,
+      settings: null,
     });
     expect(r).toEqual({
-      coverCharge: 0, serviceCharge: 0, totalAmount: 200, discount: 20, finalAmount: 180,
+      coverCharge: 0,
+      serviceCharge: 0,
+      totalAmount: 200,
+      discount: 20,
+      finalAmount: 180,
       taxAmount: 16.36,
     });
   });
 
   it("adds cover per guest and service on the discounted items", () => {
     const r = computeOrderCharges({
-      orderType: "DINE_IN", guestCount: 3, itemsTotal: 300, itemsTax: 27.27, discount: 50, settings,
+      orderType: "DINE_IN",
+      guestCount: 3,
+      itemsTotal: 300,
+      itemsTax: 27.27,
+      discount: 50,
+      settings,
     });
     expect(r.coverCharge).toBe(75);
     expect(r.serviceCharge).toBe(25);
@@ -27,7 +48,12 @@ describe("computeOrderCharges", () => {
 
   it("charges nothing on takeaway or delivery", () => {
     const r = computeOrderCharges({
-      orderType: "TAKEAWAY", guestCount: 2, itemsTotal: 100, itemsTax: 0, discount: 0, settings,
+      orderType: "TAKEAWAY",
+      guestCount: 2,
+      itemsTotal: 100,
+      itemsTax: 0,
+      discount: 0,
+      settings,
     });
     expect(r.coverCharge + r.serviceCharge).toBe(0);
     expect(r.finalAmount).toBe(100);
@@ -35,7 +61,12 @@ describe("computeOrderCharges", () => {
 
   it("caps the discount at the items total, never touching the charges", () => {
     const r = computeOrderCharges({
-      orderType: "DINE_IN", guestCount: 2, itemsTotal: 40, itemsTax: 0, discount: 100, settings,
+      orderType: "DINE_IN",
+      guestCount: 2,
+      itemsTotal: 40,
+      itemsTax: 0,
+      discount: 100,
+      settings,
     });
     expect(r.discount).toBe(40);
     expect(r.serviceCharge).toBe(0);
@@ -50,9 +81,25 @@ describe("computeOrderCharges", () => {
 
 describe("chargeLines", () => {
   it("emits per-guest cover lines and one service line", () => {
-    expect(chargeLines({ coverCharge: 75, serviceCharge: 25, guestCount: 3 })).toEqual([
-      { productId: "KUVER", productName: "Kuver", quantity: 3, unitPrice: 25, modifierTotal: 0, taxRate: 10 },
-      { productId: "SERVIS", productName: "Servis ücreti", quantity: 1, unitPrice: 25, modifierTotal: 0, taxRate: 10 },
+    expect(
+      chargeLines({ coverCharge: 75, serviceCharge: 25, guestCount: 3 }),
+    ).toEqual([
+      {
+        productId: "KUVER",
+        productName: "Kuver",
+        quantity: 3,
+        unitPrice: 25,
+        modifierTotal: 0,
+        taxRate: 10,
+      },
+      {
+        productId: "SERVIS",
+        productName: "Servis ücreti",
+        quantity: 1,
+        unitPrice: 25,
+        modifierTotal: 0,
+        taxRate: 10,
+      },
     ]);
   });
 
@@ -65,13 +112,34 @@ describe("fiscal lines with charges", () => {
   it("still add up to finalAmount", () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const { buildFiscalLines } = require("./fiscal-line-builder");
-    const settings = { coverChargePerGuest: 20, serviceChargePercent: 10, chargesTaxRate: 10 };
+    const settings = {
+      coverChargePerGuest: 20,
+      serviceChargePercent: 10,
+      chargesTaxRate: 10,
+    };
     const r = computeOrderCharges({
-      orderType: "DINE_IN", guestCount: 2, itemsTotal: 230, itemsTax: 0, discount: 30, settings,
+      orderType: "DINE_IN",
+      guestCount: 2,
+      itemsTotal: 230,
+      itemsTax: 0,
+      discount: 30,
+      settings,
     });
     const items = [
-      { productId: "p1", quantity: 2, unitPrice: 100, modifierTotal: 0, taxRate: 10 },
-      { productId: "p2", quantity: 1, unitPrice: 30, modifierTotal: 0, taxRate: 10 },
+      {
+        productId: "p1",
+        quantity: 2,
+        unitPrice: 100,
+        modifierTotal: 0,
+        taxRate: 10,
+      },
+      {
+        productId: "p2",
+        quantity: 1,
+        unitPrice: 30,
+        modifierTotal: 0,
+        taxRate: 10,
+      },
       ...chargeLines({ ...r, guestCount: 2 }),
     ];
     const { netCents } = buildFiscalLines(items, r.discount);

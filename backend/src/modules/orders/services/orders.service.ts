@@ -1257,34 +1257,34 @@ export class OrdersService {
         updateData.coverCharge = charges.coverCharge;
         updateData.serviceCharge = charges.serviceCharge;
       } else {
-      // Discount-only update: cap the value here (cheap), but defer
-      // the allocation + self-pay-intent guards to INSIDE the tx —
-      // outside-tx reads can miss a webhook that lands between the
-      // check and the write. The tx-scoped guards are in the
-      // transaction body below.
-      const totalAmountDec = new Prisma.Decimal(order.totalAmount);
-      const rawDiscount = new Prisma.Decimal(updateOrderDto.discount ?? 0);
-      const cappedDiscount = rawDiscount.gt(totalAmountDec)
-        ? totalAmountDec
-        : rawDiscount;
-      updateData.discount = cappedDiscount;
-      const newFinalAmount = totalAmountDec.sub(cappedDiscount);
-      updateData.finalAmount = newFinalAmount;
-      // Re-derive the (KDV-inclusive) tax proportionally — the other three
-      // money paths (createInner, items-rewrite at 905-908, removeItem) all
-      // recompute taxAmount after a discount; the discount-only branch used to
-      // leave order.taxAmount stale, so the printed fiş showed KDV for the
-      // pre-discount total. taxAmount scales linearly with the discounted
-      // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
-      // newTax = currentTax × newFinal/oldFinal — exact even when a discount
-      // already existed (a flat (1−ratio) on the stored tax would double-count).
-      const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
-      updateData.taxAmount = oldFinalAmount.gt(0)
-        ? new Prisma.Decimal(order.taxAmount)
-            .mul(newFinalAmount)
-            .div(oldFinalAmount)
-            .toDecimalPlaces(2)
-        : new Prisma.Decimal(0);
+        // Discount-only update: cap the value here (cheap), but defer
+        // the allocation + self-pay-intent guards to INSIDE the tx —
+        // outside-tx reads can miss a webhook that lands between the
+        // check and the write. The tx-scoped guards are in the
+        // transaction body below.
+        const totalAmountDec = new Prisma.Decimal(order.totalAmount);
+        const rawDiscount = new Prisma.Decimal(updateOrderDto.discount ?? 0);
+        const cappedDiscount = rawDiscount.gt(totalAmountDec)
+          ? totalAmountDec
+          : rawDiscount;
+        updateData.discount = cappedDiscount;
+        const newFinalAmount = totalAmountDec.sub(cappedDiscount);
+        updateData.finalAmount = newFinalAmount;
+        // Re-derive the (KDV-inclusive) tax proportionally — the other three
+        // money paths (createInner, items-rewrite at 905-908, removeItem) all
+        // recompute taxAmount after a discount; the discount-only branch used to
+        // leave order.taxAmount stale, so the printed fiş showed KDV for the
+        // pre-discount total. taxAmount scales linearly with the discounted
+        // total (taxAmount/finalAmount = grossTax/totalAmount is constant), so
+        // newTax = currentTax × newFinal/oldFinal — exact even when a discount
+        // already existed (a flat (1−ratio) on the stored tax would double-count).
+        const oldFinalAmount = new Prisma.Decimal(order.finalAmount);
+        updateData.taxAmount = oldFinalAmount.gt(0)
+          ? new Prisma.Decimal(order.taxAmount)
+              .mul(newFinalAmount)
+              .div(oldFinalAmount)
+              .toDecimalPlaces(2)
+          : new Prisma.Decimal(0);
       }
     }
 

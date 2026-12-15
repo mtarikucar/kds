@@ -1,4 +1,7 @@
-import { chargeLines, loadChargesTaxRate } from "../orders/services/order-charges.calculator";
+import {
+  chargeLines,
+  loadChargesTaxRate,
+} from "../orders/services/order-charges.calculator";
 import {
   BadRequestException,
   ConflictException,
@@ -22,7 +25,10 @@ import {
   TerminalChargeResult,
   TerminalFiscalContext,
 } from "./payment-terminal-provider.interface";
-import { buildFiscalLines, type FiscalLineItem } from "../orders/services/fiscal-line-builder";
+import {
+  buildFiscalLines,
+  type FiscalLineItem,
+} from "../orders/services/fiscal-line-builder";
 
 const ACTIVE_STATES = ["ACTIVE", "SIMULATOR"];
 const FISCAL_COUPLED = "fiscal_coupled";
@@ -444,16 +450,23 @@ export class PaymentTerminalService {
     const { lines, netCents } = buildFiscalLines(
       order.orderItems
         .filter((it) => !comboParentIds.has(it.id))
-        .map((it): FiscalLineItem => ({
-          productId: it.productId,
-          productName: it.product?.name,
-          quantity: it.quantity,
-          unitPrice: it.unitPrice,
-          modifierTotal: it.modifierTotal,
-          taxRate: it.taxRate,
-        }))
+        .map(
+          (it): FiscalLineItem => ({
+            productId: it.productId,
+            productName: it.product?.name,
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+            modifierTotal: it.modifierTotal,
+            taxRate: it.taxRate,
+          }),
+        )
         // Kuver / servis ücreti lines so the fiş still adds up to finalAmount.
-        .concat(chargeLines(order, await loadChargesTaxRate(this.prisma as any, scope.tenantId))),
+        .concat(
+          chargeLines(
+            order,
+            await loadChargesTaxRate(this.prisma as any, scope.tenantId),
+          ),
+        ),
       order.discount,
     );
     return {

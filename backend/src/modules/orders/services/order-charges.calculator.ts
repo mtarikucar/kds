@@ -56,16 +56,22 @@ export function includedTax(amount: number, rate: number): number {
   return round2((amount * rate) / (100 + rate));
 }
 
-export function computeOrderCharges(input: OrderChargesInput): OrderChargesResult {
+export function computeOrderCharges(
+  input: OrderChargesInput,
+): OrderChargesResult {
   const itemsTotal = round2(Math.max(0, input.itemsTotal));
   const discount = round2(Math.min(Math.max(0, input.discount), itemsTotal));
   const itemsAfterDiscount = round2(itemsTotal - discount);
 
   const dineIn = input.orderType === "DINE_IN";
   const guests = Math.max(0, Math.floor(Number(input.guestCount ?? 0)));
-  const coverCharge = dineIn ? round2(num(input.settings?.coverChargePerGuest) * guests) : 0;
+  const coverCharge = dineIn
+    ? round2(num(input.settings?.coverChargePerGuest) * guests)
+    : 0;
   const serviceCharge = dineIn
-    ? round2((itemsAfterDiscount * num(input.settings?.serviceChargePercent)) / 100)
+    ? round2(
+        (itemsAfterDiscount * num(input.settings?.serviceChargePercent)) / 100,
+      )
     : 0;
 
   const discountRatio = itemsTotal > 0 ? discount / itemsTotal : 0;
@@ -93,7 +99,11 @@ export const SERVICE_CHARGE_CODE = "SERVIS";
  * still adds up to finalAmount when an order carries a cover or service charge.
  */
 export function chargeLines(
-  order: { coverCharge?: unknown; serviceCharge?: unknown; guestCount?: number | null },
+  order: {
+    coverCharge?: unknown;
+    serviceCharge?: unknown;
+    guestCount?: number | null;
+  },
   taxRate = 10,
 ): Array<{
   productId: string;

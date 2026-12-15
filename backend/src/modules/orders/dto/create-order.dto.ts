@@ -127,7 +127,11 @@ export class CreateOrderDto {
   items: CreateOrderItemDto[];
 
   /** Number of guests at the table; drives the kuver (cover charge). */
-  @ApiPropertyOptional({ description: "Guests at the table (kuver)", minimum: 0, maximum: 500 })
+  @ApiPropertyOptional({
+    description: "Guests at the table (kuver)",
+    minimum: 0,
+    maximum: 500,
+  })
   @IsInt()
   @Min(0)
   @Max(500)
