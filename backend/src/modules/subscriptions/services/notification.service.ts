@@ -7,6 +7,13 @@ import * as fsp from "fs/promises";
 import * as path from "path";
 import { maskEmail } from "../../../common/helpers/pii-mask.helper";
 
+// licence-renewal-reminder.hbs uses `(eq daysLeft 1)`. Without this helper
+// handlebars throws "Missing helper: eq" and renderTemplate falls back to a
+// one-line placeholder — every renewal reminder went out as that placeholder.
+if (!handlebars.helpers.eq) {
+  handlebars.registerHelper("eq", (a: unknown, b: unknown) => a === b);
+}
+
 export interface EmailOptions {
   to: string;
   subject: string;
@@ -248,15 +255,19 @@ export class NotificationService {
       currency: string;
       renewalCycleId: string;
       founderPrice?: boolean;
+      /** Auto-renew is on with a stored card: the copy says it will be charged. */
+      autoRenew?: boolean;
+      cardLast4?: string | null;
     },
   ) {
-    const totalFormatted = new Intl.NumberFormat("tr-TR", {
-      style: "currency",
-      currency: args.currency || "TRY",
-    }).format(args.totalCents / 100);
+    const totalFormatted = this.formatTry(args.totalCents, args.currency);
+    const chargeDate = this.formatDate(
+      new Date(args.anniversaryAt.getTime() - 86_400_000),
+    );
 
-    const subject =
-      args.daysLeft <= 1
+    const subject = args.autoRenew
+      ? `${args.tenantName} — ${chargeDate} tarihinde kayıtlı kartınızdan ${totalFormatted} otomatik çekilecek`
+      : args.daysLeft <= 1
         ? `${args.tenantName} — yıllık yenilemeniz yarın (${totalFormatted})`
         : `${args.tenantName} — yenilemenize ${args.daysLeft} gün kaldı (${totalFormatted})`;
 
@@ -270,7 +281,94 @@ export class NotificationService {
         daysLeft: args.daysLeft,
         totalFormatted,
         founderPrice: args.founderPrice === true,
+        autoRenew: args.autoRenew === true,
+        cardLast4: args.cardLast4 ?? null,
+        chargeDate,
+        settingsUrl: `${this.appUrl}/admin/license#auto-renew`,
         renewUrl: `${this.appUrl}/admin/license/renewal/${args.renewalCycleId}`,
+        appUrl: this.appUrl,
+      },
+    });
+  }
+
+  private formatTry(cents: number, currency?: string): string {
+    return new Intl.NumberFormat("tr-TR", {
+      style: "currency",
+      currency: currency || "TRY",
+    }).format(cents / 100);
+  }
+
+  /**
+   * An unattended stored-card renewal charge failed. Goes to the tenant's
+   * admins and to the billing inbox; says when we retry, or that this was
+   * the last attempt and the renewal must be paid by hand.
+   */
+  async sendAutoRenewFailed(
+    to: string,
+    args: {
+      tenantName: string;
+      anniversaryAt: Date;
+      graceEndsAt: Date;
+      totalCents: number;
+      currency: string;
+      renewalCycleId: string;
+      attempt: number;
+      maxAttempts: number;
+      nextAttemptAt: Date | null;
+      reason?: string | null;
+      cardLast4?: string | null;
+    },
+  ) {
+    const totalFormatted = this.formatTry(args.totalCents, args.currency);
+    const isFinal = !args.nextAttemptAt;
+    const subject = isFinal
+      ? `${args.tenantName} — otomatik yenileme ödemesi alınamadı, lütfen elle ödeyin (${totalFormatted})`
+      : `${args.tenantName} — otomatik yenileme ödemesi alınamadı, tekrar denenecek (${totalFormatted})`;
+    return this.sendEmail({
+      to,
+      subject,
+      template: "licence-auto-renew-failed",
+      context: {
+        tenantName: args.tenantName,
+        anniversaryAt: this.formatDate(args.anniversaryAt),
+        graceEndsAt: this.formatDate(args.graceEndsAt),
+        totalFormatted,
+        attempt: args.attempt,
+        maxAttempts: args.maxAttempts,
+        isFinal,
+        nextAttemptDate: args.nextAttemptAt
+          ? this.formatDate(args.nextAttemptAt)
+          : null,
+        reason: args.reason ?? null,
+        cardLast4: args.cardLast4 ?? null,
+        renewUrl: `${this.appUrl}/admin/license/renewal/${args.renewalCycleId}`,
+        appUrl: this.appUrl,
+      },
+    });
+  }
+
+  /** "Otomatik yenileme ile tahsil edildi" — the renewal was charged. */
+  async sendAutoRenewSucceeded(
+    to: string,
+    args: {
+      tenantName: string;
+      anniversaryAt: Date;
+      totalCents: number;
+      currency: string;
+      cardLast4?: string | null;
+    },
+  ) {
+    const totalFormatted = this.formatTry(args.totalCents, args.currency);
+    return this.sendEmail({
+      to,
+      subject: `${args.tenantName} — yıllık yenilemeniz otomatik yenileme ile tahsil edildi (${totalFormatted})`,
+      template: "licence-auto-renew-succeeded",
+      context: {
+        tenantName: args.tenantName,
+        anniversaryAt: this.formatDate(args.anniversaryAt),
+        totalFormatted,
+        cardLast4: args.cardLast4 ?? null,
+        licenseUrl: `${this.appUrl}/admin/license`,
         appUrl: this.appUrl,
       },
     });

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { formatCurrency } from '../../lib/utils';
 
@@ -190,4 +190,64 @@ export function useCatalogPricing() {
 /** Kuruş → "₺1.254,66". */
 export function formatCents(cents: number, currency = 'TRY'): string {
   return formatCurrency(cents / 100, currency);
+}
+
+/** Stored card + auto-renew state (`GET /v1/billing/auto-renew`). */
+export interface AutoRenewSummary {
+  autoRenew: boolean;
+  billingInterval: string;
+  card: {
+    last4: string | null;
+    brand: string | null;
+    bank: string | null;
+    expMonth: string | null;
+    expYear: string | null;
+    savedAt: string | null;
+    requireCvv: boolean;
+  } | null;
+  nextCharge: {
+    renewalCycleId: string;
+    chargeAt: string;
+    anniversaryAt: string;
+    amountCents: number;
+    currency: string;
+  } | null;
+}
+
+const autoRenewKey = ['licensing', 'auto-renew'] as const;
+
+export function useAutoRenew(enabled = true) {
+  return useQuery({
+    queryKey: autoRenewKey,
+    queryFn: async () => {
+      const { data } = await api.get<AutoRenewSummary>('/v1/billing/auto-renew');
+      return data;
+    },
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useSetAutoRenew() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (autoRenew: boolean) => {
+      const { data } = await api.patch<AutoRenewSummary>('/v1/billing/auto-renew', {
+        autoRenew,
+      });
+      return data;
+    },
+    onSuccess: (data) => qc.setQueryData(autoRenewKey, data),
+  });
+}
+
+export function useRemoveStoredCard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await api.delete<AutoRenewSummary>('/v1/billing/card');
+      return data;
+    },
+    onSuccess: (data) => qc.setQueryData(autoRenewKey, data),
+  });
 }

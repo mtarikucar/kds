@@ -3,12 +3,32 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  Optional,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import * as crypto from "crypto";
 import axios from "axios";
 import { Prisma } from "@prisma/client";
 import { decryptString } from "../../../common/helpers/encryption.helper";
+import {
+  buildCapiDeleteToken,
+  buildCapiListToken,
+  buildDirectFormFields,
+  isValidMerchantOid,
+  normalizeTestMode,
+  parseCapiCards,
+  PaytrBasket,
+  PaytrIntegration,
+  PaytrStoredCard,
+  PAYTR_CAPI_DELETE_ENDPOINT,
+  PAYTR_CAPI_LIST_ENDPOINT,
+  PAYTR_DIRECT_ENDPOINT,
+  resolveIntegration,
+} from "./paytr-direct.util";
+import {
+  PaytrSessionPurpose,
+  PaytrSessionService,
+} from "./paytr-session.service";
 
 /**
  * PayTR's TR merchant account only supports collecting TRY. The adapter
@@ -256,6 +276,18 @@ export interface GetIframeTokenInput {
   userIp: string;
   okUrl: string;
   failUrl: string;
+  /*
+   * Direkt API only (PAYTR_INTEGRATION=direct). Ignored by the iFrame path.
+   */
+  /** Tenant the payment belongs to (stored-card ownership). */
+  tenantId?: string;
+  /** Hosted page purpose; defaults from the oid prefix. */
+  purpose?: PaytrSessionPurpose;
+  /** Offer "store my card for automatic renewal" on the hosted page. */
+  offerStoreCard?: boolean;
+  /** What the stored card would be charged at the next renewal, and when. */
+  renewalCents?: number | null;
+  renewalChargeAt?: Date | null;
 }
 
 export interface GetIframeTokenResult {
@@ -285,6 +317,39 @@ export interface ChargeRecurringResult {
   status: "success" | "failed";
   reason?: string;
   raw: unknown;
+}
+
+export interface ChargeStoredCardInput {
+  merchantOid: string;
+  amountCents: number;
+  /** Plaintext PayTR tokens (decrypt before calling). */
+  utoken: string;
+  ctoken: string;
+  email: string;
+  userName: string;
+  userAddress: string;
+  userPhone: string;
+  /** The IP of the 3-D Secure payment that stored the card. */
+  userIp: string;
+  basket: PaytrBasket;
+  okUrl: string;
+  failUrl: string;
+}
+
+export interface ChargeStoredCardResult {
+  status: "success" | "failed" | "wait_callback" | "unknown";
+  reason?: string;
+  tryAgain?: boolean;
+  raw: unknown;
+}
+
+function parseMaybeJson(data: unknown): any {
+  if (typeof data !== "string") return data ?? {};
+  try {
+    return JSON.parse(data);
+  } catch {
+    return {};
+  }
 }
 
 export interface RefundInput {
@@ -343,7 +408,12 @@ export interface InstallmentTableResult {
 export class PaytrAdapter {
   private readonly logger = new Logger(PaytrAdapter.name);
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    // Optional only so hand-constructed specs keep compiling; the module
+    // always provides it, and the direct path refuses to run without it.
+    @Optional() private readonly sessions?: PaytrSessionService,
+  ) {
     // PAYTR_USE_FAKE_ADAPTER is an E2E-only short-circuit that mints
     // synthetic "successful" tokens without hitting PayTR — useful for
     // CI / dev. In production the flag MUST be off; leaving it on means
@@ -375,6 +445,28 @@ export class PaytrAdapter {
     return { merchantId, merchantKey, merchantSalt, testMode };
   }
 
+  /** PAYTR_INTEGRATION=direct|iframe (default direct). */
+  get integration(): PaytrIntegration {
+    return resolveIntegration(this.config.get<string>("PAYTR_INTEGRATION"));
+  }
+
+  /** Normalised "0"/"1" test-mode flag the Direkt API forms carry. */
+  get directTestMode(): "0" | "1" {
+    return normalizeTestMode(this.config.get<string>("PAYTR_TEST_MODE"));
+  }
+
+  private get isFake(): boolean {
+    return this.config.get<string>("PAYTR_USE_FAKE_ADAPTER") === "true";
+  }
+
+  /**
+   * Start a hosted payment. The name is historical: with
+   * PAYTR_INTEGRATION=iframe this mints a PayTR iFrame token; with the
+   * default `direct` it creates a PaytrPaymentSession and returns OUR hosted
+   * page (`${FRONTEND_URL}/pay/<id>`) as `paymentLink`, so every caller that
+   * just navigates to `paymentLink` keeps working unchanged. `token` is the
+   * session id in that case.
+   */
   async getIframeToken(
     input: GetIframeTokenInput,
   ): Promise<GetIframeTokenResult> {
@@ -405,6 +497,10 @@ export class PaytrAdapter {
         amount: paymentAmount,
         currency: "TL",
       };
+    }
+
+    if (this.integration === "direct") {
+      return this.createDirectSession(input, paymentAmount);
     }
 
     const userBasketBase64 = encodeUserBasket(input.userBasket);
@@ -480,6 +576,282 @@ export class PaytrAdapter {
       amount: paymentAmount,
       currency: "TL",
     };
+  }
+
+  private async createDirectSession(
+    input: GetIframeTokenInput,
+    paymentAmountKurus: string,
+  ): Promise<GetIframeTokenResult> {
+    if (!this.sessions) {
+      throw new Error("PaytrSessionService is not wired (direct mode)");
+    }
+    if (!isValidMerchantOid(input.merchantOid)) {
+      // PayTR rejects anything but [A-Za-z0-9]{1,64}; fail before a session
+      // exists rather than on PayTR's error page in front of the buyer.
+      throw new BadRequestException(
+        `PayTR merchant_oid must be alphanumeric (got "${input.merchantOid}")`,
+      );
+    }
+    const amountCents = Number(paymentAmountKurus);
+    const purpose: PaytrSessionPurpose =
+      input.purpose ??
+      (input.merchantOid.startsWith("SP") ? "self_pay" : "other");
+    const session = await this.sessions.create({
+      merchantOid: input.merchantOid,
+      tenantId: input.tenantId ?? null,
+      purpose,
+      amountCents,
+      currency: "TRY",
+      email: input.email,
+      userName: input.userName,
+      userAddress: input.userAddress,
+      userPhone: input.userPhone,
+      basket: input.userBasket,
+      okUrl: input.okUrl,
+      failUrl: input.failUrl,
+      offerStoreCard: input.offerStoreCard === true,
+      renewalCents: input.renewalCents ?? null,
+      renewalChargeAt: input.renewalChargeAt ?? null,
+    });
+    const frontend = (
+      this.config.get<string>("FRONTEND_URL") ?? "http://localhost:5173"
+    ).replace(/\/+$/, "");
+    return {
+      token: session.id,
+      paymentLink: `${frontend}/pay/${session.id}`,
+      merchantOid: input.merchantOid,
+      amount: paymentAmountKurus,
+      currency: "TL",
+    };
+  }
+
+  /**
+   * Where PayTR sends the browser back after 3-D Secure. PayTR POSTs to the
+   * fail URL (with fail_message), and the SPA host is static nginx that
+   * answers POST with 405 — so both land on a tiny backend redirector that
+   * 303s to the caller's real ok/fail URL.
+   */
+  directReturnUrls(sessionId: string): { okUrl: string; failUrl: string } {
+    const base =
+      // `||`, not `??`: compose passes an unset variable through as "".
+      (
+        this.config.get<string>("PAYTR_RETURN_BASE_URL") ||
+        this.config.get<string>("FRONTEND_URL") ||
+        "http://localhost:5173"
+      ).replace(/\/+$/, "");
+    const root = `${base}/api/v1/payments/paytr/return/${sessionId}`;
+    return { okUrl: `${root}/ok`, failUrl: `${root}/fail` };
+  }
+
+  /**
+   * The signed, card-less fields of the Direkt API form for one hosted
+   * session, computed for the IP that will post it (PayTR binds the token to
+   * user_ip).
+   */
+  buildDirectForm(
+    session: {
+      id: string;
+      merchantOid: string;
+      amountCents: number;
+      email: string;
+      userName: string;
+      userAddress: string;
+      userPhone: string;
+      basketJson: unknown;
+    },
+    userIp: string,
+    clientLang: "tr" | "en" = "tr",
+  ): { action: string; fields: Record<string, string> } {
+    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+    const { okUrl, failUrl } = this.directReturnUrls(session.id);
+    const fields = buildDirectFormFields(
+      {
+        merchantId,
+        merchantOid: session.merchantOid,
+        userIp,
+        email: session.email,
+        amountCents: session.amountCents,
+        userName: session.userName,
+        userAddress: session.userAddress,
+        userPhone: session.userPhone,
+        basket: (session.basketJson ?? []) as PaytrBasket,
+        okUrl,
+        failUrl,
+        testMode: this.directTestMode,
+        non3d: "0",
+        clientLang,
+      },
+      { merchantKey, merchantSalt },
+    );
+    return { action: PAYTR_DIRECT_ENDPOINT, fields };
+  }
+
+  /**
+   * Cards PayTR holds under a utoken (capi/list). Throws on an explicit PayTR
+   * error or an unreachable gateway — callers decide whether that is fatal.
+   */
+  async listCards(utoken: string): Promise<PaytrStoredCard[]> {
+    if (this.isFake) {
+      return [
+        {
+          ctoken: `fake-ctoken-${utoken.slice(-6)}`,
+          last4: "0004",
+          requireCvv: false,
+          month: "12",
+          year: "30",
+          bank: "Fake Bank",
+          name: "Fake Card",
+          brand: "VISA",
+          type: "credit",
+          businessCard: false,
+          schema: "VISA",
+        },
+      ];
+    }
+    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+    const form = new URLSearchParams({
+      merchant_id: merchantId,
+      utoken,
+      paytr_token: buildCapiListToken(utoken, { merchantKey, merchantSalt }),
+    });
+    let response;
+    try {
+      response = await axios.post(PAYTR_CAPI_LIST_ENDPOINT, form.toString(), {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        timeout: 15_000,
+      });
+    } catch (err: any) {
+      this.logger.error(`PayTR capi/list HTTP failure: ${err?.message}`);
+      throw new BadGatewayException("PayTR is currently unreachable");
+    }
+    return parseCapiCards(response.data);
+  }
+
+  /** Delete one stored card (capi/delete). Best effort: never throws. */
+  async deleteCard(
+    utoken: string,
+    ctoken: string,
+  ): Promise<{ status: "success" | "failed"; reason?: string }> {
+    if (this.isFake) return { status: "success" };
+    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+    const form = new URLSearchParams({
+      merchant_id: merchantId,
+      ctoken,
+      utoken,
+      paytr_token: buildCapiDeleteToken(ctoken, utoken, {
+        merchantKey,
+        merchantSalt,
+      }),
+    });
+    try {
+      const response = await axios.post(
+        PAYTR_CAPI_DELETE_ENDPOINT,
+        form.toString(),
+        {
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          timeout: 15_000,
+        },
+      );
+      const body = parseMaybeJson(response.data);
+      if (body?.status === "success") return { status: "success" };
+      return { status: "failed", reason: String(body?.err_msg ?? "unknown") };
+    } catch (err: any) {
+      this.logger.error(`PayTR capi/delete HTTP failure: ${err?.message}`);
+      return { status: "failed", reason: "paytr_unreachable" };
+    }
+  }
+
+  /**
+   * Unattended charge of a stored card (Direkt API recurring_payment=1,
+   * non_3d=1). Needs PayTR's recurring permission on the store.
+   *
+   * Never throws. `unknown` means we could not learn the outcome (network
+   * error / timeout): the card MAY have been charged, so the caller must
+   * leave the intent pending and let the notification (or an inquiry)
+   * decide — never treat it as a failure and retry.
+   */
+  async chargeStoredCard(
+    input: ChargeStoredCardInput,
+  ): Promise<ChargeStoredCardResult> {
+    if (!isValidMerchantOid(input.merchantOid)) {
+      return {
+        status: "failed",
+        reason: `invalid merchant_oid "${input.merchantOid}"`,
+        raw: null,
+      };
+    }
+    if (this.isFake) {
+      const forced = this.config.get<string>("PAYTR_FAKE_RECURRING_STATUS");
+      const status: ChargeStoredCardResult["status"] =
+        forced === "failed" || forced === "wait_callback" ? forced : "success";
+      return {
+        status,
+        reason: status === "failed" ? "fake decline" : undefined,
+        raw: { fake: true, merchantOid: input.merchantOid },
+      };
+    }
+    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+    const fields = buildDirectFormFields(
+      {
+        merchantId,
+        merchantOid: input.merchantOid,
+        userIp: input.userIp,
+        email: input.email,
+        amountCents: input.amountCents,
+        userName: input.userName,
+        userAddress: input.userAddress,
+        userPhone: input.userPhone,
+        basket: input.basket,
+        okUrl: input.okUrl,
+        failUrl: input.failUrl,
+        testMode: this.directTestMode,
+        non3d: "1",
+      },
+      { merchantKey, merchantSalt },
+    );
+    const form = new URLSearchParams({
+      ...fields,
+      utoken: input.utoken,
+      ctoken: input.ctoken,
+      recurring_payment: "1",
+      // No sync_mode: the store has no sync_mode permission (PayTR answers
+      // "yetkisi yok (sync_mode)"), and a recurring charge answers with
+      // JSON {status, msg, try_again} synchronously without it anyway.
+    });
+
+    let response;
+    try {
+      response = await axios.post(PAYTR_DIRECT_ENDPOINT, form.toString(), {
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        timeout: 30_000,
+      });
+    } catch (err: any) {
+      this.logger.error(
+        `PayTR recurring charge HTTP failure oid=${input.merchantOid}: ${err?.message}`,
+      );
+      return { status: "unknown", reason: "paytr_unreachable", raw: null };
+    }
+    const body = parseMaybeJson(response.data);
+    const status = String(body?.status ?? "").toLowerCase();
+    const reason =
+      body?.msg ?? body?.err_msg ?? body?.reason ?? body?.failed_reason_msg;
+    if (status === "success") return { status: "success", raw: body };
+    if (status === "wait_callback")
+      return { status: "wait_callback", raw: body };
+    if (status === "failed" || status === "error") {
+      return {
+        status: "failed",
+        reason: reason ? String(reason).slice(0, 300) : "declined",
+        tryAgain:
+          String(body?.try_again ?? "") === "1" || body?.try_again === true,
+        raw: body,
+      };
+    }
+    // An HTML page or an unexpected shape: we do not know what happened.
+    this.logger.error(
+      `PayTR recurring charge oid=${input.merchantOid} returned an unrecognised response`,
+    );
+    return { status: "unknown", reason: "unrecognised_response", raw: null };
   }
 
   async chargeRecurring(

@@ -38,7 +38,9 @@ describe("RenewalNotificationsService", () => {
       handlers,
       on: jest.fn((type: string, fn: any) => handlers.set(type, fn)),
     };
-    notifications = { sendRenewalReminder: jest.fn().mockResolvedValue(undefined) };
+    notifications = {
+      sendRenewalReminder: jest.fn().mockResolvedValue(undefined),
+    };
     svc = new RenewalNotificationsService(
       bus as any,
       prisma as any,
@@ -109,10 +111,42 @@ describe("RenewalNotificationsService", () => {
 
   it("only mails an ACTIVE admin", async () => {
     await fire();
-    expect((prisma.user.findFirst as any).mock.calls[0][0].where).toMatchObject({
-      tenantId: "t-1",
-      role: "ADMIN",
-      status: "ACTIVE",
+    expect((prisma.user.findFirst as any).mock.calls[0][0].where).toMatchObject(
+      {
+        tenantId: "t-1",
+        role: "ADMIN",
+        status: "ACTIVE",
+      },
+    );
+  });
+
+  it("auto-renew on with a chargeable card → the reminder says the card will be charged", async () => {
+    (prisma.tenantBillingProfile.findUnique as any).mockResolvedValue({
+      autoRenew: true,
+      utokenEnc: "v2:x",
+      ctokenEnc: "v2:y",
+      cardLast4: "4242",
+      cardRequireCvv: false,
     });
+    await fire();
+    expect(notifications.sendRenewalReminder).toHaveBeenCalledWith(
+      "owner@example.com",
+      expect.objectContaining({ autoRenew: true, cardLast4: "4242" }),
+    );
+  });
+
+  it("auto-renew on but no card (or a CVV-only card) → manual reminder copy", async () => {
+    (prisma.tenantBillingProfile.findUnique as any).mockResolvedValue({
+      autoRenew: true,
+      utokenEnc: "v2:x",
+      ctokenEnc: null,
+      cardLast4: null,
+      cardRequireCvv: false,
+    });
+    await fire();
+    expect(notifications.sendRenewalReminder).toHaveBeenCalledWith(
+      "owner@example.com",
+      expect.objectContaining({ autoRenew: false, cardLast4: null }),
+    );
   });
 });

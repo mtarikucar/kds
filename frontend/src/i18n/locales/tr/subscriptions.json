@@ -118,7 +118,7 @@
       "faqPaymentMethods": "Hangi ödeme yöntemlerini kabul ediyorsunuz?",
       "faqPaymentMethodsAnswer": "Tüm büyük kredi ve banka kartlarını güvenli Türk ödeme sağlayıcımız PayTR üzerinden kabul ediyoruz.",
       "faqCancelAnytime": "İstediğim zaman iptal edebilir miyim?",
-      "faqCancelAnytimeAnswer": "Evet. Yenileme manueldir; ödemediğinizde dönem sonunda yalnızca ücretli modüllerin erişimi kapanır. Ücretsiz çekirdek çalışmaya devam eder, verileriniz silinmez.",
+      "faqCancelAnytimeAnswer": "Evet. Otomatik yenilemeyi panelden istediğiniz zaman kapatabilirsiniz; yenileme ödenmediğinde dönem sonunda yalnızca ücretli modüllerin erişimi kapanır. Ücretsiz çekirdek çalışmaya devam eder, verileriniz silinmez.",
       "faqFreeTrial": "Ücretsiz deneme var mı?",
       "faqFreeTrialAnswer": "Deneme süresi yok — çekirdek özellikler süresiz ücretsiz. POS, mutfak ekranı, menü, masa, QR menü ve temel raporlar için kredi kartı ya da lisans gerekmez."
     },

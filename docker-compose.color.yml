@@ -51,6 +51,9 @@ services:
       PAYTR_MERCHANT_SALT: ${PAYTR_MERCHANT_SALT}
       PAYTR_BASE_URL: ${PAYTR_BASE_URL:-https://www.paytr.com}
       PAYTR_TEST_MODE: ${PAYTR_TEST_MODE:-false}
+      PAYTR_INTEGRATION: ${PAYTR_INTEGRATION:-direct}
+      PAYTR_RETURN_BASE_URL: ${PAYTR_RETURN_BASE_URL:-}
+      BILLING_ALERT_EMAIL: ${BILLING_ALERT_EMAIL:-contact@hummytummy.com}
       BACKEND_URL: ${BACKEND_URL:-https://hummytummy.com}
       EMAIL_HOST: ${EMAIL_HOST}
       EMAIL_PORT: ${EMAIL_PORT:-587}

@@ -17,7 +17,7 @@ export const FAQ: QA[] = [
   },
   {
     q: "Ücretli modüller nasıl fiyatlanıyor ve nasıl yenileniyor?",
-    a: "Ek modüller yıllıktır ve bir yıllık HummyTummy lisansı ön koşuludur — lisans hem satın almak hem kullanmak için gerekir. Lisansı aldığınız gün hesabınızın yıl dönümü olur; yıl içinde eklediğiniz her kalem yıl dönümüne kalan gün kadar orantılı fiyatlanır, böylece tek faturanız ve tek yenileme tarihiniz olur. Tahsilat PayTR üzerinden TRY olarak yapılır. Yenileme manueldir: kart saklamayız, otomatik çekim yapmayız. 30, 7 ve 1 gün kala hatırlatır, ardından 7 gün ek süre tanırız. Ödenmezse yalnızca o ücretli kalemlerin erişimi kapanır — veriniz silinmez, ödeme yapıldığında aynen geri açılır ve ücretsiz çekirdek hiç etkilenmez.",
+    a: "Ek modüller yıllıktır ve bir yıllık HummyTummy lisansı ön koşuludur — lisans hem satın almak hem kullanmak için gerekir. Lisansı aldığınız gün hesabınızın yıl dönümü olur; yıl içinde eklediğiniz her kalem yıl dönümüne kalan gün kadar orantılı fiyatlanır, böylece tek faturanız ve tek yenileme tarihiniz olur. Tahsilat PayTR üzerinden TRY olarak yapılır. Otomatik yenileme isteğe bağlıdır: ödeme sırasında seçerseniz kartınız PayTR'de saklanır ve yenileme süre bitmeden 1 gün önce otomatik çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. 30, 7 ve 1 gün kala hatırlatır, ardından 7 gün ek süre tanırız. Ödenmezse yalnızca o ücretli kalemlerin erişimi kapanır — veriniz silinmez, ödeme yapıldığında aynen geri açılır ve ücretsiz çekirdek hiç etkilenmez.",
   },
   {
     q: "Sistemi dolu haliyle, örnek verilerle görebilir miyim?",

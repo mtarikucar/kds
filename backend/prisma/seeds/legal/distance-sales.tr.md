@@ -2,7 +2,7 @@
 
 ## HummyTummy — Mesafeli Hizmet Satış Sözleşmesi
 
-**Son Güncelleme:** 9 Aralık 2026 | **Sürüm:** 3.0
+**Son Güncelleme:** 15 Aralık 2026 | **Sürüm:** 3.1
 
 İşbu sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri uyarınca düzenlenmiştir.
 
@@ -51,14 +51,19 @@ POS terminalleri, mutfak ekranları, yazıcılar, tabletler ve aksesuarlar. Her 
 - Fiyat değişiklikleri mevcut abonelik dönemini etkilemez; bir sonraki dönemin başından itibaren geçerli olur ve en az 30 gün önce bildirilir.
 
 ### 4.2 Ödeme Yöntemleri
-- **Kredi/Banka Kartı:** PayTR güvenli ödeme altyapısı üzerinden (3D Secure destekli). Kart bilgileri Satıcı tarafından saklanmaz.
+- **Kredi/Banka Kartı:** PayTR güvenli ödeme altyapısı üzerinden (3D Secure destekli). Kart bilgileri doğrudan PayTR'ye iletilir; Satıcının sunucularına ulaşmaz ve Satıcı tarafından saklanmaz.
 - **Banka Havalesi/EFT:** Ödeme ekranında gösterilen hesaba, dekonttaki referans numarası ile.
 
-### 4.3 Otomatik Yenileme
-Abonelikler, iptal edilmediği sürece her dönem sonunda otomatik olarak yenilenir. Yenileme tarihinden en az 7 gün önce bildirim yapılır.
+### 4.3 Kart Saklama ve Otomatik Yenileme
+- Yıllık kalemler (lisans, modül, entegrasyon, kapasite) yıl dönümünde yenilenir. Alıcı, ödeme sayfasında "Otomatik yenileme" seçeneğini işaretleyerek kartının PayTR nezdinde saklanmasına ve yenileme bedelinin bu karttan otomatik olarak tahsil edilmesine onay verebilir. Bu seçenek isteğe bağlıdır; işaretlenmezse yenileme ödemesi Alıcı tarafından elle yapılır.
+- Kart bilgileri yalnızca PayTR tarafından saklanır. Satıcı kart numarasını, son kullanma tarihini veya güvenlik kodunu görmez ve saklamaz; yalnızca PayTR'nin verdiği anonim kart anahtarını ve kartın son dört hanesi, bankası gibi gösterim bilgilerini tutar.
+- Otomatik yenileme açıksa, yenileme bedeli lisans süresinin bitiminden **1 gün önce** kayıtlı karttan tahsil edilir. Tahsil edilen tutar, yenileme tarihinde geçerli olan yenileme fiyatıdır (kurucu müşteri yenileme fiyatı gibi kampanya koşulları, yalnızca ilgili kampanyada belirtilen dönem için uygulanır). Tutar ve tarih, yenileme tarihinden 30, 7 ve 1 gün önce e-posta ile bildirilir.
+- Alıcı, otomatik yenilemeyi ve kayıtlı kartını yönetim panelindeki **Lisans & Erişim → Otomatik yenileme** bölümünden istediği zaman kapatabilir veya silebilir. Kapatma, henüz tahsil edilmemiş yenilemeler için geçerlidir.
+- Otomatik yenileme ile yapılan tahsilatlar için, İade Politikası'nda ve işbu sözleşmede belirtilenler dışında kısmi veya kullanılmayan süreye karşılık iade yapılmaz.
 
 ### 4.4 Başarısız Ödeme
-Ödeme başarısız olursa 3 gün içinde yeniden denenir. 3 başarısız denemeden sonra abonelik askıya alınır; 14 gün içinde ödeme yapılmazsa hesap sınırlandırılır.
+- Otomatik yenileme tahsilatı başarısız olursa, yenileme tarihinden 1 gün önce başlayarak günde bir kez olmak üzere en fazla 4 kez yeniden denenir ve her başarısız denemede Alıcıya e-posta ile bilgi verilir.
+- Yenileme, yenileme tarihinden itibaren 7 günlük ek süre içinde ödenmezse yalnızca ilgili ücretli kalemlere erişim kapanır; ücretsiz çekirdek çalışmaya devam eder ve hiçbir veri silinmez. Ödeme yapıldığında erişim aynen geri açılır.
 
 ---
 

@@ -122,6 +122,7 @@ export class PaytrPaymentProvider implements PaymentProvider, OnModuleInit {
       userBasket = [[req.purpose, (req.amountCents / 100).toFixed(2), 1]];
     }
 
+    const meta = (req.metadata ?? {}) as Record<string, unknown>;
     const result = await this.paytr.getIframeToken({
       amount: req.amountCents / 100,
       currency: req.currency,
@@ -134,6 +135,19 @@ export class PaytrPaymentProvider implements PaymentProvider, OnModuleInit {
       userBasket,
       okUrl: req.returnUrl ?? "https://hummytummy.com/checkout/success",
       failUrl: req.returnUrl ?? "https://hummytummy.com/checkout/failure",
+      // Direkt API hosted page hints (ignored by the iFrame path). The
+      // checkout rail decides whether the buyer is offered card storage for
+      // automatic renewal and what that renewal would cost.
+      tenantId: req.tenantId,
+      purpose:
+        (meta.paytrPurpose as "checkout" | "renewal" | undefined) ?? "checkout",
+      offerStoreCard: meta.offerStoreCard === true,
+      renewalCents:
+        typeof meta.renewalCents === "number" ? meta.renewalCents : null,
+      renewalChargeAt:
+        typeof meta.renewalChargeAt === "string"
+          ? new Date(meta.renewalChargeAt)
+          : null,
     });
     return {
       providerId: this.id,

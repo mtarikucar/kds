@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+    .header { background: #DC2626; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+    .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 8px 8px; }
+    .button { display: inline-block; padding: 12px 30px; background: #F59E0B; color: white; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+    .warning { background: #FEE2E2; padding: 15px; border-left: 4px solid #DC2626; margin: 20px 0; }
+    .safe { background: #ECFDF5; padding: 15px; border-left: 4px solid #10B981; margin: 20px 0; font-size: 14px; }
+    .muted { color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Otomatik yenileme ödemesi alınamadı</h1>
+  </div>
+  <div class="content">
+    <p>Merhaba {{tenantName}},</p>
+
+    <div class="warning">
+      {{anniversaryAt}} tarihli yıllık yenilemeniz için kayıtlı kartınızdan{{#if cardLast4}} (•••• {{cardLast4}}){{/if}} <strong>{{totalFormatted}}</strong> tahsil etmeye çalıştık, ancak ödeme alınamadı.<br>
+      <span class="muted">Deneme {{attempt}} / {{maxAttempts}}{{#if reason}} — bankanın/PayTR'nin yanıtı: {{reason}}{{/if}}</span>
+    </div>
+
+    {{#if isFinal}}
+    <p><strong>Bu son otomatik denemeydi.</strong> Kartınızdan tekrar çekim denemeyeceğiz. Ek süre bitmeden ({{graceEndsAt}}) yenilemeyi aşağıdaki bağlantıdan elle ödeyebilirsiniz:</p>
+    {{else}}
+    <p>Kartınızdan <strong>{{nextAttemptDate}}</strong> tarihinde tekrar deneyeceğiz. Beklemek istemezseniz yenilemeyi şimdi elle ödeyebilir ya da kartınızı değiştirebilirsiniz:</p>
+    {{/if}}
+
+    <a href="{{renewUrl}}" class="button">Yenilemeyi öde →</a>
+
+    <div class="safe">
+      <strong>Hiçbir veriniz silinmez.</strong><br>
+      Yenileme tarihinden sonra 7 gün ek süreniz var. Bu sürede ödenmezse yalnızca ücretli modüller kapanır; POS, mutfak ekranı, menü, QR menü, sipariş ve kasa ücretsiz çalışmaya devam eder. Ödediğiniz anda kapanan modüller aynen geri açılır.
+    </div>
+
+    <p class="muted">Otomatik yenilemeyi panelde Lisans &amp; Erişim → Otomatik yenileme bölümünden kapatabilirsiniz. Bu e-postayı {{tenantName}} hesabının yöneticisi olduğunuz için aldınız.</p>
+  </div>
+</body>
+</html>

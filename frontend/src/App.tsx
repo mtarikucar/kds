@@ -65,6 +65,10 @@ const OrderTrackingPage = lazyWithReload(
 const QrPaymentResultPage = lazyWithReload(
   () => import("./pages/qr-menu/QrPaymentResultPage"),
 );
+// Public PayTR Direkt API card page; reached from the checkout paymentLink.
+const PaytrPaymentPage = lazyWithReload(
+  () => import("./features/payments/paytr/PaytrPaymentPage"),
+);
 const LoyaltyPage = lazyWithReload(() => import("./pages/qr-menu/LoyaltyPage"));
 const SubdomainQRMenuPage = lazyWithReload(
   () => import("./pages/qr-menu/SubdomainQRMenuPage"),
@@ -343,6 +347,7 @@ function App() {
           <Route path="/legal/kvkk" element={<KvkkPage />} />
           <Route path="/legal/distance-sales" element={<DistanceSalesPage />} />
           <Route path="/legal/refund-policy" element={<RefundPolicyPage />} />
+          <Route path="/pay/:sessionId" element={<PaytrPaymentPage />} />
           <Route path="/qr-menu/:tenantId" element={<QRMenuPage />} />
           <Route path="/qr-menu/:tenantId/cart" element={<CartPage />} />
           <Route

@@ -130,5 +130,58 @@
     "loading": "Yasal belgeler yükleniyor…",
     "unavailable": "Yasal belgeler şu anda yüklenemedi. Ödeme, belgeler onaylanmadan başlatılamaz.",
     "required": "Devam etmek için üç yasal belgeyi de onaylayın."
+  },
+  "pay": {
+    "title": "Güvenli ödeme",
+    "loading": "Ödeme bilgileri yükleniyor…",
+    "summary": "Sipariş özeti",
+    "total": "Toplam",
+    "testMode": "TEST MODU",
+    "submit": "{{amount}} öde",
+    "secureNote": "Kart bilgileriniz sunucularımıza gelmez; doğrudan PayTR'ye iletilir ve ödeme 3D Secure ile bankanızın onay ekranında tamamlanır.",
+    "fields": {
+      "owner": "Kart üzerindeki isim",
+      "number": "Kart numarası",
+      "expiry": "Son kullanma (AA/YY)",
+      "expiryPlaceholder": "AA/YY",
+      "cvv": "CVV"
+    },
+    "storeCard": {
+      "label": "Otomatik yenileme: Kartım PayTR'de güvenle saklansın; lisans süresi bitmeden 1 gün önce {{amount}} TL kayıtlı kartımdan otomatik çekilsin. İstediğim zaman panelden kapatabilirim.",
+      "when": "İlk otomatik çekim tarihi: {{date}}"
+    },
+    "errors": {
+      "owner": "Kart üzerindeki ismi girin.",
+      "number": "Geçerli bir kart numarası girin.",
+      "expiry": "Geçerli bir son kullanma tarihi girin (AA/YY).",
+      "cvv": "Geçerli bir CVV girin.",
+      "completed": "Bu ödeme zaten tamamlandı.",
+      "failed": "Bu ödeme denemesi başarısız oldu. Lütfen ödemeyi panelden yeniden başlatın.",
+      "expired": "Ödeme bağlantısının süresi doldu. Lütfen ödemeyi panelden yeniden başlatın.",
+      "notFound": "Ödeme bağlantısı bulunamadı.",
+      "generic": "Ödeme başlatılamadı. Lütfen biraz sonra tekrar deneyin."
+    }
+  },
+  "autoRenew": {
+    "eyebrow": "Abonelik ve ödeme",
+    "title": "Otomatik yenileme",
+    "loading": "Yükleniyor…",
+    "loadError": "Otomatik yenileme bilgisi alınamadı.",
+    "on": "Otomatik yenileme açık",
+    "off": "Otomatik yenileme kapalı",
+    "nextCharge": "Sonraki çekim: {{date}} — {{amount}} kayıtlı kartınızdan çekilecek.",
+    "offHint": "Açarsanız lisansınız, süresi bitmeden 1 gün önce kayıtlı kartınızdan yenilenir.",
+    "noCardHint": "Otomatik yenileme için kayıtlı kart gerekir.",
+    "toggleLabel": "Otomatik yenilemeyi aç/kapat",
+    "card": "Kart",
+    "expires": "Son kullanma: {{date}}",
+    "change": "Kartı değiştir",
+    "remove": "Kartı sil",
+    "removeConfirm": "Evet, kartı sil",
+    "cancel": "Vazgeç",
+    "noCard": "Kayıtlı kartınız yok. Bir sonraki ödemenizde \"Otomatik yenileme\" kutusunu işaretleyerek kartınızı PayTR'de güvenle saklayabilirsiniz.",
+    "removeWarning": "Kart PayTR'den silinir ve otomatik yenileme kapanır. Lisansınızı süresi dolmadan elle yenilemeniz gerekir.",
+    "changeHint": "Kartınızı değiştirmek için bir sonraki yenileme ödemesinde yeni kartınızla ödeyip \"Otomatik yenileme\" kutusunu işaretleyin. Yenileme dönemi açıldığında bu düğme sizi doğrudan ödeme sayfasına götürür.",
+    "saveError": "Değişiklik kaydedilemedi."
   }
 }

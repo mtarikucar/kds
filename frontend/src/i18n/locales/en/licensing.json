@@ -130,5 +130,58 @@
     "loading": "Loading the legal documents…",
     "unavailable": "The legal documents could not be loaded. Checkout cannot start until they are accepted.",
     "required": "Accept all three legal documents to continue."
+  },
+  "pay": {
+    "title": "Secure payment",
+    "loading": "Loading payment details…",
+    "summary": "Order summary",
+    "total": "Total",
+    "testMode": "TEST MODE",
+    "submit": "Pay {{amount}}",
+    "secureNote": "Your card details never reach our servers; they go directly to PayTR and the payment is completed with 3D Secure on your bank's confirmation screen.",
+    "fields": {
+      "owner": "Name on card",
+      "number": "Card number",
+      "expiry": "Expiry (MM/YY)",
+      "expiryPlaceholder": "MM/YY",
+      "cvv": "CVV"
+    },
+    "storeCard": {
+      "label": "Automatic renewal: store my card securely at PayTR and charge {{amount}} TL to it automatically 1 day before my licence expires. I can turn this off from the panel at any time.",
+      "when": "First automatic charge: {{date}}"
+    },
+    "errors": {
+      "owner": "Enter the name on the card.",
+      "number": "Enter a valid card number.",
+      "expiry": "Enter a valid expiry date (MM/YY).",
+      "cvv": "Enter a valid CVV.",
+      "completed": "This payment has already been completed.",
+      "failed": "This payment attempt failed. Please start the payment again from the panel.",
+      "expired": "This payment link has expired. Please start the payment again from the panel.",
+      "notFound": "Payment link not found.",
+      "generic": "The payment could not be started. Please try again shortly."
+    }
+  },
+  "autoRenew": {
+    "eyebrow": "Subscription and payment",
+    "title": "Automatic renewal",
+    "loading": "Loading…",
+    "loadError": "Could not load automatic renewal details.",
+    "on": "Automatic renewal is on",
+    "off": "Automatic renewal is off",
+    "nextCharge": "Next charge: {{date}} — {{amount}} will be charged to your stored card.",
+    "offHint": "Turn it on and your licence renews from your stored card 1 day before it expires.",
+    "noCardHint": "Automatic renewal needs a stored card.",
+    "toggleLabel": "Toggle automatic renewal",
+    "card": "Card",
+    "expires": "Expires: {{date}}",
+    "change": "Change card",
+    "remove": "Remove card",
+    "removeConfirm": "Yes, remove card",
+    "cancel": "Cancel",
+    "noCard": "You have no stored card. Tick \"Automatic renewal\" on your next payment to store your card securely at PayTR.",
+    "removeWarning": "The card is deleted at PayTR and automatic renewal is turned off. You will need to renew your licence manually before it expires.",
+    "changeHint": "To change your card, pay your next renewal with the new card and tick \"Automatic renewal\". Once the renewal period opens, this button takes you straight to the payment page.",
+    "saveError": "The change could not be saved."
   }
 }
