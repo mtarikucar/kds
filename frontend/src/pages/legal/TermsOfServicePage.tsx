@@ -30,7 +30,7 @@ const TermsOfServicePage: React.FC = () => {
             {isEnglish ? 'Terms of Service' : 'Hizmet Şartları'}
           </h1>
           <p className="text-slate-500 mb-8">
-            {isEnglish ? 'Last updated: August 2026' : 'Son güncelleme: Ağustos 2026'}
+            {isEnglish ? 'Last updated: December 2026' : 'Son güncelleme: Aralık 2026'}
           </p>
 
           <div className="prose prose-gray max-w-none">
@@ -64,7 +64,7 @@ const TermsOfServicePage: React.FC = () => {
                   <li>Paid items are the annual Maintenance, Support & Updates together with individually purchased annual modules, integrations and capacity items, plus one-time credit packs and services. The licence is a prerequisite for buying and using any paid module.</li>
                   <li>All listed prices are in Turkish Lira and include VAT (KDV).</li>
                   <li>Annual items are billed in advance and prorated by day to the days remaining until your account's anniversary, so everything lands on a single invoice that renews on a single date.</li>
-                  <li>Renewal is manual. We do not store your card and never charge it automatically; we remind you 30, 7 and 1 day before your anniversary.</li>
+                  <li>Automatic renewal is optional. If you tick "automatic renewal" on the payment page, your card is stored by PayTR (never on our servers) and the renewal is charged to it 1 day before your licence expires, at the renewal price applicable on that date. You can turn automatic renewal off or delete the card at any time under Licence &amp; Access → Automatic renewal. Without it, renewal is paid manually. Either way we remind you 30, 7 and 1 day before your anniversary. No partial refunds are made for automatically renewed periods beyond what the Refund Policy and the Distance Sales Agreement provide.</li>
                   <li>If a renewal goes unpaid, a 7-day grace period follows. After it, access to the affected paid items stops — the free core keeps working, your data is not deleted, and access is restored as soon as payment is made.</li>
                   <li>Payments are collected through PayTR in Turkish Lira only. Card details are never stored on our servers.</li>
                   <li>
@@ -147,7 +147,7 @@ const TermsOfServicePage: React.FC = () => {
                   <li>Ücretli kalemler: yıllık Bakım, Destek ve Güncelleme kalemi ile tek tek satın alınan yıllık modüller, entegrasyonlar ve kapasite kalemleri; ayrıca tek seferlik kontör paketleri ve hizmetler. Bakım, Destek ve Güncelleme kalemi, ücretli modülleri satın almanın ve kullanmanın ön koşuludur; öncelikli destek ve e-Fatura gönderimi bu kalemin içindedir.</li>
                   <li>Yayınlanan tüm fiyatlar Türk Lirası cinsindendir ve KDV dahildir.</li>
                   <li>Yıllık kalemler peşin faturalandırılır ve hesabınızın yıl dönümüne kalan gün sayısına göre gün bazlı orantılanır; böylece tüm kalemleriniz tek faturada toplanır ve tek tarihte yenilenir.</li>
-                  <li>Yenileme manueldir. Kartınızı saklamayız ve otomatik tahsilat yapmayız; yıl dönümünüze 30, 7 ve 1 gün kala hatırlatırız.</li>
+                  <li>Otomatik yenileme isteğe bağlıdır. Ödeme sayfasında "otomatik yenileme" seçeneğini işaretlerseniz kartınız PayTR'de saklanır (bizim sunucularımızda asla) ve yenileme bedeli, lisans süreniz bitmeden 1 gün önce, o tarihte geçerli yenileme fiyatı üzerinden bu karttan tahsil edilir. Otomatik yenilemeyi ve kayıtlı kartınızı Lisans &amp; Erişim → Otomatik yenileme bölümünden istediğiniz zaman kapatabilir veya silebilirsiniz. Seçmezseniz yenileme elle ödenir. Her iki durumda da yıl dönümünüze 30, 7 ve 1 gün kala hatırlatırız. Otomatik yenilenen dönemler için İade Politikası ve Mesafeli Satış Sözleşmesi'nde belirtilenler dışında kısmi iade yapılmaz.</li>
                   <li>Yenileme ödenmezse 7 günlük ek süre tanınır. Bu sürenin sonunda yalnızca ilgili ücretli kalemlerin erişimi kapanır; ücretsiz çekirdek çalışmaya devam eder, verileriniz silinmez ve ödeme yapıldığında erişim aynen geri açılır.</li>
                   <li>Tahsilat PayTR üzerinden yalnızca Türk Lirası ile yapılır. Kart bilgileriniz sunucularımızda saklanmaz.</li>
                   <li>
