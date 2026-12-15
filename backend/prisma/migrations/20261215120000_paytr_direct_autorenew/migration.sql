@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS "paytr_payment_sessions" (
     "renewalCents"    INTEGER,
     "renewalChargeAt" TIMESTAMP(3),
     "utokenEnc"       TEXT,
+    "clientIp"        TEXT,
     "status"          TEXT NOT NULL DEFAULT 'created',
     "expiresAt"       TIMESTAMP(3) NOT NULL,
     "createdAt"       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS "tenant_billing_profiles" (
     "cardSavedAt"     TIMESTAMP(3),
     "cardIp"          TEXT,
     "consentAt"       TIMESTAMP(3),
+    "cardSourceOid"   TEXT,
     "createdAt"       TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt"       TIMESTAMP(3) NOT NULL,
     CONSTRAINT "tenant_billing_profiles_pkey" PRIMARY KEY ("id")

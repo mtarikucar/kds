@@ -6127,6 +6127,9 @@ model PaytrPaymentSession {
   /// utoken PayTR returned for this payment (encrypted). Also captured from
   /// test-mode notifications, which never settle anything.
   utokenEnc       String?
+  /// Public IP that submitted the card form (what PayTR saw as user_ip);
+  /// kept as the stored card's IP for later unattended charges.
+  clientIp        String?
   /// created | submitted | completed | failed
   status          String    @default("created")
   expiresAt       DateTime
@@ -6166,6 +6169,9 @@ model TenantBillingProfile {
   cardIp          String?
   /// When the buyer accepted auto-renewal (ticked the box on the pay page).
   consentAt       DateTime?
+  /// merchant_oid of the payment that stored the current card. Makes the
+  /// notification handler idempotent across PayTR's retries.
+  cardSourceOid   String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
