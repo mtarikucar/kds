@@ -26,6 +26,7 @@ import {
 import { CreatePayIntentDto } from "../../customer-orders/dto/pay-intent.dto";
 import { getClientIp } from "../../../common/helpers/client-ip.helper";
 import { CreateDisplayOrderDto } from "../dto/create-display-order.dto";
+import { KIOSK_KEY_PREFIX } from "../kiosk.service";
 import { CreateDisplayRequestDto } from "../dto/create-display-request.dto";
 import { CreateDisplayPayIntentDto } from "../dto/create-display-pay-intent.dto";
 
@@ -96,7 +97,14 @@ export class DisplayController {
       longitude:
         tenant?.longitude != null ? Number(tenant.longitude) : undefined,
     };
-    return this.customerOrders.createOrder(dto);
+    // A first-party kiosk (built-in kiosk key) isn't gated by the QR-menu
+    // switches; a partner screen still is.
+    const key = await this.prisma.partnerApiKey.findUnique({
+      where: { id: req.screen.partnerApiKeyId },
+      select: { keyId: true },
+    });
+    const kiosk = !!key?.keyId.startsWith(KIOSK_KEY_PREFIX);
+    return this.customerOrders.createOrder(dto, { kiosk });
   }
 
   @Post("waiter-requests")

@@ -12,6 +12,11 @@ import { ScreenScopeGuard } from "./guards/screen-scope.guard";
 import { PartnerApiKeysController } from "./controllers/partner-api-keys.controller";
 import { PartnerScreenSessionsController } from "./controllers/partner-screen-sessions.controller";
 import { DisplayController } from "./controllers/display.controller";
+import {
+  KioskAdminController,
+  KioskDeviceController,
+} from "./controllers/kiosk.controller";
+import { KioskService } from "./kiosk.service";
 
 /**
  * Partner Display API — third-party/remote-screen integration.
@@ -33,12 +38,15 @@ import { DisplayController } from "./controllers/display.controller";
     PartnerApiKeysController,
     PartnerScreenSessionsController,
     DisplayController,
+    KioskAdminController,
+    KioskDeviceController,
   ],
   providers: [
     PartnerApiKeyService,
     ScreenSessionService,
     PartnerKeyGuard,
     ScreenScopeGuard,
+    KioskService,
   ],
   exports: [PartnerApiKeyService, ScreenSessionService],
 })

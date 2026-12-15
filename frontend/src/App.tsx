@@ -55,6 +55,8 @@ import ProfilePage from "./pages/profile/ProfilePage";
 import FAQPage from "./pages/help/FAQPage";
 import CustomersPage from "./pages/customers/CustomersPage";
 import DeliveriesPage from "./pages/deliveries/DeliveriesPage";
+import KioskPage from "./pages/kiosk/KioskPage";
+import KioskSetupPage from "./pages/kiosk/KioskSetupPage";
 import CustomerDetailPage from "./pages/customers/CustomerDetailPage";
 
 // QR Menu Pages (lazy-loaded - customer-facing)
@@ -349,6 +351,8 @@ function App() {
           <Route path="/legal/distance-sales" element={<DistanceSalesPage />} />
           <Route path="/legal/refund-policy" element={<RefundPolicyPage />} />
           <Route path="/pay/:sessionId" element={<PaytrPaymentPage />} />
+          {/* Self-order kiosk: device-paired, no staff login. */}
+          <Route path="/kiosk" element={<KioskPage />} />
           <Route path="/qr-menu/:tenantId" element={<QRMenuPage />} />
           <Route path="/qr-menu/:tenantId/cart" element={<CartPage />} />
           <Route
@@ -519,6 +523,7 @@ function App() {
               }
             />
             <Route path="/admin/qr-codes" element={<QRManagementPage />} />
+            <Route path="/admin/kiosk" element={<KioskSetupPage />} />
             {/* Page-root FeatureGate: direct URL access shows an upsell
             instead of a 403. Each fallback names the à-la-carte product that
             actually unlocks the screen (see backend

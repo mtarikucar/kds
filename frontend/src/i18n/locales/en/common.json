@@ -128,7 +128,8 @@
     },
     "expandSidebar": "Expand Sidebar",
     "collapseSidebar": "Collapse Sidebar",
-    "deliveries": "Deliveries"
+    "deliveries": "Deliveries",
+    "kiosk": "Kiosk"
   },
   "finance": {
     "groups": {
@@ -1462,5 +1463,39 @@
     "fetchFailed": "The document could not be loaded. Please refresh the page or try again later.",
     "versionLabel": "Version",
     "effectiveFrom": "Effective from"
+  },
+  "kiosk": {
+    "welcome": "Welcome! Order here",
+    "eatIn": "Eat in",
+    "takeAway": "Take away",
+    "noteEatIn": "Kiosk · Eat in",
+    "noteTakeaway": "Kiosk · Take away",
+    "startOver": "Start over",
+    "menuError": "The menu could not load. Please ask at the counter.",
+    "backToMenu": "Back to menu",
+    "reviewOrder": "Review order",
+    "placeOrder": "Place order",
+    "orderFailed": "The order could not be placed. Please try again or ask at the counter.",
+    "itemsInCart_one": "{{count}} item",
+    "itemsInCart_other": "{{count}} items",
+    "doneTitle": "Order received",
+    "yourNumber": "Your order number",
+    "payAtCounter": "Please pay at the counter. Collect your order when your number is called.",
+    "newOrder": "New order",
+    "exitConfirm": "Turn off kiosk mode on this device?",
+    "notPairedTitle": "This device is not set up as a kiosk",
+    "notPairedBody": "A manager should sign in on this device and press \"Make this device a kiosk\" on the Kiosk screen.",
+    "setupLink": "Go to kiosk settings",
+    "setupTitle": "Kiosk (self-order)",
+    "setupDescription": "Turn a tablet at the entrance into a screen where guests place their own orders.",
+    "setupStep1": "Open this page on the tablet that will be the kiosk, signed in as a manager.",
+    "setupStep2": "Press \"Make this device a kiosk\". The tablet switches to the kiosk screen.",
+    "setupStep3": "Kiosk orders arrive at the till; guests pay at the counter. To leave kiosk mode, hold the restaurant name for 5 seconds.",
+    "startHere": "Make this device a kiosk",
+    "setupFailed": "Could not set up the kiosk",
+    "activeKiosks": "Active kiosks",
+    "noKiosks": "No kiosks yet.",
+    "thisDevice": "this device",
+    "switchOff": "Switch off"
   }
 }
