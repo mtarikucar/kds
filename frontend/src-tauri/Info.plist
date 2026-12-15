@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the macOS app bundle's Info.plist by the Tauri bundler. -->
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>HummyTummy connects to Bluetooth receipt printers and devices.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>HummyTummy talks to receipt printers, the kitchen display and the yazarkasa on your local network.</string>
+</dict>
+</plist>

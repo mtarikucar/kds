@@ -63,6 +63,16 @@ export const trackDownload = async (version: string, platform: string) => {
   }
 };
 
+/**
+ * The release stores the signed `.app.tar.gz` as the macOS URL because that is
+ * what the auto-updater installs. People downloading for the first time get the
+ * `.dmg` that CI uploads next to it under the same name.
+ */
+export const macDownloadUrl = (url: string | undefined): string | undefined =>
+  url && /_universal\.app\.tar\.gz$/.test(url)
+    ? url.replace(/\.app\.tar\.gz$/, '.dmg')
+    : url;
+
 // Get platform-specific download URL and info
 export const getPlatformInfo = (release: DesktopRelease | undefined): PlatformInfo[] => {
   if (!release) {
@@ -117,7 +127,7 @@ export const getPlatformInfo = (release: DesktopRelease | undefined): PlatformIn
       icon: '🍎',
       description: 'macOS 12+ (M1/M2/M3)',
       fileSize: '',
-      downloadUrl: release.macArmUrl,
+      downloadUrl: macDownloadUrl(release.macArmUrl),
     },
     {
       id: 'macIntel',
@@ -125,7 +135,7 @@ export const getPlatformInfo = (release: DesktopRelease | undefined): PlatformIn
       icon: '🍎',
       description: 'macOS 12+ (Intel)',
       fileSize: '',
-      downloadUrl: release.macIntelUrl,
+      downloadUrl: macDownloadUrl(release.macIntelUrl),
     },
     {
       id: 'linux',

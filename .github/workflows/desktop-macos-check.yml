@@ -1,0 +1,61 @@
+name: Desktop macOS build check
+
+# Builds the desktop app for macOS (universal) when the Tauri shell or this
+# workflow changes, so a Mac-only compile break is caught on the PR instead of
+# at release time. Nothing is signed or published here.
+on:
+  pull_request:
+    paths:
+      - 'frontend/src-tauri/**'
+      - '.github/workflows/desktop-macos-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-macos-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build universal app (ad-hoc signed, no updater artifacts)
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://hummytummy.com/api
+          VITE_SOCKET_URL: https://hummytummy.com
+          VITE_WS_URL: wss://hummytummy.com
+          APPLE_SIGNING_IDENTITY: '-'
+        run: |
+          npm run tauri build -- --ci --target universal-apple-darwin --bundles app \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Check the bundle
+        working-directory: frontend
+        run: |
+          APP=$(find src-tauri/target/universal-apple-darwin/release/bundle/macos -maxdepth 1 -name "*.app" | head -n 1)
+          test -n "$APP" || { echo "::error::No .app produced"; exit 1; }
+          BIN=$(find "$APP/Contents/MacOS" -type f -perm -u+x | head -n 1)
+          lipo -info "$BIN"
+          lipo -info "$BIN" | grep -q arm64 && lipo -info "$BIN" | grep -q x86_64
+          codesign --verify --deep --strict "$APP" && echo "codesign ok"
+          /usr/libexec/PlistBuddy -c "Print :NSBluetoothAlwaysUsageDescription" "$APP/Contents/Info.plist"

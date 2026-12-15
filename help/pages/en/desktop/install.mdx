@@ -24,14 +24,12 @@ restaurants — the version your team sees is always the latest published releas
 The download page shows a separate download link for each operating system:
 
 - **Windows** → `.msi` installer
-- **macOS (Apple Silicon — M1/M2/M3)** → `.dmg`
-- **macOS (Intel)** → `.dmg`
-- **Linux** → `.deb` package or `.AppImage`
+- **macOS** → `.dmg` (macOS 12 or later)
+- **Linux** → `.AppImage`
 
-<Callout type="warning">
-  On a Mac, check your chip first: open the Apple menu → "About This Mac". If it says
-  "Apple M…" choose the Apple Silicon package; if it says "Intel" choose the Intel one.
-  Installing the wrong package may stop the app from opening.
+<Callout type="info">
+  The Mac package runs on both Apple Silicon (M1/M2/M3/M4) and Intel Macs; either link
+  downloads the same package.
 </Callout>
 
 If there's no download link for a given operating system, that release simply hasn't been
@@ -53,7 +51,9 @@ Follow your operating system's normal install flow:
 - **Windows** — the MSI wizard opens; click "Next" through the steps and finish with
   "Install".
 - **macOS** — in the DMG window that opens, drag the app icon into your **Applications**
-  folder.
+  folder. If macOS says on first launch that Apple could not check the app, open
+  **System Settings → Privacy & Security**, press **Open Anyway** at the bottom and confirm.
+  This is asked once; automatic updates do not ask again.
 - **Linux** — install the `.deb` package with your software installer, or make the
   `.AppImage` executable and double-click it.
 
