@@ -14,6 +14,10 @@ import { toast } from 'sonner';
  */
 
 // --- child components: lightweight stubs --------------------------------
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useHref: (to: string) => to,
+}));
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
 // OrderCart: expose onProgressivePay so the progressive-modal lifecycle spec
 // can open the modal the way a cashier does.

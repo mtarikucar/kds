@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock, Bike } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock, Bike, Tv } from 'lucide-react';
 import LiveFloorMap from '../../features/floor-plan/components/LiveFloorMap';
 import MenuPanel from '../../components/pos/MenuPanel';
 import OrderCart from '../../components/pos/OrderCart';
@@ -29,7 +29,14 @@ import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
 import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput, type OrderItem } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
+import { useHref } from 'react-router-dom';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import { useCustomerDisplayPublisher } from '../../features/customerDisplay/useCustomerDisplayPublisher';
+import {
+  CUSTOMER_DISPLAY_PATH,
+  openCustomerDisplayWindow,
+} from '../../features/customerDisplay/customerDisplayChannel';
+import { useAuthStore } from '../../store/authStore';
 import Spinner from '../../components/ui/Spinner';
 import { HardwareService, isTauri } from '../../lib/tauri';
 import { useUiStore } from '../../store/uiStore';
@@ -911,6 +918,7 @@ const POSPage = () => {
           });
 
           await completePaidOrder(target.wasExistingOrderPayment);
+          publishPaid(amountToPay);
         },
       }
     );
@@ -1024,6 +1032,34 @@ const POSPage = () => {
   const total = subtotal - effectiveDiscount + cartCharges.cover + cartCharges.service;
   const hasCartItems = cartItems.length > 0;
 
+  // Customer-facing second screen: mirror the cart, the amount due while the
+  // payment modal is open, and a thank-you once paid.
+  const brandName = useAuthStore((st) => st.user?.tenantName ?? null);
+  const customerDisplayHref = useHref(CUSTOMER_DISPLAY_PATH);
+  const { publishPaid } = useCustomerDisplayPublisher({
+    cartItems,
+    subtotal,
+    discount: effectiveDiscount,
+    total,
+    dueAmount: isPaymentModalOpen
+      ? (livePayingOrderAmount ?? liveCurrentOrderAmount ?? total)
+      : null,
+    brandName,
+    format: formatPrice,
+  });
+  const customerDisplayButton = (
+    <button
+      type="button"
+      onClick={() => void openCustomerDisplayWindow(isTauri(), customerDisplayHref)}
+      title={t('customerDisplay.open')}
+      aria-label={t('customerDisplay.open')}
+      data-testid="open-customer-display"
+      className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+    >
+      <Tv className="h-4 w-4" />
+    </button>
+  );
+
   // Table card status styles
   const getStatusStyles = (status: TableStatus) => {
     switch (status) {
@@ -1091,6 +1127,7 @@ const POSPage = () => {
                   itself at 0 pending counts, but accepted delivery orders
                   (PREPARING/READY) still need a way into the panel. */}
               <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+              {customerDisplayButton}
               {/* Grid / live-map view toggle */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                 <button
@@ -1315,6 +1352,7 @@ const POSPage = () => {
               </button>
             )}
             <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+            {customerDisplayButton}
             {/* Cart pill for mobile (only when the side cart is hidden). Now
                 surfaces the running TOTAL alongside the count so the cashier
                 can glance the bill without opening the drawer. */}

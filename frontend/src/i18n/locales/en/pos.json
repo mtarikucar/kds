@@ -411,5 +411,15 @@
     "saveFirst": "Update the order first",
     "fired": "Fired, sent to the kitchen",
     "fireFailed": "Could not fire the course"
+  },
+  "customerDisplay": {
+    "open": "Open customer display",
+    "welcome": "Welcome",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "total": "Total",
+    "amountDue": "Amount due",
+    "thanks": "Thank you!",
+    "seeYou": "See you again soon"
   }
 }

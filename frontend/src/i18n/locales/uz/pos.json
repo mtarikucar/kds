@@ -411,5 +411,15 @@
     "saveFirst": "Avval buyurtmani yangilang",
     "fired": "Oshxonaga yuborildi",
     "fireFailed": "Navbatni berib bo'lmadi"
+  },
+  "customerDisplay": {
+    "open": "Mijoz ekranini ochish",
+    "welcome": "Xush kelibsiz",
+    "subtotal": "Oraliq jami",
+    "discount": "Chegirma",
+    "total": "Jami",
+    "amountDue": "To'lanadigan summa",
+    "thanks": "Rahmat!",
+    "seeYou": "Yana kutib qolamiz"
   }
 }

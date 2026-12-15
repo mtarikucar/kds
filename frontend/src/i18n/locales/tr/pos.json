@@ -411,5 +411,15 @@
     "saveFirst": "Önce siparişi güncelleyin",
     "fired": "Marş verildi, mutfağa gönderildi",
     "fireFailed": "Marş verilemedi"
+  },
+  "customerDisplay": {
+    "open": "Müşteri ekranını aç",
+    "welcome": "Hoş geldiniz",
+    "subtotal": "Ara toplam",
+    "discount": "İndirim",
+    "total": "Toplam",
+    "amountDue": "Ödenecek tutar",
+    "thanks": "Teşekkür ederiz!",
+    "seeYou": "Yine bekleriz"
   }
 }

@@ -49,6 +49,7 @@ const OUTSIDE_THE_SHELL = [
   'src/features/branches/BranchSelectPage.tsx',
   'src/features/reservations/public/',
   'src/pages/reservations/ReservationLookupPage.tsx',
+  'src/pages/customer-display/',
   'src/features/payments/paytr/PaytrPaymentPage.tsx',
   'src/pages/kiosk/KioskPage.tsx',
   'src/components/ErrorBoundary.tsx',
