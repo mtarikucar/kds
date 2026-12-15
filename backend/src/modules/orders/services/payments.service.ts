@@ -438,259 +438,264 @@ export class PaymentsService {
         let roomPosted: PostedRoomCharge | null = null;
         let roomBranchId: string | null = null;
         try {
-          result = await this.prisma.$transaction(async (tx) => {
-            // Serialize concurrent payment paths on the same order.
-            await this.acquireOrderLock(tx, orderId, tenantId);
+          result = await this.prisma.$transaction(
+            async (tx) => {
+              // Serialize concurrent payment paths on the same order.
+              await this.acquireOrderLock(tx, orderId, tenantId);
 
-            // Re-fetch order inside transaction for a consistent view
-            const order = await tx.order.findFirst({
-              where: { id: orderId, tenantId },
-            });
-
-            if (!order) {
-              throw new NotFoundException("Order not found");
-            }
-
-            // PASS 3 — order-state guards (PAID / CANCELLED /
-            // requiresApproval+PENDING_APPROVAL) moved verbatim into
-            // PaymentValidator. Same exception types/messages/order, run
-            // here inside the tx on the freshly-locked order, BEFORE the
-            // self-pay guard and any payment write.
-            this.validator.assertOrderPayable(order);
-
-            // v3.0.1 round-5 — refuse if a customer is mid-PayTR self-pay
-            // flow on this order. See assertNoConflictingSelfPayIntent's
-            // doc block for the customer-charged-with-no-booking bug
-            // this closes.
-            await this.assertNoConflictingSelfPayIntent(tx, orderId, tenantId);
-
-            // PosSettings.requireServedForDineInPayment gates dine-in
-            // payments on order.status === SERVED — opt-in for tenants
-            // who want the waiter to confirm the food landed before
-            // taking money. Tenants who leave the toggle off keep the
-            // legacy "pay anytime" behaviour.
-            if (
-              order.type === "DINE_IN" &&
-              order.status !== OrderStatus.SERVED
-            ) {
-              // v3.0.1 — findFirst (Prisma rejects compound-unique with
-              // branchId: null even when DB allows it; see branch-scope helper).
-              const posSettings = await tx.posSettings.findFirst({
-                where: { tenantId, branchId: null },
-                select: { requireServedForDineInPayment: true },
+              // Re-fetch order inside transaction for a consistent view
+              const order = await tx.order.findFirst({
+                where: { id: orderId, tenantId },
               });
-              if (posSettings?.requireServedForDineInPayment) {
-                throw new BadRequestException(
-                  "Order must be SERVED before payment (tenant policy: requireServedForDineInPayment).",
-                );
+
+              if (!order) {
+                throw new NotFoundException("Order not found");
               }
-            }
 
-            // Validate payment amount against REMAINING (not total). A partial
-            // payment must not be allowed to push the order into overpayment by
-            // sending a second full-amount payment.
-            const existingPaid = await tx.payment.aggregate({
-              where: { orderId, status: PaymentStatus.COMPLETED },
-              _sum: { amount: true },
-            });
-            const alreadyPaid = new Prisma.Decimal(
-              existingPaid._sum.amount ?? 0,
-            );
-            const remaining = new Prisma.Decimal(order.finalAmount).sub(
-              alreadyPaid,
-            );
-            // ±PAYMENT_TOLERANCE rounding tolerance for float-legacy callers.
-            if (
-              new Prisma.Decimal(createPaymentDto.amount).gt(
-                remaining.add(PAYMENT_TOLERANCE),
-              )
-            ) {
-              throw new BadRequestException(
-                `Payment amount exceeds remaining (${remaining.toFixed(2)})`,
-              );
-            }
+              // PASS 3 — order-state guards (PAID / CANCELLED /
+              // requiresApproval+PENDING_APPROVAL) moved verbatim into
+              // PaymentValidator. Same exception types/messages/order, run
+              // here inside the tx on the freshly-locked order, BEFORE the
+              // self-pay guard and any payment write.
+              this.validator.assertOrderPayable(order);
 
-            // Oda hesabı: post to the hotel folio before recording the
-            // payment. A PMS refusal aborts the payment (nothing recorded).
-            if (isRoomCharge) {
-              const items = await tx.orderItem.findMany({
-                where: { orderId },
-                select: {
-                  id: true,
-                  parentOrderItemId: true,
-                  quantity: true,
-                  subtotal: true,
-                  product: { select: { name: true } },
-                },
-              });
-              roomBranchId = order.branchId;
-              roomPosted = await this.hotelPms!.post({
-                tenantId,
-                order: {
-                  id: order.id,
-                  orderNumber: order.orderNumber,
-                  discount: order.discount,
-                },
-                items: items.map((i) => ({
-                  id: i.id,
-                  parentOrderItemId: i.parentOrderItemId,
-                  quantity: i.quantity,
-                  subtotal: i.subtotal,
-                  productName: i.product?.name,
-                })),
-                alreadyPaid: Number(alreadyPaid),
-                amount: createPaymentDto.amount,
-                target: createPaymentDto.roomCharge!,
-              });
-            }
-
-            // Build the receipt snapshot before payment.create so it's persisted
-            // in the same transaction. Fail-soft: if tenant or order data is
-            // unexpectedly missing pieces, fall back to JsonNull rather than
-            // crashing the payment — this is a reprint convenience, not the
-            // source of truth for accounting.
-            const receiptSnapshot = await this.buildReceiptSnapshotForPayment(
-              tx,
-              orderId,
-              tenantId,
-              {
-                method: createPaymentDto.method,
-                transactionId: createPaymentDto.transactionId ?? null,
-              },
-            );
-
-            // Create payment
-            const payment = await tx.payment.create({
-              data: {
-                amount: createPaymentDto.amount,
-                // Tip recorded separately from the goods amount; it does not
-                // participate in the tender reconciliation.
-                tipAmount: createPaymentDto.tipAmount ?? null,
-                method: createPaymentDto.method,
-                status: PaymentStatus.COMPLETED,
-                notes: createPaymentDto.notes,
+              // v3.0.1 round-5 — refuse if a customer is mid-PayTR self-pay
+              // flow on this order. See assertNoConflictingSelfPayIntent's
+              // doc block for the customer-charged-with-no-booking bug
+              // this closes.
+              await this.assertNoConflictingSelfPayIntent(
+                tx,
                 orderId,
                 tenantId,
-                // v3.0.0 — branchId is now required (NOT NULL on Payment).
-                // Derive from the order being paid so the payment stays in the
-                // same branch as the order — staff at branch B can never book
-                // a payment that lands on a foreign branch's books.
-                branchId: order.branchId,
-                // Offline POS replay carries the real payment time.
-                paidAt: resolveOfflineTimestamp(
-                  createPaymentDto.offlineCreatedAt,
-                ),
-                ...(createPaymentDto.offlineCreatedAt
-                  ? {
-                      createdAt: resolveOfflineTimestamp(
-                        createPaymentDto.offlineCreatedAt,
-                      ),
-                    }
-                  : {}),
-                // Persist external gateway reference + client-provided idempotency
-                // key so retries of the same request return the same payment row
-                // (enforced by the partial unique index on the schema side).
-                transactionId: roomPosted
-                  ? roomPosted.transactionId
-                  : createPaymentDto.transactionId,
-                idempotencyKey: createPaymentDto.idempotencyKey,
-                receiptSnapshot,
-                ...(createPaymentDto.method === PaymentMethod.ACCOUNT
-                  ? { customerId: createPaymentDto.customerId }
-                  : {}),
-                ...(roomPosted && !createPaymentDto.notes
-                  ? {
-                      notes: [
-                        createPaymentDto.roomCharge?.roomNumber
-                          ? `Oda ${createPaymentDto.roomCharge.roomNumber}`
-                          : null,
-                        createPaymentDto.roomCharge?.guestName,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                        .slice(0, 500),
-                    }
-                  : {}),
-              },
-              include: {
-                order: {
-                  include: {
-                    orderItems: {
-                      include: {
-                        product: true,
+              );
+
+              // PosSettings.requireServedForDineInPayment gates dine-in
+              // payments on order.status === SERVED — opt-in for tenants
+              // who want the waiter to confirm the food landed before
+              // taking money. Tenants who leave the toggle off keep the
+              // legacy "pay anytime" behaviour.
+              if (
+                order.type === "DINE_IN" &&
+                order.status !== OrderStatus.SERVED
+              ) {
+                // v3.0.1 — findFirst (Prisma rejects compound-unique with
+                // branchId: null even when DB allows it; see branch-scope helper).
+                const posSettings = await tx.posSettings.findFirst({
+                  where: { tenantId, branchId: null },
+                  select: { requireServedForDineInPayment: true },
+                });
+                if (posSettings?.requireServedForDineInPayment) {
+                  throw new BadRequestException(
+                    "Order must be SERVED before payment (tenant policy: requireServedForDineInPayment).",
+                  );
+                }
+              }
+
+              // Validate payment amount against REMAINING (not total). A partial
+              // payment must not be allowed to push the order into overpayment by
+              // sending a second full-amount payment.
+              const existingPaid = await tx.payment.aggregate({
+                where: { orderId, status: PaymentStatus.COMPLETED },
+                _sum: { amount: true },
+              });
+              const alreadyPaid = new Prisma.Decimal(
+                existingPaid._sum.amount ?? 0,
+              );
+              const remaining = new Prisma.Decimal(order.finalAmount).sub(
+                alreadyPaid,
+              );
+              // ±PAYMENT_TOLERANCE rounding tolerance for float-legacy callers.
+              if (
+                new Prisma.Decimal(createPaymentDto.amount).gt(
+                  remaining.add(PAYMENT_TOLERANCE),
+                )
+              ) {
+                throw new BadRequestException(
+                  `Payment amount exceeds remaining (${remaining.toFixed(2)})`,
+                );
+              }
+
+              // Oda hesabı: post to the hotel folio before recording the
+              // payment. A PMS refusal aborts the payment (nothing recorded).
+              if (isRoomCharge) {
+                const items = await tx.orderItem.findMany({
+                  where: { orderId },
+                  select: {
+                    id: true,
+                    parentOrderItemId: true,
+                    quantity: true,
+                    subtotal: true,
+                    product: { select: { name: true } },
+                  },
+                });
+                roomBranchId = order.branchId;
+                roomPosted = await this.hotelPms!.post({
+                  tenantId,
+                  order: {
+                    id: order.id,
+                    orderNumber: order.orderNumber,
+                    discount: order.discount,
+                  },
+                  items: items.map((i) => ({
+                    id: i.id,
+                    parentOrderItemId: i.parentOrderItemId,
+                    quantity: i.quantity,
+                    subtotal: i.subtotal,
+                    productName: i.product?.name,
+                  })),
+                  alreadyPaid: Number(alreadyPaid),
+                  amount: createPaymentDto.amount,
+                  target: createPaymentDto.roomCharge!,
+                });
+              }
+
+              // Build the receipt snapshot before payment.create so it's persisted
+              // in the same transaction. Fail-soft: if tenant or order data is
+              // unexpectedly missing pieces, fall back to JsonNull rather than
+              // crashing the payment — this is a reprint convenience, not the
+              // source of truth for accounting.
+              const receiptSnapshot = await this.buildReceiptSnapshotForPayment(
+                tx,
+                orderId,
+                tenantId,
+                {
+                  method: createPaymentDto.method,
+                  transactionId: createPaymentDto.transactionId ?? null,
+                },
+              );
+
+              // Create payment
+              const payment = await tx.payment.create({
+                data: {
+                  amount: createPaymentDto.amount,
+                  // Tip recorded separately from the goods amount; it does not
+                  // participate in the tender reconciliation.
+                  tipAmount: createPaymentDto.tipAmount ?? null,
+                  method: createPaymentDto.method,
+                  status: PaymentStatus.COMPLETED,
+                  notes: createPaymentDto.notes,
+                  orderId,
+                  tenantId,
+                  // v3.0.0 — branchId is now required (NOT NULL on Payment).
+                  // Derive from the order being paid so the payment stays in the
+                  // same branch as the order — staff at branch B can never book
+                  // a payment that lands on a foreign branch's books.
+                  branchId: order.branchId,
+                  // Offline POS replay carries the real payment time.
+                  paidAt: resolveOfflineTimestamp(
+                    createPaymentDto.offlineCreatedAt,
+                  ),
+                  ...(createPaymentDto.offlineCreatedAt
+                    ? {
+                        createdAt: resolveOfflineTimestamp(
+                          createPaymentDto.offlineCreatedAt,
+                        ),
+                      }
+                    : {}),
+                  // Persist external gateway reference + client-provided idempotency
+                  // key so retries of the same request return the same payment row
+                  // (enforced by the partial unique index on the schema side).
+                  transactionId: roomPosted
+                    ? roomPosted.transactionId
+                    : createPaymentDto.transactionId,
+                  idempotencyKey: createPaymentDto.idempotencyKey,
+                  receiptSnapshot,
+                  ...(createPaymentDto.method === PaymentMethod.ACCOUNT
+                    ? { customerId: createPaymentDto.customerId }
+                    : {}),
+                  ...(roomPosted && !createPaymentDto.notes
+                    ? {
+                        notes: [
+                          createPaymentDto.roomCharge?.roomNumber
+                            ? `Oda ${createPaymentDto.roomCharge.roomNumber}`
+                            : null,
+                          createPaymentDto.roomCharge?.guestName,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")
+                          .slice(0, 500),
+                      }
+                    : {}),
+                },
+                include: {
+                  order: {
+                    include: {
+                      orderItems: {
+                        include: {
+                          product: true,
+                        },
                       },
                     },
                   },
                 },
-              },
-            });
-
-            if (roomPosted) {
-              await this.hotelPms!.recordPosting(tx, {
-                tenantId,
-                branchId: order.branchId,
-                orderId,
-                paymentId: payment.id,
-                posted: roomPosted,
               });
-            }
 
-            // Veresiye: the amount goes onto the customer's account in the
-            // same transaction (credit-limit breach rolls the payment back).
-            if (createPaymentDto.method === PaymentMethod.ACCOUNT) {
-              await chargeCustomerAccount(tx, {
-                tenantId,
-                branchId: order.branchId,
-                customerId: createPaymentDto.customerId!,
-                amount: createPaymentDto.amount,
-                orderId,
-                paymentId: payment.id,
-                userId: initiatedByUserId,
+              if (roomPosted) {
+                await this.hotelPms!.recordPosting(tx, {
+                  tenantId,
+                  branchId: order.branchId,
+                  orderId,
+                  paymentId: payment.id,
+                  posted: roomPosted,
+                });
+              }
+
+              // Veresiye: the amount goes onto the customer's account in the
+              // same transaction (credit-limit breach rolls the payment back).
+              if (createPaymentDto.method === PaymentMethod.ACCOUNT) {
+                await chargeCustomerAccount(tx, {
+                  tenantId,
+                  branchId: order.branchId,
+                  customerId: createPaymentDto.customerId!,
+                  amount: createPaymentDto.amount,
+                  orderId,
+                  paymentId: payment.id,
+                  userId: initiatedByUserId,
+                });
+              }
+
+              // Check if total payments equal or exceed order amount
+              const totalPaid = await tx.payment.aggregate({
+                where: {
+                  orderId,
+                  status: PaymentStatus.COMPLETED,
+                },
+                _sum: {
+                  amount: true,
+                },
               });
-            }
 
-            // Check if total payments equal or exceed order amount
-            const totalPaid = await tx.payment.aggregate({
-              where: {
-                orderId,
-                status: PaymentStatus.COMPLETED,
-              },
-              _sum: {
-                amount: true,
-              },
-            });
-
-            // Stay in Decimal end-to-end on the "are we fully paid?" check.
-            // Number conversion drops precision on totals > ~$70k, which
-            // could let a still-short order flip to PAID (M1).
-            const totalPaidAmount = new Prisma.Decimal(
-              totalPaid._sum.amount ?? 0,
-            );
-            const orderAmount = new Prisma.Decimal(order.finalAmount);
-
-            // Close the order on a within-tolerance total. The overpayment
-            // guard above accepts a payment up to remaining+PAYMENT_TOLERANCE,
-            // so the PAID transition must grant the SAME ±tolerance — else a
-            // kuruş-short full payment (float-legacy caller) is booked yet the
-            // order is stranded SERVED forever (no invoice/loyalty/fiş, table
-            // never releases). Mirrors splitBill + payByItems (M13).
-            if (totalPaidAmount.gte(orderAmount.sub(PAYMENT_TOLERANCE))) {
-              await this.finalizeFullyPaid(
-                tx,
-                order,
-                createPaymentDto.customerPhone,
-                orderAmount,
+              // Stay in Decimal end-to-end on the "are we fully paid?" check.
+              // Number conversion drops precision on totals > ~$70k, which
+              // could let a still-short order flip to PAID (M1).
+              const totalPaidAmount = new Prisma.Decimal(
+                totalPaid._sum.amount ?? 0,
               );
-            }
+              const orderAmount = new Prisma.Decimal(order.finalAmount);
 
-            addBreadcrumb("Payment completed successfully", "payment", {
-              paymentId: payment.id,
-            });
-            return payment;
-          },
-          // A room charge makes one HTTP call to the PMS inside the
-          // transaction; give it room beyond Prisma's 5s default.
-          isRoomCharge ? { timeout: 30_000, maxWait: 5_000 } : undefined,
+              // Close the order on a within-tolerance total. The overpayment
+              // guard above accepts a payment up to remaining+PAYMENT_TOLERANCE,
+              // so the PAID transition must grant the SAME ±tolerance — else a
+              // kuruş-short full payment (float-legacy caller) is booked yet the
+              // order is stranded SERVED forever (no invoice/loyalty/fiş, table
+              // never releases). Mirrors splitBill + payByItems (M13).
+              if (totalPaidAmount.gte(orderAmount.sub(PAYMENT_TOLERANCE))) {
+                await this.finalizeFullyPaid(
+                  tx,
+                  order,
+                  createPaymentDto.customerPhone,
+                  orderAmount,
+                );
+              }
+
+              addBreadcrumb("Payment completed successfully", "payment", {
+                paymentId: payment.id,
+              });
+              return payment;
+            },
+            // A room charge makes one HTTP call to the PMS inside the
+            // transaction; give it room beyond Prisma's 5s default.
+            isRoomCharge ? { timeout: 30_000, maxWait: 5_000 } : undefined,
           );
         } catch (err) {
           // The folio was charged but the till recorded nothing: undo it.

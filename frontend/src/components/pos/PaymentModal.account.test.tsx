@@ -4,9 +4,11 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, fb?: any) => (typeof fb === 'string' ? fb : k) }),
 }));
+vi.mock('./DepositSection', () => ({ default: () => null }));
 vi.mock('../../hooks/useFormatCurrency', () => ({
   useFormatCurrency: () => (n: number) => `${n} TL`,
 }));
+vi.mock('./RoomGuestPicker', () => ({ default: () => null }));
 vi.mock('./AccountCustomerPicker', () => ({
   default: ({ onChange }: any) => (
     <button type="button" onClick={() => onChange({ id: 'cust-1', name: 'Ahmet' })}>
