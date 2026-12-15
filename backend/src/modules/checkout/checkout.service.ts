@@ -608,8 +608,7 @@ export class CheckoutService {
               where: { tenantId },
               data: {
                 billingInterval: interval,
-                ...(freshLicence ||
-                profile.pendingBillingInterval === interval
+                ...(freshLicence || profile.pendingBillingInterval === interval
                   ? { pendingBillingInterval: null }
                   : {}),
               },

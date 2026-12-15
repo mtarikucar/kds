@@ -47,7 +47,9 @@ export interface LicensingContext {
  * fields (annual), so hand-built contexts keep their old meaning.
  */
 export function nextRenewalIntervalOf(
-  ctx: Partial<Pick<LicensingContext, "billingInterval" | "pendingBillingInterval">>,
+  ctx: Partial<
+    Pick<LicensingContext, "billingInterval" | "pendingBillingInterval">
+  >,
 ): BillingInterval {
   return normalizeInterval(ctx.pendingBillingInterval ?? ctx.billingInterval);
 }

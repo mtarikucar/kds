@@ -311,8 +311,7 @@ export class CheckoutIntentService {
       .map((l) => (l.meta?.periodEnd ? Date.parse(l.meta.periodEnd) : NaN))
       .filter((t) => Number.isFinite(t));
     const periodEnd = periodEnds.length ? Math.max(...periodEnds) : null;
-    const monthly =
-      recurring.length > 0 && quote.billingInterval === "monthly";
+    const monthly = recurring.length > 0 && quote.billingInterval === "monthly";
     return {
       paytrPurpose: cart.renewalCycleId ? "renewal" : "checkout",
       offerStoreCard: recurring.length > 0 && quote.renewalCents > 0,

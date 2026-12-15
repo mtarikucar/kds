@@ -20,10 +20,7 @@ import {
 import { RenewalCycleService } from "./renewal-cycle.service";
 import { TenantInvoiceService } from "../checkout/tenant-invoice.service";
 import { anchorDateFor, daysBetweenUtc } from "./anniversary";
-import {
-  cyclePriceCents,
-  effectiveMonthlyPriceCents,
-} from "./monthly-price";
+import { cyclePriceCents, effectiveMonthlyPriceCents } from "./monthly-price";
 import { applyRenewalCoupon } from "../checkout/coupons";
 import { CartQuote, PricedLine } from "../checkout/checkout.types";
 

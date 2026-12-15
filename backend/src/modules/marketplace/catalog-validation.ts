@@ -252,10 +252,7 @@ export function validateCatalogRow(row: CatalogRowShape): string[] {
   }
 
   if (row.monthlyPriceCents !== null && row.monthlyPriceCents !== undefined) {
-    if (
-      !Number.isInteger(row.monthlyPriceCents) ||
-      row.monthlyPriceCents < 0
-    ) {
+    if (!Number.isInteger(row.monthlyPriceCents) || row.monthlyPriceCents < 0) {
       problems.push(`monthlyPriceCents must be a non-negative integer`);
     }
     if (row.billing !== "annual") {

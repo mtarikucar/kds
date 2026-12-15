@@ -38,9 +38,7 @@ export function renewalLeadDays(interval: BillingInterval): number {
 }
 
 /** Reminder thresholds for a cycle that buys a period of `interval`. */
-export function reminderDaysFor(
-  interval: BillingInterval,
-): readonly number[] {
+export function reminderDaysFor(interval: BillingInterval): readonly number[] {
   return interval === "monthly" ? MONTHLY_REMINDER_DAYS : REMINDER_DAYS;
 }
 

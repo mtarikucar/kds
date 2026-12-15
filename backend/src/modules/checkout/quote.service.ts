@@ -7,10 +7,7 @@ import {
   LicensingService,
   currentIntervalOf,
 } from "../licensing/licensing.service";
-import {
-  BillingInterval,
-  normalizeInterval,
-} from "../licensing/anniversary";
+import { BillingInterval, normalizeInterval } from "../licensing/anniversary";
 import { effectiveMonthlyPriceCents } from "../licensing/monthly-price";
 import {
   applyCoupon,
@@ -503,7 +500,8 @@ export class QuoteService {
       // Intents persist the resolved interval on the cart; this fallback
       // only serves intents created before monthly billing existed.
       return (
-        requested ?? (licensing.hasLicense ? currentIntervalOf(licensing) : "annual")
+        requested ??
+        (licensing.hasLicense ? currentIntervalOf(licensing) : "annual")
       );
     }
     if (!licensing.hasLicense) return requested ?? "annual";
