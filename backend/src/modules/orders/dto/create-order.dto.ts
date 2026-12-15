@@ -146,7 +146,8 @@ export class CreateOrderDto {
    * order is stamped with the server time as usual.
    */
   @ApiPropertyOptional({
-    description: "Offline POS replay: when the order was actually taken (ISO 8601)",
+    description:
+      "Offline POS replay: when the order was actually taken (ISO 8601)",
   })
   @IsISO8601()
   @IsOptional()

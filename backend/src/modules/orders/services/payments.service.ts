@@ -505,7 +505,9 @@ export class PaymentsService {
                 // a payment that lands on a foreign branch's books.
                 branchId: order.branchId,
                 // Offline POS replay carries the real payment time.
-                paidAt: resolveOfflineTimestamp(createPaymentDto.offlineCreatedAt),
+                paidAt: resolveOfflineTimestamp(
+                  createPaymentDto.offlineCreatedAt,
+                ),
                 ...(createPaymentDto.offlineCreatedAt
                   ? {
                       createdAt: resolveOfflineTimestamp(
