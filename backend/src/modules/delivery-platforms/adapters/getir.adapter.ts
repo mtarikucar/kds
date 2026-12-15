@@ -1,26 +1,58 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { DeliveryPlatformConfig } from "@prisma/client";
+import { PrismaService } from "../../../prisma/prisma.service";
 import { DeliveryPlatform } from "../constants/platform.enum";
 import {
   AuthResult,
-  MenuSyncItem,
   PlatformAdapter,
 } from "../interfaces/platform-adapter.interface";
-import { NormalizedOrder } from "../interfaces/platform-order.interface";
+import {
+  NormalizedOrder,
+  NormalizedOrderModifier,
+} from "../interfaces/platform-order.interface";
 import { BaseAdapter } from "./base.adapter";
 
-const GETIR_PROD_BASE_URL = "https://food-external-api.getir.com";
-// Getir Food runs a partner test/staging environment, but its host is not
-// publicly documented. Until the real sandbox host is confirmed, default to
-// the production host so sandbox configs do not silently hit an invalid URL —
-// override via GETIR_SANDBOX_API_BASE_URL once the test host is known.
-// TODO(delivery-sandbox): replace with the real Getir Food sandbox host.
+/**
+ * GetirFood external API, v1.5.8.
+ * Public spec: https://food-external-api-gateway.getirapi.com/swagger.json
+ * (linked from developers.getir.com).
+ *
+ * - Every call carries the login token in a `token` header (not Bearer).
+ * - New orders are polled from /food-orders/periodic/unapproved.
+ * - Money fields are plain numbers in TL (swagger types them `number`).
+ */
+export const GETIR_PROD_BASE_URL =
+  "https://food-external-api-gateway.getirapi.com";
+// Getir gives integrators a test restaurant on the production gateway; there
+// is no separate public sandbox host. Sandbox configs therefore fail closed
+// (hasRealSandbox() === false) unless GETIR_SANDBOX_API_BASE_URL is set.
 const GETIR_SANDBOX_BASE_URL = GETIR_PROD_BASE_URL;
+
+/** Product status codes from the spec (PUT /products/{id}/status). */
+export const GETIR_PRODUCT_STATUS = {
+  ACTIVE: 100,
+  INACTIVE: 200,
+  DAILY_INACTIVE: 400,
+} as const;
+
+/** deliveryType 2 = the restaurant's own courier delivers. */
+const GETIR_RESTAURANT_DELIVERY = 2;
+
+const num = (v: unknown): number => {
+  const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const text = (v: any): string =>
+  typeof v === "string" ? v : (v?.tr ?? v?.en ?? "");
 
 @Injectable()
 export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {
     super(
       "GetirAdapter",
       GETIR_PROD_BASE_URL,
@@ -34,8 +66,13 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     );
   }
 
+  /** Getir reads the session token from a `token` header. */
+  protected getAuthHeaders(token: string): Record<string, string> {
+    return { token };
+  }
+
   async authenticate(config: DeliveryPlatformConfig): Promise<AuthResult> {
-    const credentials = config.credentials as any;
+    const credentials = (config.credentials ?? {}) as any;
     const response = await this.request({
       method: "POST",
       baseURL: this.resolveBaseURL(config),
@@ -47,21 +84,90 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     });
 
     const token = response.data.token;
-    // Getir tokens expire in 1 hour
-    const expiresAt = new Date(Date.now() + 55 * 60 * 1000); // 55 min to refresh early
-
+    // The spec does not state a lifetime; refresh well inside an hour.
+    const expiresAt = new Date(Date.now() + 55 * 60 * 1000);
     return { token, expiresAt };
+  }
+
+  private async loadOrder(
+    config: DeliveryPlatformConfig,
+    externalOrderId: string,
+  ): Promise<any> {
+    if (!this.prisma) return null;
+    const order = await this.prisma.order.findFirst({
+      where: {
+        tenantId: config.tenantId,
+        source: DeliveryPlatform.GETIR,
+        externalOrderId,
+      },
+      select: { externalData: true },
+    });
+    return order?.externalData ?? null;
+  }
+
+  private post(config: DeliveryPlatformConfig, url: string, data?: unknown) {
+    return this.request({
+      method: "POST",
+      baseURL: this.resolveBaseURL(config),
+      url,
+      headers: this.getAuthHeaders(config.accessToken!),
+      ...(data !== undefined ? { data } : {}),
+    });
   }
 
   async acceptOrder(
     config: DeliveryPlatformConfig,
     externalOrderId: string,
   ): Promise<void> {
-    await this.request({
-      method: "POST",
+    const raw = await this.loadOrder(config, externalOrderId);
+    const id = encodeURIComponent(externalOrderId);
+    await this.post(
+      config,
+      raw?.isScheduled
+        ? `/food-orders/${id}/verify-scheduled`
+        : `/food-orders/${id}/verify`,
+    );
+  }
+
+  /**
+   * Getir only accepts cancel reasons from its own list, fetched per order.
+   * We pick the option whose text best matches ours, else the first one.
+   */
+  private async cancel(
+    config: DeliveryPlatformConfig,
+    externalOrderId: string,
+    reason: string,
+  ): Promise<void> {
+    const id = encodeURIComponent(externalOrderId);
+    const opts = await this.request({
+      method: "GET",
       baseURL: this.resolveBaseURL(config),
-      url: `/food-orders/${externalOrderId}/verify`,
+      url: `/food-orders/${id}/cancel-options`,
       headers: this.getAuthHeaders(config.accessToken!),
+    });
+    const options: Array<{ id: string; message: string }> = Array.isArray(
+      opts.data,
+    )
+      ? opts.data
+      : [];
+    if (options.length === 0) {
+      throw new Error(
+        `Getir offers no cancel reason for order ${externalOrderId}`,
+      );
+    }
+    const needle = reason.toLocaleLowerCase("tr");
+    const words = needle.split(/\s+/).filter((w) => w.length > 3);
+    const match =
+      options.find((o) =>
+        words.some((w) =>
+          String(o.message ?? "")
+            .toLocaleLowerCase("tr")
+            .includes(w),
+        ),
+      ) ?? options[0];
+    await this.post(config, `/food-orders/${id}/cancel`, {
+      cancelReasonId: match.id,
+      cancelNote: reason.slice(0, 250),
     });
   }
 
@@ -70,46 +176,10 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     externalOrderId: string,
     reason?: string,
   ): Promise<void> {
-    await this.request({
-      method: "POST",
-      baseURL: this.resolveBaseURL(config),
-      url: `/food-orders/${externalOrderId}/cancel`,
-      headers: this.getAuthHeaders(config.accessToken!),
-      data: { rejectReason: reason || "Restaurant rejected the order" },
-    });
-  }
-
-  async markPreparing(
-    config: DeliveryPlatformConfig,
-    externalOrderId: string,
-  ): Promise<void> {
-    await this.request({
-      method: "POST",
-      baseURL: this.resolveBaseURL(config),
-      url: `/food-orders/${externalOrderId}/prepare`,
-      headers: this.getAuthHeaders(config.accessToken!),
-    });
-  }
-
-  async markReady(
-    config: DeliveryPlatformConfig,
-    externalOrderId: string,
-  ): Promise<void> {
-    await this.request({
-      method: "POST",
-      baseURL: this.resolveBaseURL(config),
-      url: `/food-orders/${externalOrderId}/handover`,
-      headers: this.getAuthHeaders(config.accessToken!),
-    });
-  }
-
-  async markPickedUp(
-    config: DeliveryPlatformConfig,
-    externalOrderId: string,
-  ): Promise<void> {
-    // Getir handles pickup via courier - handover is the final status we send
-    this.logger.log(
-      `Order ${externalOrderId} picked up (no separate Getir API call needed)`,
+    await this.cancel(
+      config,
+      externalOrderId,
+      reason || "Restoran siparişi kabul edemedi",
     );
   }
 
@@ -118,26 +188,58 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     externalOrderId: string,
     reason?: string,
   ): Promise<void> {
-    await this.request({
-      method: "POST",
-      baseURL: this.resolveBaseURL(config),
-      url: `/food-orders/${externalOrderId}/cancel`,
-      headers: this.getAuthHeaders(config.accessToken!),
-      data: { cancelReason: reason || "Restaurant cancelled the order" },
-    });
+    await this.cancel(
+      config,
+      externalOrderId,
+      reason || "Restoran siparişi iptal etti",
+    );
+  }
+
+  /** Verifying the order already tells Getir the kitchen is on it. */
+  async markPreparing(): Promise<void> {
+    return;
+  }
+
+  /** "prepare" = the food is ready (Getir's "Hazırlandı"). */
+  async markReady(
+    config: DeliveryPlatformConfig,
+    externalOrderId: string,
+  ): Promise<void> {
+    await this.post(
+      config,
+      `/food-orders/${encodeURIComponent(externalOrderId)}/prepare`,
+    );
+  }
+
+  /**
+   * Restaurant-courier orders: hand over to our courier. Getir-courier
+   * orders are tracked by Getir itself, so nothing is sent.
+   */
+  async markPickedUp(
+    config: DeliveryPlatformConfig,
+    externalOrderId: string,
+  ): Promise<void> {
+    const raw = await this.loadOrder(config, externalOrderId);
+    if (num(raw?.deliveryType) !== GETIR_RESTAURANT_DELIVERY) {
+      this.logger.debug(
+        `Order ${externalOrderId}: Getir courier, no handover call`,
+      );
+      return;
+    }
+    await this.post(
+      config,
+      `/food-orders/${encodeURIComponent(externalOrderId)}/handover`,
+    );
   }
 
   async pollNewOrders(
     config: DeliveryPlatformConfig,
   ): Promise<NormalizedOrder[]> {
-    const response = await this.request({
-      method: "POST",
-      baseURL: this.resolveBaseURL(config),
-      url: "/food-orders/periodic/unapproved",
-      headers: this.getAuthHeaders(config.accessToken!),
-    });
-
-    const orders = response.data || [];
+    const response = await this.post(
+      config,
+      "/food-orders/periodic/unapproved",
+    );
+    const orders = Array.isArray(response.data) ? response.data : [];
     return orders.map((order: any) => this.normalizeOrder(order));
   }
 
@@ -149,9 +251,13 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     await this.request({
       method: "PUT",
       baseURL: this.resolveBaseURL(config),
-      url: `/food-products/${externalItemId}/status`,
+      url: `/products/${encodeURIComponent(externalItemId)}/status`,
       headers: this.getAuthHeaders(config.accessToken!),
-      data: { isActive: available },
+      data: {
+        status: available
+          ? GETIR_PRODUCT_STATUS.ACTIVE
+          : GETIR_PRODUCT_STATUS.INACTIVE,
+      },
     });
   }
 
@@ -159,9 +265,8 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     await this.request({
       method: "PUT",
       baseURL: this.resolveBaseURL(config),
-      url: "/restaurants/status",
+      url: "/restaurants/status/open",
       headers: this.getAuthHeaders(config.accessToken!),
-      data: { isOpen: true },
     });
   }
 
@@ -169,9 +274,9 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
     await this.request({
       method: "PUT",
       baseURL: this.resolveBaseURL(config),
-      url: "/restaurants/status",
+      url: "/restaurants/status/close",
       headers: this.getAuthHeaders(config.accessToken!),
-      data: { isOpen: false },
+      data: {},
     });
   }
 
@@ -185,34 +290,84 @@ export class GetirAdapter extends BaseAdapter implements PlatformAdapter {
   }
 
   private normalizeOrder(raw: any): NormalizedOrder {
-    const items = (raw.products || []).map((product: any) => ({
-      externalItemId: product.productId || product.id,
-      name: product.name,
-      quantity: product.count || product.quantity || 1,
-      unitPrice: Number(product.price || 0) / 100, // Getir uses kuruş (cents)
-      notes: product.note,
-      modifiers: (product.optionCategories || []).flatMap((cat: any) =>
-        (cat.options || []).map((opt: any) => ({
-          name: opt.name,
-          price: Number(opt.price || 0) / 100,
-          quantity: opt.count || 1,
-        })),
-      ),
+    const toModifiers = (cats: any[] | undefined): NormalizedOrderModifier[] =>
+      (cats ?? []).flatMap((cat: any) =>
+        (cat?.options ?? []).flatMap((opt: any) => [
+          {
+            name: text(opt?.name) || text(opt?.option),
+            price: num(opt?.price),
+            quantity: num(opt?.count) || 1,
+          },
+          // Options can carry their own option categories (e.g. a menu's
+          // drink choice with a size).
+          ...toModifiers(opt?.optionCategories),
+        ]),
+      );
+
+    const items = (raw.products ?? []).map((p: any) => ({
+      // `product` is the restaurant's product id; `chainProduct` the chain's.
+      externalItemId: String(p?.product || p?.chainProduct || p?.id || ""),
+      name: text(p?.name),
+      quantity: num(p?.count) || 1,
+      unitPrice: num(p?.price),
+      notes: p?.note || undefined,
+      modifiers: toModifiers(p?.optionCategories),
     }));
 
+    const a = raw.client?.deliveryAddress ?? {};
+    const customerAddress =
+      [
+        a.address,
+        a.aptNo ? `Apt ${a.aptNo}` : undefined,
+        a.floor ? `Kat ${a.floor}` : undefined,
+        a.doorNo ? `Daire ${a.doorNo}` : undefined,
+        a.district,
+        a.city,
+        a.description,
+      ]
+        .filter((s) => s && String(s).trim())
+        .join(", ") || undefined;
+
+    const totalAmount = num(raw.totalPrice);
+    const discounted = num(raw.totalDiscountedPrice);
+    const finalAmount =
+      discounted > 0 && discounted <= totalAmount ? discounted : totalAmount;
+
+    const notes: string[] = [];
+    if (raw.clientNote) notes.push(String(raw.clientNote));
+    if (raw.confirmationId) notes.push(`Getir #${raw.confirmationId}`);
+    if (num(raw.deliveryType) === GETIR_RESTAURANT_DELIVERY) {
+      notes.push("Restoran kuryesiyle teslim");
+    }
+    const pay = text(raw.paymentMethodText);
+    if (pay) notes.push(`Ödeme: ${pay}`);
+    if (raw.doNotKnock) notes.push("Kapıyı çalmayın");
+    if (raw.isEcoFriendly) notes.push("Plastik çatal-bıçak istemiyor");
+    if (raw.isScheduled && raw.scheduledDate) {
+      notes.push(`İleri tarihli: ${raw.scheduledDate}`);
+    }
+
+    const created = raw.checkoutDate ?? raw.createdAt;
     return {
       platform: DeliveryPlatform.GETIR,
-      externalOrderId: raw.id,
-      customerName: raw.client?.name,
-      customerPhone: raw.client?.clientPhoneNumber,
-      customerAddress: raw.client?.deliveryAddress?.address,
-      notes: raw.clientNote,
+      externalOrderId: String(raw.id ?? ""),
+      customerName: raw.client?.name || undefined,
+      customerPhone:
+        raw.client?.clientUnmaskedPhoneNumber ||
+        raw.client?.contactPhoneNumber ||
+        raw.client?.clientPhoneNumber ||
+        undefined,
+      customerAddress,
+      notes: notes.join(" · ") || undefined,
       items,
-      totalAmount: (raw.totalPrice || 0) / 100,
-      discount: (raw.discountTotal || 0) / 100,
-      finalAmount: ((raw.totalPrice || 0) - (raw.discountTotal || 0)) / 100,
+      totalAmount,
+      discount: Math.max(0, totalAmount - finalAmount),
+      finalAmount,
       rawPayload: raw,
-      createdAt: raw.createdAt ? new Date(raw.createdAt) : undefined,
+      createdAt:
+        created && Number.isFinite(Date.parse(created))
+          ? new Date(created)
+          : undefined,
     };
   }
 }
