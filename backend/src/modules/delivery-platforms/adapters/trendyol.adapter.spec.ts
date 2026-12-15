@@ -1,286 +1,268 @@
 import { ConfigService } from "@nestjs/config";
 import { DeliveryPlatformConfig } from "@prisma/client";
 import { DeliveryPlatform } from "../constants/platform.enum";
-import { TrendyolAdapter } from "./trendyol.adapter";
+import {
+  TrendyolAdapter,
+  TRENDYOL_PROD_BASE_URL,
+  TRENDYOL_SANDBOX_BASE_URL,
+  toTrendyolUnsupplyReason,
+} from "./trendyol.adapter";
 
 /**
- * Pure-logic locks for the REAL TrendyolAdapter (the delivery service specs
- * mock adapterFactory.getAdapter, so this class's own mapping never ran).
- *
- * Covered:
- *  - normalizeOrder / parseWebhookOrder: raw payload -> NormalizedOrder field
- *    mapping, including every fallback branch (products|items, productId|id,
- *    name|productName, quantity|count, options|extras, id|orderId, etc.).
- *  - auth-header selection: v2 -> Bearer, deprecated -> Basic.
- *
- * NOTE ON MONEY: Trendyol's normalizeOrder passes money fields through
- * UNCHANGED (no kuruş/cents division — unlike Getir). These tests lock that
- * actual behaviour, not an assumed conversion.
+ * Locks TrendyolAdapter to the Uber Eats Trendyol Go — Yemek docs
+ * (developers.tgoapps.com).
  */
-describe("TrendyolAdapter", () => {
+describe("TrendyolAdapter (Trendyol Go Yemek)", () => {
   let adapter: TrendyolAdapter;
+  let findFirst: jest.Mock;
+  let requestSpy: jest.SpyInstance;
 
-  // A bare ConfigService stub: .get() returns undefined so the constructor's
-  // overrideBaseURL is a no-op and the default baseURL is kept.
   const configService = {
     get: jest.fn().mockReturnValue(undefined),
   } as unknown as ConfigService;
 
   beforeEach(() => {
-    adapter = new TrendyolAdapter(configService);
+    findFirst = jest.fn().mockResolvedValue(null);
+    adapter = new TrendyolAdapter(configService, {
+      order: { findFirst },
+    } as any);
+    requestSpy = jest
+      .spyOn(adapter as any, "request")
+      .mockResolvedValue({ status: 200, data: {} } as any);
   });
 
   const cfg = (over: Partial<DeliveryPlatformConfig> = {}) =>
     ({
-      accessToken: "tok-abc",
-      remoteRestaurantId: "rest-1",
-      credentials: {},
+      tenantId: "t1",
+      accessToken: "dG9rZW4=",
+      remoteRestaurantId: "153",
+      credentials: {
+        supplierId: "107385",
+        apiKey: "k",
+        apiSecret: "s",
+        executorEmail: "ops@example.com",
+      },
       ...over,
     }) as unknown as DeliveryPlatformConfig;
 
-  describe("parseWebhookOrder / normalizeOrder (primary fields)", () => {
-    it("maps a fully-populated v2 webhook payload to NormalizedOrder", () => {
-      const raw = {
-        id: "TY-1001",
-        customerName: "Ada Lovelace",
-        customerPhone: "+90 555 111 22 33",
-        deliveryAddress: "Kadikoy, Istanbul",
-        customerNote: "Ring the bell",
-        products: [
-          {
-            productId: "p-1",
-            name: "Adana Kebap",
-            quantity: 2,
-            unitPrice: 18000,
-            note: "spicy",
-            options: [
-              { name: "Extra ayran", price: 2500, quantity: 1 },
-              { name: "Lavash", price: 0, quantity: 3 },
-            ],
-          },
-        ],
-        totalPrice: 38500,
-        discountAmount: 1500,
-        payableAmount: 37000,
-        createdDate: "2026-06-14T10:00:00.000Z",
-      };
+  const sent = (i = 0) => requestSpy.mock.calls[i][0] as any;
+  const pkgBase = "/integrator/order/meal/suppliers/107385/packages";
 
-      const result = adapter.parseWebhookOrder(raw);
+  it("targets the documented prod and stage hosts", () => {
+    expect((adapter as any).baseURL).toBe(TRENDYOL_PROD_BASE_URL);
+    expect((adapter as any).sandboxBaseURL).toBe(TRENDYOL_SANDBOX_BASE_URL);
+  });
 
-      expect(result.platform).toBe(DeliveryPlatform.TRENDYOL);
-      expect(result.externalOrderId).toBe("TY-1001");
-      expect(result.customerName).toBe("Ada Lovelace");
-      expect(result.customerPhone).toBe("+90 555 111 22 33");
-      expect(result.customerAddress).toBe("Kadikoy, Istanbul");
-      expect(result.notes).toBe("Ring the bell");
+  it("builds the Basic token from API KEY : API SECRET KEY", async () => {
+    const out = await adapter.authenticate(cfg());
+    expect(out.token).toBe(Buffer.from("k:s").toString("base64"));
+    await expect(
+      adapter.authenticate(cfg({ credentials: {} as any })),
+    ).rejects.toThrow(/supplierId/);
+  });
 
-      expect(result.totalAmount).toBe(38500);
-      expect(result.discount).toBe(1500);
-      expect(result.finalAmount).toBe(37000);
+  it("sends the required integrator headers", async () => {
+    await adapter.markReady(cfg(), "pkg-1");
+    expect(sent().headers).toEqual({
+      Authorization: "Basic dG9rZW4=",
+      "x-agentname": "HummyTummy",
+      "x-executor-user": "ops@example.com",
+      "User-Agent": "107385 - HummyTummy",
+    });
+  });
 
-      expect(result.rawPayload).toBe(raw);
-      expect(result.createdAt).toEqual(new Date("2026-06-14T10:00:00.000Z"));
-
-      expect(result.items).toHaveLength(1);
-      const item = result.items[0];
-      expect(item.externalItemId).toBe("p-1");
-      expect(item.name).toBe("Adana Kebap");
-      expect(item.quantity).toBe(2);
-      expect(item.unitPrice).toBe(18000);
-      expect(item.notes).toBe("spicy");
-      expect(item.modifiers).toEqual([
-        { name: "Extra ayran", price: 2500, quantity: 1 },
-        { name: "Lavash", price: 0, quantity: 3 },
-      ]);
+  describe("order lifecycle", () => {
+    it("accepts with picked and a preparation time", async () => {
+      await adapter.acceptOrder(cfg(), "pkg-1");
+      expect(sent().method).toBe("PUT");
+      expect(sent().url).toBe(`${pkgBase}/picked`);
+      expect(sent().data).toEqual({ packageId: "pkg-1", preparationTime: 20 });
     });
 
-    it("uses the nested customer.* / orderId / note fallback branches", () => {
-      const raw = {
-        orderId: "TY-2002",
-        customer: {
-          name: "Grace Hopper",
-          phone: "555-9999",
-          address: "Bug HQ",
+    it("marks ready with invoiced", async () => {
+      await adapter.markReady(cfg(), "pkg-1");
+      expect(sent().url).toBe(`${pkgBase}/invoiced`);
+      expect(sent().data).toEqual({ packageId: "pkg-1" });
+    });
+
+    it("cancels with unsupplied, every live item and a reason id", async () => {
+      findFirst.mockResolvedValue({
+        externalData: {
+          deliveryType: "GO",
+          lines: [
+            {
+              items: [
+                { packageItemId: "i1", isCancelled: false },
+                { packageItemId: "i2", isCancelled: true },
+              ],
+            },
+            { items: [{ packageItemId: "i3" }] },
+          ],
         },
-        note: "leave at door",
-        items: [
-          {
-            id: "i-9",
-            productName: "Lahmacun",
-            count: 3,
-            price: 9000,
-            extras: [{ name: "Limon" }],
-          },
-        ],
-        totalAmount: 27000,
-        discount: 0,
-        finalAmount: 27000,
-      };
-
-      const result = adapter.parseWebhookOrder(raw);
-
-      expect(result.externalOrderId).toBe("TY-2002");
-      expect(result.customerName).toBe("Grace Hopper");
-      expect(result.customerPhone).toBe("555-9999");
-      expect(result.customerAddress).toBe("Bug HQ");
-      expect(result.notes).toBe("leave at door");
-      expect(result.totalAmount).toBe(27000);
-      expect(result.finalAmount).toBe(27000);
-      // createdDate absent -> createdAt undefined.
-      expect(result.createdAt).toBeUndefined();
-
-      const item = result.items[0];
-      // products absent -> items[] used.
-      expect(item.externalItemId).toBe("i-9");
-      // name absent -> productName.
-      expect(item.name).toBe("Lahmacun");
-      // quantity absent -> count.
-      expect(item.quantity).toBe(3);
-      // unitPrice absent -> price.
-      expect(item.unitPrice).toBe(9000);
-      // options absent -> extras; opt.price absent -> 0; opt.quantity absent -> 1.
-      expect(item.modifiers).toEqual([{ name: "Limon", price: 0, quantity: 1 }]);
+      });
+      await adapter.rejectOrder(cfg(), "pkg-1", "Malzeme tükendi");
+      expect(sent().url).toBe(`${pkgBase}/unsupplied`);
+      expect(sent().data).toEqual({
+        packageId: "pkg-1",
+        itemIdList: ["i1", "i3"],
+        reasonId: 621,
+      });
     });
 
-    it("applies numeric zero defaults for missing money + quantity and empty items", () => {
-      const raw = {
-        id: "TY-empty",
-        products: [{ productId: "p-x" }],
-      };
-
-      const result = adapter.parseWebhookOrder(raw);
-
-      expect(result.totalAmount).toBe(0);
-      expect(result.discount).toBe(0);
-      // finalAmount: payable|final|totalPrice all absent -> 0.
-      expect(result.finalAmount).toBe(0);
-
-      const item = result.items[0];
-      expect(item.externalItemId).toBe("p-x");
-      expect(item.quantity).toBe(1);
-      expect(item.unitPrice).toBe(0);
-      expect(item.modifiers).toEqual([]);
+    it("fetches the package from Trendyol when we have no copy", async () => {
+      requestSpy.mockResolvedValueOnce({
+        data: { lines: [{ items: [{ packageItemId: "i9" }] }] },
+      });
+      await adapter.cancelOrder(cfg(), "pkg-1");
+      expect(sent(0).method).toBe("GET");
+      expect(sent(0).url).toBe(`${pkgBase}/pkg-1`);
+      expect(sent(1).data.itemIdList).toEqual(["i9"]);
+      expect(sent(1).data.reasonId).toBe(623);
     });
 
-    it("falls back finalAmount to totalPrice when payable/final are absent", () => {
-      const raw = { id: "TY-3", products: [], totalPrice: 5000 };
-      const result = adapter.parseWebhookOrder(raw);
-      expect(result.finalAmount).toBe(5000);
-      expect(result.items).toEqual([]);
-    });
-
-    it("does NOT divide money by 100 (no kuruş conversion, unlike Getir)", () => {
-      const raw = {
-        id: "TY-money",
-        products: [{ productId: "p", unitPrice: 12345 }],
-        totalPrice: 99999,
-      };
-      const result = adapter.parseWebhookOrder(raw);
-      expect(result.totalAmount).toBe(99999);
-      expect(result.items[0].unitPrice).toBe(12345);
-    });
-  });
-
-  describe("auth-header selection (getTrendyolAuthHeaders via acceptOrder)", () => {
-    // request() is protected; replace it so we can capture headers without HTTP.
-    let captured: any;
-    beforeEach(() => {
-      captured = undefined;
-      jest
-        .spyOn(adapter as any, "request")
-        .mockImplementation(async (config: any) => {
-          captured = config;
-          return { data: {} } as any;
-        });
-    });
-
-    it("uses Bearer auth for the v2 (webhook) integration", async () => {
-      await adapter.acceptOrder(
-        cfg({
-          accessToken: "v2-token",
-          credentials: { apiVersion: "v2" } as any,
-        }),
-        "o-1",
-      );
-      expect(captured.headers).toEqual({ Authorization: "Bearer v2-token" });
-    });
-
-    it("uses Basic auth for the deprecated (non-v2) integration", async () => {
-      await adapter.acceptOrder(
-        cfg({ accessToken: "basic-token", credentials: {} as any }),
-        "o-1",
-      );
-      expect(captured.headers).toEqual({ Authorization: "Basic basic-token" });
-    });
-  });
-
-  describe("sandbox vs production base-URL selection (config.environment)", () => {
-    let captured: any;
-    beforeEach(() => {
-      captured = undefined;
-      jest
-        .spyOn(adapter as any, "request")
-        .mockImplementation(async (c: any) => {
-          captured = c;
-          return { data: {} } as any;
-        });
-    });
-
-    it("targets the production host by default", async () => {
-      await adapter.acceptOrder(cfg({ environment: "production" }), "o-1");
-      expect(captured.baseURL).toBe("https://api.trendyol.com/yemek");
-    });
-
-    it("targets the published Trendyol stage host in sandbox", async () => {
-      await adapter.acceptOrder(cfg({ environment: "sandbox" }), "o-1");
-      // Trendyol's distinct, published sandbox host (NOT prod).
-      expect(captured.baseURL).toBe("https://stageapi.trendyol.com/yemek");
-      expect(captured.baseURL).not.toBe("https://api.trendyol.com/yemek");
-    });
-  });
-
-  describe("authenticate", () => {
-    it("v2: exchanges integrator credentials for a Bearer token with a ~50min TTL", async () => {
-      jest
-        .spyOn(adapter as any, "request")
-        .mockResolvedValue({ data: { token: "fresh-token" } } as any);
-
-      const before = Date.now();
-      const result = await adapter.authenticate(
-        cfg({
-          credentials: {
-            apiVersion: "v2",
-            integratorId: "int-1",
-            integratorSecret: "sec-1",
-          } as any,
-        }),
-      );
-
-      expect(result.token).toBe("fresh-token");
-      const ttl = result.expiresAt.getTime() - before;
-      // 50 minutes, allow a small execution slack.
-      expect(ttl).toBeGreaterThan(49 * 60 * 1000);
-      expect(ttl).toBeLessThanOrEqual(50 * 60 * 1000 + 1000);
-    });
-
-    it("deprecated: base64-encodes username:password as a Basic token with a ~24h TTL", async () => {
-      const requestSpy = jest.spyOn(adapter as any, "request");
-
-      const before = Date.now();
-      const result = await adapter.authenticate(
-        cfg({
-          credentials: { username: "user", password: "pass" } as any,
-        }),
-      );
-
-      // No network call for Basic auth.
+    it("reports manual-shipped only for own-courier orders", async () => {
+      findFirst.mockResolvedValue({
+        externalData: { deliveryType: "GO", lines: [{}] },
+      });
+      await adapter.markPickedUp(cfg(), "pkg-1");
       expect(requestSpy).not.toHaveBeenCalled();
-      expect(result.token).toBe(
-        Buffer.from("user:pass").toString("base64"),
+
+      findFirst.mockResolvedValue({
+        externalData: { deliveryType: "STORE", lines: [{}] },
+      });
+      await adapter.markPickedUp(cfg(), "pkg-1");
+      expect(sent().url).toBe(`${pkgBase}/pkg-1/manual-shipped`);
+      expect(sent().data.actualDate).toBeLessThan(Date.now());
+    });
+
+    it("courier-only reasons are not used for platform-courier orders", () => {
+      expect(toTrendyolUnsupplyReason("kurye yok", true)).toBe(624);
+      expect(toTrendyolUnsupplyReason("kurye yok", false)).toBe(623);
+      expect(toTrendyolUnsupplyReason("restoran kapalı", false)).toBe(622);
+    });
+  });
+
+  describe("store and products", () => {
+    it("sets product status ACTIVE/PASSIVE", async () => {
+      await adapter.updateItemAvailability(cfg(), "29073", false);
+      expect(sent().url).toBe(
+        "/integrator/product/meal/suppliers/107385/stores/153/products/29073/status",
       );
-      const ttl = result.expiresAt.getTime() - before;
-      expect(ttl).toBeGreaterThan(23 * 60 * 60 * 1000);
-      expect(ttl).toBeLessThanOrEqual(24 * 60 * 60 * 1000 + 1000);
+      expect(sent().data).toEqual({ status: "PASSIVE" });
+    });
+
+    it("opens and closes the store", async () => {
+      await adapter.openRestaurant(cfg());
+      await adapter.closeRestaurant(cfg());
+      expect(sent(0).url).toBe(
+        "/integrator/store/meal/suppliers/107385/stores/153/status",
+      );
+      expect(sent(0).data).toEqual({ status: "OPEN" });
+      expect(sent(1).data).toEqual({ status: "CLOSED" });
+    });
+  });
+
+  describe("package mapping", () => {
+    const pkg = {
+      id: "425adca7",
+      orderCode: "1E2",
+      storePickupSelected: false,
+      deliveryType: "GO",
+      packageCreationDate: 1783520443716,
+      totalPrice: 371.5,
+      callCenterPhone: "0212 365 34 03",
+      customer: { firstName: "Oms", lastName: "M" },
+      payment: { paymentType: "PAY_WITH_CARD" },
+      address: {
+        address1: "Gündoğdu Koleji Yanı",
+        floor: "2",
+        district: "Kadıköy",
+        city: "İstanbul",
+        pinCode: "673985557",
+      },
+      customerNote: "Servis İstiyorum",
+      lines: [
+        {
+          price: 91.0,
+          unitSellingPrice: 91.0,
+          items: [{ packageItemId: "1", isCancelled: false }],
+          productId: 29073,
+          name: "Penne Pollo Makarna Menü",
+          modifierProducts: [
+            { name: "Ayran (küçük)", price: 0, modifierProducts: [] },
+            { name: "Patates Kızartması", price: 15, modifierProducts: [] },
+            { name: "Sprite", price: 30.5, modifierProducts: [] },
+          ],
+          extraIngredients: [],
+          removedIngredients: [{ name: "Soğan" }],
+        },
+        {
+          price: 280.5,
+          unitSellingPrice: 140.25,
+          items: [{ packageItemId: "2" }, { packageItemId: "3" }],
+          productId: 295710,
+          name: "Kıymalı Pide",
+          modifierProducts: [],
+        },
+      ],
+    };
+
+    it("polls Created packages for the store", async () => {
+      requestSpy.mockResolvedValue({ data: { content: [pkg] } });
+      const [o] = await adapter.pollNewOrders(cfg());
+      expect(sent().url).toBe(pkgBase);
+      expect(sent().params).toEqual({
+        packageStatuses: "Created",
+        size: 50,
+        storeId: "153",
+      });
+      expect(o.platform).toBe(DeliveryPlatform.TRENDYOL);
+      expect(o.externalOrderId).toBe("425adca7");
+    });
+
+    it("maps lines, modifiers, address and notes from the package model", () => {
+      const o = adapter.parseWebhookOrder(pkg);
+      expect(o.customerName).toBe("Oms M");
+      expect(o.customerPhone).toBeUndefined();
+      expect(o.customerAddress).toBe(
+        "Gündoğdu Koleji Yanı, Kat 2, Kadıköy, İstanbul",
+      );
+      expect(o.notes).toBe(
+        "Servis İstiyorum · Trendyol #1E2 · Müşteriye ulaşmak: 0212 365 34 03, kod 673985557",
+      );
+      expect(o.items[0]).toEqual({
+        externalItemId: "29073",
+        name: "Penne Pollo Makarna Menü",
+        quantity: 1,
+        unitPrice: 45.5,
+        notes: "-Soğan",
+        modifiers: [
+          { name: "Ayran (küçük)", price: 0, quantity: 1 },
+          { name: "Patates Kızartması", price: 15, quantity: 1 },
+          { name: "Sprite", price: 30.5, quantity: 1 },
+        ],
+      });
+      expect(o.items[1].quantity).toBe(2);
+      expect(o.items[1].unitPrice).toBe(140.25);
+      expect(o.finalAmount).toBe(371.5);
+      expect(o.totalAmount).toBe(371.5);
+      expect(o.discount).toBe(0);
+      expect(o.createdAt).toEqual(new Date(1783520443716));
+    });
+
+    it("flags own-courier, cash on delivery and test packages", () => {
+      const o = adapter.parseWebhookOrder({
+        ...pkg,
+        deliveryType: "STORE",
+        testPackage: true,
+        payment: {
+          paymentType: "PAY_WITH_ON_DELIVERY",
+          onDelivery: { paymentType: "CASH" },
+        },
+      });
+      expect(o.notes).toContain("Restoran kuryesiyle teslim");
+      expect(o.notes).toContain("Kapıda ödeme: CASH");
+      expect(o.notes).toContain("TEST SİPARİŞİ");
     });
   });
 });

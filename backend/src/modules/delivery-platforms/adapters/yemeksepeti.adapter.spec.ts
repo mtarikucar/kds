@@ -1,192 +1,377 @@
 import { ConfigService } from "@nestjs/config";
 import { DeliveryPlatformConfig } from "@prisma/client";
 import { DeliveryPlatform } from "../constants/platform.enum";
-import { YemeksepetiAdapter } from "./yemeksepeti.adapter";
+import {
+  YemeksepetiAdapter,
+  YEMEKSEPETI_PROD_BASE_URL,
+  YEMEKSEPETI_SANDBOX_BASE_URL,
+  toYemeksepetiRejectReason,
+} from "./yemeksepeti.adapter";
 
 /**
- * Pure-logic locks for the REAL YemeksepetiAdapter.
- *
- * Yemeksepeti is webhook-driven, so parseWebhookOrder IS the mapping (there
- * is no private normalizeOrder). Distinctive branches pinned here:
- *   - externalOrderId: id | orderToken
- *   - name: productName | name   (note: productName preferred, unlike Trendyol)
- *   - finalAmount: paymentAmount | finalAmount | totalPrice | 0
- *   - NO createdAt field is emitted.
- *   - notes per-item: note | description.
+ * Locks the adapter to Delivery Hero's POS middleware contract
+ * (middlewareExternalApi.yaml / pluginOrder.yaml), which Yemeksepeti uses.
  */
-describe("YemeksepetiAdapter", () => {
+describe("YemeksepetiAdapter (Delivery Hero POS middleware)", () => {
   let adapter: YemeksepetiAdapter;
+  let findFirst: jest.Mock;
+  let requestSpy: jest.SpyInstance;
 
   const configService = {
     get: jest.fn().mockReturnValue(undefined),
   } as unknown as ConfigService;
 
   beforeEach(() => {
-    adapter = new YemeksepetiAdapter(configService);
+    findFirst = jest.fn().mockResolvedValue(null);
+    adapter = new YemeksepetiAdapter(configService, {
+      order: { findFirst },
+    } as any);
+    requestSpy = jest
+      .spyOn(adapter as any, "request")
+      .mockResolvedValue({ status: 200, data: {} } as any);
   });
 
   const cfg = (over: Partial<DeliveryPlatformConfig> = {}) =>
     ({
+      tenantId: "t1",
       accessToken: "ys-token",
-      credentials: { clientId: "cid", clientSecret: "csec" },
+      remoteRestaurantId: "vendor-1",
+      credentials: {
+        username: "u",
+        password: "p",
+        chainCode: "chain-1",
+        posVendorId: "vendor-1",
+      },
       ...over,
     }) as unknown as DeliveryPlatformConfig;
 
-  describe("parseWebhookOrder", () => {
-    it("maps a full webhook payload to NormalizedOrder", () => {
-      const raw = {
-        id: "YS-100",
-        customerName: "Edsger",
-        customerPhone: "555-2",
-        deliveryAddress: "Dijkstra Cd.",
-        customerNote: "no rush",
-        products: [
-          {
-            productId: "yp-1",
-            productName: "Margherita",
-            count: 1,
-            unitPrice: 13000,
-            note: "thin crust",
-            options: [{ name: "Extra basil", price: 500, count: 2 }],
-          },
-        ],
-        totalPrice: 13000,
-        discountAmount: 1000,
-        paymentAmount: 12000,
-      };
+  const sent = (i = 0) => requestSpy.mock.calls[i][0] as any;
 
-      const order = adapter.parseWebhookOrder(raw);
-
-      expect(order.platform).toBe(DeliveryPlatform.YEMEKSEPETI);
-      expect(order.externalOrderId).toBe("YS-100");
-      expect(order.customerName).toBe("Edsger");
-      expect(order.customerPhone).toBe("555-2");
-      expect(order.customerAddress).toBe("Dijkstra Cd.");
-      expect(order.notes).toBe("no rush");
-      expect(order.totalAmount).toBe(13000);
-      expect(order.discount).toBe(1000);
-      expect(order.finalAmount).toBe(12000);
-      expect(order.rawPayload).toBe(raw);
-      // Yemeksepeti webhook mapping does not emit createdAt.
-      expect(order).not.toHaveProperty("createdAt");
-
-      const item = order.items[0];
-      expect(item.externalItemId).toBe("yp-1");
-      expect(item.name).toBe("Margherita");
-      expect(item.quantity).toBe(1);
-      expect(item.unitPrice).toBe(13000);
-      expect(item.notes).toBe("thin crust");
-      expect(item.modifiers).toEqual([
-        { name: "Extra basil", price: 500, quantity: 2 },
-      ]);
-    });
-
-    it("uses orderToken / customer.* / items[] / id / name / description fallbacks", () => {
-      const raw = {
-        orderToken: "tok-abc",
-        customer: { name: "Niklaus", phone: "555-3", address: "Wirth Sk." },
-        note: "back door",
-        items: [
-          {
-            id: "yi-2",
-            name: "Calzone",
-            quantity: 2,
-            price: 9000,
-            description: "spinach",
-          },
-        ],
-        totalPrice: 18000,
-        finalAmount: 18000,
-      };
-
-      const order = adapter.parseWebhookOrder(raw);
-
-      // id absent -> orderToken
-      expect(order.externalOrderId).toBe("tok-abc");
-      expect(order.customerName).toBe("Niklaus");
-      expect(order.customerPhone).toBe("555-3");
-      expect(order.customerAddress).toBe("Wirth Sk.");
-      expect(order.notes).toBe("back door");
-      expect(order.totalAmount).toBe(18000);
-      // paymentAmount absent -> finalAmount
-      expect(order.finalAmount).toBe(18000);
-
-      const item = order.items[0];
-      // productId absent -> id
-      expect(item.externalItemId).toBe("yi-2");
-      // productName absent -> name
-      expect(item.name).toBe("Calzone");
-      // count absent -> quantity
-      expect(item.quantity).toBe(2);
-      // unitPrice absent -> price
-      expect(item.unitPrice).toBe(9000);
-      // note absent -> description
-      expect(item.notes).toBe("spinach");
-      // options absent -> empty modifiers
-      expect(item.modifiers).toEqual([]);
-    });
-
-    it("zero-defaults money, defaults quantity to 1, and falls back finalAmount to totalPrice", () => {
-      const order = adapter.parseWebhookOrder({
-        id: "YS-min",
-        products: [{ productId: "yp" }],
-        totalPrice: 5000,
-      });
-      expect(order.totalAmount).toBe(5000);
-      expect(order.discount).toBe(0);
-      // paymentAmount & finalAmount absent -> totalPrice
-      expect(order.finalAmount).toBe(5000);
-      expect(order.items[0].quantity).toBe(1);
-      expect(order.items[0].unitPrice).toBe(0);
-    });
-
-    it("returns an empty item list when neither products nor items is present", () => {
-      const order = adapter.parseWebhookOrder({ id: "YS-noitems" });
-      expect(order.items).toEqual([]);
-      expect(order.finalAmount).toBe(0);
-    });
+  it("defaults to the real DH middleware hosts", () => {
+    expect((adapter as any).baseURL).toBe(YEMEKSEPETI_PROD_BASE_URL);
+    expect((adapter as any).sandboxBaseURL).toBe(YEMEKSEPETI_SANDBOX_BASE_URL);
+    expect(adapter.hasRealSandbox()).toBe(true);
   });
 
   describe("authenticate", () => {
-    it("performs an OAuth client-credentials login and refreshes 5 min before expiry", async () => {
-      const requestSpy = jest
-        .spyOn(adapter as any, "request")
-        .mockResolvedValue({
-          data: { access_token: "ys-access", expires_in: 3600 },
-        } as any);
-
+    it("logs in form-encoded with username/password and honours expires_in", async () => {
+      requestSpy.mockResolvedValue({
+        data: { access_token: "jwt", expires_in: 1800 },
+      });
       const before = Date.now();
-      const result = await adapter.authenticate(
-        cfg({
-          credentials: { clientId: "cid", clientSecret: "csec" } as any,
+      const out = await adapter.authenticate(cfg());
+      expect(sent().url).toBe("/v2/login");
+      expect(sent().headers["Content-Type"]).toBe(
+        "application/x-www-form-urlencoded",
+      );
+      const form = new URLSearchParams(sent().data);
+      expect(form.get("username")).toBe("u");
+      expect(form.get("password")).toBe("p");
+      expect(form.get("grant_type")).toBe("client_credentials");
+      expect(out.token).toBe("jwt");
+      const ttl = out.expiresAt.getTime() - before;
+      expect(ttl).toBeGreaterThan((1800 - 300 - 1) * 1000);
+      expect(ttl).toBeLessThanOrEqual((1800 - 300) * 1000 + 1000);
+    });
+
+    it("accepts legacy clientId/clientSecret credentials", async () => {
+      requestSpy.mockResolvedValue({ data: { access_token: "jwt" } });
+      await adapter.authenticate(
+        cfg({ credentials: { clientId: "cid", clientSecret: "cs" } as any }),
+      );
+      const form = new URLSearchParams(sent().data);
+      expect(form.get("username")).toBe("cid");
+      expect(form.get("password")).toBe("cs");
+    });
+  });
+
+  describe("order status", () => {
+    it("accepts with order_accepted, remoteOrderId and a future acceptanceTime", async () => {
+      const expected = new Date(Date.now() + 40 * 60_000).toISOString();
+      findFirst.mockResolvedValue({
+        externalData: {
+          expeditionType: "delivery",
+          delivery: { expectedDeliveryTime: expected, riderPickupTime: "x" },
+          callbackUrls: {
+            orderAcceptedUrl: "https://cb.example/accept",
+          },
+        },
+      });
+      await adapter.acceptOrder(cfg(), "tok-1");
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenantId: "t1",
+            source: DeliveryPlatform.YEMEKSEPETI,
+            externalOrderId: "tok-1",
+          },
         }),
       );
-
-      const sent = requestSpy.mock.calls[0][0] as any;
-      expect(sent.url).toBe("/v2/login");
-      expect(sent.data).toEqual({
-        grant_type: "client_credentials",
-        client_id: "cid",
-        client_secret: "csec",
+      expect(sent().url).toBe("https://cb.example/accept");
+      expect(sent().data).toEqual({
+        status: "order_accepted",
+        acceptanceTime: expected,
+        remoteOrderId: "tok-1",
       });
-      expect(result.token).toBe("ys-access");
-      // (3600 - 300) seconds from now.
-      const ttl = result.expiresAt.getTime() - before;
-      expect(ttl).toBeGreaterThan((3600 - 300 - 1) * 1000);
-      expect(ttl).toBeLessThanOrEqual((3600 - 300) * 1000 + 1000);
     });
 
-    it("falls back to a 3600s default lifetime when expires_in is absent", async () => {
-      jest
-        .spyOn(adapter as any, "request")
-        .mockResolvedValue({ data: { access_token: "ys-access" } } as any);
-
+    it("falls back to the documented route and now+20min when the promise is too close", async () => {
+      findFirst.mockResolvedValue({
+        externalData: {
+          delivery: { expectedDeliveryTime: new Date().toISOString() },
+        },
+      });
       const before = Date.now();
-      const result = await adapter.authenticate(cfg());
-      const ttl = result.expiresAt.getTime() - before;
-      // default 3600 - 300 = 3300s
-      expect(ttl).toBeGreaterThan((3300 - 1) * 1000);
-      expect(ttl).toBeLessThanOrEqual(3300 * 1000 + 1000);
+      await adapter.acceptOrder(cfg(), "tok-1");
+      expect(sent().url).toBe("/v2/order/status/tok-1");
+      const t = Date.parse(sent().data.acceptanceTime);
+      expect(t - before).toBeGreaterThanOrEqual(20 * 60_000 - 1000);
     });
+
+    it("rejects with a reason from DH's enum and the free text as message", async () => {
+      await adapter.rejectOrder(cfg(), "tok-1", "Ürün stokta kalmadı");
+      expect(sent().data).toEqual({
+        status: "order_rejected",
+        reason: "ITEM_UNAVAILABLE",
+        message: "Ürün stokta kalmadı",
+      });
+    });
+
+    it("cancel is an order_rejected in DH's model", async () => {
+      await adapter.cancelOrder(cfg(), "tok-1");
+      expect(sent().data.status).toBe("order_rejected");
+      expect(sent().data.reason).toBe("TOO_BUSY");
+    });
+
+    it("markPreparing sends nothing", async () => {
+      await adapter.markPreparing();
+      expect(requestSpy).not.toHaveBeenCalled();
+    });
+
+    it("markReady posts preparation-completed", async () => {
+      await adapter.markReady(cfg(), "tok-1");
+      expect(sent().url).toBe("/v2/orders/tok-1/preparation-completed");
+    });
+
+    it("markPickedUp is skipped for platform-courier orders", async () => {
+      findFirst.mockResolvedValue({
+        externalData: {
+          expeditionType: "delivery",
+          delivery: { riderPickupTime: "2026-12-15T12:00:00Z" },
+        },
+      });
+      await adapter.markPickedUp(cfg(), "tok-1");
+      expect(requestSpy).not.toHaveBeenCalled();
+    });
+
+    it("markPickedUp sends order_picked_up for pickup orders", async () => {
+      findFirst.mockResolvedValue({
+        externalData: { expeditionType: "pickup" },
+      });
+      await adapter.markPickedUp(cfg(), "tok-1");
+      expect(sent().data).toEqual({ status: "order_picked_up" });
+    });
+  });
+
+  describe("parseWebhookOrder", () => {
+    const payload = {
+      token: "5f37-tok",
+      code: "n0s1-w0k1",
+      shortCode: "42",
+      createdAt: "2026-12-15T10:00:00.000Z",
+      expeditionType: "delivery",
+      comments: { customerComment: "Zile basmayın" },
+      customer: {
+        firstName: "Ada",
+        lastName: "Yılmaz",
+        mobilePhone: "+90 555 000 00 00",
+      },
+      delivery: {
+        address: {
+          street: "Atatürk Cd.",
+          number: "12",
+          postcode: "34000",
+          city: "İstanbul",
+        },
+        expectedDeliveryTime: "2026-12-15T10:40:00.000Z",
+        riderPickupTime: "2026-12-15T10:25:00.000Z",
+      },
+      discounts: [{ name: "İlk sipariş", amount: "10.00" }],
+      price: {
+        grandTotal: "205.00",
+        collectFromCustomer: "0",
+        deliveryFees: [{ name: "packaging", value: 5 }],
+      },
+      products: [
+        {
+          id: "DH-1",
+          remoteCode: "prod-uuid-1",
+          name: "Lahmacun",
+          quantity: "2",
+          unitPrice: "90.00",
+          comment: "Acılı",
+          selectedToppings: [
+            {
+              name: "Ayran",
+              price: "15.00",
+              quantity: 1,
+              children: [{ name: "Büyük", price: "5.00", quantity: 1 }],
+            },
+          ],
+        },
+      ],
+    };
+
+    it("maps DH's order payload", () => {
+      const o = adapter.parseWebhookOrder(payload);
+      expect(o.platform).toBe(DeliveryPlatform.YEMEKSEPETI);
+      expect(o.externalOrderId).toBe("5f37-tok");
+      expect(o.customerName).toBe("Ada Yılmaz");
+      expect(o.customerPhone).toBe("+90 555 000 00 00");
+      expect(o.customerAddress).toBe("Atatürk Cd. 12, 34000 İstanbul");
+      expect(o.notes).toContain("Zile basmayın");
+      expect(o.notes).toContain("Yemeksepeti #42");
+      expect(o.finalAmount).toBe(205);
+      expect(o.discount).toBe(10);
+      // grandTotal - fees + discount
+      expect(o.totalAmount).toBe(210);
+      expect(o.createdAt).toEqual(new Date("2026-12-15T10:00:00.000Z"));
+      expect(o.items).toEqual([
+        {
+          externalItemId: "prod-uuid-1",
+          name: "Lahmacun",
+          quantity: 2,
+          unitPrice: 90,
+          notes: "Acılı",
+          modifiers: [
+            { name: "Ayran", price: 15, quantity: 1 },
+            { name: "Büyük", price: 5, quantity: 1 },
+          ],
+        },
+      ]);
+    });
+
+    it("flags vendor delivery, cash to collect and test orders in the notes", () => {
+      const o = adapter.parseWebhookOrder({
+        ...payload,
+        test: true,
+        delivery: { ...payload.delivery, riderPickupTime: null },
+        price: { ...payload.price, collectFromCustomer: "205.00" },
+      });
+      expect(o.notes).toContain("Restoran kuryesiyle teslim");
+      expect(o.notes).toContain("Kapıda tahsil: 205.00 TL");
+      expect(o.notes).toContain("TEST SİPARİŞİ");
+    });
+
+    it("falls back to the platform id when no remoteCode was sent", () => {
+      const o = adapter.parseWebhookOrder({
+        token: "t",
+        products: [{ id: "DH-9", name: "X", quantity: "1", unitPrice: "1" }],
+      });
+      expect(o.items[0].externalItemId).toBe("DH-9");
+    });
+  });
+
+  describe("catalog and availability", () => {
+    it("pushes the catalog in DH's schema to the chain endpoint", async () => {
+      await adapter.syncMenu(cfg(), [
+        {
+          externalItemId: "p1",
+          name: "Lahmacun",
+          price: 90,
+          isAvailable: true,
+        },
+        {
+          externalItemId: "p2",
+          name: "Ayran",
+          price: 15.5,
+          isAvailable: false,
+        },
+      ]);
+      expect(sent().method).toBe("PUT");
+      expect(sent().url).toBe("/v2/chains/chain-1/catalog");
+      expect(sent().data.vendors).toEqual(["vendor-1"]);
+      const items = sent().data.catalog.items;
+      expect(items.p1).toEqual({
+        id: "p1",
+        type: "Product",
+        title: { default: "Lahmacun" },
+        price: "90.00",
+        active: true,
+      });
+      expect(items.p2.price).toBe("15.50");
+      expect(items.p2.active).toBe(false);
+      expect(items.HT_MENU_DELIVERY.type).toBe("Menu");
+      expect(Object.keys(items.HT_CATEGORY_ALL.products)).toEqual(["p1", "p2"]);
+    });
+
+    it("updates one item's availability with DH's body", async () => {
+      await adapter.updateItemAvailability(cfg(), "p1", false);
+      expect(sent().url).toBe(
+        "/v2/chains/chain-1/vendors/vendor-1/catalog/items/availability",
+      );
+      expect(sent().data).toEqual({
+        items: ["p1"],
+        type: "ITEM",
+        isAvailable: false,
+      });
+    });
+
+    it("closes using a state, reason and duration the platform allows", async () => {
+      requestSpy.mockResolvedValueOnce({
+        status: 200,
+        data: [
+          {
+            changeable: true,
+            platformKey: "YS_TR",
+            platformRestaurantId: "r1",
+            availabilityStates: ["CLOSED_UNTIL", "OPEN"],
+            closingReasons: ["OTHER", "TOO_BUSY_KITCHEN"],
+            closingMinutes: [30, 120, 60],
+          },
+          { changeable: false, platformKey: "X", platformRestaurantId: "r2" },
+        ],
+      });
+      await adapter.closeRestaurant(cfg());
+      expect(sent(0).method).toBe("GET");
+      expect(sent(0).url).toBe(
+        "/v2/chains/chain-1/remoteVendors/vendor-1/availability",
+      );
+      expect(requestSpy).toHaveBeenCalledTimes(2);
+      expect(sent(1).data).toEqual({
+        platformKey: "YS_TR",
+        platformRestaurantId: "r1",
+        availabilityState: "CLOSED_UNTIL",
+        closedReason: "TOO_BUSY_KITCHEN",
+        closingMinutes: 120,
+      });
+    });
+
+    it("opens with availabilityState OPEN", async () => {
+      requestSpy.mockResolvedValueOnce({
+        status: 200,
+        data: [{ platformKey: "YS_TR", platformRestaurantId: "r1" }],
+      });
+      await adapter.openRestaurant(cfg());
+      expect(sent(1).data).toEqual({
+        platformKey: "YS_TR",
+        platformRestaurantId: "r1",
+        availabilityState: "OPEN",
+      });
+    });
+
+    it("refuses when DH has no availability data yet (204)", async () => {
+      requestSpy.mockResolvedValueOnce({ status: 204, data: "" });
+      await expect(adapter.openRestaurant(cfg())).rejects.toThrow(/try again/);
+    });
+  });
+
+  it("maps free text to DH reject reasons", () => {
+    expect(toYemeksepetiRejectReason("NO_COURIER")).toBe("NO_COURIER");
+    expect(toYemeksepetiRejectReason("restoran kapalı")).toBe("CLOSED");
+    expect(toYemeksepetiRejectReason("adres eksik")).toBe(
+      "ADDRESS_INCOMPLETE_MISSTATED",
+    );
+    expect(toYemeksepetiRejectReason(undefined)).toBe("TOO_BUSY");
   });
 });
