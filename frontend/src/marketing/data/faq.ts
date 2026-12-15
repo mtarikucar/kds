@@ -33,7 +33,7 @@ export const FAQ: QA[] = [
   },
   {
     q: "e-Fatura kesebiliyor muyum?",
-    a: "HummyTummy, Nilvera, Paraşüt, Foriba ve Logo gibi e-dönüşüm sağlayıcılarıyla entegredir. İlgili sağlayıcı hesabınızı tanımladığınızda ödenen siparişler için e-Fatura / e-Arşiv otomatik oluşturulabilir. e-Belge gönderimi yıllık e-Fatura entegrasyonuyla açılır (lisans ön koşuluyla); entegrasyon olmadan satış faturalarınızı sistem içinde oluşturup dışa aktarırsınız.",
+    a: "HummyTummy, Nilvera, Paraşüt, Foriba ve Logo ile entegredir ve kendi entegratör hesabınızla çalışır: mevcut hesabınızı bağlarız, kontörü yeniden ödemezsiniz. Hesabınızın API anahtarını girdiğinizde ödenen siparişler için e-Fatura / e-Arşiv otomatik kesilir. Bağlantı yıllık Bakım, Destek ve Güncelleme paketine dahildir; kontör entegratörünüzden alınır. Entegratörünüz yoksa hesap açılışında yardımcı oluruz.",
   },
   {
     q: "Verilerim güvende mi?",

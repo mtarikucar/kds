@@ -63,7 +63,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: LICENSE_ADDON_CODE,
     name: "Bakım, Destek ve Güncelleme",
     description:
-      "Ücretli modülleri satın alabilmek ve kullanabilmek için gereken yıllık paket. Öncelikli destek, e-Fatura gönderimi, tüm sürüm güncellemeleri ve günlük yedekleme dahildir. Satın alma tarihi hesabınızın yıl dönümü olur; sonradan aldığınız her modül bu tarihe orantılı fiyatlanır.",
+      "Ücretli modülleri satın alabilmek ve kullanabilmek için gereken yıllık paket. Öncelikli destek, kendi e-Fatura entegratörünüzle (Nilvera, Paraşüt, Foriba, Logo) bağlantı, tüm sürüm güncellemeleri ve günlük yedekleme dahildir. e-Fatura kontörü entegratörünüzden alınır. Satın alma tarihi hesabınızın yıl dönümü olur; sonradan aldığınız her modül bu tarihe orantılı fiyatlanır.",
     kind: "license",
     billing: "annual",
     // v3.6.7 repricing: was ₺2.990 and granted nothing but the right to buy.
@@ -87,23 +87,23 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     i18n: t(
       [
         "Bakım, Destek ve Güncelleme",
-        "Ücretli modülleri açan yıllık paket. Öncelikli destek, e-Fatura gönderimi, tüm güncellemeler ve günlük yedekleme dahil. Satın alma tarihi hesabınızın yıl dönümü olur.",
+        "Ücretli modülleri açan yıllık paket. Öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme dahil; e-Fatura kontörü entegratörünüzden alınır. Satın alma tarihi hesabınızın yıl dönümü olur.",
       ],
       [
         "Maintenance, Support & Updates",
-        "The annual package that unlocks every paid module. Includes priority support, e-invoice filing, all version updates and daily backups. Its purchase date becomes your account anniversary.",
+        "The annual package that unlocks every paid module. Includes priority support, the connection to your own e-invoice provider, all version updates and daily backups; e-invoice credits are bought from your provider. Its purchase date becomes your account anniversary.",
       ],
       [
         "Обслуживание, поддержка и обновления",
-        "Годовой пакет, открывающий все платные модули. Включает приоритетную поддержку, отправку электронных счетов, все обновления и ежедневное резервное копирование. Дата покупки становится годовщиной аккаунта.",
+        "Годовой пакет, открывающий все платные модули. Включает приоритетную поддержку, подключение к вашему провайдеру электронных счетов, все обновления и ежедневное резервное копирование; кредиты на электронные счета покупаются у провайдера. Дата покупки становится годовщиной аккаунта.",
       ],
       [
         "الصيانة والدعم والتحديثات",
-        "الباقة السنوية التي تفتح كل وحدة مدفوعة. تشمل الدعم ذا الأولوية وإرسال الفاتورة الإلكترونية وجميع التحديثات والنسخ الاحتياطي اليومي. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
+        "الباقة السنوية التي تفتح كل وحدة مدفوعة. تشمل الدعم ذا الأولوية والربط بمزوّد الفاتورة الإلكترونية الخاص بك وجميع التحديثات والنسخ الاحتياطي اليومي؛ تُشترى أرصدة الفواتير الإلكترونية من مزوّدك. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
       ],
       [
         "Texnik xizmat, qo'llab-quvvatlash va yangilanishlar",
-        "Barcha pullik modullarni ochadigan yillik paket. Ustuvor qo'llab-quvvatlash, e-Faktura yuborish, barcha yangilanishlar va kunlik zaxira nusxa kiradi. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
+        "Barcha pullik modullarni ochadigan yillik paket. Ustuvor qo'llab-quvvatlash, o'z e-Faktura provayderingizga ulanish, barcha yangilanishlar va kunlik zaxira nusxa kiradi; e-Faktura kreditlari provayderingizdan olinadi. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
       ],
     ),
   },

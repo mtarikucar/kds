@@ -27,8 +27,14 @@ import { generateUblTrXml } from "../providers/ubl-tr-builder";
  */
 const EARCHIVE_SEND_XML_PATH = "/earchive/Send/Xml";
 const EINVOICE_SEND_XML_PATH = "/einvoice/Send/Xml";
-// e-Arşiv iptali: gövdede iptal edilecek fatura UUID listesi taşınır.
-const EARCHIVE_CANCEL_PATH = "/earchive/Cancel";
+// e-Arşiv iptali: PUT /earchive/Invoices/{UUID}/Cancel, gövdesiz (doküman:
+// e-arsiv-api/e-arsiv-faturalar/faturayi-iptal-eder).
+const earchiveCancelPath = (uuid: string) =>
+  `/earchive/Invoices/${encodeURIComponent(uuid)}/Cancel`;
+// Live/test hosts from developer.nilvera.com/genel-bakis. Used when the tenant
+// left apiUrl empty, so a restaurant only has to paste its API key.
+export const NILVERA_LIVE_API_URL = "https://api.nilvera.com";
+export const NILVERA_TEST_API_URL = "https://apitest.nilvera.com";
 // Kendi şirket bilgisi — testConnection için en ucuz auth-doğrulama ucu.
 const GENERAL_COMPANY_PATH = "/general/Company";
 // Bir VKN'nin kayıtlı e-Fatura kullanıcısı olup olmadığı (mükellef sorgusu).
@@ -68,15 +74,12 @@ export class NilveraAdapter implements AccountingAdapter {
   }
 
   private requireBaseUrl(credentialsOrUrl?: string): string {
-    const url = credentialsOrUrl || this.httpClient.defaults.baseURL;
-    if (!url) {
-      // Bilinçli fail-closed: Nilvera'nın canlı/test host'ları tenant'ın
-      // panelinden teyit edilmeli (apiUrl ayarı) — yanlış host'a mali belge
-      // POST'lamaktansa net hata ver.
-      throw new Error(
-        "Nilvera apiUrl is not configured — set it in accounting settings (from your Nilvera panel)",
-      );
-    }
+    // Empty apiUrl means the live host: test keys only work on apitest, and a
+    // tenant testing on sandbox sets that host explicitly.
+    const url =
+      credentialsOrUrl ||
+      this.httpClient.defaults.baseURL ||
+      NILVERA_LIVE_API_URL;
     return url.replace(/\/+$/, "");
   }
 
@@ -164,10 +167,11 @@ export class NilveraAdapter implements AccountingAdapter {
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const base = this.requireBaseUrl();
-      await this.httpClient.delete(`${base}${EARCHIVE_CANCEL_PATH}`, {
-        headers: this.authHeaders(accessToken),
-        data: [externalInvoiceId],
-      });
+      await this.httpClient.put(
+        `${base}${earchiveCancelPath(externalInvoiceId)}`,
+        undefined,
+        { headers: this.authHeaders(accessToken) },
+      );
       this.logger.log(`Nilvera e-Arşiv cancelled: ${externalInvoiceId}`);
       return { success: true };
     } catch (err: any) {
@@ -210,7 +214,7 @@ export class NilveraAdapter implements AccountingAdapter {
     try {
       const base = this.requireBaseUrl(apiUrl);
       const response = await this.httpClient.get(
-        `${base}${CHECK_TAXNUMBER_PATH}/${encodeURIComponent(taxId)}`,
+        `${base}${CHECK_TAXNUMBER_PATH}/${encodeURIComponent(taxId)}?globalUserType=Invoice`,
         { headers: this.authHeaders(accessToken) },
       );
       const d = response.data;

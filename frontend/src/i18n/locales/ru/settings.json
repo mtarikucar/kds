@@ -750,7 +750,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Адрес API Nilvera",
     "nilveraApiKey": "API-ключ Nilvera",
-    "nilveraApiUrlHint": "Подтвердите адрес API в панели Nilvera (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Оставьте пустым, чтобы использовать рабочий адрес (https://api.nilvera.com). Для тестового ключа укажите https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "Статический ключ из панели Nilvera (Persisted Access Token).",
     "credentialStored": "Сохранено — введите новое значение для замены"
   },

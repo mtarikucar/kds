@@ -248,7 +248,7 @@ export const MODULES: Module[] = [
       "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde (Semt yakında)",
       "Menü ve fiyatları tek panelden tüm platformlara gönderin",
       "Kurye aldı / teslim edildi bildirimi otomatik işlenir",
-      "e-Fatura / e-Arşiv (Paraşüt, Foriba, Logo)",
+      "e-Fatura / e-Arşiv (Nilvera, Paraşüt, Foriba, Logo)",
       "Partner ekran API’si",
       "PayTR ile online ödeme",
     ],
@@ -262,7 +262,7 @@ export const MODULES: Module[] = [
     imageKey: "chartIcon",
     category: "Entegrasyon & Donanım",
     bullets: [
-      "Paraşüt, Foriba ve Logo entegrasyonu",
+      "Nilvera, Paraşüt, Foriba ve Logo entegrasyonu",
       "Ödenen siparişte e-Fatura / e-Arşiv",
       "KDV (%0/1/10/20) satır bazlı hesap",
       "Muhasebe senkronizasyonu",

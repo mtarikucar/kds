@@ -750,7 +750,7 @@
     "providerNilvera": "Nilvera",
     "nilveraApiUrl": "Nilvera API URL",
     "nilveraApiKey": "Nilvera API Key",
-    "nilveraApiUrlHint": "Confirm the API URL from your Nilvera panel (https, *.nilvera.com).",
+    "nilveraApiUrlHint": "Leave empty to use the live address (https://api.nilvera.com). For a test key, enter https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "Static key generated in your Nilvera panel (Persisted Access Token).",
     "credentialStored": "Stored — enter a new value to replace"
   },

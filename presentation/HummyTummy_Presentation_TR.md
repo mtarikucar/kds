@@ -292,7 +292,7 @@ Geleneksel POS sistemleri:
 
 ### Ticari Model
 - **Ücretsiz çekirdek**: Süresiz, sınırsız, kredi kartsız. Lisans gerekmez.
-- **Bakım, Destek ve Güncelleme**: 4.900₺/yıl. Ücretli modülleri açan ön koşul; öncelikli destek, e-Fatura gönderimi, tüm güncellemeler ve günlük yedekleme dahildir.
+- **Bakım, Destek ve Güncelleme**: 4.900₺/yıl. Ücretli modülleri açan ön koşul; öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı (kontör entegratörünüzden), tüm güncellemeler ve günlük yedekleme dahildir.
 - **Modüller ve entegrasyonlar**: Tek tek, yıllık satın alınır. Paket, kademe veya plan yoktur.
 - **Kontör**: AI görsel/video/3D üretimi ve SMS için tek seferlik, süresiz kontör paketleri.
 - Tüm fiyatlar TL ve **KDV dahildir**.
@@ -554,7 +554,7 @@ Tüm fiyatlar **TL ve KDV dahildir**. "/yıl" işaretli kalemler yıllıktır.
 
 | Kalem | Fiyat | Not |
 |---|---:|---|
-| **Bakım, Destek ve Güncelleme** | **4.900₺/yıl** | Ücretli modülleri açan ön koşul. Öncelikli destek, e-Fatura gönderimi, tüm sürüm güncellemeleri ve günlük yedekleme dahildir. Alındığı gün hesabınızın değişmez yıl dönümü olur. |
+| **Bakım, Destek ve Güncelleme** | **4.900₺/yıl** | Ücretli modülleri açan ön koşul. Öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı (kontör entegratörünüzden), tüm sürüm güncellemeleri ve günlük yedekleme dahildir. Alındığı gün hesabınızın değişmez yıl dönümü olur. |
 
 ### Modüller
 
