@@ -44,5 +44,53 @@
     "rejectFailed": "Could not reject the order",
     "prepTimeSet": "Prep time set to {{minutes}} min",
     "prepTimeFailed": "Could not set the prep time"
+  },
+  "courier": {
+    "title": "Deliveries",
+    "description": "Assign couriers to delivery orders and track what's out and what's delivered.",
+    "posTitle": "Delivery",
+    "phonePlaceholder": "Customer phone",
+    "namePlaceholder": "Customer name",
+    "addressPlaceholder": "Delivery address",
+    "addressRequired": "Enter an address for the delivery",
+    "knownCustomer": "Known customer: {{name}} ({{count}} orders)",
+    "columns": {
+      "waiting": "Waiting for a courier",
+      "out": "With a courier",
+      "done": "Delivered today"
+    },
+    "emptyColumn": "No orders here",
+    "assignLabel": "Choose courier",
+    "noCourier": "Choose a courier",
+    "noCouriersHint": "No couriers yet. Add users with the \"Courier\" role.",
+    "withCourier": "Courier: {{name}}",
+    "onTheWay": "on the way",
+    "dispatch": "On the way",
+    "delivered": "Delivered",
+    "toCollect": "To collect: {{amount}}",
+    "paid": "Paid",
+    "collectCash": "Collect cash",
+    "collectCard": "Collect by card",
+    "actionFailed": "Action failed",
+    "myRuns": "My deliveries",
+    "noRuns": "No deliveries assigned to you right now.",
+    "deliveredToday": "Delivered today ({{count}})",
+    "kitchenStatus": {
+      "PENDING": "Sent to kitchen",
+      "PREPARING": "Preparing",
+      "READY": "Ready",
+      "SERVED": "Delivered",
+      "PAID": "Paid"
+    },
+    "report": {
+      "title": "Courier report (today)",
+      "empty": "No courier activity today.",
+      "courier": "Courier",
+      "runs": "Runs",
+      "delivered": "Delivered",
+      "avgMinutes": "Avg min",
+      "total": "Amount",
+      "toHandIn": "To hand in"
+    }
   }
 }

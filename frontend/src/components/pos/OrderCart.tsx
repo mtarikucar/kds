@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Product, ComboSelectionInput } from '../../types';
@@ -48,6 +48,8 @@ interface OrderCartProps {
   // Order" first — otherwise two-step checkout would charge the stale server
   // amount and drop the newly added items from the bill/kitchen.
   cartDirty?: boolean;
+  /** Rendered above the cart lines (e.g. paket servis customer details). */
+  topSlot?: ReactNode;
 }
 
 const OrderCart = ({
@@ -74,6 +76,7 @@ const OrderCart = ({
   canProceedToPayment = true,
   paymentBlockedReason = null,
   cartDirty = false,
+  topSlot,
 }: OrderCartProps) => {
   const { t } = useTranslation('pos');
   const formatPrice = useFormatCurrency();
@@ -160,6 +163,7 @@ const OrderCart = ({
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-0 min-h-0 overflow-hidden">
+        {topSlot && <div className="flex-shrink-0 border-b border-slate-100 p-3">{topSlot}</div>}
         {items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-6">
             <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">

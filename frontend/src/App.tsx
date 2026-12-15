@@ -54,6 +54,7 @@ import {
 import ProfilePage from "./pages/profile/ProfilePage";
 import FAQPage from "./pages/help/FAQPage";
 import CustomersPage from "./pages/customers/CustomersPage";
+import DeliveriesPage from "./pages/deliveries/DeliveriesPage";
 import CustomerDetailPage from "./pages/customers/CustomerDetailPage";
 
 // QR Menu Pages (lazy-loaded - customer-facing)
@@ -433,6 +434,24 @@ function App() {
             />
             <Route path="/customers" element={<CustomersPage />} />
             <Route path="/customers/:id" element={<CustomerDetailPage />} />
+          </Route>
+
+          {/* Paket servis board (staff) and courier runs (COURIER) */}
+          <Route
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  UserRole.ADMIN,
+                  UserRole.MANAGER,
+                  UserRole.WAITER,
+                  UserRole.COURIER,
+                ]}
+              >
+                <Layout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/deliveries" element={<DeliveriesPage />} />
           </Route>
 
           {/* Protected Routes - ADMIN, MANAGER, KITCHEN */}

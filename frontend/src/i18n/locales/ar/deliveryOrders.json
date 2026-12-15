@@ -44,5 +44,53 @@
     "rejectFailed": "تعذّر رفض الطلب",
     "prepTimeSet": "تم ضبط وقت التحضير على {{minutes}} دقيقة",
     "prepTimeFailed": "تعذّر ضبط وقت التحضير"
+  },
+  "courier": {
+    "title": "التوصيل",
+    "description": "عيّن مندوبي التوصيل وتابع الطلبات في الطريق والمسلَّمة.",
+    "posTitle": "توصيل",
+    "phonePlaceholder": "هاتف العميل",
+    "namePlaceholder": "اسم العميل",
+    "addressPlaceholder": "عنوان التوصيل",
+    "addressRequired": "أدخل عنوان التوصيل",
+    "knownCustomer": "عميل معروف: {{name}} ({{count}} طلبات)",
+    "columns": {
+      "waiting": "بانتظار مندوب",
+      "out": "مع المندوب",
+      "done": "سُلّمت اليوم"
+    },
+    "emptyColumn": "لا توجد طلبات",
+    "assignLabel": "اختر المندوب",
+    "noCourier": "اختر مندوبًا",
+    "noCouriersHint": "لا يوجد مندوبون. أضف مستخدمين بدور «مندوب توصيل».",
+    "withCourier": "المندوب: {{name}}",
+    "onTheWay": "في الطريق",
+    "dispatch": "انطلق",
+    "delivered": "تم التسليم",
+    "toCollect": "للتحصيل: {{amount}}",
+    "paid": "مدفوع",
+    "collectCash": "تحصيل نقدًا",
+    "collectCard": "تحصيل بالبطاقة",
+    "actionFailed": "تعذّر تنفيذ الإجراء",
+    "myRuns": "توصيلاتي",
+    "noRuns": "لا توجد توصيلات مسندة إليك الآن.",
+    "deliveredToday": "سُلّمت اليوم ({{count}})",
+    "kitchenStatus": {
+      "PENDING": "أُرسل للمطبخ",
+      "PREPARING": "قيد التحضير",
+      "READY": "جاهز",
+      "SERVED": "تم التسليم",
+      "PAID": "مدفوع"
+    },
+    "report": {
+      "title": "تقرير المندوبين (اليوم)",
+      "empty": "لا نشاط للمندوبين اليوم.",
+      "courier": "المندوب",
+      "runs": "الطلبات",
+      "delivered": "المسلَّمة",
+      "avgMinutes": "متوسط الدقائق",
+      "total": "المبلغ",
+      "toHandIn": "المطلوب تسليمه"
+    }
   }
 }

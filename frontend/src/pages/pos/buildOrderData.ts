@@ -37,6 +37,8 @@ export interface BuildOrderDataArgs {
   orderNotes: string;
   discount: number;
   cartItems: CartItem[];
+  /** Paket servis: makes the order DELIVERY with the customer's phone/address. */
+  delivery?: { phone?: string; address: string };
   /** UUID generator — injected for deterministic tests. */
   generateId?: () => string;
 }
@@ -48,17 +50,27 @@ export function buildOrderData({
   orderNotes,
   discount,
   cartItems,
+  delivery,
   generateId = () => crypto.randomUUID(),
 }: BuildOrderDataArgs): BuiltOrderData {
   // Determine order type based on mode
-  const orderType =
-    isTablelessMode && !selectedTable ? OrderType.TAKEAWAY : OrderType.DINE_IN;
+  const orderType = delivery
+    ? OrderType.DELIVERY
+    : isTablelessMode && !selectedTable
+      ? OrderType.TAKEAWAY
+      : OrderType.DINE_IN;
 
   return {
     type: orderType,
-    tableId: selectedTable?.id,
+    tableId: delivery ? undefined : selectedTable?.id,
     customerName: customerName || undefined,
     notes: orderNotes || undefined,
+    ...(delivery
+      ? {
+          deliveryAddress: delivery.address,
+          ...(delivery.phone ? { customerPhone: delivery.phone } : {}),
+        }
+      : {}),
     discount,
     items: cartItems.map((item) => ({
       productId: item.id,
