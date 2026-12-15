@@ -195,6 +195,34 @@ describe('PaytrPaymentPage', () => {
     expect(fieldsOf(submitted[0]).store_card).toBeUndefined();
   });
 
+  it('monthly billing: the box is ticked and locked, and the card is always stored', async () => {
+    const monthly = sessionView(true);
+    monthly.storeCard = {
+      ...monthly.storeCard,
+      renewalCents: 49_000,
+      required: true,
+      billingInterval: 'monthly',
+    } as typeof monthly.storeCard;
+    get.mockResolvedValue({ data: monthly });
+    post.mockResolvedValue({ data: { form: monthly.form } });
+    renderPage();
+    const box = (await screen.findByLabelText(
+      /pay\.storeCard\.monthlyLabel::490,00/,
+    )) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(box.disabled).toBe(true);
+    expect(screen.getByTestId('paytr-store-card-locked')).toHaveTextContent(
+      'pay.storeCard.monthlyLocked',
+    );
+    // A forced change event must not untick it either.
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    fillCard();
+    fireEvent.click(screen.getByRole('button', { name: /pay\.submit/ }));
+    await waitFor(() => expect(submitted).toHaveLength(1));
+    expect(post.mock.calls[0][1]).toEqual({ storeCard: true });
+  });
+
   it('hides the checkbox and sends storeCard=false when storing is not offered', async () => {
     get.mockResolvedValue({ data: sessionView(false) });
     post.mockResolvedValue({ data: { form: sessionView(false).form } });

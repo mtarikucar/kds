@@ -18,9 +18,9 @@
   </div>
   <div class="content">
     <p>Merhaba {{tenantName}},</p>
-    <p>{{anniversaryAt}} tarihli yıllık yenilemeniz <strong>otomatik yenileme ile tahsil edildi</strong>; kayıtlı kartınızdan{{#if cardLast4}} (•••• {{cardLast4}}){{/if}} çekilen tutar:</p>
+    <p>{{anniversaryAt}} tarihli {{periodLabel}} yenilemeniz <strong>otomatik yenileme ile tahsil edildi</strong>; kayıtlı kartınızdan{{#if cardLast4}} (•••• {{cardLast4}}){{/if}} çekilen tutar:</p>
     <p class="total">{{totalFormatted}}</p>
-    <p>Modülleriniz bir yıl daha kullanımınızda. Faturanızı panelde Lisans &amp; Erişim sayfasında görebilirsiniz.</p>
+    <p>Modülleriniz {{periodSpan}} daha kullanımınızda. Faturanızı panelde Lisans &amp; Erişim sayfasında görebilirsiniz.</p>
     <a href="{{licenseUrl}}" class="button">Lisans &amp; Erişim →</a>
     <p class="muted">Otomatik yenilemeyi istediğiniz zaman aynı sayfadan kapatabilirsiniz. Bu e-postayı {{tenantName}} hesabının yöneticisi olduğunuz için aldınız.</p>
   </div>

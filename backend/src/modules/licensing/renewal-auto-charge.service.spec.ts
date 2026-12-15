@@ -409,4 +409,74 @@ describe("RenewalAutoChargeService", () => {
       ["A", "123.45", 1],
     ]);
   });
+  describe("monthly cycles", () => {
+    // A monthly cycle: the 15 Jan boundary, 490 TL, the same 7-day grace.
+    const monthly = (over: Record<string, unknown> = {}) =>
+      cycle({
+        anniversaryAt: new Date("2028-01-15T00:00:00Z"),
+        graceEndsAt: new Date("2028-01-22T00:00:00Z"),
+        totalCents: 49_000,
+        billingInterval: "monthly",
+        ...over,
+      });
+    const T_MINUS_1 = new Date("2028-01-14T04:00:00Z");
+
+    it("charges the frozen monthly amount the day before, and the receipt says monthly", async () => {
+      intents.createAutoRenewIntent.mockResolvedValue({
+        paymentRef: "CK0193month",
+        quote: { totalCents: 49_000 },
+        basket: [{ name: "Lisans (aylık)", priceCents: 49_000, qty: 1 }],
+        cart: {},
+        providerId: "paytr",
+      });
+      prisma.renewalCycle.findUnique.mockResolvedValue({
+        ...monthly(),
+        status: "paid",
+      });
+      const out = await svc.processCycle(monthly(), T_MINUS_1);
+      expect(out).toBe("charged");
+      expect(paytr.chargeStoredCard.mock.calls[0][0]).toMatchObject({
+        merchantOid: "CK0193month",
+        amountCents: 49_000,
+      });
+      expect(notifications.sendAutoRenewSucceeded).toHaveBeenCalledWith(
+        "owner@example.com",
+        expect.objectContaining({
+          totalCents: 49_000,
+          billingInterval: "monthly",
+        }),
+      );
+    });
+
+    it("a declined monthly charge is retried within grace and the email says monthly", async () => {
+      paytr.chargeStoredCard.mockResolvedValue({
+        status: "failed",
+        reason: "Yetersiz bakiye",
+      });
+      const out = await svc.processCycle(monthly(), T_MINUS_1);
+      expect(out).toBe("failed");
+      const args = notifications.sendAutoRenewFailed.mock.calls[0][1];
+      expect(args).toMatchObject({
+        attempt: 1,
+        maxAttempts: AUTO_CHARGE_MAX_ATTEMPTS,
+        billingInterval: "monthly",
+      });
+      expect(args.nextAttemptAt).toEqual(
+        new Date(T_MINUS_1.getTime() + 86_400_000),
+      );
+    });
+
+    it("never charges a monthly cycle twice: a paid intent blocks it", async () => {
+      prisma.checkoutIntent.findMany.mockResolvedValue([
+        {
+          paymentRef: "CK1",
+          status: "succeeded",
+          createdAt: new Date(T_MINUS_1.getTime() - 3_600_000),
+          consentSource: AUTO_RENEW_CONSENT_SOURCE,
+        },
+      ]);
+      expect(await svc.processCycle(monthly(), T_MINUS_1)).toBe("skipped");
+      expect(paytr.chargeStoredCard).not.toHaveBeenCalled();
+    });
+  });
 });

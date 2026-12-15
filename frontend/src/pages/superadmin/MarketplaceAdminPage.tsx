@@ -19,6 +19,7 @@ import {
   useSaUpdateProduct,
 } from '../../features/superadmin/api/superadminMarketplaceApi';
 import { formatCurrency } from '../../lib/utils';
+import { deriveMonthlyPriceCents } from '../../lib/monthlyPrice';
 
 /**
  * SuperAdmin marketplace management.
@@ -198,6 +199,9 @@ function AddOnEditorModal({ initial, onSubmit, onClose }: AddOnEditorProps) {
     kind: initial?.kind ?? 'module',
     billing: initial?.billing ?? 'annual',
     priceCents: initial?.priceCents ?? 0,
+    // '' = derived (yearly / 12 × 1.2, rounded to 10 TL).
+    monthlyPriceCents:
+      initial?.monthlyPriceCents == null ? '' : String(initial.monthlyPriceCents),
     currency: initial?.currency ?? 'TRY',
     grantsJson: JSON.stringify(initial?.grants ?? {}, null, 2),
     depsCsv: (initial?.deps ?? []).join(','),
@@ -245,6 +249,17 @@ function AddOnEditorModal({ initial, onSubmit, onClose }: AddOnEditorProps) {
       setError(tr('marketplace.addons.publishedNeedsPrice'));
       return;
     }
+    if (form.monthlyPriceCents !== '') {
+      const monthly = Number(form.monthlyPriceCents);
+      if (form.billing !== 'annual') {
+        setError(tr('marketplace.addons.monthlyAnnualOnly'));
+        return;
+      }
+      if (!Number.isInteger(monthly) || monthly < 0 || (form.status === 'published' && monthly === 0)) {
+        setError(tr('marketplace.addons.monthlyInvalid'));
+        return;
+      }
+    }
     if (isLicence && form.requiresLicense) {
       setError(tr('marketplace.addons.licenceSelfRequire'));
       return;
@@ -261,6 +276,10 @@ function AddOnEditorModal({ initial, onSubmit, onClose }: AddOnEditorProps) {
       kind: form.kind as AdminAddOn['kind'],
       billing: form.billing as AdminAddOn['billing'],
       priceCents: Number(form.priceCents) || 0,
+      monthlyPriceCents:
+        form.billing === 'annual' && form.monthlyPriceCents !== ''
+          ? Number(form.monthlyPriceCents)
+          : null,
       currency: form.currency,
       grants,
       deps: form.depsCsv.split(',').map((s) => s.trim()).filter(Boolean),
@@ -331,6 +350,29 @@ function AddOnEditorModal({ initial, onSubmit, onClose }: AddOnEditorProps) {
               {form.billing === 'annual' && ` ${tr('marketplace.addons.perYear')}`}
             </span>
           </Field>
+          {form.billing === 'annual' && (
+            <Field label={tr('marketplace.addons.fields.monthlyPriceCents')}>
+              <input
+                className="rounded border px-2 py-1 text-sm w-full tabular-nums"
+                type="number"
+                min={0}
+                data-testid="addon-monthly-price"
+                value={form.monthlyPriceCents}
+                placeholder={String(deriveMonthlyPriceCents(Number(form.priceCents) || 0))}
+                onChange={(e) => setForm((f) => ({ ...f, monthlyPriceCents: e.target.value }))}
+              />
+              <span className="mt-0.5 block text-[11px] text-gray-500">
+                {formatCurrency(
+                  (form.monthlyPriceCents === ''
+                    ? deriveMonthlyPriceCents(Number(form.priceCents) || 0)
+                    : Number(form.monthlyPriceCents)) / 100,
+                  form.currency || 'TRY',
+                )}{' '}
+                {tr('marketplace.addons.perMonth')}
+                {form.monthlyPriceCents === '' && ` · ${tr('marketplace.addons.monthlyDerived')}`}
+              </span>
+            </Field>
+          )}
           <Field label={tr('marketplace.addons.fields.currency')}>
             <input className="rounded border px-2 py-1 text-sm w-full" value={form.currency} onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value.toUpperCase() }))} />
           </Field>

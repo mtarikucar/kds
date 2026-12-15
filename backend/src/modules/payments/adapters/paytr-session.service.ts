@@ -23,6 +23,10 @@ export interface CreatePaytrSessionInput {
   okUrl: string;
   failUrl: string;
   offerStoreCard: boolean;
+  /** Monthly billing: storing the card is mandatory (box locked on). */
+  requireStoreCard?: boolean;
+  /** annual | monthly — interval the renewal offer is quoted in. */
+  billingInterval?: string | null;
   renewalCents?: number | null;
   renewalChargeAt?: Date | null;
 }
@@ -57,6 +61,10 @@ export class PaytrSessionService {
         okUrl: input.okUrl,
         failUrl: input.failUrl,
         offerStoreCard: input.offerStoreCard,
+        // Requiring storage only makes sense where storage is offered.
+        requireStoreCard:
+          input.offerStoreCard && input.requireStoreCard === true,
+        billingInterval: input.billingInterval ?? null,
         renewalCents: input.renewalCents ?? null,
         renewalChargeAt: input.renewalChargeAt ?? null,
         status: "created",

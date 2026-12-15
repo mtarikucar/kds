@@ -91,6 +91,8 @@ describe('AddOnCatalogService', () => {
         creditKind: null,
         creditUnits: null,
         maxQuantity: null,
+        // Derived (999/12×1.2 rounds below 10 TL → the 10 TL floor).
+        monthlyPriceCents: 1000,
         sortOrder: 3,
         i18n: { tr: { name: 'Pro Paket', description: 'aciklama' } },
       });

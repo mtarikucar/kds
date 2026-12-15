@@ -5,20 +5,29 @@ import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
 import { OutboxService } from "../outbox/outbox.service";
 import { EventTypes } from "../outbox/event-types";
 import {
-  REMINDER_DAYS,
-  RENEWAL_LEAD_DAYS,
   RenewalCycleService,
+  reminderDaysFor,
+  renewalLeadDays,
 } from "./renewal-cycle.service";
-import { anchorDateFor, daysBetweenUtc, nextAnniversary } from "./anniversary";
+import {
+  anchorDateFor,
+  daysBetweenUtc,
+  nextBoundary,
+  normalizeInterval,
+} from "./anniversary";
 
 /**
- * The annual renewal lifecycle.
+ * The renewal lifecycle, yearly and monthly.
  *
  * Three jobs, each advisory-locked so multiple replicas cannot double-fire:
  *
- *   06:00  materialize renewals ~30 days out
- *   09:00  send the 30 / 7 / 1-day reminders
+ *   06:00  materialize renewals ~30 days out (monthly: ~3 days out)
+ *   09:00  send the 30 / 7 / 1-day reminders (monthly: 1 day only)
  *   00:30  lapse anything still unpaid after the grace window
+ *
+ * A cycle's lead time and reminders follow the interval of the period it
+ * BUYS (RenewalCycle.billingInterval); its date is the end of the period
+ * that is running, stepped in the tenant's current interval.
  *
  * Lapsing revokes ACCESS and nothing else. `TenantAddOn.status` flips and the
  * projector stops emitting those grants; no business table is written. The
@@ -47,18 +56,32 @@ export class RenewalSchedulerService {
   async generateRenewalCycles(): Promise<void> {
     await withAdvisoryLock(this.prisma, "renewal-generate", async () => {
       const now = new Date();
-      const horizon = new Date(now.getTime() + RENEWAL_LEAD_DAYS * 86_400_000);
 
       const tenants = await this.prisma.tenant.findMany({
         where: { licenseAnchorAt: { not: null }, status: "ACTIVE" },
-        select: { id: true, licenseAnchorAt: true, timezone: true },
+        select: {
+          id: true,
+          licenseAnchorAt: true,
+          timezone: true,
+          billingProfile: {
+            select: { billingInterval: true, pendingBillingInterval: true },
+          },
+        },
       });
 
       let created = 0;
       for (const t of tenants) {
-        const anniversary = nextAnniversary(
+        const current = normalizeInterval(t.billingProfile?.billingInterval);
+        const next = t.billingProfile?.pendingBillingInterval
+          ? normalizeInterval(t.billingProfile.pendingBillingInterval)
+          : current;
+        const anniversary = nextBoundary(
           t.licenseAnchorAt!,
           anchorDateFor(now, t.timezone || undefined),
+          current,
+        );
+        const horizon = new Date(
+          now.getTime() + renewalLeadDays(next) * 86_400_000,
         );
         if (anniversary > horizon) continue;
         try {
@@ -100,6 +123,7 @@ export class RenewalSchedulerService {
           currency: true,
           remindersSent: true,
           quoteJson: true,
+          billingInterval: true,
         },
       });
 
@@ -109,7 +133,8 @@ export class RenewalSchedulerService {
         // The largest threshold that has been reached and not yet sent —
         // so a tenant created inside the window still gets exactly one
         // reminder rather than three at once.
-        const due = REMINDER_DAYS.find(
+        const interval = normalizeInterval(cycle.billingInterval);
+        const due = reminderDaysFor(interval).find(
           (d) => daysLeft <= d && !cycle.remindersSent.includes(d),
         );
         if (due === undefined) continue;
@@ -129,6 +154,7 @@ export class RenewalSchedulerService {
             founderPrice:
               (cycle.quoteJson as { couponRenewal?: boolean } | null)
                 ?.couponRenewal === true,
+            billingInterval: interval,
           } as any,
         });
         sent++;

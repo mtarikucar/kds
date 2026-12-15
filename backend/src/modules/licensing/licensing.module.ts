@@ -11,6 +11,8 @@ import { OutboxModule } from "../outbox/outbox.module";
 import { PaytrAdapterModule } from "../payments/adapters/paytr-adapter.module";
 import { BillingProfileModule } from "../billing-profile/billing-profile.module";
 import { RenewalAutoChargeService } from "./renewal-auto-charge.service";
+import { BillingIntervalService } from "./billing-interval.service";
+import { BillingIntervalController } from "./billing-interval.controller";
 
 /**
  * Anniversary + proration for the à-la-carte model.
@@ -44,13 +46,14 @@ import { RenewalAutoChargeService } from "./renewal-auto-charge.service";
     // standing up a second mailer.
     forwardRef(() => SubscriptionsModule),
   ],
-  controllers: [LicensingController],
+  controllers: [LicensingController, BillingIntervalController],
   providers: [
     LicensingService,
     RenewalCycleService,
     RenewalSchedulerService,
     RenewalNotificationsService,
     RenewalAutoChargeService,
+    BillingIntervalService,
   ],
   exports: [LicensingService, RenewalCycleService],
 })

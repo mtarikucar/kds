@@ -2,7 +2,13 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CatalogService } from "../catalog/catalog.service";
 import { AddOnCatalogService } from "../marketplace/addon-catalog.service";
-import { LicensingService } from "../licensing/licensing.service";
+import {
+  LicensingContext,
+  LicensingService,
+  currentIntervalOf,
+} from "../licensing/licensing.service";
+import { BillingInterval, normalizeInterval } from "../licensing/anniversary";
+import { effectiveMonthlyPriceCents } from "../licensing/monthly-price";
 import {
   applyCoupon,
   applyRenewalCoupon,
@@ -85,6 +91,12 @@ export class QuoteService {
        * charged amount (see applyCoupon).
        */
       settling?: boolean;
+      /**
+       * A renewal cart the server built (RenewalCycleService). Its interval
+       * is the cycle's, never checked against the tenant's current one —
+       * a switched interval takes effect exactly there.
+       */
+      renewal?: boolean;
     } = {},
   ): Promise<CartQuote> {
     if (!cart || !Array.isArray(cart.items) || cart.items.length === 0) {
@@ -102,6 +114,7 @@ export class QuoteService {
     // that DEFINES the anniversary, so every line must be priced against one
     // resolved anchor.
     const licensing = await this.licensing.loadContext(tenantId, now);
+    const interval = this.resolveInterval(cart, licensing, opts);
 
     // v3.7.0 — 3D baskı seçimi TEK SEFERDE, satırlar fiyatlanmadan ÖNCE
     // çözülür: adet sunucu-otoriterdir ve çapraz-kiracı id burada durdurulur.
@@ -119,9 +132,16 @@ export class QuoteService {
 
         if (addOn.billing === "annual") {
           // Day-prorated to the tenant's anniversary so the whole account
-          // renews on ONE date with ONE itemized invoice.
-          const p = this.licensing.price(licensing, addOn.priceCents, {
+          // renews on ONE date with ONE itemized invoice. A monthly cart
+          // prices the same product at its monthly price, prorated to the
+          // next MONTHLY anniversary of the same anchor.
+          const cyclePrice =
+            interval === "monthly"
+              ? (effectiveMonthlyPriceCents(addOn) ?? addOn.priceCents)
+              : addOn.priceCents;
+          const p = this.licensing.price(licensing, cyclePrice, {
             quantity: qty,
+            interval,
           });
           lines.push({
             type: "addon",
@@ -130,12 +150,14 @@ export class QuoteService {
             qty,
             unitCents: p.unitCents,
             subtotalCents: p.subtotalCents,
-            cadence: "yearly",
+            cadence: interval === "monthly" ? "monthly" : "yearly",
             meta: {
               addOnId: addOn.id,
               kind: addOn.kind,
               branchId: "branchId" in item ? item.branchId : undefined,
               annualPriceCents: addOn.priceCents,
+              billingInterval: interval,
+              cyclePriceCents: cyclePrice,
               prorationMode: p.mode,
               proratedDays: p.billedDays,
               cycleDays: p.cycleDays,
@@ -387,7 +409,14 @@ export class QuoteService {
     const couponCode = normalizeCouponCode(cart.couponCode);
     let couponApplied = false;
     const couponRenewal = cart.couponRenewal === true;
-    if (couponCode) {
+    const hasRecurring = lines.some(
+      (l) => l.type === "addon" && l.meta?.billingInterval !== undefined,
+    );
+    if (couponCode && interval === "monthly" && hasRecurring) {
+      // KURUCU is a YEARLY bundle price (and its second-year renewal price
+      // is yearly too). A monthly cart is priced at list and told why.
+      warnings.push({ code: "coupon_yearly_only", ref: couponCode });
+    } else if (couponCode) {
       let warning: QuoteWarning | null;
       if (couponRenewal) {
         warning = applyRenewalCoupon(couponCode, lines);
@@ -443,7 +472,51 @@ export class QuoteService {
         lines,
         couponApplied && !couponRenewal ? couponCode : null,
       ),
+      billingInterval: interval,
     };
+  }
+
+  /**
+   * The interval this cart's annual products are priced in.
+   *
+   * Interval is TENANT-WIDE: a tenant with a live licence buys mid-period
+   * items in the interval of the period that is running (the profile's
+   * billingInterval — a switch requested in the panel only applies at the
+   * next renewal), and a cart that names the other interval is refused
+   * rather than silently re-priced. A tenant without a live licence starts
+   * fresh and picks. Renewal carts carry their cycle's interval; settlement
+   * re-quotes reproduce the interval the buyer was charged in.
+   */
+  private resolveInterval(
+    cart: Cart,
+    licensing: LicensingContext,
+    opts: { settling?: boolean; renewal?: boolean },
+  ): BillingInterval {
+    const requested = cart.billingInterval
+      ? normalizeInterval(cart.billingInterval)
+      : undefined;
+    if (opts.renewal || cart.renewalCycleId) return requested ?? "annual";
+    if (opts.settling) {
+      // Intents persist the resolved interval on the cart; this fallback
+      // only serves intents created before monthly billing existed.
+      return (
+        requested ??
+        (licensing.hasLicense ? currentIntervalOf(licensing) : "annual")
+      );
+    }
+    if (!licensing.hasLicense) return requested ?? "annual";
+    const current = currentIntervalOf(licensing);
+    if (requested && requested !== current) {
+      throw new BadRequestException({
+        code: "BILLING_INTERVAL_MISMATCH",
+        message:
+          current === "monthly"
+            ? "Hesabınız aylık ödemede. Yıllık ödemeye Lisans sayfasındaki Otomatik yenileme bölümünden geçebilirsiniz; geçiş bir sonraki yenilemede uygulanır."
+            : "Hesabınız yıllık ödemede. Aylık ödemeye Lisans sayfasındaki Otomatik yenileme bölümünden geçebilirsiniz; geçiş bir sonraki yenilemede uygulanır.",
+        currentInterval: current,
+      });
+    }
+    return current;
   }
 
   /**
@@ -454,9 +527,15 @@ export class QuoteService {
    */
   private nextRenewalCents(lines: PricedLine[], coupon: string | null) {
     const annual: PricedLine[] = lines
-      .filter((l) => l.type === "addon" && l.cadence === "yearly")
+      .filter(
+        (l) =>
+          l.type === "addon" &&
+          (l.cadence === "yearly" || l.meta?.billingInterval === "monthly"),
+      )
       .map((l) => {
-        const full = (l.meta?.annualPriceCents ?? l.unitCents) * l.qty;
+        const full =
+          (l.meta?.cyclePriceCents ?? l.meta?.annualPriceCents ?? l.unitCents) *
+          l.qty;
         return {
           ...l,
           unitCents: full,

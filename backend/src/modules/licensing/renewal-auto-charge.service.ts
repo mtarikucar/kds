@@ -34,6 +34,7 @@ type CycleRow = {
   totalCents: number;
   currency: string;
   autoChargeAttempts: number;
+  billingInterval?: string;
 };
 
 export type AutoChargeOutcome = "skipped" | "charged" | "failed" | "pending";
@@ -109,6 +110,7 @@ export class RenewalAutoChargeService {
         totalCents: true,
         currency: true,
         autoChargeAttempts: true,
+        billingInterval: true,
       },
       orderBy: { anniversaryAt: "asc" },
     });
@@ -371,6 +373,7 @@ export class RenewalAutoChargeService {
         totalCents: cycle.totalCents,
         currency: cycle.currency,
         cardLast4: profile?.cardLast4 ?? null,
+        billingInterval: cycle.billingInterval,
       });
     }
   }
@@ -418,6 +421,7 @@ export class RenewalAutoChargeService {
         nextAttemptAt,
         reason,
         cardLast4: info.cardLast4,
+        billingInterval: cycle.billingInterval,
       });
     }
   }

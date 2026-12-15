@@ -14,7 +14,9 @@
     "anniversary": "Yenileme tarihi {{date}} ({{days}} gün kaldı)",
     "buyCta": "Lisans al",
     "renewCta": "Lisansı yenile",
-    "freeCoreNote": "POS, mutfak ekranı, menü, masa & kat planı, QR menü, sipariş, kasa ve ekip yönetimi lisans gerektirmez — sınırsız ve ücretsizdir."
+    "freeCoreNote": "POS, mutfak ekranı, menü, masa & kat planı, QR menü, sipariş, kasa ve ekip yönetimi lisans gerektirmez — sınırsız ve ücretsizdir.",
+    "interval_annual": "Yıllık ödeme",
+    "interval_monthly": "Aylık ödeme — her ay kayıtlı karttan çekilir"
   },
   "owned": {
     "title": "Sahip olduğunuz ürünler",
@@ -33,7 +35,8 @@
       "past_due": "Ek süre",
       "expired": "Süresi doldu",
       "cancelled": "İptal"
-    }
+    },
+    "perMonth": "/ay"
   },
   "credits": {
     "title": "Kontör bakiyeleri",
@@ -55,7 +58,8 @@
     "backToLicense": "Lisansa dön",
     "graceNote": "Ödeme için son tarih: {{date}}. Sonrasında ücretli modüller kapanır, verileriniz korunur.",
     "total": "Toplam",
-    "payCta": "{{total}} öde"
+    "payCta": "{{total}} öde",
+    "monthlyNote": "Bu yenileme bir aylık dönemi kapsar; ödeme kayıtlı kartınızdan çekilir."
   },
   "store": {
     "title": "Mağaza",
@@ -116,7 +120,20 @@
       "coupon_expired": "Bu kuponun süresi doldu.",
       "coupon_exhausted": "Bu kuponun kontenjanı doldu.",
       "coupon_already_used": "Bu kuponu daha önce kullandınız.",
-      "coupon_not_applicable": "Kurucu paket için Lisans, Paket Servis Entegrasyonları ve Gelişmiş Rapor birlikte seçilmeli."
+      "coupon_not_applicable": "Kurucu paket için Lisans, Paket Servis Entegrasyonları ve Gelişmiş Rapor birlikte seçilmeli.",
+      "coupon_yearly_only": "Bu kupon yalnızca yıllık ödemede geçerlidir."
+    },
+    "perMonth": "/ay",
+    "thenPerMonth": "sonra {{monthly}}/ay",
+    "renewalNoteMonthly": "Her ay yenilenir: {{amount}}/ay",
+    "interval": {
+      "label": "Ödeme sıklığı",
+      "annual": "Yıllık",
+      "monthly": "Aylık",
+      "saving": "{{amount}} tasarruf",
+      "savingGeneric": "%17 tasarruf",
+      "locked": "Ödeme sıklığınız tüm ürünleriniz için ortaktır; değiştirmek için Lisans sayfasındaki Otomatik yenileme bölümünü kullanın (bir sonraki yenilemede geçerli olur).",
+      "monthlyNote": "Aylık ödemede kartınız PayTR'de saklanır ve her ay otomatik çekilir; panelden istediğiniz zaman iptal edebilirsiniz, hizmet ödenen ayın sonuna kadar sürer."
     }
   },
   "invoices": {
@@ -148,7 +165,9 @@
     },
     "storeCard": {
       "label": "Otomatik yenileme: Kartım PayTR'de güvenle saklansın; lisans süresi bitmeden 1 gün önce {{amount}} TL kayıtlı kartımdan otomatik çekilsin. İstediğim zaman panelden kapatabilirim.",
-      "when": "İlk otomatik çekim tarihi: {{date}}"
+      "when": "İlk otomatik çekim tarihi: {{date}}",
+      "monthlyLabel": "Aylık ödeme: Kartım PayTR'de güvenle saklansın ve her ay {{amount}} TL kayıtlı kartımdan otomatik çekilsin. Panelden istediğim zaman iptal edebilirim; hizmet ödenen ayın sonuna kadar sürer.",
+      "monthlyLocked": "Aylık ödeme her ay kayıtlı karttan çekildiği için bu seçenek zorunludur."
     },
     "errors": {
       "owner": "Kart üzerindeki ismi girin.",
@@ -182,6 +201,17 @@
     "noCard": "Kayıtlı kartınız yok. Bir sonraki ödemenizde \"Otomatik yenileme\" kutusunu işaretleyerek kartınızı PayTR'de güvenle saklayabilirsiniz.",
     "removeWarning": "Kart PayTR'den silinir ve otomatik yenileme kapanır. Lisansınızı süresi dolmadan elle yenilemeniz gerekir.",
     "changeHint": "Kartınızı değiştirmek için bir sonraki yenileme ödemesinde yeni kartınızla ödeyip \"Otomatik yenileme\" kutusunu işaretleyin. Yenileme dönemi açıldığında bu düğme sizi doğrudan ödeme sayfasına götürür.",
-    "saveError": "Değişiklik kaydedilemedi."
+    "saveError": "Değişiklik kaydedilemedi.",
+    "interval": {
+      "title": "Ödeme sıklığı",
+      "annual": "Yıllık",
+      "monthly": "Aylık",
+      "current_annual": "Yıllık ödüyorsunuz. Aylığa geçerseniz değişiklik bir sonraki yenilemede ({{date}}) geçerli olur.",
+      "current_monthly": "Aylık ödüyorsunuz; bir sonraki çekim {{date}}. Yıllığa geçerseniz değişiklik o tarihte geçerli olur.",
+      "pending_annual": "{{date}} tarihinden itibaren yıllık ödeyeceksiniz; o güne kadar mevcut aylık dönem sürer.",
+      "pending_monthly": "{{date}} tarihinden itibaren aylık ödeyeceksiniz; her ay kayıtlı kartınızdan çekilir. O güne kadar mevcut yıllık dönem sürer.",
+      "needsCard": "Aylık ödeme için kayıtlı kart gerekir.",
+      "monthlyOffWarning": "Otomatik yenileme kapalı: aylık ödemede hizmet, ödenen ayın sonunda ({{date}}) durur."
+    }
   }
 }

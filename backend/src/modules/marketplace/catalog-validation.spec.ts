@@ -344,3 +344,34 @@ describe("the shipped à-la-carte catalog", () => {
     }
   });
 });
+
+describe("validateCatalogRow — monthly price", () => {
+  it("accepts an override on an annual product, or none", () => {
+    expect(validateCatalogRow({ ...base(), monthlyPriceCents: 45_000 })).toEqual(
+      [],
+    );
+    expect(validateCatalogRow({ ...base(), monthlyPriceCents: null })).toEqual(
+      [],
+    );
+  });
+
+  it("rejects a monthly price on a one-time product", () => {
+    const problems = validateCatalogRow({
+      ...base(),
+      billing: "oneTime",
+      monthlyPriceCents: 1_000,
+    });
+    expect(problems.some((p) => /monthlyPriceCents applies only/.test(p))).toBe(
+      true,
+    );
+  });
+
+  it("rejects a zero monthly price on a published product", () => {
+    const problems = validateCatalogRow({
+      ...base(),
+      status: "published",
+      monthlyPriceCents: 0,
+    });
+    expect(problems.some((p) => /monthlyPriceCents > 0/.test(p))).toBe(true);
+  });
+});

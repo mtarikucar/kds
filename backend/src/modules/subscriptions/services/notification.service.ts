@@ -258,17 +258,20 @@ export class NotificationService {
       /** Auto-renew is on with a stored card: the copy says it will be charged. */
       autoRenew?: boolean;
       cardLast4?: string | null;
+      /** annual (default) | monthly — the period this renewal buys. */
+      billingInterval?: string;
     },
   ) {
     const totalFormatted = this.formatTry(args.totalCents, args.currency);
     const chargeDate = this.formatDate(
       new Date(args.anniversaryAt.getTime() - 86_400_000),
     );
+    const periodLabel = args.billingInterval === "monthly" ? "aylık" : "yıllık";
 
     const subject = args.autoRenew
       ? `${args.tenantName} — ${chargeDate} tarihinde kayıtlı kartınızdan ${totalFormatted} otomatik çekilecek`
       : args.daysLeft <= 1
-        ? `${args.tenantName} — yıllık yenilemeniz yarın (${totalFormatted})`
+        ? `${args.tenantName} — ${periodLabel} yenilemeniz yarın (${totalFormatted})`
         : `${args.tenantName} — yenilemenize ${args.daysLeft} gün kaldı (${totalFormatted})`;
 
     return this.sendEmail({
@@ -280,6 +283,7 @@ export class NotificationService {
         anniversaryAt: args.anniversaryAt.toISOString().slice(0, 10),
         daysLeft: args.daysLeft,
         totalFormatted,
+        periodLabel,
         founderPrice: args.founderPrice === true,
         autoRenew: args.autoRenew === true,
         cardLast4: args.cardLast4 ?? null,
@@ -317,6 +321,8 @@ export class NotificationService {
       nextAttemptAt: Date | null;
       reason?: string | null;
       cardLast4?: string | null;
+      /** annual (default) | monthly — the period the renewal buys. */
+      billingInterval?: string;
     },
   ) {
     const totalFormatted = this.formatTry(args.totalCents, args.currency);
@@ -341,6 +347,7 @@ export class NotificationService {
           : null,
         reason: args.reason ?? null,
         cardLast4: args.cardLast4 ?? null,
+        periodLabel: args.billingInterval === "monthly" ? "aylık" : "yıllık",
         renewUrl: `${this.appUrl}/admin/license/renewal/${args.renewalCycleId}`,
         appUrl: this.appUrl,
       },
@@ -356,18 +363,23 @@ export class NotificationService {
       totalCents: number;
       currency: string;
       cardLast4?: string | null;
+      /** annual (default) | monthly — the period the renewal bought. */
+      billingInterval?: string;
     },
   ) {
     const totalFormatted = this.formatTry(args.totalCents, args.currency);
+    const monthly = args.billingInterval === "monthly";
     return this.sendEmail({
       to,
-      subject: `${args.tenantName} — yıllık yenilemeniz otomatik yenileme ile tahsil edildi (${totalFormatted})`,
+      subject: `${args.tenantName} — ${monthly ? "aylık" : "yıllık"} yenilemeniz otomatik yenileme ile tahsil edildi (${totalFormatted})`,
       template: "licence-auto-renew-succeeded",
       context: {
         tenantName: args.tenantName,
         anniversaryAt: this.formatDate(args.anniversaryAt),
         totalFormatted,
         cardLast4: args.cardLast4 ?? null,
+        periodLabel: monthly ? "aylık" : "yıllık",
+        periodSpan: monthly ? "bir ay" : "bir yıl",
         licenseUrl: `${this.appUrl}/admin/license`,
         appUrl: this.appUrl,
       },

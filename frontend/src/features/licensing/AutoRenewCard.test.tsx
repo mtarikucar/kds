@@ -109,4 +109,57 @@ describe('AutoRenewCard', () => {
     expect(await screen.findByText('autoRenew.noCard')).toBeTruthy();
     expect((screen.getByRole('switch') as HTMLButtonElement).disabled).toBe(true);
   });
+
+  describe('billing interval', () => {
+    const yearly = {
+      ...withCard,
+      pendingBillingInterval: null,
+      nextRenewal: { at: '2027-03-02T21:00:00.000Z', interval: 'annual' },
+    };
+
+    it('switches to monthly at the next renewal and says when', async () => {
+      get.mockResolvedValue({ data: yearly });
+      patch.mockResolvedValue({
+        data: {
+          ...yearly,
+          pendingBillingInterval: 'monthly',
+          nextRenewal: { ...yearly.nextRenewal, interval: 'monthly' },
+        },
+      });
+      renderCard();
+      expect(await screen.findByText(/autoRenew\.interval\.current_annual::/)).toBeTruthy();
+      fireEvent.click(screen.getByTestId('auto-renew-interval-monthly'));
+      await waitFor(() =>
+        expect(patch).toHaveBeenCalledWith('/v1/billing/interval', { billingInterval: 'monthly' }),
+      );
+      expect(await screen.findByText(/autoRenew\.interval\.pending_monthly::/)).toBeTruthy();
+      expect(
+        screen.getByTestId('auto-renew-interval-monthly').getAttribute('aria-checked'),
+      ).toBe('true');
+    });
+
+    it('needs a stored card for monthly', async () => {
+      get.mockResolvedValue({ data: { ...yearly, autoRenew: false, card: null } });
+      renderCard();
+      expect(await screen.findByText('autoRenew.interval.needsCard')).toBeTruthy();
+      expect(
+        (screen.getByTestId('auto-renew-interval-monthly') as HTMLButtonElement).disabled,
+      ).toBe(true);
+    });
+
+    it('warns that monthly lapses at the end of the paid month when auto-renew is off', async () => {
+      get.mockResolvedValue({
+        data: {
+          ...yearly,
+          autoRenew: false,
+          billingInterval: 'monthly',
+          nextRenewal: { ...yearly.nextRenewal, interval: 'monthly' },
+        },
+      });
+      renderCard();
+      expect(await screen.findByTestId('monthly-lapse-warning')).toHaveTextContent(
+        /autoRenew\.interval\.monthlyOffWarning::/,
+      );
+    });
+  });
 });

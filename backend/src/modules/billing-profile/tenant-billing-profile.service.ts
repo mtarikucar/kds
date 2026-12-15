@@ -11,6 +11,12 @@ import {
   PAYTR_UTOKEN_CTX,
 } from "../payments/adapters/paytr-direct.util";
 import { PaytrSessionService } from "../payments/adapters/paytr-session.service";
+import {
+  BillingInterval,
+  anchorDateFor,
+  nextBoundary,
+  normalizeInterval,
+} from "../licensing/anniversary";
 
 export interface StoredCardSummary {
   last4: string | null;
@@ -24,7 +30,15 @@ export interface StoredCardSummary {
 
 export interface AutoRenewSummary {
   autoRenew: boolean;
-  billingInterval: string;
+  /** Interval of the period that is running now. */
+  billingInterval: BillingInterval;
+  /** A switch the admin asked for, applied at the next renewal. */
+  pendingBillingInterval: BillingInterval | null;
+  /**
+   * The next renewal: when the running period ends and in which interval
+   * the next one is bought. Null before the first licence.
+   */
+  nextRenewal: { at: string; interval: BillingInterval } | null;
   card: StoredCardSummary | null;
   /** Open renewal cycle, if any: what will be charged and when. */
   nextCharge: {
@@ -33,6 +47,8 @@ export interface AutoRenewSummary {
     anniversaryAt: string;
     amountCents: number;
     currency: string;
+    /** The interval the open cycle is priced in. */
+    billingInterval: BillingInterval;
   } | null;
 }
 
@@ -233,17 +249,36 @@ export class TenantBillingProfileService {
   }
 
   async summary(tenantId: string): Promise<AutoRenewSummary> {
-    const [profile, cycle] = await Promise.all([
+    const [profile, cycle, tenant] = await Promise.all([
       this.findForTenant(tenantId),
       this.prisma.renewalCycle.findFirst({
         where: { tenantId, status: "open" },
         orderBy: { anniversaryAt: "asc" },
       }),
+      this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { licenseAnchorAt: true, timezone: true },
+      }),
     ]);
     const hasCard = !!(profile?.utokenEnc && profile.ctokenEnc);
+    const current = normalizeInterval(profile?.billingInterval);
+    const pending = profile?.pendingBillingInterval
+      ? normalizeInterval(profile.pendingBillingInterval)
+      : null;
+    const nextAt = tenant?.licenseAnchorAt
+      ? nextBoundary(
+          tenant.licenseAnchorAt,
+          anchorDateFor(new Date(), tenant.timezone || undefined),
+          current,
+        )
+      : null;
     return {
       autoRenew: !!profile?.autoRenew && hasCard,
-      billingInterval: profile?.billingInterval ?? "annual",
+      billingInterval: current,
+      pendingBillingInterval: pending,
+      nextRenewal: nextAt
+        ? { at: nextAt.toISOString(), interval: pending ?? current }
+        : null,
       card: hasCard
         ? {
             last4: profile!.cardLast4,
@@ -264,6 +299,7 @@ export class TenantBillingProfileService {
             anniversaryAt: cycle.anniversaryAt.toISOString(),
             amountCents: cycle.totalCents,
             currency: cycle.currency,
+            billingInterval: normalizeInterval(cycle.billingInterval),
           }
         : null,
     };

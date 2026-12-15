@@ -118,7 +118,7 @@
       "faqPaymentMethods": "What payment methods do you accept?",
       "faqPaymentMethodsAnswer": "We accept all major credit and debit cards through PayTR, our secure Turkish payment provider.",
       "faqCancelAnytime": "Can I cancel anytime?",
-      "faqCancelAnytimeAnswer": "Yes. You can turn automatic renewal off from the panel at any time; if a renewal goes unpaid, only the paid modules lose access at the end of the period. The free core keeps running and no data is deleted.",
+      "faqCancelAnytimeAnswer": "Yes. You can turn automatic renewal off from the panel at any time; if a renewal goes unpaid, only the paid modules lose access at the end of the period. The free core keeps running and no data is deleted. On monthly billing, cancelling keeps the service running to the end of the paid month.",
       "faqFreeTrial": "Is there a free trial?",
       "faqFreeTrialAnswer": "There is no trial period — the core is free forever. POS, kitchen display, menu, tables, QR menu and basic reports need no credit card and no licence."
     },

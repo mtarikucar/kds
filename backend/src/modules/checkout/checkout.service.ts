@@ -569,10 +569,51 @@ export class CheckoutService {
               periodEnd: l.meta?.periodEnd
                 ? new Date(l.meta.periodEnd)
                 : undefined,
+              renewal: !!settledIntent?.renewalCycleId,
             },
             tx,
           );
           addOnIds.push(ta.id);
+        }
+
+        // 2a. Billing interval bookkeeping. The interval is tenant-wide:
+        // what this cart was priced in becomes the interval of the period
+        // it bought. Paying a renewal that carried a switched interval
+        // completes the switch; a fresh licence starts clean.
+        const recurringLines = orderedAddOnLines.filter(
+          (l) => l.meta?.billingInterval !== undefined,
+        );
+        if (recurringLines.length > 0) {
+          const interval = quote.billingInterval ?? "annual";
+          const isRenewal = !!settledIntent?.renewalCycleId;
+          const freshLicence =
+            !isRenewal &&
+            recurringLines.some((l) => l.meta?.kind === "license");
+          const profile = await tx.tenantBillingProfile.findUnique({
+            where: { tenantId },
+            select: { billingInterval: true, pendingBillingInterval: true },
+          });
+          if (!profile) {
+            if (interval !== "annual") {
+              await tx.tenantBillingProfile.create({
+                data: { tenantId, billingInterval: interval },
+              });
+            }
+          } else if (
+            profile.billingInterval !== interval ||
+            (profile.pendingBillingInterval &&
+              (freshLicence || profile.pendingBillingInterval === interval))
+          ) {
+            await tx.tenantBillingProfile.update({
+              where: { tenantId },
+              data: {
+                billingInterval: interval,
+                ...(freshLicence || profile.pendingBillingInterval === interval
+                  ? { pendingBillingInterval: null }
+                  : {}),
+              },
+            });
+          }
         }
 
         // 2b. Itemized invoice for the à-la-carte world. Written inside the

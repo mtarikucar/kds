@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { appHref } from '@/lib/urls';
 import { Container } from '@/components/ui/Container';
 import { Check, ArrowRight, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { type CatalogProduct } from '@/lib/api';
+import { type BillingInterval, cyclePriceCents, yearlySavingCents } from '@/lib/monthlyPrice';
 
 interface PricingProps {
   products?: CatalogProduct[];
@@ -48,6 +50,14 @@ export default function Pricing({ products }: PricingProps) {
     .filter((g) => g.items.length > 0);
 
   const freeFeatures = t.raw('free.features') as string[];
+
+  // Annual products can also be paid monthly (yearly / 12 × 1.2, rounded to
+  // 10 TL — the same helper checkout prices from, mirrored).
+  const [interval, setBillingInterval] = useState<BillingInterval>('annual');
+  const monthly = interval === 'monthly';
+  const priceOf = (p: CatalogProduct) => cyclePriceCents(p, interval) ?? p.priceCents;
+  const per = (p: CatalogProduct) =>
+    p.billing === 'annual' ? (monthly ? t('perMonth') : t('perYear')) : t('oneTime');
 
   return (
     <section ref={sectionRef} id="pricing" className="section-padding relative overflow-hidden">
@@ -122,6 +132,41 @@ export default function Pricing({ products }: PricingProps) {
           </ul>
         </div>
 
+        {(products?.length ?? 0) > 0 && (
+          <div data-animate="slide-up" className="mx-auto mb-8 flex max-w-6xl flex-col items-center gap-2 text-center">
+            <div
+              role="radiogroup"
+              aria-label={t('interval.label')}
+              className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+            >
+              {(['annual', 'monthly'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={interval === value}
+                  onClick={() => setBillingInterval(value)}
+                  className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                    interval === value
+                      ? 'bg-orange-500 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {t(`interval.${value}`)}
+                  {value === 'annual' && (
+                    <span
+                      className={`ml-1.5 text-xs ${interval === value ? 'text-white/90' : 'text-green-600'}`}
+                    >
+                      {t('interval.savingGeneric')}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+            {monthly && <p className="max-w-2xl text-sm text-slate-500">{t('monthlyNote')}</p>}
+          </div>
+        )}
+
         {/* Licence — the prerequisite for anything paid. */}
         {licence && (
           <div
@@ -137,9 +182,14 @@ export default function Pricing({ products }: PricingProps) {
               </div>
               <div className="text-right">
                 <span className="text-4xl font-bold text-orange-500">
-                  {formatTry(licence.priceCents)}
+                  {formatTry(priceOf(licence))}
                 </span>
-                <span className="text-slate-500">{t('perYear')}</span>
+                <span className="text-slate-500">{per(licence)}</span>
+                {!monthly && yearlySavingCents(licence) > 0 && (
+                  <p className="text-sm text-green-600">
+                    {t('yearlySaving', { amount: formatTry(yearlySavingCents(licence)) })}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -167,13 +217,9 @@ export default function Pricing({ products }: PricingProps) {
                       )}
                       <div className="mt-4">
                         <span className="text-2xl font-bold text-slate-900">
-                          {formatTry(product.priceCents)}
+                          {formatTry(priceOf(product))}
                         </span>
-                        <span className="text-sm text-slate-500">
-                          {product.billing === 'annual'
-                            ? t('perYear')
-                            : t('oneTime')}
-                        </span>
+                        <span className="text-sm text-slate-500">{per(product)}</span>
                       </div>
                     </div>
                   ))}

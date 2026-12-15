@@ -10,6 +10,8 @@ export interface EntitlementSet {
   computedAt: string;
 }
 
+export type BillingInterval = 'annual' | 'monthly';
+
 export type LicenseStatus = 'none' | 'active' | 'grace' | 'expired';
 
 export interface LicenseState {
@@ -41,6 +43,10 @@ export interface Offer {
   name: string;
   kind: string;
   annualPriceCents: number;
+  /** Monthly list price (null when the product cannot be paid monthly). */
+  monthlyPriceCents?: number | null;
+  /** Interval `proratedCents` was priced in — the tenant's current one. */
+  billingInterval?: BillingInterval;
   /** What it costs TODAY, day-prorated to this tenant's anniversary. */
   proratedCents: number;
   currency: string;
@@ -56,6 +62,17 @@ export interface RenewalSummary {
   daysLeft: number;
   /** Priced at the founder (KURUCU) renewal price. */
   founderPrice?: boolean;
+  /** Interval the open renewal buys. */
+  billingInterval?: BillingInterval;
+}
+
+export interface BillingIntervalState {
+  /** Interval of the running period; mid-period purchases use it. */
+  interval: BillingInterval;
+  /** A switch that takes effect at the next renewal. */
+  pendingInterval: BillingInterval | null;
+  /** Interval the next renewal will be in (pending ?? current). */
+  nextInterval: BillingInterval;
 }
 
 export interface LicensingSnapshot {
@@ -64,6 +81,8 @@ export interface LicensingSnapshot {
   credits: Record<string, number>;
   owned: OwnedProduct[];
   renewal: RenewalSummary | null;
+  /** Absent on older backends — treat as yearly. */
+  billing?: BillingIntervalState;
   /** Grant key → the cheapest product that provides it, priced for today. */
   offers: Record<string, Offer>;
   /**
@@ -119,6 +138,8 @@ export interface PricingProduct {
   kind: string;
   billing: string;
   priceCents: number;
+  /** Monthly list price for annual products; null otherwise. */
+  monthlyPriceCents?: number | null;
   currency: string;
   creditKind: string | null;
   creditUnits: number | null;
@@ -195,7 +216,11 @@ export function formatCents(cents: number, currency = 'TRY'): string {
 /** Stored card + auto-renew state (`GET /v1/billing/auto-renew`). */
 export interface AutoRenewSummary {
   autoRenew: boolean;
-  billingInterval: string;
+  billingInterval: BillingInterval;
+  /** Switch waiting for the next renewal, if any. */
+  pendingBillingInterval?: BillingInterval | null;
+  /** When the next renewal starts and which interval it buys. */
+  nextRenewal?: { at: string; interval: BillingInterval } | null;
   card: {
     last4: string | null;
     brand: string | null;
@@ -211,6 +236,7 @@ export interface AutoRenewSummary {
     anniversaryAt: string;
     amountCents: number;
     currency: string;
+    billingInterval?: BillingInterval;
   } | null;
 }
 
@@ -238,6 +264,26 @@ export function useSetAutoRenew() {
       return data;
     },
     onSuccess: (data) => qc.setQueryData(autoRenewKey, data),
+  });
+}
+
+/**
+ * Switch yearly ↔ monthly. The switch never touches the running period: it
+ * applies at the next renewal, and an untouched open renewal is re-priced.
+ */
+export function useSetBillingInterval() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (billingInterval: BillingInterval) => {
+      const { data } = await api.patch<AutoRenewSummary>('/v1/billing/interval', {
+        billingInterval,
+      });
+      return data;
+    },
+    onSuccess: (data) => {
+      qc.setQueryData(autoRenewKey, data);
+      void qc.invalidateQueries({ queryKey: licensingKeys.me() });
+    },
   });
 }
 

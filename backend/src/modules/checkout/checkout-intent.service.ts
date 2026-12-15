@@ -301,17 +301,25 @@ export class CheckoutIntentService {
     quote: CartQuote,
     cart: Cart,
   ): Record<string, unknown> {
-    const yearly = quote.lines.filter(
-      (l) => l.type === "addon" && l.cadence === "yearly",
+    // Recurring add-on lines: yearly, or annual products paid monthly.
+    const recurring = quote.lines.filter(
+      (l) =>
+        l.type === "addon" &&
+        (l.cadence === "yearly" || l.meta?.billingInterval === "monthly"),
     );
-    const periodEnds = yearly
+    const periodEnds = recurring
       .map((l) => (l.meta?.periodEnd ? Date.parse(l.meta.periodEnd) : NaN))
       .filter((t) => Number.isFinite(t));
     const periodEnd = periodEnds.length ? Math.max(...periodEnds) : null;
+    const monthly = recurring.length > 0 && quote.billingInterval === "monthly";
     return {
       paytrPurpose: cart.renewalCycleId ? "renewal" : "checkout",
-      offerStoreCard: yearly.length > 0 && quote.renewalCents > 0,
-      renewalCents: yearly.length > 0 ? quote.renewalCents : null,
+      offerStoreCard: recurring.length > 0 && quote.renewalCents > 0,
+      // Monthly is charged every month from the stored card: storing it is a
+      // condition of the purchase, not an option (the page locks the box).
+      requireStoreCard: monthly && quote.renewalCents > 0,
+      billingInterval: quote.billingInterval ?? "annual",
+      renewalCents: recurring.length > 0 ? quote.renewalCents : null,
       renewalChargeAt:
         periodEnd !== null
           ? new Date(periodEnd - 86_400_000).toISOString()
@@ -374,6 +382,11 @@ export class CheckoutIntentService {
     // tolerance doing its real job: catching catalog price edits in flight.
     const pricedAt = pricingInstant ?? new Date();
     const quote = await this.quoteSvc.quote(cart, tenantId, { now: pricedAt });
+    // Freeze the interval the cart was priced in, so the settlement re-quote
+    // (and the stored-card / profile bookkeeping) cannot read it differently.
+    if (quote.billingInterval && !cart.billingInterval) {
+      cart.billingInterval = quote.billingInterval;
+    }
 
     // Tahsilat-önü guard (Task 4 / Donanım #1): every `hardware` line must
     // have enough REAL stock BEFORE we mint a CheckoutIntent row or call

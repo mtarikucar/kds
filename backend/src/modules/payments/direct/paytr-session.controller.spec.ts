@@ -103,6 +103,8 @@ describe("PaytrSessionController", () => {
       const out = await ctrl.get(ID, req());
       expect(out.storeCard).toEqual({
         offered: false,
+        required: false,
+        billingInterval: "annual",
         renewalCents: null,
         renewalChargeAt: null,
       });

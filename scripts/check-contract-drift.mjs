@@ -67,6 +67,24 @@ function stringArrayValues(source, constName, file) {
   return [...match[1].matchAll(/["']([A-Z]+)["']/g)].map((m) => m[1]);
 }
 
+/** Extract `["NAME=20", ...]` from `export const NAME = 20;` for each name. */
+function numericConsts(source, names, file) {
+  return names.map((name) => {
+    const match = source.match(
+      new RegExp(`export const ${name}\\s*=\\s*([0-9_]+)\\s*;`),
+    );
+    if (!match) {
+      throw new Error(`const ${name} not found in ${file}`);
+    }
+    return `${name}=${match[1].replace(/_/g, "")}`;
+  });
+}
+
+const MONTHLY_PRICE_CONSTS = ["MONTHLY_MARKUP_PERCENT", "MONTHLY_ROUNDING_CENTS"];
+const BACKEND_MONTHLY_PRICE = "backend/src/modules/licensing/monthly-price.ts";
+const FRONTEND_MONTHLY_PRICE = "frontend/src/lib/monthlyPrice.ts";
+const LANDING_MONTHLY_PRICE = "landing/src/lib/monthlyPrice.ts";
+
 const BACKEND_ROLES = "backend/src/common/constants/roles.enum.ts";
 const BACKEND_ORDER = "backend/src/common/constants/order-status.enum.ts";
 const BACKEND_DELIVERY =
@@ -142,6 +160,23 @@ const CHECKS = [
         "SUPPORTED_COUNTRY_CODES",
         FRONTEND_COUNTRIES,
       ),
+  },
+  {
+    // Monthly list price = yearly / 12 × (1 + markup), rounded. The store,
+    // the marketing pricing page and the landing site derive it locally for
+    // display; a drifted constant would advertise a price checkout won't charge.
+    name: "Monthly price constants (frontend)",
+    backend: () =>
+      numericConsts(read(BACKEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, BACKEND_MONTHLY_PRICE),
+    frontend: () =>
+      numericConsts(read(FRONTEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, FRONTEND_MONTHLY_PRICE),
+  },
+  {
+    name: "Monthly price constants (landing)",
+    backend: () =>
+      numericConsts(read(BACKEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, BACKEND_MONTHLY_PRICE),
+    frontend: () =>
+      numericConsts(read(LANDING_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, LANDING_MONTHLY_PRICE),
   },
 ];
 

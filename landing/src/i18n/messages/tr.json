@@ -194,7 +194,16 @@
       "credit": "Kontör"
     },
     "catalogUnavailable": "Fiyat listesi şu anda yüklenemedi. Güncel fiyatlar için bizimle iletişime geçin.",
-    "prorationNote": "Yıl içinde aldığınız her modül, hesabınızın yıl dönümüne kadar gün bazlı orantılı ücretlendirilir — hepsi tek faturada, tek tarihte yenilenir."
+    "prorationNote": "Yıl içinde aldığınız her modül, hesabınızın yıl dönümüne kadar gün bazlı orantılı ücretlendirilir — hepsi tek faturada, tek tarihte yenilenir.",
+    "perMonth": "/ay",
+    "monthlyNote": "Aylık ödemede kartınız PayTR'de saklanır ve her ay otomatik çekilir; panelden istediğiniz zaman iptal edebilirsiniz, hizmet ödenen ayın sonuna kadar sürer. Aylık fiyat, yıllığın on ikide birinin %20 fazlasıdır.",
+    "yearlySaving": "Yıllık ödemede {amount} tasarruf",
+    "interval": {
+      "label": "Ödeme sıklığı",
+      "annual": "Yıllık",
+      "monthly": "Aylık",
+      "savingGeneric": "%17 tasarruf"
+    }
   },
   "business": {
     "badge": "Neden HummyTummy",
@@ -418,7 +427,7 @@
       },
       "payment": {
         "title": "Ödeme Şartları",
-        "content": "Çekirdek özellikler süresiz ücretsizdir ve kredi kartı gerektirmez; ödeme yalnızca satın aldığınız yıllık lisans, modül, entegrasyon ve kapasite kalemleri ile tek seferlik kontör ve hizmetler için alınır. Yıllık kalemler peşin faturalandırılır ve hesabınızın yıl dönümüne kalan gün sayısına göre orantılanır; tüm kalemler tek faturada toplanır ve tek tarihte yenilenir. Otomatik yenileme isteğe bağlıdır: ödeme sayfasında seçerseniz kartınız PayTR'de saklanır ve yenileme bedeli lisans süreniz bitmeden 1 gün önce, o tarihte geçerli yenileme fiyatıyla bu karttan çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. Ödeme yapılmazsa 7 günlük ek sürenin ardından yalnızca ilgili ücretli özelliklere erişim durur, verileriniz silinmez. Tahsilat PayTR üzerinden yalnızca Türk Lirası ile yapılır. Bu şartlarda açıkça belirtilenler dışında tüm ücretler iade edilmez. 30 gün önceden bildirimde bulunarak fiyatlarımızı değiştirme hakkını saklı tutarız."
+        "content": "Çekirdek özellikler süresiz ücretsizdir ve kredi kartı gerektirmez; ödeme yalnızca satın aldığınız yıllık lisans, modül, entegrasyon ve kapasite kalemleri ile tek seferlik kontör ve hizmetler için alınır. Yıllık kalemler peşin faturalandırılır ve hesabınızın yıl dönümüne kalan gün sayısına göre orantılanır; tüm kalemler tek faturada toplanır ve tek tarihte yenilenir. Otomatik yenileme isteğe bağlıdır: ödeme sayfasında seçerseniz kartınız PayTR'de saklanır ve yenileme bedeli lisans süreniz bitmeden 1 gün önce, o tarihte geçerli yenileme fiyatıyla bu karttan çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. Yıllık kalemler aylık da ödenebilir: aylık fiyat yıllığın on ikide birinin %20 fazlasıdır, her ay kayıtlı karttan çekilir, panelden istediğiniz zaman iptal edilebilir ve hizmet ödenen ayın sonuna kadar sürer. Ödeme yapılmazsa 7 günlük ek sürenin ardından yalnızca ilgili ücretli özelliklere erişim durur, verileriniz silinmez. Tahsilat PayTR üzerinden yalnızca Türk Lirası ile yapılır. Bu şartlarda açıkça belirtilenler dışında tüm ücretler iade edilmez. 30 gün önceden bildirimde bulunarak fiyatlarımızı değiştirme hakkını saklı tutarız."
       },
       "intellectual": {
         "title": "Fikri Mülkiyet",

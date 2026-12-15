@@ -63,7 +63,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'rezervasyon',
-    pricing: { kind: 'paid', priceLabel: '₺990/yıl' },
+    pricing: { kind: 'paid', priceLabel: '₺990/yıl (aylık ₺100)' },
     title: 'Rezervasyon',
     tagline: 'Boş masa kalmasın, çifte rezervasyon olmasın.',
     hasDeepDive: true,
@@ -84,14 +84,14 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'stok-envanter',
-    pricing: { kind: 'paid', priceLabel: '₺3.900/yıl' },
+    pricing: { kind: 'paid', priceLabel: '₺3.900/yıl (aylık ₺390)' },
     title: 'Stok & Envanter',
     tagline: 'Reçeteyle otomatik stok düşümü.',
     hasDeepDive: true,
   },
   {
     slug: 'raporlar',
-    pricing: { kind: 'paid', priceLabel: '₺1.290/yıl' },
+    pricing: { kind: 'paid', priceLabel: '₺1.290/yıl (aylık ₺130)' },
     title: 'Raporlar & Analiz',
     tagline: 'Rakamları gör, kararı hızlı ver.',
     hasDeepDive: true,
@@ -108,7 +108,7 @@ export const MODULES: ModuleMeta[] = [
   // flag — never earlier to fill a gap on the index page.
   {
     slug: 'personel',
-    pricing: { kind: 'paid', priceLabel: '₺990/yıl' },
+    pricing: { kind: 'paid', priceLabel: '₺990/yıl (aylık ₺100)' },
     title: 'Personel Yönetimi',
     tagline: 'Vardiya, mesai ve performans tek yerde.',
     hasDeepDive: true,
@@ -129,7 +129,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'entegrasyonlar',
-    pricing: { kind: 'paid', priceLabel: '₺2.499/yıl' },
+    pricing: { kind: 'paid', priceLabel: '₺2.499/yıl (aylık ₺250)' },
     title: 'Entegrasyonlar',
     tagline: 'Tüm sipariş kanalları tek panelde.',
     hasDeepDive: true,

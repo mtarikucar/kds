@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CreateAddOnDto, UpdateAddOnDto } from "./dto/addon.dto";
 import { CatalogRowShape, validateCatalogRow } from "./catalog-validation";
+import { effectiveMonthlyPriceCents } from "../licensing/monthly-price";
 
 /**
  * Catalog management for marketplace add-ons.
@@ -55,6 +56,7 @@ export class AddOnCatalogService {
       kind: r.kind,
       billing: r.billing,
       priceCents: r.priceCents,
+      monthlyPriceCents: effectiveMonthlyPriceCents(r),
       currency: r.currency,
       deps: r.deps,
       requiresLicense: r.requiresLicense,
@@ -96,6 +98,7 @@ export class AddOnCatalogService {
       kind: dto.kind,
       billing: dto.billing,
       priceCents: dto.priceCents,
+      monthlyPriceCents: dto.monthlyPriceCents ?? null,
       status: dto.status ?? "draft",
       grants: dto.grants ?? {},
       deps: dto.deps ?? [],
@@ -113,6 +116,7 @@ export class AddOnCatalogService {
           kind: dto.kind,
           billing: dto.billing,
           priceCents: dto.priceCents,
+          monthlyPriceCents: dto.monthlyPriceCents ?? null,
           currency: dto.currency ?? "TRY",
           grants: dto.grants as any,
           deps: dto.deps ?? [],
@@ -153,6 +157,10 @@ export class AddOnCatalogService {
       kind: dto.kind ?? exists.kind,
       billing: dto.billing ?? exists.billing,
       priceCents: dto.priceCents ?? exists.priceCents,
+      monthlyPriceCents:
+        dto.monthlyPriceCents !== undefined
+          ? dto.monthlyPriceCents
+          : exists.monthlyPriceCents,
       status: dto.status ?? exists.status,
       grants: (dto.grants ?? (exists.grants as any) ?? {}) as Record<
         string,
@@ -174,6 +182,7 @@ export class AddOnCatalogService {
         kind: dto.kind,
         billing: dto.billing,
         priceCents: dto.priceCents,
+        monthlyPriceCents: dto.monthlyPriceCents,
         currency: dto.currency,
         grants: dto.grants as any,
         deps: dto.deps,

@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Check, Lock, Minus, Plus, ShoppingCart } from 'lucide-react';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
 import {
+  BillingInterval,
   formatCents,
   PricingProduct,
   useCatalogPricing,
 } from './licensingApi';
+import { cyclePriceCents, yearlySavingCents } from '../../lib/monthlyPrice';
 import { usePurchaseAddOnViaCheckout } from '../marketplace/marketplaceApi';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
 import Button from '../../components/ui/Button';
@@ -104,6 +106,18 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   const [acceptedDocs, setAcceptedDocs] = useState<string[]>([]);
   const consentGiven = useConsentComplete(acceptedDocs);
 
+  // Yearly or monthly. The interval is tenant-wide: once a licence runs, every
+  // purchase is in the running period's interval (the server refuses a
+  // mismatch) and switching happens on the Licence page, at the next renewal.
+  // Only a first purchase picks freely.
+  const currentInterval: BillingInterval = snapshot?.billing?.interval ?? 'annual';
+  const intervalLocked = license.status === 'active' || license.status === 'grace';
+  const [pickedInterval, setPickedInterval] = useState<BillingInterval>('annual');
+  const interval: BillingInterval = intervalLocked ? currentInterval : pickedInterval;
+  const renewalInterval: BillingInterval = intervalLocked
+    ? (snapshot?.billing?.nextInterval ?? currentInterval)
+    : interval;
+
   /**
    * Can this product be bought — the SERVER's answer, not ours.
    *
@@ -121,16 +135,19 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
 
   // Offers are keyed by GRANT key, not by product code, so index them by code
   // once rather than guessing which key a product happens to grant.
+  // Offers were priced in the tenant's current interval; when the customer
+  // picks the other one (first purchase only) they no longer apply.
   const offerByCode = useMemo(() => {
     const map = new Map<string, { proratedCents: number; periodEnd: string | null }>();
     for (const offer of Object.values(snapshot?.offers ?? {})) {
+      if ((offer.billingInterval ?? 'annual') !== interval) continue;
       map.set(offer.code, {
         proratedCents: offer.proratedCents,
         periodEnd: offer.periodEnd,
       });
     }
     return map;
-  }, [snapshot]);
+  }, [snapshot, interval]);
 
   const byCode = useMemo(() => {
     const map = new Map<string, PricingProduct>();
@@ -159,9 +176,13 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   // second one is refused. Only 'none' and 'expired' need one added.
   const needsLicence = license.status === 'none' || license.status === 'expired';
 
+  /** List price of one cycle in the chosen interval (one-time: the price). */
+  const cycleCents = (product: PricingProduct) =>
+    cyclePriceCents(product, interval) ?? product.priceCents;
+
   /** Today's price for one unit — prorated when the engine priced it. */
   const unitCents = (product: PricingProduct) =>
-    offerByCode.get(product.code)?.proratedCents ?? product.priceCents;
+    offerByCode.get(product.code)?.proratedCents ?? cycleCents(product);
 
   const pickedLines = useMemo(
     () =>
@@ -277,6 +298,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
       .post<CouponQuote>('/v1/checkout/quote', {
         items: cartItems,
         couponCode: coupon,
+        billingInterval: interval,
       })
       .then((r) => !cancelled && setCouponQuote({ isFetching: false, data: r.data }))
       .catch(() => !cancelled && setCouponQuote({ isFetching: false }));
@@ -285,19 +307,25 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     };
     // cartKey stands in for cartItems, which is a new array every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coupon, cartKey]);
+  }, [coupon, cartKey, interval]);
   const couponApplied = !!coupon && !!couponQuote.data?.couponCode;
   const couponWarning = coupon
     ? couponQuote.data?.warnings.find((w) => w.code.startsWith('coupon_'))
     : undefined;
   const totalCents = couponApplied ? couponQuote.data!.totalCents : listTotalCents;
-  // What the same basket costs at the next renewal: a whole year, no
+  // What the same basket costs at the next renewal: a whole cycle, no
   // proration. With the founder coupon the server prices it (the bundle
   // renews once at the founder price); otherwise it is the list price.
-  const listRenewalCents = billLines.reduce(
-    (sum, l) => (l.product.billing === 'annual' ? sum + l.product.priceCents * l.qty : sum),
+  const listRenewalCents = billLines.reduce((sum, l) => {
+    const cycle = cyclePriceCents(l.product, renewalInterval);
+    return cycle === null ? sum : sum + cycle * l.qty;
+  }, 0);
+  // What paying yearly saves on this basket, for the toggle.
+  const yearlySaving = billLines.reduce(
+    (sum, l) => sum + yearlySavingCents(l.product) * l.qty,
     0,
   );
+  const monthly = interval === 'monthly';
   const renewalCents =
     couponApplied && couponQuote.data!.renewalCents !== undefined
       ? couponQuote.data!.renewalCents
@@ -326,6 +354,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
         })),
         acceptedDocumentIds: acceptedDocs,
         ...(couponApplied ? { couponCode: coupon } : {}),
+        billingInterval: interval,
       });
     } finally {
       setBusy(false);
@@ -357,6 +386,58 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t('licensing:store.checklistHint')}
         </p>
+
+        <div className="space-y-1">
+          <div
+            role="radiogroup"
+            aria-label={t('licensing:store.interval.label')}
+            className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800"
+          >
+            {(['annual', 'monthly'] as const).map((value) => {
+              const active = interval === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  data-testid={`interval-${value}`}
+                  disabled={intervalLocked && !active}
+                  onClick={() => !intervalLocked && setPickedInterval(value)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    active
+                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100'
+                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400'
+                  }`}
+                >
+                  {t(`licensing:store.interval.${value}`)}
+                  {value === 'annual' && (
+                    <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                      {yearlySaving > 0
+                        ? t('licensing:store.interval.saving', {
+                            amount: formatCents(yearlySaving),
+                          })
+                        : t('licensing:store.interval.savingGeneric')}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {intervalLocked && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t('licensing:store.interval.locked')}
+            </p>
+          )}
+          {monthly && (
+            <p
+              data-testid="monthly-note"
+              className="text-xs text-gray-600 dark:text-gray-400"
+            >
+              {t('licensing:store.interval.monthlyNote')}
+            </p>
+          )}
+        </div>
 
         {/* Said once, here, rather than on each gated row. Repeated per line it
             was noise — it appeared on products the tenant already owns, and it
@@ -391,8 +472,8 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                 const checked = product.code in picked || isLicenceAuto;
                 const qty = picked[product.code] ?? 1;
                 const today = unitCents(product);
-                const prorated =
-                  product.billing === 'annual' && today !== product.priceCents;
+                const cycle = cycleCents(product);
+                const prorated = product.billing === 'annual' && today !== cycle;
                 const offer = offerByCode.get(product.code);
 
                 return (
@@ -499,11 +580,20 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                         </div>
                         <div className="text-xs text-gray-500">
                           {prorated
-                            ? t('licensing:store.thenPerYear', {
-                                annual: formatCents(product.priceCents, product.currency),
-                              })
+                            ? t(
+                                monthly
+                                  ? 'licensing:store.thenPerMonth'
+                                  : 'licensing:store.thenPerYear',
+                                monthly
+                                  ? { monthly: formatCents(cycle, product.currency) }
+                                  : { annual: formatCents(cycle, product.currency) },
+                              )
                             : product.billing === 'annual'
-                              ? t('licensing:store.perYear')
+                              ? t(
+                                  monthly
+                                    ? 'licensing:store.perMonth'
+                                    : 'licensing:store.perYear',
+                                )
                               : t('licensing:store.oneTime')}
                         </div>
                         {prorated && offer?.periodEnd && (
@@ -686,7 +776,9 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
               {t(
                 couponApplied
                   ? 'licensing:store.renewalNoteCoupon'
-                  : 'licensing:store.renewalNote',
+                  : renewalInterval === 'monthly'
+                    ? 'licensing:store.renewalNoteMonthly'
+                    : 'licensing:store.renewalNote',
                 { amount: formatCents(renewalCents) },
               )}
             </p>

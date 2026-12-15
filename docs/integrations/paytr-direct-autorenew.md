@@ -97,6 +97,39 @@ Lisans & Erişim → **Abonelik ve ödeme / Otomatik yenileme** (ADMIN only):
 Renewal reminder emails mention the automatic charge and the card's last four
 digits when auto-renew is on.
 
+## Monthly billing
+
+Every product billed `annual` can also be paid monthly.
+
+- **Price.** `MarketplaceAddOn.monthlyPriceCents` when the operator set it,
+  otherwise yearly / 12 × 1.2 rounded to the nearest 10 TL
+  (`licensing/monthly-price.ts`; 4.900 → 490, 2.499 → 250, 1.290 → 130).
+  KDV-inclusive. One-time products have no monthly price. The frontend and
+  landing mirror the helper; `scripts/check-contract-drift.mjs` guards the
+  constants.
+- **Interval is tenant-wide.** `TenantBillingProfile.billingInterval` is the
+  interval of the running period; `pendingBillingInterval` is a switch that
+  applies at the next renewal. A first purchase picks the interval; a
+  licensed tenant's cart must be in its current interval
+  (`BILLING_INTERVAL_MISMATCH` otherwise). `PATCH /v1/billing/interval`
+  (ADMIN) records a switch; an open renewal that is unpaid and has no charge
+  attempt is deleted and regenerated in the new interval.
+- **Card required.** A monthly checkout sets `requireStoreCard` on the PayTR
+  session: the payment page shows the store-card box ticked and locked, and
+  submit always stores the card. Iframe mode refuses monthly
+  (`MONTHLY_REQUIRES_STORED_CARD`). Switching to monthly needs a stored card
+  and turns auto-renew on.
+- **Anniversaries.** Monthly boundaries step from the licence anchor's day,
+  clamped to month end (31 Jan → 28/29 Feb → 31 Mar). Mid-period purchases
+  are prorated to the next monthly boundary (roll-forward under 3 days).
+- **Cycles.** Monthly cycles are generated 3 days ahead, reminded at 1 day,
+  and use the same 7-day grace, lapse flow and auto-charge job. The founder
+  (KURUCU) coupon and renewal price apply to yearly only; a monthly cart with
+  the coupon gets the `coupon_yearly_only` warning and list prices.
+- **Settlement.** Settling a cart writes the profile interval (and clears a
+  completed switch). Renewal settlement now extends an ACTIVE ownership row
+  instead of tripping the duplicate guard.
+
 ## Configuration
 
 | Variable | Default | Notes |
@@ -111,7 +144,9 @@ digits when auto-renew is on.
 
 Mesafeli Satış Sözleşmesi v3.1 (migration
 `20261215130000_publish_distance_sales_v3_1`) adds §4.3 "Kart Saklama ve
-Otomatik Yenileme". The Terms of Service page carries the same clause.
+Otomatik Yenileme". v3.2 (`20261216130000_publish_distance_sales_v3_2`)
+adds the monthly price rule and monthly charging. The Terms of Service page
+and the FAQ carry the same text.
 
 ## Migrations
 
@@ -120,3 +155,9 @@ Otomatik Yenileme". The Terms of Service page carries the same clause.
   `checkout_intents.consentSource`. It is idempotent.
 - `20261215130000_publish_distance_sales_v3_1` publishes the new contract
   version.
+- `20261216120000_monthly_billing` adds `marketplace_addons.monthlyPriceCents`,
+  `tenant_billing_profiles.pendingBillingInterval`,
+  `renewal_cycles.billingInterval` and `paytr_payment_sessions.requireStoreCard`
+  / `billingInterval`. Idempotent.
+- `20261216130000_publish_distance_sales_v3_2` publishes Mesafeli Satış v3.2
+  (monthly price rule in §4.1, monthly charging in §4.3).

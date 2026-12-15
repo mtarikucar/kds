@@ -194,7 +194,16 @@
       "credit": "Kreditlar"
     },
     "catalogUnavailable": "Narxlar ro‘yxatini yuklab bo‘lmadi. Joriy narxlar uchun biz bilan bog‘laning.",
-    "prorationNote": "Yil davomida sotib olingan har bir narsa yillik sanaga qadar kunlab hisoblanadi — bitta hisob-faktura, bitta yangilash sanasi."
+    "prorationNote": "Yil davomida sotib olingan har bir narsa yillik sanaga qadar kunlab hisoblanadi — bitta hisob-faktura, bitta yangilash sanasi.",
+    "perMonth": "/oy",
+    "monthlyNote": "Oylik to'lovda kartangiz PayTR'da saqlanadi va har oy yechiladi; istalgan vaqtda paneldan bekor qilishingiz mumkin, xizmat to'langan oy oxirigacha ishlaydi. Oylik narx yillik narxning o'n ikkidan biri plyus 20%.",
+    "yearlySaving": "Yillik to'lovda {amount} tejaysiz",
+    "interval": {
+      "label": "To'lov davriyligi",
+      "annual": "Yillik",
+      "monthly": "Oylik",
+      "savingGeneric": "17% tejash"
+    }
   },
   "business": {
     "badge": "Nega HummyTummy",
@@ -418,7 +427,7 @@
       },
       "payment": {
         "title": "To'lov shartlari",
-        "content": "Yadro muddatsiz bepul va kredit karta talab qilmaydi; siz faqat sotib olgan yillik litsenziya, modullar, integratsiyalar va sig'im bandlari hamda bir martalik kreditlar va xizmatlar uchun to'laysiz. Yillik bandlar oldindan hisob-kitob qilinadi va hisobingizning yillik sanasigacha qolgan kunlar soniga mutanosib hisoblanadi; shu sababli hammasi bitta hisob-fakturada jamlanadi va bitta sanada yangilanadi. Yangilash qo'lda amalga oshiriladi: biz kartani saqlamaymiz va avtomatik yechib olmaymiz. To'lov qilinmasa, 7 kunlik qo'shimcha muhlatdan so'ng faqat tegishli pullik imkoniyatlarga kirish to'xtaydi, ma'lumotlaringiz o'chirilmaydi. To'lovlar PayTR orqali faqat Turkiya lirasida qabul qilinadi. Ushbu shartlarda aniq ko'rsatilgan holatlardan tashqari, barcha to'lovlar qaytarilmaydi. Biz narxlarimizni 30 kun oldindan xabar berish bilan o'zgartirish huquqini saqlab qolamiz."
+        "content": "Yadro muddatsiz bepul va kredit karta talab qilmaydi; siz faqat sotib olgan yillik litsenziya, modullar, integratsiyalar va sig'im bandlari hamda bir martalik kreditlar va xizmatlar uchun to'laysiz. Yillik bandlar oldindan hisob-kitob qilinadi va hisobingizning yillik sanasigacha qolgan kunlar soniga mutanosib hisoblanadi; shu sababli hammasi bitta hisob-fakturada jamlanadi va bitta sanada yangilanadi. Avtomatik yangilash ixtiyoriy: to'lov sahifasida tanlasangiz, kartangiz PayTR'da saqlanadi va yangilash summasi litsenziya tugashidan 1 kun oldin undan yechiladi; uni istalgan vaqtda paneldan o'chirishingiz mumkin, aks holda yangilash qo'lda to'lanadi. Yillik bandlarni oylik ham to'lash mumkin: oylik narx yillik narxning o'n ikkidan biri plyus 20%, har oy saqlangan kartadan yechiladi, istalgan vaqtda paneldan bekor qilinadi va xizmat to'langan oy oxirigacha ishlaydi. To'lov qilinmasa, 7 kunlik qo'shimcha muhlatdan so'ng faqat tegishli pullik imkoniyatlarga kirish to'xtaydi, ma'lumotlaringiz o'chirilmaydi. To'lovlar PayTR orqali faqat Turkiya lirasida qabul qilinadi. Ushbu shartlarda aniq ko'rsatilgan holatlardan tashqari, barcha to'lovlar qaytarilmaydi. Biz narxlarimizni 30 kun oldindan xabar berish bilan o'zgartirish huquqini saqlab qolamiz."
       },
       "intellectual": {
         "title": "Intellektual mulk",

@@ -2,7 +2,7 @@
 
 ## HummyTummy — Mesafeli Hizmet Satış Sözleşmesi
 
-**Son Güncelleme:** 15 Aralık 2026 | **Sürüm:** 3.1
+**Son Güncelleme:** 16 Aralık 2026 | **Sürüm:** 3.2
 
 İşbu sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri uyarınca düzenlenmiştir.
 
@@ -47,7 +47,7 @@ POS terminalleri, mutfak ekranları, yazıcılar, tabletler ve aksesuarlar. Her 
 
 ### 4.1 Fiyatlandırma
 - Tüm fiyatlar Türk Lirası (TRY) cinsindendir. Vergiler dahil toplam tutar ödeme ekranında gösterilir.
-- Abonelikler aylık veya yıllık olarak faturalanır. Yıllık ödemede indirim uygulanabilir.
+- Abonelikler aylık veya yıllık olarak faturalanır. Aylık fiyat, yıllık liste fiyatının on ikide birinin %20 fazlasıdır (en yakın 10 TL'ye yuvarlanır); yıllık ödeme bu nedenle daha avantajlıdır. Kurucu müşteri paketi gibi kampanyalar yalnızca yıllık ödemede geçerlidir.
 - Fiyat değişiklikleri mevcut abonelik dönemini etkilemez; bir sonraki dönemin başından itibaren geçerli olur ve en az 30 gün önce bildirilir.
 
 ### 4.2 Ödeme Yöntemleri
@@ -57,7 +57,8 @@ POS terminalleri, mutfak ekranları, yazıcılar, tabletler ve aksesuarlar. Her 
 ### 4.3 Kart Saklama ve Otomatik Yenileme
 - Yıllık kalemler (lisans, modül, entegrasyon, kapasite) yıl dönümünde yenilenir. Alıcı, ödeme sayfasında "Otomatik yenileme" seçeneğini işaretleyerek kartının PayTR nezdinde saklanmasına ve yenileme bedelinin bu karttan otomatik olarak tahsil edilmesine onay verebilir. Bu seçenek isteğe bağlıdır; işaretlenmezse yenileme ödemesi Alıcı tarafından elle yapılır.
 - Kart bilgileri yalnızca PayTR tarafından saklanır. Satıcı kart numarasını, son kullanma tarihini veya güvenlik kodunu görmez ve saklamaz; yalnızca PayTR'nin verdiği anonim kart anahtarını ve kartın son dört hanesi, bankası gibi gösterim bilgilerini tutar.
-- Otomatik yenileme açıksa, yenileme bedeli lisans süresinin bitiminden **1 gün önce** kayıtlı karttan tahsil edilir. Tahsil edilen tutar, yenileme tarihinde geçerli olan yenileme fiyatıdır (kurucu müşteri yenileme fiyatı gibi kampanya koşulları, yalnızca ilgili kampanyada belirtilen dönem için uygulanır). Tutar ve tarih, yenileme tarihinden 30, 7 ve 1 gün önce e-posta ile bildirilir.
+- Otomatik yenileme açıksa, yenileme bedeli lisans süresinin bitiminden **1 gün önce** kayıtlı karttan tahsil edilir. Tahsil edilen tutar, yenileme tarihinde geçerli olan yenileme fiyatıdır (kurucu müşteri yenileme fiyatı gibi kampanya koşulları, yalnızca ilgili kampanyada belirtilen dönem için uygulanır). Yıllık yenilemede tutar ve tarih, yenileme tarihinden 30, 7 ve 1 gün önce e-posta ile bildirilir.
+- **Aylık ödeme:** Alıcı aylık ödemeyi seçerse kartının PayTR nezdinde saklanması ve otomatik yenilemenin açılması zorunludur; aylık bedel her ay, aylık dönemin bitiminden **1 gün önce** kayıtlı karttan otomatik olarak tahsil edilir ve tutar ile tarih bir gün önce e-posta ile bildirilir. Aylık dönemler lisansın ilk satın alındığı günden itibaren birer takvim ayı ilerler (ayın son günlerinde, kısa aylarda ayın son günü esas alınır). Alıcı otomatik yenilemeyi kapatırsa veya kartını silerse hizmet, ödenmiş ayın sonuna kadar devam eder ve sonrasında yenilenmez. Alıcı yıllık ve aylık ödeme arasında panelden geçiş yapabilir; geçiş bir sonraki yenilemede uygulanır.
 - Alıcı, otomatik yenilemeyi ve kayıtlı kartını yönetim panelindeki **Lisans & Erişim → Otomatik yenileme** bölümünden istediği zaman kapatabilir veya silebilir. Kapatma, henüz tahsil edilmemiş yenilemeler için geçerlidir.
 - Otomatik yenileme ile yapılan tahsilatlar için, İade Politikası'nda ve işbu sözleşmede belirtilenler dışında kısmi veya kullanılmayan süreye karşılık iade yapılmaz.
 

@@ -4,10 +4,12 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { featureKey } from "../entitlements/entitlement-keys.const";
 import {
+  BillingInterval,
   DEFAULT_TENANT_TZ,
   ProrationResult,
   anchorDateFor,
-  nextAnniversary,
+  nextBoundary,
+  normalizeInterval,
   prorate,
 } from "./anniversary";
 
@@ -30,6 +32,33 @@ export interface LicensingContext {
   now: Date;
   /** IANA zone the anchor's calendar date is resolved in. */
   tz: string;
+  /**
+   * Interval of the tenant's CURRENT paid period (TenantBillingProfile;
+   * annual when there is no profile). Mid-period purchases are priced in it.
+   */
+  billingInterval: BillingInterval;
+  /** A switch requested in the panel, applied at the next renewal. */
+  pendingBillingInterval: BillingInterval | null;
+}
+
+/**
+ * The interval the tenant's NEXT renewal is priced in: a switch requested in
+ * the panel, else the current one. Tolerates a context without the interval
+ * fields (annual), so hand-built contexts keep their old meaning.
+ */
+export function nextRenewalIntervalOf(
+  ctx: Partial<
+    Pick<LicensingContext, "billingInterval" | "pendingBillingInterval">
+  >,
+): BillingInterval {
+  return normalizeInterval(ctx.pendingBillingInterval ?? ctx.billingInterval);
+}
+
+/** Interval of the running period; annual for a context without one. */
+export function currentIntervalOf(
+  ctx: Partial<Pick<LicensingContext, "billingInterval">>,
+): BillingInterval {
+  return normalizeInterval(ctx.billingInterval);
 }
 
 @Injectable()
@@ -52,7 +81,13 @@ export class LicensingService {
     const [tenant, ent] = await Promise.all([
       this.prisma.tenant.findUnique({
         where: { id: tenantId },
-        select: { licenseAnchorAt: true, timezone: true },
+        select: {
+          licenseAnchorAt: true,
+          timezone: true,
+          billingProfile: {
+            select: { billingInterval: true, pendingBillingInterval: true },
+          },
+        },
       }),
       this.entitlements.getForTenant(tenantId, null),
     ]);
@@ -64,7 +99,18 @@ export class LicensingService {
       // Same convention as ReportsService / AttendanceService: the tenant's
       // configured zone decides which calendar day an instant belongs to.
       tz: tenant?.timezone || DEFAULT_TENANT_TZ,
+      billingInterval: normalizeInterval(
+        tenant?.billingProfile?.billingInterval,
+      ),
+      pendingBillingInterval: tenant?.billingProfile?.pendingBillingInterval
+        ? normalizeInterval(tenant.billingProfile.pendingBillingInterval)
+        : null,
     };
+  }
+
+  /** The interval the tenant's NEXT renewal is priced in. */
+  nextRenewalInterval(ctx: LicensingContext): BillingInterval {
+    return nextRenewalIntervalOf(ctx);
   }
 
   /**
@@ -79,15 +125,17 @@ export class LicensingService {
    */
   price(
     ctx: LicensingContext,
-    annualPriceCents: number,
-    opts: { quantity?: number } = {},
+    /** Price of one whole cycle of `opts.interval` (yearly by default). */
+    cyclePriceCents: number,
+    opts: { quantity?: number; interval?: BillingInterval } = {},
   ): ProrationResult {
     return prorate({
-      annualPriceCents,
+      annualPriceCents: cyclePriceCents,
       anchorAt: ctx.anchorAt,
       now: ctx.now,
       quantity: opts.quantity,
       tz: ctx.tz,
+      interval: opts.interval ?? "annual",
     });
   }
 
@@ -96,9 +144,13 @@ export class LicensingService {
     return ctx.anchorAt ?? anchorDateFor(ctx.now, ctx.tz);
   }
 
-  /** The anniversary an item bought now should run to. */
-  periodEndFor(ctx: LicensingContext, annualPriceCents = 0): Date {
-    return this.price(ctx, annualPriceCents).periodEnd;
+  /** The boundary an item bought now should run to. */
+  periodEndFor(
+    ctx: LicensingContext,
+    annualPriceCents = 0,
+    interval: BillingInterval = "annual",
+  ): Date {
+    return this.price(ctx, annualPriceCents, { interval }).periodEnd;
   }
 
   /**
@@ -127,15 +179,17 @@ export class LicensingService {
   }
 
   /**
-   * The tenant's next anniversary, or null when they have never been
-   * licensed. Used by the renewal-cycle generator and the licence UI.
+   * The tenant's next renewal boundary — the next yearly anniversary, or the
+   * next monthly one for a monthly tenant — or null when they have never
+   * been licensed. Used by the renewal-cycle generator and the licence UI.
    */
   nextAnniversaryFor(
     anchorAt: Date | null,
     from: Date,
     tz = DEFAULT_TENANT_TZ,
+    interval: BillingInterval = "annual",
   ): Date | null {
     if (!anchorAt) return null;
-    return nextAnniversary(anchorAt, anchorDateFor(from, tz));
+    return nextBoundary(anchorAt, anchorDateFor(from, tz), interval);
   }
 }
