@@ -57,14 +57,20 @@ export class DeliveriesController {
   @Get("customer-lookup")
   @Roles(...STAFF)
   @ApiOperation({ summary: "Known customer by phone (name + last address)" })
-  lookup(@CurrentScope() scope: BranchScope, @Query() q: CustomerLookupQueryDto) {
+  lookup(
+    @CurrentScope() scope: BranchScope,
+    @Query() q: CustomerLookupQueryDto,
+  ) {
     return this.deliveries.lookupCustomer(scope, q.phone);
   }
 
   @Get("courier-report")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @ApiOperation({ summary: "Per-courier runs, times and cash to hand in" })
-  report(@CurrentScope() scope: BranchScope, @Query() q: CourierReportQueryDto) {
+  report(
+    @CurrentScope() scope: BranchScope,
+    @Query() q: CourierReportQueryDto,
+  ) {
     return this.deliveries.courierReport(scope, q.from, q.to);
   }
 

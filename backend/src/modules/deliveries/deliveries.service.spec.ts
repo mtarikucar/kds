@@ -59,27 +59,46 @@ describe("DeliveriesService", () => {
 
   it("assigns an active courier of the same branch", async () => {
     prisma.order.findFirst.mockResolvedValue(row());
-    prisma.user.findFirst.mockResolvedValue({ id: "c1", primaryBranchId: "b1" });
+    prisma.user.findFirst.mockResolvedValue({
+      id: "c1",
+      primaryBranchId: "b1",
+    });
     const out = await svc.assign(scope(), "o1", "c1");
     const data = prisma.order.update.mock.calls[0][0].data;
     expect(data.courierId).toBe("c1");
     expect(data.deliveryStatus).toBe(DeliveryStatus.ASSIGNED);
     expect(out.remainingDue).toBe(250);
-    expect(gateway.emitOrderStatusChange).toHaveBeenCalledWith("t1", "b1", "o1", "READY");
+    expect(gateway.emitOrderStatusChange).toHaveBeenCalledWith(
+      "t1",
+      "b1",
+      "o1",
+      "READY",
+    );
   });
 
   it("refuses a courier from another branch", async () => {
     prisma.order.findFirst.mockResolvedValue(row());
-    prisma.user.findFirst.mockResolvedValue({ id: "c1", primaryBranchId: "b2" });
-    await expect(svc.assign(scope(), "o1", "c1")).rejects.toThrow(BadRequestException);
+    prisma.user.findFirst.mockResolvedValue({
+      id: "c1",
+      primaryBranchId: "b2",
+    });
+    await expect(svc.assign(scope(), "o1", "c1")).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it("dispatch needs a courier, then marks on-the-way and tells the platform", async () => {
     prisma.order.findFirst.mockResolvedValueOnce(row());
-    await expect(svc.dispatch(scope(), "o1")).rejects.toThrow(/Assign a courier/);
+    await expect(svc.dispatch(scope(), "o1")).rejects.toThrow(
+      /Assign a courier/,
+    );
 
     prisma.order.findFirst.mockResolvedValueOnce(
-      row({ courierId: "c1", deliveryStatus: "ASSIGNED", source: "YEMEKSEPETI" }),
+      row({
+        courierId: "c1",
+        deliveryStatus: "ASSIGNED",
+        source: "YEMEKSEPETI",
+      }),
     );
     await svc.dispatch(scope(), "o1");
     const data = prisma.order.update.mock.calls[0][0].data;
@@ -89,7 +108,9 @@ describe("DeliveriesService", () => {
   });
 
   it("a courier can only move their own run", async () => {
-    prisma.order.findFirst.mockResolvedValue(row({ courierId: "c2", deliveryStatus: "ASSIGNED" }));
+    prisma.order.findFirst.mockResolvedValue(
+      row({ courierId: "c2", deliveryStatus: "ASSIGNED" }),
+    );
     await expect(
       svc.dispatch(scope({ role: UserRole.COURIER, userId: "c1" }), "o1"),
     ).rejects.toThrow(ForbiddenException);
@@ -97,9 +118,16 @@ describe("DeliveriesService", () => {
 
   it("delivered moves an unpaid order to SERVED and stamps the times", async () => {
     prisma.order.findFirst.mockResolvedValue(
-      row({ courierId: "c1", deliveryStatus: "ON_THE_WAY", dispatchedAt: new Date() }),
+      row({
+        courierId: "c1",
+        deliveryStatus: "ON_THE_WAY",
+        dispatchedAt: new Date(),
+      }),
     );
-    await svc.markDelivered(scope({ role: UserRole.COURIER, userId: "c1" }), "o1");
+    await svc.markDelivered(
+      scope({ role: UserRole.COURIER, userId: "c1" }),
+      "o1",
+    );
     const data = prisma.order.update.mock.calls[0][0].data;
     expect(data.deliveryStatus).toBe(DeliveryStatus.DELIVERED);
     expect(data.status).toBe("SERVED");
@@ -119,7 +147,12 @@ describe("DeliveriesService", () => {
       row({ id: "a" }),
       row({ id: "b", status: "PAID" }),
       row({ id: "c", status: "SERVED", source: "GETIR" }),
-      row({ id: "d", status: "PAID", deliveryStatus: "DELIVERED", courierId: "c1" }),
+      row({
+        id: "d",
+        status: "PAID",
+        deliveryStatus: "DELIVERED",
+        courierId: "c1",
+      }),
     ]);
     const out = await svc.listBoard(scope());
     expect(out.map((o) => o.id)).toEqual(["a", "d"]);
@@ -144,11 +177,21 @@ describe("DeliveriesService", () => {
         deliveryStatus: "DELIVERED",
         dispatchedAt: t0,
         deliveredAt: new Date(t0.getTime() + 30 * 60000),
-        payments: [{ amount: new Prisma.Decimal("250"), status: "COMPLETED", method: "CARD" }],
+        payments: [
+          {
+            amount: new Prisma.Decimal("250"),
+            status: "COMPLETED",
+            method: "CARD",
+          },
+        ],
       }),
       row({ id: "c", courierId: "c1", courier, deliveryStatus: "ON_THE_WAY" }),
     ]);
-    const out = await svc.courierReport(scope(), "2026-12-15T00:00:00Z", "2026-12-15T23:59:00Z");
+    const out = await svc.courierReport(
+      scope(),
+      "2026-12-15T00:00:00Z",
+      "2026-12-15T23:59:00Z",
+    );
     expect(out.couriers).toEqual([
       {
         courierId: "c1",

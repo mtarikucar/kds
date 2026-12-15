@@ -4,7 +4,12 @@ import { OrderType } from "../../../common/constants/order-status.enum";
 
 /** Paket servis: address rule and customer linking on create. */
 describe("OrdersService — delivery orders", () => {
-  const scope: any = { tenantId: "t1", branchId: "b1", userId: "u1", role: "WAITER" };
+  const scope: any = {
+    tenantId: "t1",
+    branchId: "b1",
+    userId: "u1",
+    role: "WAITER",
+  };
   const make = (prisma: any) => {
     const svc = Object.create(OrdersService.prototype) as any;
     svc.prisma = prisma;
@@ -15,7 +20,10 @@ describe("OrdersService — delivery orders", () => {
   it("refuses a delivery order without an address", async () => {
     const svc = make({});
     await expect(
-      svc.create(scope, { type: OrderType.DELIVERY, items: [{ productId: "p", quantity: 1 }] }),
+      svc.create(scope, {
+        type: OrderType.DELIVERY,
+        items: [{ productId: "p", quantity: 1 }],
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -63,10 +71,15 @@ describe("OrdersService — delivery orders", () => {
   });
 
   it("never links a customer for non-delivery orders, and never throws", async () => {
-    const prisma = { customer: { findFirst: jest.fn().mockRejectedValue(new Error("db")) } };
+    const prisma = {
+      customer: { findFirst: jest.fn().mockRejectedValue(new Error("db")) },
+    };
     const svc = make(prisma);
     expect(
-      await svc.resolveDeliveryCustomer("t1", { type: OrderType.TAKEAWAY, customerPhone: "+90555" }),
+      await svc.resolveDeliveryCustomer("t1", {
+        type: OrderType.TAKEAWAY,
+        customerPhone: "+90555",
+      }),
     ).toBeNull();
     expect(
       await svc.resolveDeliveryCustomer("t1", {

@@ -46,7 +46,9 @@ const DELIVERY_ORDER_SELECT = {
   payments: { select: { amount: true, status: true, method: true } },
 } satisfies Prisma.OrderSelect;
 
-type DeliveryRow = Prisma.OrderGetPayload<{ select: typeof DELIVERY_ORDER_SELECT }>;
+type DeliveryRow = Prisma.OrderGetPayload<{
+  select: typeof DELIVERY_ORDER_SELECT;
+}>;
 
 /**
  * Paket servis with the restaurant's own couriers: assign a courier, mark
@@ -73,7 +75,9 @@ export class DeliveriesService {
       where: {
         ...branchScope(scope),
         type: OrderType.DELIVERY,
-        status: { notIn: [OrderStatus.CANCELLED, OrderStatus.PENDING_APPROVAL] },
+        status: {
+          notIn: [OrderStatus.CANCELLED, OrderStatus.PENDING_APPROVAL],
+        },
         OR: [
           { deliveryStatus: null, createdAt: { gte: staleBefore } },
           { deliveryStatus: { not: DeliveryStatus.DELIVERED } },
@@ -136,7 +140,9 @@ export class DeliveriesService {
       where: {
         tenantId: scope.tenantId,
         courierId: { in: couriers.map((c) => c.id) },
-        deliveryStatus: { in: [DeliveryStatus.ASSIGNED, DeliveryStatus.ON_THE_WAY] },
+        deliveryStatus: {
+          in: [DeliveryStatus.ASSIGNED, DeliveryStatus.ON_THE_WAY],
+        },
       },
       _count: { _all: true },
     });
@@ -159,7 +165,11 @@ export class DeliveriesService {
       select: { id: true, primaryBranchId: true },
     });
     if (!courier) throw new BadRequestException("Courier not found");
-    if (order.branchId && courier.primaryBranchId && courier.primaryBranchId !== order.branchId) {
+    if (
+      order.branchId &&
+      courier.primaryBranchId &&
+      courier.primaryBranchId !== order.branchId
+    ) {
       throw new BadRequestException("Courier belongs to another branch");
     }
     return this.write(order, {
@@ -212,7 +222,8 @@ export class DeliveriesService {
     if (!order.courierId) {
       throw new BadRequestException("Assign a courier first");
     }
-    if (order.deliveryStatus === DeliveryStatus.DELIVERED) return this.present(order);
+    if (order.deliveryStatus === DeliveryStatus.DELIVERED)
+      return this.present(order);
     const now = new Date();
     const data: Prisma.OrderUncheckedUpdateInput = {
       deliveryStatus: DeliveryStatus.DELIVERED,
@@ -221,7 +232,10 @@ export class DeliveriesService {
     };
     // The food has reached the customer: an unpaid order is now "served",
     // so it shows up for payment collection like a served table.
-    if (order.status !== OrderStatus.PAID && order.status !== OrderStatus.SERVED) {
+    if (
+      order.status !== OrderStatus.PAID &&
+      order.status !== OrderStatus.SERVED
+    ) {
       data.status = OrderStatus.SERVED;
     }
     return this.write(order, data);
@@ -231,7 +245,13 @@ export class DeliveriesService {
   async lookupCustomer(scope: BranchScope, phone: string) {
     const customer = await this.prisma.customer.findFirst({
       where: { tenantId: scope.tenantId, phone },
-      select: { id: true, name: true, phone: true, address: true, totalOrders: true },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        address: true,
+        totalOrders: true,
+      },
     });
     if (!customer) return null;
     const lastOrder = await this.prisma.order.findFirst({
@@ -256,7 +276,9 @@ export class DeliveriesService {
    * should hand in (cash collected at the door).
    */
   async courierReport(scope: BranchScope, from?: string, to?: string) {
-    const start = from ? new Date(from) : new Date(new Date().setHours(0, 0, 0, 0));
+    const start = from
+      ? new Date(from)
+      : new Date(new Date().setHours(0, 0, 0, 0));
     const end = to ? new Date(to) : new Date();
     if (start > end) throw new BadRequestException("from must be before to");
     const rows = await this.prisma.order.findMany({
@@ -279,7 +301,9 @@ export class DeliveriesService {
       if (r.deliveryStatus === DeliveryStatus.DELIVERED) {
         line.delivered += 1;
         if (r.dispatchedAt && r.deliveredAt) {
-          line._minutes.push((r.deliveredAt.getTime() - r.dispatchedAt.getTime()) / 60000);
+          line._minutes.push(
+            (r.deliveredAt.getTime() - r.dispatchedAt.getTime()) / 60000,
+          );
         }
       }
       byCourier.set(key, line);
@@ -313,11 +337,16 @@ export class DeliveriesService {
   /** A courier may only move their own runs; staff may move any. */
   private assertCourierMayAct(scope: BranchScope, order: DeliveryRow) {
     if (scope.role === UserRole.COURIER && order.courierId !== scope.userId) {
-      throw new ForbiddenException("This delivery is assigned to another courier");
+      throw new ForbiddenException(
+        "This delivery is assigned to another courier",
+      );
     }
   }
 
-  private async write(order: DeliveryRow, data: Prisma.OrderUncheckedUpdateInput) {
+  private async write(
+    order: DeliveryRow,
+    data: Prisma.OrderUncheckedUpdateInput,
+  ) {
     const updated = await this.prisma.order.update({
       where: { id: order.id },
       data,
@@ -358,7 +387,9 @@ export class DeliveriesService {
 function emptyLine(courier: DeliveryRow["courier"]) {
   return {
     courierId: courier?.id ?? null,
-    courierName: courier ? `${courier.firstName ?? ""} ${courier.lastName ?? ""}`.trim() : "",
+    courierName: courier
+      ? `${courier.firstName ?? ""} ${courier.lastName ?? ""}`.trim()
+      : "",
     runs: 0,
     delivered: 0,
     totalAmount: 0,

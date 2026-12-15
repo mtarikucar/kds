@@ -107,7 +107,8 @@ export class CreateOrderDto {
   customerName?: string;
 
   @ApiPropertyOptional({
-    description: "Customer phone (paket servis). Any local format; stored as E.164.",
+    description:
+      "Customer phone (paket servis). Any local format; stored as E.164.",
   })
   @NormalizePhone()
   @IsString()
