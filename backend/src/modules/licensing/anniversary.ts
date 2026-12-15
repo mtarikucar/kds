@@ -35,12 +35,44 @@ export const DEFAULT_TENANT_TZ = "Europe/Istanbul";
  */
 export const ROLL_FORWARD_THRESHOLD_DAYS = 14;
 
+/**
+ * The monthly counterpart of ROLL_FORWARD_THRESHOLD_DAYS. Deliberately equal
+ * to the monthly renewal lead (MONTHLY_RENEWAL_LEAD_DAYS in
+ * renewal-cycle.service): inside that window the next month's renewal is
+ * already frozen without the new line, so a purchase there must pay for (and
+ * run through) the following month instead of expiring with the old one.
+ */
+export const MONTHLY_ROLL_FORWARD_THRESHOLD_DAYS = 3;
+
+/**
+ * How often a tenant pays. `annual` is the original model (one anniversary a
+ * year); `monthly` steps one calendar month from the SAME anchor, so every
+ * yearly anniversary is also a monthly one and a tenant can move between the
+ * two at a boundary without the account drifting to another day.
+ */
+export type BillingInterval = "annual" | "monthly";
+export const BILLING_INTERVALS: readonly BillingInterval[] = [
+  "annual",
+  "monthly",
+] as const;
+
+export function isBillingInterval(v: unknown): v is BillingInterval {
+  return v === "annual" || v === "monthly";
+}
+
+/** Anything that is not literally "monthly" is annual (the legacy default). */
+export function normalizeInterval(v: unknown): BillingInterval {
+  return v === "monthly" ? "monthly" : "annual";
+}
+
 /** PayTR rejects zero-value baskets; never emit a priced line below ₺1. */
 export const MIN_LINE_CENTS = 100;
 
 const MS_PER_DAY = 86_400_000;
 
 export interface ProrationResult {
+  /** The interval the cycle below is measured in. */
+  interval: BillingInterval;
   /** `full` = whole cycle, `prorated` = remainder only, `rollForward` = remainder + next cycle. */
   mode: "full" | "prorated" | "rollForward";
   /** GROSS (KDV-inclusive) price for ONE unit, already rounded. */
@@ -51,7 +83,7 @@ export interface ProrationResult {
   remainingDays: number;
   /** Days this charge actually covers (differs from `remainingDays` on rollForward). */
   billedDays: number;
-  /** Length of the current cycle — 365 or 366, never hardcoded. */
+  /** Length of the current cycle — 365/366 (annual) or 28–31 (monthly), never hardcoded. */
   cycleDays: number;
   periodStart: Date;
   periodEnd: Date;
@@ -60,8 +92,14 @@ export interface ProrationResult {
 }
 
 export interface ProrateArgs {
-  /** List price for one full cycle, in kuruş, KDV-inclusive. */
+  /**
+   * List price for one full cycle OF `interval`, in kuruş, KDV-inclusive —
+   * the yearly price for annual, the monthly price for monthly. (The name
+   * predates monthly billing.)
+   */
   annualPriceCents: number;
+  /** Defaults to annual. */
+  interval?: BillingInterval;
   /** The tenant's immutable anchor, or `null` when this purchase defines it. */
   anchorAt: Date | null;
   /** Frozen pricing instant. NEVER `new Date()` inline — settlement re-prices with this. */
@@ -130,6 +168,88 @@ export function previousAnniversary(anchorAt: Date, from: Date): Date {
     : anniversaryIn(today.getUTCFullYear() - 1, anchor);
 }
 
+/**
+ * The monthly anniversary in (`year`, `monthIndex`), clamping the anchor's
+ * day-of-month to the month's last day. Always computed from the ANCHOR's
+ * day, never from the previous boundary: a 31 Jan anchor gives 28 Feb and
+ * then 31 Mar, not 28 Mar for ever after.
+ */
+function monthlyAnniversaryIn(
+  year: number,
+  monthIndex: number,
+  anchor: Date,
+): Date {
+  // Normalise month overflow (-1 → December of the previous year, 12 → January).
+  const y = year + Math.floor(monthIndex / 12);
+  const m = ((monthIndex % 12) + 12) % 12;
+  const day = Math.min(anchor.getUTCDate(), daysInMonth(y, m));
+  return new Date(Date.UTC(y, m, day));
+}
+
+/** The first monthly anniversary strictly AFTER `from`. */
+export function nextMonthlyAnniversary(anchorAt: Date, from: Date): Date {
+  const today = utcMidnight(from);
+  const anchor = utcMidnight(anchorAt);
+  const candidate = monthlyAnniversaryIn(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    anchor,
+  );
+  return candidate.getTime() > today.getTime()
+    ? candidate
+    : monthlyAnniversaryIn(
+        today.getUTCFullYear(),
+        today.getUTCMonth() + 1,
+        anchor,
+      );
+}
+
+/** The most recent monthly anniversary at or before `from`. */
+export function previousMonthlyAnniversary(anchorAt: Date, from: Date): Date {
+  const today = utcMidnight(from);
+  const anchor = utcMidnight(anchorAt);
+  const candidate = monthlyAnniversaryIn(
+    today.getUTCFullYear(),
+    today.getUTCMonth(),
+    anchor,
+  );
+  return candidate.getTime() <= today.getTime()
+    ? candidate
+    : monthlyAnniversaryIn(
+        today.getUTCFullYear(),
+        today.getUTCMonth() - 1,
+        anchor,
+      );
+}
+
+/** The next billing boundary strictly after `from`, for either interval. */
+export function nextBoundary(
+  anchorAt: Date,
+  from: Date,
+  interval: BillingInterval = "annual",
+): Date {
+  return interval === "monthly"
+    ? nextMonthlyAnniversary(anchorAt, from)
+    : nextAnniversary(anchorAt, from);
+}
+
+/** The most recent billing boundary at or before `from`, for either interval. */
+export function previousBoundary(
+  anchorAt: Date,
+  from: Date,
+  interval: BillingInterval = "annual",
+): Date {
+  return interval === "monthly"
+    ? previousMonthlyAnniversary(anchorAt, from)
+    : previousAnniversary(anchorAt, from);
+}
+
+export function rollForwardThresholdDays(interval: BillingInterval): number {
+  return interval === "monthly"
+    ? MONTHLY_ROLL_FORWARD_THRESHOLD_DAYS
+    : ROLL_FORWARD_THRESHOLD_DAYS;
+}
+
 /** Whole days between two UTC-midnight dates. Exact — UTC has no DST. */
 export function daysBetweenUtc(a: Date, b: Date): number {
   return Math.round(
@@ -139,6 +259,7 @@ export function daysBetweenUtc(a: Date, b: Date): number {
 
 export function prorate(args: ProrateArgs): ProrationResult {
   const { annualPriceCents, anchorAt, now, tz = DEFAULT_TENANT_TZ } = args;
+  const interval = normalizeInterval(args.interval);
   const quantity = args.quantity ?? 1;
 
   if (!Number.isInteger(annualPriceCents) || annualPriceCents < 0) {
@@ -157,8 +278,8 @@ export function prorate(args: ProrateArgs): ProrationResult {
   // === cycleDays and prices the whole opening cart at full list price.
   const anchor = anchorAt ? utcMidnight(anchorAt) : today;
 
-  const periodEndCurrent = nextAnniversary(anchor, today);
-  const periodStartCurrent = previousAnniversary(anchor, today);
+  const periodEndCurrent = nextBoundary(anchor, today, interval);
+  const periodStartCurrent = previousBoundary(anchor, today, interval);
   const cycleDays = daysBetweenUtc(periodStartCurrent, periodEndCurrent);
   const remainingDays = daysBetweenUtc(today, periodEndCurrent);
 
@@ -172,11 +293,11 @@ export function prorate(args: ProrateArgs): ProrationResult {
     rawCents = annualPriceCents;
     periodEnd = periodEndCurrent;
     billedDays = cycleDays;
-  } else if (remainingDays <= ROLL_FORWARD_THRESHOLD_DAYS) {
+  } else if (remainingDays <= rollForwardThresholdDays(interval)) {
     // Remainder at the CURRENT cycle's daily rate, plus one whole next cycle
     // at list price. Two clean terms beats one division across a boundary
     // where the two cycles can have different lengths.
-    const periodEndNext = nextAnniversary(anchor, periodEndCurrent);
+    const periodEndNext = nextBoundary(anchor, periodEndCurrent, interval);
     const nextCycleDays = daysBetweenUtc(periodEndCurrent, periodEndNext);
     mode = "rollForward";
     rawCents =
@@ -196,6 +317,7 @@ export function prorate(args: ProrateArgs): ProrationResult {
     annualPriceCents === 0 ? 0 : Math.max(rawCents, MIN_LINE_CENTS);
 
   return {
+    interval,
     mode,
     unitCents,
     subtotalCents: unitCents * quantity,
