@@ -104,7 +104,9 @@ describe("DisplayController", () => {
 
   it("POST /orders marks orders from the built-in kiosk key as kiosk", async () => {
     const { ctrl, prisma, customerOrders } = makeDeps();
-    prisma.partnerApiKey.findUnique.mockResolvedValueOnce({ keyId: "pk_kiosk_abc" });
+    prisma.partnerApiKey.findUnique.mockResolvedValueOnce({
+      keyId: "pk_kiosk_abc",
+    });
     await ctrl.createOrder(makeReq(), {
       items: [{ productId: "p1", quantity: 1 }] as any,
     });
@@ -112,7 +114,9 @@ describe("DisplayController", () => {
       where: { id: "key-1" },
       select: { keyId: true },
     });
-    expect(customerOrders.createOrder).toHaveBeenCalledWith(expect.anything(), { kiosk: true });
+    expect(customerOrders.createOrder).toHaveBeenCalledWith(expect.anything(), {
+      kiosk: true,
+    });
   });
 
   it("POST /orders injects the venue's tenant coords when configured", async () => {

@@ -12,7 +12,11 @@ import { PartnerScope } from "./partner.constants";
 /** keyId prefix of the tenant's built-in kiosk key (not a partner's key). */
 export const KIOSK_KEY_PREFIX = "pk_kiosk_";
 export const KIOSK_KEY_NAME = "HummyTummy Kiosk";
-const KIOSK_SCOPES: PartnerScope[] = ["menu:read", "orders:write", "orders:read"];
+const KIOSK_SCOPES: PartnerScope[] = [
+  "menu:read",
+  "orders:write",
+  "orders:read",
+];
 
 const sha256Hex = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -32,8 +36,17 @@ export class KioskService {
   /** The tenant's built-in kiosk key, created on first use. */
   private async kioskKey(tenantId: string): Promise<MintingKey> {
     const existing = await this.prisma.partnerApiKey.findFirst({
-      where: { tenantId, status: "active", keyId: { startsWith: KIOSK_KEY_PREFIX } },
-      select: { id: true, tenantId: true, scopes: true, allowedBranchIds: true },
+      where: {
+        tenantId,
+        status: "active",
+        keyId: { startsWith: KIOSK_KEY_PREFIX },
+      },
+      select: {
+        id: true,
+        tenantId: true,
+        scopes: true,
+        allowedBranchIds: true,
+      },
     });
     if (existing) return existing;
     return this.prisma.partnerApiKey.create({
@@ -45,7 +58,12 @@ export class KioskService {
         name: KIOSK_KEY_NAME,
         scopes: KIOSK_SCOPES,
       },
-      select: { id: true, tenantId: true, scopes: true, allowedBranchIds: true },
+      select: {
+        id: true,
+        tenantId: true,
+        scopes: true,
+        allowedBranchIds: true,
+      },
     });
   }
 
@@ -58,9 +76,13 @@ export class KioskService {
           orderBy: { createdAt: "asc" },
           select: { id: true },
         });
-    if (!branch) throw new BadRequestException("No active branch for the kiosk");
+    if (!branch)
+      throw new BadRequestException("No active branch for the kiosk");
     const key = await this.kioskKey(tenantId);
-    return this.screenSessions.mint(key, { branchId: branch.id, scopes: KIOSK_SCOPES });
+    return this.screenSessions.mint(key, {
+      branchId: branch.id,
+      scopes: KIOSK_SCOPES,
+    });
   }
 
   /** Kiosk-side token rotation, by refresh token only (the device has no JWT). */
@@ -70,12 +92,23 @@ export class KioskService {
       where: { refreshTokenHash: sha256Hex(rawRefresh), status: "active" },
       select: {
         partnerApiKey: {
-          select: { id: true, tenantId: true, scopes: true, allowedBranchIds: true, keyId: true, status: true },
+          select: {
+            id: true,
+            tenantId: true,
+            scopes: true,
+            allowedBranchIds: true,
+            keyId: true,
+            status: true,
+          },
         },
       },
     });
     const key = session?.partnerApiKey;
-    if (!key || key.status !== "active" || !key.keyId.startsWith(KIOSK_KEY_PREFIX)) {
+    if (
+      !key ||
+      key.status !== "active" ||
+      !key.keyId.startsWith(KIOSK_KEY_PREFIX)
+    ) {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
     return this.screenSessions.refresh(key, rawRefresh);
@@ -96,7 +129,11 @@ export class KioskService {
 
   async revoke(tenantId: string, id: string) {
     const row = await this.prisma.screenSession.findFirst({
-      where: { id, tenantId, partnerApiKey: { keyId: { startsWith: KIOSK_KEY_PREFIX } } },
+      where: {
+        id,
+        tenantId,
+        partnerApiKey: { keyId: { startsWith: KIOSK_KEY_PREFIX } },
+      },
       select: { id: true },
     });
     if (!row) throw new NotFoundException("Kiosk not found");

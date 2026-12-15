@@ -30,7 +30,9 @@ export class KioskAdminController {
   constructor(private readonly kiosk: KioskService) {}
 
   @Post("sessions")
-  @ApiOperation({ summary: "Start kiosk mode on this device (tokens returned once)" })
+  @ApiOperation({
+    summary: "Start kiosk mode on this device (tokens returned once)",
+  })
   start(@CurrentScope() scope: BranchScope) {
     return this.kiosk.start(scope.tenantId, scope.branchId);
   }

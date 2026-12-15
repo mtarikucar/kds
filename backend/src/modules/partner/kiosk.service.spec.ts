@@ -14,7 +14,9 @@ describe("KioskService", () => {
       screenSession: { findFirst: jest.fn(), findMany: jest.fn() },
     };
     screens = {
-      mint: jest.fn().mockResolvedValue({ screenToken: "s", refreshToken: "r" }),
+      mint: jest
+        .fn()
+        .mockResolvedValue({ screenToken: "s", refreshToken: "r" }),
       refresh: jest.fn().mockResolvedValue({ screenToken: "s2" }),
       revoke: jest.fn(),
     };
@@ -33,7 +35,11 @@ describe("KioskService", () => {
     await svc.start("t1", "b1");
     const created = prisma.partnerApiKey.create.mock.calls[0][0].data;
     expect(created.keyId.startsWith(KIOSK_KEY_PREFIX)).toBe(true);
-    expect(created.scopes).toEqual(["menu:read", "orders:write", "orders:read"]);
+    expect(created.scopes).toEqual([
+      "menu:read",
+      "orders:write",
+      "orders:read",
+    ]);
     expect(screens.mint).toHaveBeenCalledWith(
       expect.objectContaining({ id: "k1" }),
       { branchId: "b1", scopes: ["menu:read", "orders:write", "orders:read"] },
@@ -41,7 +47,12 @@ describe("KioskService", () => {
   });
 
   it("reuses the existing key and falls back to the first branch", async () => {
-    prisma.partnerApiKey.findFirst.mockResolvedValue({ id: "k1", tenantId: "t1", scopes: [], allowedBranchIds: [] });
+    prisma.partnerApiKey.findFirst.mockResolvedValue({
+      id: "k1",
+      tenantId: "t1",
+      scopes: [],
+      allowedBranchIds: [],
+    });
     prisma.branch.findFirst.mockResolvedValue({ id: "b-main" });
     await svc.start("t1", null);
     expect(prisma.partnerApiKey.create).not.toHaveBeenCalled();
@@ -51,16 +62,35 @@ describe("KioskService", () => {
   it("refreshes only sessions of the kiosk key", async () => {
     const hash = createHash("sha256").update("rt").digest("hex");
     prisma.screenSession.findFirst.mockResolvedValueOnce({
-      partnerApiKey: { id: "k1", tenantId: "t1", scopes: [], allowedBranchIds: [], keyId: "pk_live_x", status: "active" },
+      partnerApiKey: {
+        id: "k1",
+        tenantId: "t1",
+        scopes: [],
+        allowedBranchIds: [],
+        keyId: "pk_live_x",
+        status: "active",
+      },
     });
     await expect(svc.refresh("rt")).rejects.toThrow(UnauthorizedException);
-    expect(prisma.screenSession.findFirst.mock.calls[0][0].where.refreshTokenHash).toBe(hash);
+    expect(
+      prisma.screenSession.findFirst.mock.calls[0][0].where.refreshTokenHash,
+    ).toBe(hash);
 
     prisma.screenSession.findFirst.mockResolvedValueOnce({
-      partnerApiKey: { id: "k1", tenantId: "t1", scopes: [], allowedBranchIds: [], keyId: "pk_kiosk_x", status: "active" },
+      partnerApiKey: {
+        id: "k1",
+        tenantId: "t1",
+        scopes: [],
+        allowedBranchIds: [],
+        keyId: "pk_kiosk_x",
+        status: "active",
+      },
     });
     await svc.refresh("rt");
-    expect(screens.refresh).toHaveBeenCalledWith(expect.objectContaining({ id: "k1" }), "rt");
+    expect(screens.refresh).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "k1" }),
+      "rt",
+    );
   });
 
   it("revokes only kiosk sessions of the tenant", async () => {

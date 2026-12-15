@@ -109,7 +109,10 @@ export class CustomerOrdersService {
    * (a first-party screen). The venue chose to run it, so the QR-menu
    * switches (customer ordering, tableless mode) don't gate it.
    */
-  async createOrder(dto: CreateCustomerOrderDto, opts: { kiosk?: boolean } = {}) {
+  async createOrder(
+    dto: CreateCustomerOrderDto,
+    opts: { kiosk?: boolean } = {},
+  ) {
     // tenantId is resolved from the server-trusted session record, never
     // from the request body — mirrors the customer-public controller fix.
     const session = await this.customerSessionService.requireSession(
