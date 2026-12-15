@@ -21,13 +21,15 @@ describe("cari hesap ledger", () => {
     (prisma.$transaction as unknown as jest.Mock).mockImplementation(
       async (fn: any) => fn(prisma),
     );
-    (prisma.customerAccountEntry.create as unknown as jest.Mock).mockImplementation(
-      async ({ data }: any) => ({ id: "e", ...data }),
-    );
+    (
+      prisma.customerAccountEntry.create as unknown as jest.Mock
+    ).mockImplementation(async ({ data }: any) => ({ id: "e", ...data }));
   });
 
   it("reverses a refunded charge once", async () => {
-    (prisma.customerAccountEntry.findMany as unknown as jest.Mock).mockResolvedValue([
+    (
+      prisma.customerAccountEntry.findMany as unknown as jest.Mock
+    ).mockResolvedValue([
       {
         type: "CHARGE",
         amount: new Prisma.Decimal("80"),
@@ -44,16 +46,21 @@ describe("cari hesap ledger", () => {
 
     expect(out).toMatchObject({ type: "REVERSAL", paymentId: "pay-1" });
     expect(
-      (prisma.customer.update as jest.Mock).mock.calls[0][0].data.accountBalance
-        .decrement.toString(),
+      (
+        prisma.customer.update as jest.Mock
+      ).mock.calls[0][0].data.accountBalance.decrement.toString(),
     ).toBe("80");
   });
 
   it("does nothing for a payment that never charged an account, or was already reversed", async () => {
-    (prisma.customerAccountEntry.findMany as unknown as jest.Mock).mockResolvedValueOnce([]);
+    (
+      prisma.customerAccountEntry.findMany as unknown as jest.Mock
+    ).mockResolvedValueOnce([]);
     expect(await reverseAccountCharge(prisma as any, "t1", "p")).toBeNull();
 
-    (prisma.customerAccountEntry.findMany as unknown as jest.Mock).mockResolvedValueOnce([
+    (
+      prisma.customerAccountEntry.findMany as unknown as jest.Mock
+    ).mockResolvedValueOnce([
       { type: "CHARGE", amount: new Prisma.Decimal("5"), customerId: "c1" },
       { type: "REVERSAL", amount: new Prisma.Decimal("5"), customerId: "c1" },
     ]);
@@ -69,7 +76,9 @@ describe("cari hesap ledger", () => {
         id: "c1",
         name: "Ahmet Usta",
       });
-      (prisma.customerAccountEntry.findFirst as unknown as jest.Mock).mockResolvedValue(null);
+      (
+        prisma.customerAccountEntry.findFirst as unknown as jest.Mock
+      ).mockResolvedValue(null);
     });
 
     it("lowers the balance and puts a cash collection in the drawer", async () => {
@@ -90,8 +99,8 @@ describe("cari hesap ledger", () => {
         branchId: "b1",
       });
       expect(entry.balanceAfter.toString()).toBe("50");
-      const mv = (prisma.cashDrawerMovement.create as jest.Mock).mock.calls[0][0]
-        .data;
+      const mv = (prisma.cashDrawerMovement.create as jest.Mock).mock
+        .calls[0][0].data;
       expect(mv).toMatchObject({
         type: "CASH_IN",
         approvalStatus: "APPROVED",
@@ -120,7 +129,9 @@ describe("cari hesap ledger", () => {
     });
 
     it("returns the existing entry on an idempotent retry", async () => {
-      (prisma.customerAccountEntry.findFirst as unknown as jest.Mock).mockResolvedValue({
+      (
+        prisma.customerAccountEntry.findFirst as unknown as jest.Mock
+      ).mockResolvedValue({
         id: "old",
       });
       const out = await svc.collect(scope, "c1", {

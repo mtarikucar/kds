@@ -14,10 +14,7 @@ import { UserRole } from "../../../common/constants/roles.enum";
 import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../../common/scoping/branch-scope";
 import { CustomerAccountService } from "./customer-account.service";
-import {
-  CreateCollectionDto,
-  SetCreditLimitDto,
-} from "./customer-account.dto";
+import { CreateCollectionDto, SetCreditLimitDto } from "./customer-account.dto";
 
 /** Cari hesap (veresiye): balances, statements, collections, limits. */
 @ApiTags("customer-accounts")

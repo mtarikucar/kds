@@ -42,7 +42,9 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
     (prisma.$queryRaw as unknown as jest.Mock).mockResolvedValue([
       { id: ORDER_ID },
     ]);
-    (prisma.pendingSelfPayment.findMany as unknown as jest.Mock).mockResolvedValue([]);
+    (
+      prisma.pendingSelfPayment.findMany as unknown as jest.Mock
+    ).mockResolvedValue([]);
     (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue(order);
     (prisma.payment.aggregate as unknown as jest.Mock)
       .mockResolvedValueOnce({ _sum: { amount: null } })
@@ -57,9 +59,9 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
     (prisma.customer.findFirst as unknown as jest.Mock).mockResolvedValue({
       id: CUSTOMER_ID,
     });
-    (prisma.customerAccountEntry.create as unknown as jest.Mock).mockImplementation(
-      async ({ data }: any) => ({ id: "entry-1", ...data }),
-    );
+    (
+      prisma.customerAccountEntry.create as unknown as jest.Mock
+    ).mockImplementation(async ({ data }: any) => ({ id: "entry-1", ...data }));
 
     svc = new PaymentsService(
       prisma as any,
@@ -71,7 +73,11 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
       { buildReceiptSnapshot: jest.fn().mockReturnValue({}) } as any,
       { earnPointsFromOrder: jest.fn() } as any,
       { createFromOrder: jest.fn(), createFromPayment: jest.fn() } as any,
-      { findByTenant: jest.fn().mockResolvedValue({ autoGenerateInvoice: false }) } as any,
+      {
+        findByTenant: jest
+          .fn()
+          .mockResolvedValue({ autoGenerateInvoice: false }),
+      } as any,
       {} as any,
       { emitPaymentSuccess: jest.fn() } as any,
     );
@@ -119,8 +125,9 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
     expect(payData.customerId).toBe(CUSTOMER_ID);
     expect(payData.method).toBe("ACCOUNT");
     expect(
-      (prisma.customer.update as jest.Mock).mock.calls[0][0].data.accountBalance
-        .increment.toString(),
+      (
+        prisma.customer.update as jest.Mock
+      ).mock.calls[0][0].data.accountBalance.increment.toString(),
     ).toBe("150");
     const entry = (prisma.customerAccountEntry.create as jest.Mock).mock
       .calls[0][0].data;
@@ -150,7 +157,9 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
         } as any,
         TENANT_ID,
       ),
-    ).rejects.toThrow(/Credit limit exceeded: balance 500.00 \+ 150.00 > limit 500.00/);
+    ).rejects.toThrow(
+      /Credit limit exceeded: balance 500.00 \+ 150.00 > limit 500.00/,
+    );
     expect(prisma.customerAccountEntry.create).not.toHaveBeenCalled();
   });
 });
