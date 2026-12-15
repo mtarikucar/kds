@@ -48,6 +48,8 @@ export interface CatalogProduct {
   kind: 'license' | 'module' | 'integration' | 'capacity' | 'credit' | 'service';
   billing: 'annual' | 'oneTime';
   priceCents: number;
+  /** Monthly list price for annual products (null for one-time ones). */
+  monthlyPriceCents?: number | null;
   currency: string;
   creditKind: string | null;
   creditUnits: number | null;

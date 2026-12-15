@@ -312,7 +312,7 @@ export const OURS: PriceRow[] = [
   {
     vendor: 'HummyTummy',
     plan: 'Bakım, Destek ve Güncelleme (ücretli modülleri açan yıllık lisans)',
-    priceText: '₺4.900/yıl',
+    priceText: '₺4.900/yıl ya da ₺490/ay',
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
@@ -323,7 +323,7 @@ export const OURS: PriceRow[] = [
   {
     vendor: 'HummyTummy',
     plan: 'Stok & Maliyet Yönetimi',
-    priceText: '₺3.900/yıl',
+    priceText: '₺3.900/yıl ya da ₺390/ay',
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
@@ -333,7 +333,7 @@ export const OURS: PriceRow[] = [
   {
     vendor: 'HummyTummy',
     plan: 'Rezervasyon Sistemi',
-    priceText: '₺990/yıl',
+    priceText: '₺990/yıl ya da ₺100/ay',
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
@@ -343,7 +343,7 @@ export const OURS: PriceRow[] = [
   {
     vendor: 'HummyTummy',
     plan: 'Ek Şube',
-    priceText: '₺3.990/yıl',
+    priceText: '₺3.990/yıl ya da ₺400/ay',
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
@@ -356,7 +356,7 @@ export const OURS: PriceRow[] = [
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Restoran adisyon programı fiyatları ne kadar?',
-    a: '25 Ağustos 2026’da satıcıların kendi sayfalarından okunan yayınlanmış fiyatlar şöyle: Adisyo yıllık ₺12.500–₺25.800 + KDV, Simpra yıllık 15.500₺ + KDV, Menulux aylık 750–1.500 ₺ (KDV belirtilmemiş), robotPOS terminal başına tek seferlik $1.950 lisans artı modül başına aylık dolar bedeli. HummyTummy’de çekirdek sistem ücretsizdir; yalnızca ücretli modül alacaksanız ₺4.900/yıl KDV dahil lisans gerekir.',
+    a: '25 Ağustos 2026’da satıcıların kendi sayfalarından okunan yayınlanmış fiyatlar şöyle: Adisyo yıllık ₺12.500–₺25.800 + KDV, Simpra yıllık 15.500₺ + KDV, Menulux aylık 750–1.500 ₺ (KDV belirtilmemiş), robotPOS terminal başına tek seferlik $1.950 lisans artı modül başına aylık dolar bedeli. HummyTummy’de çekirdek sistem ücretsizdir; yalnızca ücretli modül alacaksanız ₺4.900/yıl KDV dahil lisans gerekir; aylık ödemek isterseniz ₺490/ay, kayıtlı karttan her ay çekilir.',
   },
   {
     q: 'Bu fiyatlar KDV dahil mi?',
