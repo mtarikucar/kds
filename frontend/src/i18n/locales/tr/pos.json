@@ -134,6 +134,13 @@
       "limit": "Kredi limiti: {{amount}}",
       "overLimit": "Bu hesapla limit aşılıyor",
       "customerRequired": "Veresiye için müşteri seçin"
+    },
+    "deposit": {
+      "title": "Rezervasyon kaporası var",
+      "use": "Kaporayı kullan",
+      "thisTable": "bu masa",
+      "applied": "{{amount}} kapora hesaptan düşüldü",
+      "leftover": "Kapora hesaptan {{amount}} fazla. Rezervasyondan artanı iade edin."
     }
   },
   "checkout": "Ödeme",

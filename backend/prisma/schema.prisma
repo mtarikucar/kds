@@ -1851,6 +1851,21 @@ model Reservation {
   seatedAt        DateTime?
   completedAt     DateTime?
 
+  // Deposit (kapora) taken by staff at booking time, outside PayTR.
+  // depositStatus: HELD (money in hand), APPLIED (counted against the
+  // table's bill as a DEPOSIT_<method> Payment), REFUNDED, FORFEITED
+  // (kept on a no-show). A CASH deposit also writes a CASH_IN drawer
+  // movement so the till reconciles; a cash refund writes a CASH_OUT.
+  depositAmount         Decimal?  @db.Decimal(10, 2)
+  depositMethod         String? // CASH, CARD
+  depositStatus         String? // HELD, APPLIED, REFUNDED, FORFEITED
+  depositTakenAt        DateTime?
+  depositTakenById      String?
+  depositAppliedAmount  Decimal?  @db.Decimal(10, 2)
+  depositRefundedAmount Decimal?  @db.Decimal(10, 2)
+  depositSettledAt      DateTime?
+  depositOrderId        String?
+
   tableId String?
   table   Table?  @relation("ReservationAssignedTable", fields: [tableId], references: [id], onDelete: SetNull)
 
@@ -1878,6 +1893,7 @@ model Reservation {
   // startTime/endTime range. tableId+date+startTime covers it.
   @@index([tenantId, tableId, date, startTime])
   @@index([tenantId, branchId])
+  @@index([tenantId, branchId, depositStatus])
   @@map("reservations")
 }
 

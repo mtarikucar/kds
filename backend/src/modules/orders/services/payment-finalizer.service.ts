@@ -824,7 +824,8 @@ export class PaymentFinalizer {
    */
   private toFiscalTender(method: string): "cash" | "card" | "voucher" {
     const m = (method ?? "").toUpperCase();
-    if (m === "CASH") return "cash";
+    // A reservation deposit paid in cash is still cash on the fiş.
+    if (m === "CASH" || m === "DEPOSIT_CASH") return "cash";
     // Veresiye is neither cash nor card on the fiş: GMP-3 "DİĞER" tender.
     if (m === "ACCOUNT") return "voucher";
     return "card";

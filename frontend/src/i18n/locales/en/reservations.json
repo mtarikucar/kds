@@ -336,5 +336,33 @@
     "actions": "Actions",
     "noReservations": "No reservations found",
     "noReservationsDescription": "No reservations found for the selected date and filters."
+  },
+  "deposit": {
+    "title": "Deposit",
+    "badge": "Deposit",
+    "take": "Take deposit",
+    "amount": "Deposit amount",
+    "methodLabel": "Paid by",
+    "method": {
+      "CASH": "Cash",
+      "CARD": "Card"
+    },
+    "status": {
+      "HELD": "Held",
+      "APPLIED": "Used on the bill",
+      "REFUNDED": "Refunded",
+      "FORFEITED": "Kept"
+    },
+    "heldHint": "When the guest pays, tap \"Use deposit\" on the payment screen to take it off the bill.",
+    "appliedLine": "{{amount}} taken off the bill",
+    "leftoverLine": "{{amount}} left over, refundable",
+    "refund": "Refund",
+    "refundLeftover": "Refund the rest ({{amount}})",
+    "forfeit": "Keep deposit",
+    "refundConfirm": "Give the deposit back to the guest? A cash refund is recorded as cash out of the drawer.",
+    "forfeitConfirm": "Keep the deposit? (Guest did not show up)",
+    "taken": "Deposit recorded",
+    "refunded": "Deposit refunded",
+    "forfeited": "Deposit kept"
   }
 }

@@ -135,6 +135,13 @@
       "limit": "Kredit limiti: {{amount}}",
       "overLimit": "Bu hisob bilan limit oshib ketadi",
       "customerRequired": "Nasiya uchun mijozni tanlang"
+    },
+    "deposit": {
+      "title": "Bron zakladi bor",
+      "use": "Zakladni ishlatish",
+      "thisTable": "shu stol",
+      "applied": "{{amount}} zaklad hisobdan ayirildi",
+      "leftover": "Zaklad hisobdan {{amount}} ko'p. Qolganini brondan qaytaring."
     }
   },
   "notifications": {

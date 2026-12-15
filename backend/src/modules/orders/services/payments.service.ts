@@ -1940,6 +1940,203 @@ export class PaymentsService {
     );
   }
 
+  /**
+   * Reservation deposits (kapora) still held for this order's branch, the
+   * ones booked on this order's table first. Feeds the "use deposit" picker
+   * on the payment screen. Today ± 1 day keeps the list short and covers a
+   * sitting that runs past midnight.
+   */
+  async listDepositCandidates(orderId: string, tenantId: string) {
+    const order = await this.ordersService.findOneByTenant(orderId, tenantId);
+    const now = new Date();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const from = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) -
+        dayMs,
+    );
+    const to = new Date(from.getTime() + 3 * dayMs);
+    const rows = await this.prisma.reservation.findMany({
+      where: {
+        tenantId,
+        branchId: order.branchId,
+        depositStatus: "HELD",
+        date: { gte: from, lt: to },
+      },
+      select: {
+        id: true,
+        reservationNumber: true,
+        customerName: true,
+        customerPhone: true,
+        date: true,
+        startTime: true,
+        guestCount: true,
+        tableId: true,
+        status: true,
+        depositAmount: true,
+        depositMethod: true,
+      },
+      orderBy: [{ date: "asc" }, { startTime: "asc" }],
+      take: 50,
+    });
+    return rows
+      .map((r) => ({
+        ...r,
+        sameTable: !!order.tableId && r.tableId === order.tableId,
+      }))
+      .sort((a, b) => Number(b.sameTable) - Number(a.sameTable));
+  }
+
+  /**
+   * Count a reservation's held deposit against this order's bill.
+   *
+   * Writes one COMPLETED Payment with method DEPOSIT_CASH / DEPOSIT_CARD for
+   * min(deposit, remaining). The Z-report's CASH/CARD buckets ignore these on
+   * purpose: the cash was already counted when it went into the drawer
+   * (CASH_IN at booking), and a card deposit was already charged on the
+   * terminal that day. The fiş tender still says cash or card correctly.
+   * If the deposit is larger than the bill, the leftover stays refundable on
+   * the reservation.
+   */
+  async applyReservationDeposit(
+    orderId: string,
+    reservationId: string,
+    tenantId: string,
+    initiatedByUserId: string | null = null,
+  ) {
+    return withTransaction(
+      {
+        name: "payment.applyDeposit",
+        op: "payment",
+        tags: { "tenant.id": tenantId, "order.id": orderId },
+      },
+      async () => {
+        await this.ordersService.findOneByTenant(orderId, tenantId);
+        const idemKey = `deposit:${reservationId}`;
+
+        const result = await this.prisma.$transaction(async (tx) => {
+          await this.acquireOrderLock(tx, orderId, tenantId);
+
+          const order = await tx.order.findFirst({
+            where: { id: orderId, tenantId },
+          });
+          if (!order) throw new NotFoundException("Order not found");
+          if (order.status === OrderStatus.PAID) {
+            throw new BadRequestException("Order is already paid in full");
+          }
+          if (order.status === OrderStatus.CANCELLED) {
+            throw new BadRequestException(
+              "Cannot apply a deposit to a cancelled order",
+            );
+          }
+
+          const reservation = await tx.reservation.findFirst({
+            where: { id: reservationId, tenantId, branchId: order.branchId },
+          });
+          if (!reservation) {
+            throw new NotFoundException("Reservation not found");
+          }
+          if (
+            reservation.depositStatus !== "HELD" ||
+            !reservation.depositAmount
+          ) {
+            throw new BadRequestException(
+              "This reservation has no deposit waiting to be used",
+            );
+          }
+
+          const completedSum = await tx.payment.aggregate({
+            where: { orderId, status: PaymentStatus.COMPLETED },
+            _sum: { amount: true },
+          });
+          const alreadyPaid = new Prisma.Decimal(completedSum._sum.amount ?? 0);
+          const finalAmount = new Prisma.Decimal(order.finalAmount);
+          const remaining = finalAmount.sub(alreadyPaid);
+          if (remaining.lte(0)) {
+            throw new BadRequestException("Nothing left to pay on this order");
+          }
+          const deposit = new Prisma.Decimal(reservation.depositAmount);
+          const amount = Prisma.Decimal.min(deposit, remaining);
+
+          // Claim the deposit first so two tills can't spend it twice.
+          const claim = await tx.reservation.updateMany({
+            where: { id: reservation.id, tenantId, depositStatus: "HELD" },
+            data: {
+              depositStatus: "APPLIED",
+              depositAppliedAmount: amount,
+              depositOrderId: orderId,
+              depositSettledAt: new Date(),
+            },
+          });
+          if (claim.count === 0) {
+            throw new BadRequestException(
+              "This deposit was already used; please refresh",
+            );
+          }
+
+          const method =
+            reservation.depositMethod === "CASH"
+              ? "DEPOSIT_CASH"
+              : "DEPOSIT_CARD";
+          const receiptSnapshot = await this.buildReceiptSnapshotForPayment(
+            tx,
+            orderId,
+            tenantId,
+            { method, transactionId: null },
+          );
+          const payment = await tx.payment.create({
+            data: {
+              amount,
+              method,
+              status: PaymentStatus.COMPLETED,
+              notes: `Kapora — rezervasyon #${reservation.reservationNumber}`,
+              orderId,
+              tenantId,
+              branchId: order.branchId,
+              paidAt: new Date(),
+              idempotencyKey: idemKey,
+              receiptSnapshot,
+            },
+          });
+
+          const fullyPaid = alreadyPaid
+            .add(amount)
+            .gte(finalAmount.sub(PAYMENT_TOLERANCE));
+          if (fullyPaid) {
+            await this.finalizeFullyPaid(tx, order, undefined, finalAmount);
+          }
+
+          return {
+            payment,
+            fullyPaid,
+            leftover: deposit.sub(amount),
+          };
+        });
+
+        // The close-out chain (fatura, fiş, loyalty, analytics) runs only
+        // when the deposit settled the bill; otherwise the final payment
+        // that closes the order runs it.
+        if (result.fullyPaid) {
+          await this.maybeGenerateAutoInvoice(orderId, tenantId);
+          await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
+          await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
+          await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
+        }
+        this.safeEmitPaymentSuccess(
+          tenantId,
+          result.payment,
+          initiatedByUserId,
+        );
+
+        return {
+          payment: result.payment,
+          orderFullyPaid: result.fullyPaid,
+          appliedAmount: result.payment.amount.toFixed(2),
+          leftoverToRefund: result.leftover.toFixed(2),
+        };
+      },
+    );
+  }
+
   async getPayableItems(orderId: string, tenantId: string) {
     // Single query — the (id, tenantId) where filter is the same
     // tenancy check ordersService.findOne would do; folding them into

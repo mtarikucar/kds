@@ -135,6 +135,13 @@
       "limit": "Limit: {{amount}}",
       "overLimit": "This bill would exceed the credit limit",
       "customerRequired": "Select a customer to put the bill on account"
+    },
+    "deposit": {
+      "title": "Reservation deposit available",
+      "use": "Use deposit",
+      "thisTable": "this table",
+      "applied": "{{amount}} deposit taken off the bill",
+      "leftover": "The deposit was {{amount}} more than the bill. Refund the rest from the reservation."
     }
   },
   "notifications": {

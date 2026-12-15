@@ -53,6 +53,20 @@ Bir rezervasyona tıklayınca:
 - **Masa ataması** — rezervasyona bir masa bağlarsınız (tabloda gösterilir).
 - **Yönetici notu** — iç not (müşteri görmez) ekleyebilirsiniz.
 
+## Kapora
+
+Rezervasyonun detayında **Kapora** bölümünden misafirden alınan kaporayı kaydedersiniz. Tutarı yazın, nakit ya da kart seçin, **Kaporayı al**'a basın. Bu işi yönetici ve işletme sahibi yapar; garson yalnızca kaporanın durumunu görür. Kaporası olan rezervasyonun listede adının yanında "Kapora" etiketi çıkar.
+
+- **Nakit kapora** kasaya giriş olarak yazılır, gün sonu (Z raporu) beklenen nakdi doğru çıkar.
+- **Kartla alınan kapora** restoranın kendi POS cihazından çekilir; sistem kasaya dokunmaz.
+- Misafir gelip hesabı ödeyeceği zaman ödeme ekranında **"Rezervasyon kaporası var"** kutusu çıkar. **Kaporayı kullan**'a basınca kapora hesaptan düşer, kalan tutar için normal ödeme alınır. Kapora hesabın tamamını karşılıyorsa hesap kendiliğinden kapanır.
+- Kapora hesaptan büyükse yalnızca hesap kadarı kullanılır. Artan kısım rezervasyonda görünür; **Artanı iade et** ile geri verirsiniz.
+- Misafir gelmezse rezervasyonu **Gelmedi** olarak işaretleyin; kapora kendiliğinden **restoranda kalır**. Fikrinizi değiştirirseniz **İade et** ile yine geri verebilirsiniz.
+- İptal edilen bir rezervasyonda kapora beklemede kalır; **İade et** ya da **Kaporayı tut** ile kapatın.
+- Nakit iade kasadan çıkış olarak yazılır.
+
+Not: Kapora, ödeme raporunda nakit/kart satırlarına ikinci kez eklenmez. Para kasaya kapora alındığı gün girer; hesap kapandığında yalnızca satış olarak sayılır. Yazarkasa fişinde kapora, alındığı şekliyle (nakit ya da kart) görünür.
+
 ## Masa tutma (auto-hold) ile entegrasyon
 
 Onaylı bir rezervasyon, başlangıç saatine yaklaştıkça ilgili masayı otomatik **Rezerve** olarak tutabilir (ayarlardaki "tutma süresi" ile). POS'ta o masaya dokunan garson, rezervasyon detayını gösteren bir diyalogla karşılaşır ve **tek dokunuşla misafiri oturtur** (masa Dolu'ya, rezervasyon SEATED'a geçer).

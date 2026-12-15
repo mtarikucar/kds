@@ -805,6 +805,61 @@ const POSPage = () => {
 
   const handleTerminalClose = () => setTerminalCharge(null);
 
+  // Shared close-out after an order is settled: refresh, free the table if
+  // nothing else is open on it, and reset the cart for a single-step sale.
+  // Used by a normal payment and by a reservation deposit that covers the bill.
+  const completePaidOrder = async (wasExistingOrderPayment: boolean) => {
+    // Refetch orders to update the list
+    // Re-fetch fresh table orders BEFORE deciding whether to free
+    // the table — `tableOrders` from useGetTableOrders is a stale
+    // snapshot captured at render time. If a new order arrived
+    // between the user opening payment and confirming, the snapshot
+    // wouldn't include it and we'd incorrectly mark the table
+    // AVAILABLE, letting another guest sit down on top of an
+    // unpaid bill. The await guarantees we work with current state.
+    const refreshed = await refetchOrders();
+    const freshOrders = refreshed.data ?? tableOrders ?? [];
+
+    // Reset payment state
+    setIsPaymentModalOpen(false);
+    setPayingOrderId(null);
+    setPayingOrderAmount(null);
+
+    // Always check for remaining unpaid orders before marking table as
+    // available (the documented stale-snapshot race guard). The just-paid
+    // order is NOT excluded: fully paid ⇒ it already dropped out of the
+    // refetched status-filtered list; still present ⇒ partial payment,
+    // which must block the release.
+    const hasRemainingOrders = hasRemainingUnpaidOrders(freshOrders);
+
+    if (wasExistingOrderPayment) {
+      // For existing order payments (READY/SERVED), only mark available if no remaining orders
+      if (!hasRemainingOrders && selectedTable) {
+        updateTableStatus({
+          id: selectedTable.id,
+          status: TableStatus.AVAILABLE,
+        });
+      }
+    } else {
+      // For cart orders (single-step checkout), check remaining orders before resetting
+      if (!hasRemainingOrders && selectedTable) {
+        updateTableStatus({
+          id: selectedTable.id,
+          status: TableStatus.AVAILABLE,
+        });
+      }
+      setCurrentOrderId(null);
+      setCurrentOrderAmount(null);
+      setSelectedTable(null);
+      setCartItems([]);
+      setDiscount(0);
+      setCustomerName('');
+      setOrderNotes('');
+      setCartDirtySinceOrder(false); // deep-review FH2
+    }
+    toast.success(t('orderCompletedSuccess'));
+  };
+
   const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string }) => {
     // Determine which order to pay: SERVED order (payingOrderId) or cart order
     // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
@@ -855,62 +910,21 @@ const POSPage = () => {
             t,
           });
 
-          // Refetch orders to update the list
-          // Re-fetch fresh table orders BEFORE deciding whether to free
-          // the table — `tableOrders` from useGetTableOrders is a stale
-          // snapshot captured at render time. If a new order arrived
-          // between the user opening payment and confirming, the snapshot
-          // wouldn't include it and we'd incorrectly mark the table
-          // AVAILABLE, letting another guest sit down on top of an
-          // unpaid bill. The await guarantees we work with current state.
-          const refreshed = await refetchOrders();
-          const freshOrders = refreshed.data ?? tableOrders ?? [];
-
-          // Check if this was an existing order payment (from AwaitingPayment section)
-          const wasExistingOrderPayment = target.wasExistingOrderPayment;
-
-          // Reset payment state
-          setIsPaymentModalOpen(false);
-          setPayingOrderId(null);
-          setPayingOrderAmount(null);
-
-          // Always check for remaining unpaid orders before marking table as
-          // available (the documented stale-snapshot race guard). The just-paid
-          // order is NOT excluded: fully paid ⇒ it already dropped out of the
-          // refetched status-filtered list; still present ⇒ partial payment,
-          // which must block the release.
-          const hasRemainingOrders = hasRemainingUnpaidOrders(freshOrders);
-
-          if (wasExistingOrderPayment) {
-            // For existing order payments (READY/SERVED), only mark available if no remaining orders
-            if (!hasRemainingOrders && selectedTable) {
-              updateTableStatus({
-                id: selectedTable.id,
-                status: TableStatus.AVAILABLE,
-              });
-            }
-          } else {
-            // For cart orders (single-step checkout), check remaining orders before resetting
-            if (!hasRemainingOrders && selectedTable) {
-              updateTableStatus({
-                id: selectedTable.id,
-                status: TableStatus.AVAILABLE,
-              });
-            }
-            setCurrentOrderId(null);
-            setCurrentOrderAmount(null);
-            setSelectedTable(null);
-            setCartItems([]);
-            setDiscount(0);
-            setCustomerName('');
-            setOrderNotes('');
-            setCartDirtySinceOrder(false); // deep-review FH2
-          }
-
-          toast.success(t('orderCompletedSuccess'));
+          await completePaidOrder(target.wasExistingOrderPayment);
         },
       }
     );
+  };
+
+  // A reservation deposit (kapora) was counted against the bill in the
+  // payment modal. Fully covered → same close-out as a payment; otherwise the
+  // refreshed order shows the smaller amount still due.
+  const handleDepositApplied = async (res: { orderFullyPaid: boolean }) => {
+    if (res.orderFullyPaid) {
+      await completePaidOrder(!!payingOrderId);
+    } else {
+      await refetchOrders();
+    }
   };
 
   // Handle table transfer
@@ -1523,6 +1537,8 @@ const POSPage = () => {
           setPayingOrderAmount(null);
         }}
         total={livePayingOrderAmount ?? liveCurrentOrderAmount ?? total}
+        orderId={payingOrderId ?? currentOrderId}
+        onDepositApplied={handleDepositApplied}
         onConfirm={handlePaymentConfirm}
         isLoading={isCreatingPayment}
       />

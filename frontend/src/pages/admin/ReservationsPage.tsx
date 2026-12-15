@@ -41,6 +41,7 @@ import {
 } from '../../features/reservations/publicReservationsApi';
 import { useTables } from '../../features/tables/tablesApi';
 import { useAuthStore } from '../../store/authStore';
+import ReservationDepositPanel from '../../components/reservations/ReservationDepositPanel';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import type { Reservation } from '../../types';
 import { ReservationStatus } from '../../types';
@@ -646,7 +647,14 @@ const ReservationsPage = () => {
                   </td>
                   <td className="px-6 py-4">
                     <div>
-                      <p className="text-sm font-medium text-slate-900">{reservation.customerName}</p>
+                      <p className="text-sm font-medium text-slate-900">
+                        {reservation.customerName}
+                        {reservation.depositStatus === 'HELD' && (
+                          <span className="ms-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                            {t('reservations:deposit.badge')}
+                          </span>
+                        )}
+                      </p>
                       <p className="text-xs text-slate-500">{reservation.customerPhone}</p>
                     </div>
                   </td>
@@ -1218,6 +1226,13 @@ const ReservationsPage = () => {
                   </div>
                 </div>
               )}
+
+              <ReservationDepositPanel
+                reservation={selectedReservation}
+                onUpdated={(next) =>
+                  setSelectedReservation((prev) => (prev ? { ...prev, ...next } : prev))
+                }
+              />
 
               {/* In-modal lifecycle actions */}
               <div className="border-t border-slate-100 pt-4">
