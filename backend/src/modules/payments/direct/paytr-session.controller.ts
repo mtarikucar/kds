@@ -77,6 +77,10 @@ export class PaytrSessionController {
       ).map(([name, price, qty]) => ({ name, price, qty })),
       storeCard: {
         offered: session.offerStoreCard,
+        // Monthly: storing the card is a condition of the purchase. The page
+        // shows the box ticked and locked; /submit forces it either way.
+        required: session.offerStoreCard && session.requireStoreCard,
+        billingInterval: session.billingInterval ?? "annual",
         renewalCents: session.offerStoreCard ? session.renewalCents : null,
         renewalChargeAt:
           session.offerStoreCard && session.renewalChargeAt
@@ -111,7 +115,9 @@ export class PaytrSessionController {
   ) {
     const session = await this.payable(id);
     const userIp = getClientIp(req);
-    const storeCard = session.offerStoreCard && body.storeCard === true;
+    const storeCard =
+      session.offerStoreCard &&
+      (session.requireStoreCard || body.storeCard === true);
     await this.sessions.markSubmitted(session.id, storeCard, userIp);
 
     const form = this.paytr.buildDirectForm(session, userIp, langOf(lang));

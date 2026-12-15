@@ -142,6 +142,9 @@ export class PaytrPaymentProvider implements PaymentProvider, OnModuleInit {
       purpose:
         (meta.paytrPurpose as "checkout" | "renewal" | undefined) ?? "checkout",
       offerStoreCard: meta.offerStoreCard === true,
+      requireStoreCard: meta.requireStoreCard === true,
+      billingInterval:
+        typeof meta.billingInterval === "string" ? meta.billingInterval : null,
       renewalCents:
         typeof meta.renewalCents === "number" ? meta.renewalCents : null,
       renewalChargeAt:

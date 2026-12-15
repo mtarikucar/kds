@@ -52,6 +52,14 @@ export type CartItem = CartItemAddOn | CartItemHardware | CartItemService;
 
 export interface Cart {
   items: CartItem[];
+  /**
+   * How the annual products in this cart are paid: `annual` (default) or
+   * `monthly` (charged every month from the stored card). Tenant-wide: a
+   * tenant with a live licence buys in the interval of its current period,
+   * and a cart naming the other one is refused (BILLING_INTERVAL_MISMATCH).
+   * A generated renewal carries the interval its cycle is priced in.
+   */
+  billingInterval?: "annual" | "monthly";
   shippingAddress?: Record<string, unknown>;
   billingAddress?: Record<string, unknown>;
   couponCode?: string;
@@ -108,13 +116,20 @@ export interface PricedLineMeta {
   kind?: string;
   branchId?: string;
   // --- annual lines (v3.3.0 proration) ---
-  /** Catalog list price for a WHOLE cycle. `unitCents` is the prorated slice. */
+  /** Catalog YEARLY list price. `unitCents` is the prorated slice. */
   annualPriceCents?: number;
+  /** annual | monthly — the cycle this line was priced in. */
+  billingInterval?: "annual" | "monthly";
+  /**
+   * List price for one WHOLE cycle of `billingInterval` (the monthly price
+   * for monthly lines; equals annualPriceCents for annual ones).
+   */
+  cyclePriceCents?: number;
   /** full | prorated | rollForward — renders the invoice footnote. */
   prorationMode?: string;
   /** Days this charge actually covers. */
   proratedDays?: number;
-  /** Length of the cycle it was prorated against — 365 or 366. */
+  /** Length of the cycle it was prorated against — 365/366, or 28–31 monthly. */
   cycleDays?: number;
   /** ISO dates. The period the purchase provisions. */
   periodStart?: string;
@@ -184,7 +199,9 @@ export type QuoteWarningCode =
   | "coupon_expired"
   | "coupon_exhausted"
   | "coupon_already_used"
-  | "coupon_not_applicable";
+  | "coupon_not_applicable"
+  // The founder bundle is sold yearly only; a monthly cart is priced at list.
+  | "coupon_yearly_only";
 
 export interface QuoteWarning {
   code: QuoteWarningCode;
@@ -209,9 +226,12 @@ export interface CartQuote {
   /** The coupon was applied at its renewal price (a generated renewal). */
   couponRenewal?: boolean;
   /**
-   * What the annual lines of this cart cost at the NEXT renewal: a whole
-   * year, no proration, and the coupon's renewal price when one applied.
-   * The checkout screen shows it under the total.
+   * What the recurring lines of this cart cost at the NEXT renewal: a whole
+   * cycle (a year, or a month for monthly carts), no proration, and the
+   * coupon's renewal price when one applied. The checkout screen shows it
+   * under the total.
    */
   renewalCents: number;
+  /** The interval the recurring lines were priced in. */
+  billingInterval?: "annual" | "monthly";
 }

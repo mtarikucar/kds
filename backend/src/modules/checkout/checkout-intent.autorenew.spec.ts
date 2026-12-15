@@ -104,6 +104,9 @@ describe("CheckoutIntentService — Direkt API / auto-renew", () => {
     expect(req.metadata).toEqual({
       paytrPurpose: "checkout",
       offerStoreCard: true,
+      // yearly: storing the card stays optional
+      requireStoreCard: false,
+      billingInterval: "annual",
       renewalCents: 695_000,
       // one day before the purchased period ends
       renewalChargeAt: "2027-12-14T00:00:00.000Z",
@@ -111,6 +114,55 @@ describe("CheckoutIntentService — Direkt API / auto-renew", () => {
     expect(
       prisma.checkoutIntent.create.mock.calls[0][0].data.consentSource,
     ).toBeNull();
+  });
+
+  it("monthly carts REQUIRE card storage, quote the monthly renewal and freeze the interval on the cart", async () => {
+    quoteSvc.quote.mockResolvedValue(
+      annualQuote({
+        lines: [
+          {
+            type: "addon",
+            code: "license",
+            name: "Lisans",
+            qty: 1,
+            unitCents: 49_000,
+            subtotalCents: 49_000,
+            cadence: "monthly",
+            meta: {
+              annualPriceCents: 490_000,
+              billingInterval: "monthly",
+              cyclePriceCents: 49_000,
+              periodStart: "2026-12-15T00:00:00.000Z",
+              periodEnd: "2027-01-15T00:00:00.000Z",
+            },
+          },
+        ],
+        totalCents: 49_000,
+        couponCode: undefined,
+        renewalCents: 49_000,
+        billingInterval: "monthly",
+      }),
+    );
+    await svc.createIntent({
+      tenantId: "t-1",
+      cart: { items: [{ type: "addon", code: "license", qty: 1 }] },
+      buyer: { email: "a@b.com", name: "A", phone: "+905551112233" },
+      buyerIp: "1.2.3.4",
+    });
+    expect(payments.createIntent.mock.calls[0][1].metadata).toEqual({
+      paytrPurpose: "checkout",
+      offerStoreCard: true,
+      requireStoreCard: true,
+      billingInterval: "monthly",
+      renewalCents: 49_000,
+      renewalChargeAt: "2027-01-14T00:00:00.000Z",
+    });
+    // The interval the cart was priced in travels with the intent, so the
+    // settlement re-quote reproduces it.
+    expect(
+      prisma.checkoutIntent.create.mock.calls[0][0].data.cartJson
+        .billingInterval,
+    ).toBe("monthly");
   });
 
   it("does not offer card storage for hardware-only / one-time carts", async () => {

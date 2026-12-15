@@ -164,6 +164,15 @@ export class CartDto {
   couponCode?: string;
 
   /**
+   * annual (default) | monthly. Monthly charges the annual products every
+   * month from a card stored on the payment page (mandatory for monthly).
+   */
+  @ApiPropertyOptional({ enum: ["annual", "monthly"] })
+  @IsOptional()
+  @IsIn(["annual", "monthly"])
+  billingInterval?: "annual" | "monthly";
+
+  /**
    * Pay this open renewal. The server replaces the cart with the one it
    * froze for that cycle (see CheckoutIntentService.createIntent).
    */

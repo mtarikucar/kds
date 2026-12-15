@@ -15,7 +15,11 @@ import { EntitlementService } from "../entitlements/entitlement.service";
 import { EntitlementSet } from "../entitlements/entitlement.types";
 import { INTEGRATION_COVERED_BY_FEATURE } from "../entitlements/integration-coverage";
 import { featureKey } from "../entitlements/entitlement-keys.const";
-import { LicensingService } from "../licensing/licensing.service";
+import {
+  LicensingService,
+  currentIntervalOf,
+} from "../licensing/licensing.service";
+import { cyclePriceCents } from "../licensing/monthly-price";
 
 /** `feature.license` — the grant that marks a live annual licence. */
 const LICENSE_FEATURE_KEY = featureKey("license");
@@ -170,6 +174,15 @@ export class TenantMarketplaceService {
       /** Anniversary-aligned period from the priced line. */
       periodStart?: Date;
       periodEnd?: Date;
+      /**
+       * Settling a generated RenewalCycle: the tenant is paying the NEXT
+       * period of something it still holds. An ACTIVE row for the same
+       * identity is extended in place instead of tripping the duplicate
+       * guard (which would fail a renewal paid before the anniversary — and
+       * every auto-renew charge, which runs the day before — or, for
+       * capacity, add the renewed units on top of the existing ones).
+       */
+      renewal?: boolean;
     },
     // When supplied (checkout/PayTR settlement), the grant joins the caller's
     // transaction so it rolls back atomically with the rest of the cart instead
@@ -266,7 +279,13 @@ export class TenantMarketplaceService {
         currentPeriodStart = input.periodStart ?? now;
       } else {
         const ctx = await this.licensing.loadContext(tenantId, now);
-        const priced = this.licensing.price(ctx, addOn.priceCents);
+        // In the tenant's current interval, so a comp ends on the same
+        // boundary as everything else it pays for.
+        const priced = this.licensing.price(
+          ctx,
+          cyclePriceCents(addOn, currentIntervalOf(ctx)) ?? addOn.priceCents,
+          { interval: currentIntervalOf(ctx) },
+        );
         currentPeriodEnd = priced.periodEnd;
         currentPeriodStart = priced.periodStart;
       }
@@ -361,6 +380,49 @@ export class TenantMarketplaceService {
           tx,
         );
         return reactivated;
+      }
+
+      if (input.renewal) {
+        const live = await tx.tenantAddOn.findFirst({
+          where: {
+            tenantId,
+            addOnId: addOn.id,
+            branchId: input.branchId ?? null,
+            status: "active",
+          },
+          orderBy: { activatedAt: "desc" },
+        });
+        if (live) {
+          const extended = await tx.tenantAddOn.update({
+            where: { id: live.id },
+            data: {
+              // The renewal cart already resolved pendingQuantity into qty.
+              quantity: qty,
+              pendingQuantity: null,
+              currentPeriodStart,
+              currentPeriodEnd,
+              cancelAtPeriodEnd: false,
+              cancelledAt: null,
+              paymentRef: input.paymentRef ?? null,
+              ...ownershipMeta,
+            },
+          });
+          await this.outbox.append(
+            {
+              type: EventTypes.AddOnPurchased,
+              tenantId,
+              payload: {
+                tenantId,
+                addOnId: extended.id,
+                addOnCode: addOn.code,
+                branchId: input.branchId ?? null,
+                quantity: qty,
+              },
+            },
+            tx,
+          );
+          return extended;
+        }
       }
 
       // Tenant-scope duplicate guard.

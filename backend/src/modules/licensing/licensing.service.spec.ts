@@ -49,6 +49,9 @@ describe("LicensingService", () => {
         hasLicense: true,
         now,
         tz: "Europe/Istanbul",
+        // No billing profile: annual, no pending switch.
+        billingInterval: "annual",
+        pendingBillingInterval: null,
       });
     });
 

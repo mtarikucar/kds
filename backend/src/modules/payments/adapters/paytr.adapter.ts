@@ -285,6 +285,14 @@ export interface GetIframeTokenInput {
   purpose?: PaytrSessionPurpose;
   /** Offer "store my card for automatic renewal" on the hosted page. */
   offerStoreCard?: boolean;
+  /**
+   * Monthly billing: the card MUST be stored (the page locks the box on and
+   * /submit forces store_card=1). Refused under PAYTR_INTEGRATION=iframe,
+   * which cannot store cards — a monthly plan there could never renew.
+   */
+  requireStoreCard?: boolean;
+  /** annual | monthly — interval the renewal offer is quoted in. */
+  billingInterval?: string | null;
   /** What the stored card would be charged at the next renewal, and when. */
   renewalCents?: number | null;
   renewalChargeAt?: Date | null;
@@ -502,6 +510,13 @@ export class PaytrAdapter {
     if (this.integration === "direct") {
       return this.createDirectSession(input, paymentAmount);
     }
+    if (input.requireStoreCard) {
+      throw new BadRequestException({
+        code: "MONTHLY_REQUIRES_STORED_CARD",
+        message:
+          "Aylık ödeme kayıtlı kart gerektirir ve şu anda kullanılamıyor. Lütfen yıllık ödemeyi seçin.",
+      });
+    }
 
     const userBasketBase64 = encodeUserBasket(input.userBasket);
     const payload: IframeTokenPayload = {
@@ -610,6 +625,8 @@ export class PaytrAdapter {
       okUrl: input.okUrl,
       failUrl: input.failUrl,
       offerStoreCard: input.offerStoreCard === true,
+      requireStoreCard: input.requireStoreCard === true,
+      billingInterval: input.billingInterval ?? null,
       renewalCents: input.renewalCents ?? null,
       renewalChargeAt: input.renewalChargeAt ?? null,
     });
