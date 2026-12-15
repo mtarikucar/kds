@@ -20,4 +20,7 @@ export interface CartItem extends Product {
   // sent to the API (buildOrderData maps explicit fields only). Optional so
   // persisted pre-lineId carts type-check; normalizeCartLines backfills it.
   lineId?: string;
+  // Marş / bekletme: keep this line off the kitchen until "Marş ver".
+  held?: boolean;
+  course?: number;
 }

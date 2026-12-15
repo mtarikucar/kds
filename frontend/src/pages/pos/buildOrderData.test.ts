@@ -168,3 +168,20 @@ describe('buildOrderData idempotency key', () => {
     expect(b.idempotencyKey).toBe('uuid-1');
   });
 });
+
+describe('buildOrderData marş / bekletme', () => {
+  it('sends held + course only on held lines', () => {
+    const data = buildOrderData({
+      ...base,
+      isTablelessMode: false,
+      selectedTable: table(),
+      cartItems: [
+        cartItem({ id: 'soup' }),
+        cartItem({ id: 'kebab', held: true, course: 2 }),
+      ],
+    });
+    expect(data.items[0]).not.toHaveProperty('held');
+    expect(data.items[0]).not.toHaveProperty('course');
+    expect(data.items[1]).toMatchObject({ productId: 'kebab', held: true, course: 2 });
+  });
+});

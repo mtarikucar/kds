@@ -246,13 +246,24 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
               return (
                 <div
                   key={item.id}
-                  className="flex items-start justify-between text-sm"
+                  data-testid={item.held ? 'kds-held-item' : undefined}
+                  className={cn(
+                    'flex items-start justify-between text-sm',
+                    item.held && 'opacity-50',
+                  )}
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline gap-2">
                       <span className={kioskItemNameText(kiosk)}>
                         {item.product?.name}
                       </span>
+                      {item.held && (
+                        <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded bg-amber-100 text-amber-800 whitespace-nowrap">
+                          {item.course
+                            ? t('kitchen.heldCourse', { course: item.course, defaultValue: 'Course {{course}} · waiting' })
+                            : t('kitchen.heldItem', 'Waiting for fire')}
+                        </span>
+                      )}
                     </div>
                     {/* Combo components (indented) */}
                     {isCombo && (

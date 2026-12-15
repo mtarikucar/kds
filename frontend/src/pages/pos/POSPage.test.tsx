@@ -129,6 +129,7 @@ vi.mock('../../features/orders/ordersApi', () => {
   return {
     useCreateOrder: mutation,
     useUpdateOrder: mutation,
+    useFireHeldItems: mutation,
     useOrders: () => ({ data: [], isLoading: false }),
     useTransferTableOrders: () => ({
       mutate: transferTableOrdersMock,

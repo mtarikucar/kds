@@ -353,5 +353,16 @@
     "noPrinter": "Standart chek printeri sozlanmagan",
     "noSnapshot": "Bu to'lov uchun saqlangan chek nusxasi yo'q",
     "notReprintable": "Qaytarilgan yoki muvaffaqiyatsiz to'lovlarni qayta chop etib bo'lmaydi"
+  },
+  "hold": {
+    "hold": "Ushlab turish (navbatni kutadi)",
+    "release": "Ushlab turishni bekor qilish",
+    "heldLabel": "Navbat kutmoqda",
+    "courseLabel": "{{course}}-navbat · kutmoqda",
+    "courseHint": "Navbatni o'zgartirish uchun bosing",
+    "fireButton": "Navbatni berish",
+    "saveFirst": "Avval buyurtmani yangilang",
+    "fired": "Oshxonaga yuborildi",
+    "fireFailed": "Navbatni berib bo'lmadi"
   }
 }

@@ -606,6 +606,28 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   /**
+   * Held items were fired (marş). Kitchen boards refresh the order; the POS
+   * terminal with a kitchen printer prints `kitchenTicketSnapshot`, which
+   * holds ONLY the fired lines.
+   */
+  emitItemsFired(
+    tenantId: string,
+    branchId: string,
+    payload: {
+      orderId: string;
+      orderNumber: string;
+      itemIds: string[];
+      course: number | null;
+      kitchenTicketSnapshot: unknown;
+    },
+  ) {
+    this.server
+      .to(`kitchen-${tenantId}-${branchId}`)
+      .to(`pos-${tenantId}-${branchId}`)
+      .emit("order:items-fired", { ...payload, timestamp: new Date() });
+  }
+
+  /**
    * Notify POS clients that a payment was just booked. Drives the
    * Tauri auto-print + cash-drawer path for non-waiter-initiated
    * payments (customer self-pay via PayTR webhook, refund flow,

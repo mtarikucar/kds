@@ -75,6 +75,10 @@ export function buildOrderData({
       ...(item.comboSelections
         ? { comboSelections: item.comboSelections }
         : {}),
+      // Marş / bekletme: only sent when set, so ordinary lines keep the
+      // exact payload shape they always had.
+      ...(item.held ? { held: true } : {}),
+      ...(item.course ? { course: item.course } : {}),
     })),
     // Stable per-click idempotency key. Backend dedupes by
     // (tenantId, idempotencyKey) so a double-tap on a slow network

@@ -15,7 +15,7 @@ import AwaitingPaymentSection from '../../components/pos/AwaitingPaymentSection'
 import PendingOrdersPanel from '../../components/pos/PendingOrdersPanel';
 import WaiterRequestsPanel from '../../components/pos/WaiterRequestsPanel';
 import BillRequestsPanel from '../../components/pos/BillRequestsPanel';
-import { useCreateOrder, useUpdateOrder, useOrders, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
+import { useCreateOrder, useUpdateOrder, useFireHeldItems, useOrders, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
 import { useCreatePayment, usePendingOrders, useWaiterRequests, useBillRequests } from '../../features/orders/ordersApi';
 import TransferTableModal from '../../components/pos/TransferTableModal';
 import TableMergeModal from '../../components/pos/TableMergeModal';
@@ -26,7 +26,7 @@ import ManualLockDialog from '../../components/pos/ManualLockDialog';
 import { useTables, useUpdateTableStatus, useMergeTables, useUnmergeTable, useUnmergeAll } from '../../features/tables/tablesApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
-import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput } from '../../types';
+import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput, type OrderItem } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import Spinner from '../../components/ui/Spinner';
@@ -41,7 +41,9 @@ import {
   mergeCartItem,
   normalizeCartLines,
   orderRemainingDue,
+  getCartLineId,
   removeLine,
+  setLineHold,
   stepProductLine,
   updateLineQuantity,
 } from './posCart';
@@ -164,6 +166,7 @@ const POSPage = () => {
 
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
   const { mutate: updateOrder, isPending: isUpdatingOrder } = useUpdateOrder();
+  const { mutate: fireHeldItems, isPending: isFiring } = useFireHeldItems();
   const { mutate: createPayment, isPending: isCreatingPayment } = useCreatePayment();
   const { mutate: updateTableStatus } = useUpdateTableStatus();
   const { mutate: transferTableOrders, isPending: isTransferring } = useTransferTableOrders();
@@ -220,6 +223,44 @@ const POSPage = () => {
     if (!currentOrderId || !tableOrders) return null;
     return tableOrders.find((o) => o.id === currentOrderId) || null;
   }, [currentOrderId, tableOrders]);
+
+  // Marş: the saved order's lines still waiting for the kitchen. The next
+  // course to fire is the lowest one; a held line without a course fires
+  // with everything (no course filter).
+  const heldItems = useMemo(
+    () =>
+      ((currentOrder?.orderItems || currentOrder?.items || []) as OrderItem[]).filter(
+        (it) => it.held && !it.parentOrderItemId,
+      ),
+    [currentOrder],
+  );
+  const nextCourseToFire = useMemo(() => {
+    if (heldItems.length === 0 || heldItems.some((it) => !it.course)) return undefined;
+    return Math.min(...heldItems.map((it) => it.course as number));
+  }, [heldItems]);
+  const heldCountToFire = nextCourseToFire
+    ? heldItems.filter((it) => it.course === nextCourseToFire).length
+    : heldItems.length;
+
+  const handleFireHeld = () => {
+    if (!currentOrderId) return;
+    const course = nextCourseToFire;
+    fireHeldItems(
+      { id: currentOrderId, course },
+      {
+        // Mirror the fire into the cart so a later "Update Order" doesn't
+        // re-hold lines the kitchen already has.
+        onSuccess: () =>
+          setCartItems((prev) =>
+            prev.map((line) => {
+              if (!line.held || (course && line.course !== course)) return line;
+              const { held: _h, course: _c, ...rest } = line;
+              return rest;
+            }),
+          ),
+      },
+    );
+  };
 
   // Live payable amounts. `currentOrderAmount`/`payingOrderAmount` are
   // snapshots captured when the order was created/loaded or when "collect
@@ -363,6 +404,27 @@ const POSPage = () => {
 
   const handleRemoveItem = (lineId: string) => {
     setCartItems((prev) => removeLine(prev, lineId));
+    markCartDirty();
+  };
+
+  // Marş / bekletme. A held line is saved with the order but kept off the
+  // kitchen ticket until fired. New holds start in course 2 (mains after
+  // the starters that go straight away); tapping the chip steps 2→5→2.
+  const handleToggleHold = (lineId: string) => {
+    setCartItems((prev) => {
+      const line = prev.find((it) => getCartLineId(it) === lineId);
+      return setLineHold(prev, lineId, !line?.held, line?.held ? undefined : 2);
+    });
+    markCartDirty();
+  };
+
+  const handleCycleCourse = (lineId: string) => {
+    setCartItems((prev) => {
+      const line = prev.find((it) => getCartLineId(it) === lineId);
+      if (!line?.held) return prev;
+      const next = !line.course || line.course >= 5 ? 2 : line.course + 1;
+      return setLineHold(prev, lineId, true, next);
+    });
     markCartDirty();
   };
 
@@ -1215,6 +1277,11 @@ const POSPage = () => {
                     canProceedToPayment={canProceedToPayment}
                     paymentBlockedReason={paymentBlockedReason}
                     cartDirty={cartDirtySinceOrder}
+                    onToggleHold={handleToggleHold}
+                    onCycleCourse={handleCycleCourse}
+                    onFireHeld={handleFireHeld}
+                    heldCount={heldCountToFire}
+                    isFiring={isFiring}
                   />
                 </div>
               </div>
@@ -1302,6 +1369,11 @@ const POSPage = () => {
           canProceedToPayment={canProceedToPayment}
           paymentBlockedReason={paymentBlockedReason}
           cartDirty={cartDirtySinceOrder}
+          onToggleHold={handleToggleHold}
+          onCycleCourse={handleCycleCourse}
+          onFireHeld={handleFireHeld}
+          heldCount={heldCountToFire}
+          isFiring={isFiring}
         />
       </CartDrawer>
 

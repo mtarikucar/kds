@@ -353,5 +353,16 @@
     "noPrinter": "No default receipt printer configured",
     "noSnapshot": "This payment has no stored receipt snapshot",
     "notReprintable": "Refunded / failed payments cannot be reprinted"
+  },
+  "hold": {
+    "hold": "Hold (wait for fire)",
+    "release": "Release hold",
+    "heldLabel": "Waiting for fire",
+    "courseLabel": "Course {{course}} · waiting",
+    "courseHint": "Tap to change the course",
+    "fireButton": "Fire",
+    "saveFirst": "Update the order first",
+    "fired": "Fired, sent to the kitchen",
+    "fireFailed": "Could not fire the course"
   }
 }

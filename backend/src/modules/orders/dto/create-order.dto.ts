@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsBoolean,
   IsOptional,
   IsEnum,
   IsArray,
@@ -61,6 +62,25 @@ export class CreateOrderItemDto {
   @MaxLength(500)
   @IsOptional()
   notes?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Hold this item (bekletme): saved with the order but not sent to the kitchen until fired via POST /orders/:id/fire",
+  })
+  @IsOptional()
+  @IsBoolean()
+  held?: boolean;
+
+  @ApiPropertyOptional({
+    description: "Service course (1 = starters, 2 = mains, ...)",
+    minimum: 1,
+    maximum: 9,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(9)
+  course?: number;
 
   @ApiPropertyOptional({
     type: [OrderItemModifierDto],

@@ -353,5 +353,16 @@
     "noPrinter": "Varsayılan fiş yazıcısı tanımlı değil",
     "noSnapshot": "Bu ödeme için kayıtlı fiş görüntüsü yok",
     "notReprintable": "İade edilen / başarısız ödemeler yeniden yazdırılamaz"
+  },
+  "hold": {
+    "hold": "Beklet (marş bekleyecek)",
+    "release": "Bekletmeyi kaldır",
+    "heldLabel": "Marş bekliyor",
+    "courseLabel": "{{course}}. servis · bekliyor",
+    "courseHint": "Servis sırasını değiştirmek için dokun",
+    "fireButton": "Marş ver",
+    "saveFirst": "Önce siparişi güncelleyin",
+    "fired": "Marş verildi, mutfağa gönderildi",
+    "fireFailed": "Marş verilemedi"
   }
 }

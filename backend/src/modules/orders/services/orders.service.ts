@@ -240,6 +240,8 @@ export class OrdersService {
       productId: string;
       quantity: number;
       notes?: string;
+      held?: boolean;
+      course?: number;
       comboSelections?: Array<{ groupId: string; componentProductId: string }>;
     }>,
     productMap: Map<string, any>,
@@ -361,9 +363,13 @@ export class OrdersService {
         taxAmount: 0,
         listUnitPrice: exploded.parent.listUnitPrice,
         notes: item.notes,
+        ...(item.held ? { held: true } : {}),
+        ...(item.course ? { course: item.course } : {}),
       });
       for (const child of exploded.children) {
         children.push({
+          ...(item.held ? { held: true } : {}),
+          ...(item.course ? { course: item.course } : {}),
           parentOrderItemId: parentId,
           productId: child.productId,
           quantity: child.quantity,
@@ -380,6 +386,95 @@ export class OrdersService {
     }
 
     return { parents, children, totalAmount, totalTaxAmount };
+  }
+
+  /**
+   * Marş: send held items to the kitchen. Fires every held item, or only
+   * those of one course. A READY/SERVED order goes back to PREPARING so it
+   * reappears on the kitchen board with the newly fired lines. The direct
+   * status write skips the status-change side effects on purpose: stock was
+   * already handled when the order first entered the kitchen.
+   */
+  async fireHeldItems(scope: BranchScope, id: string, course?: number) {
+    const order = await this.prisma.order.findFirst({
+      where: { id, ...branchScope(scope) },
+      select: { id: true, status: true },
+    });
+    if (!order) throw new NotFoundException("Order not found");
+    if (
+      order.status === OrderStatus.PAID ||
+      order.status === OrderStatus.CANCELLED
+    ) {
+      throw new BadRequestException("Order is closed");
+    }
+
+    const firedAt = new Date();
+    const { fired, itemIds } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM orders WHERE id = ${id} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE
+      `;
+      const held = await tx.orderItem.findMany({
+        where: { orderId: id, held: true, ...(course ? { course } : {}) },
+        select: { id: true },
+      });
+      if (held.length === 0) {
+        throw new BadRequestException("No held items to fire");
+      }
+      const ids = held.map((h) => h.id);
+      await tx.orderItem.updateMany({
+        where: { id: { in: ids } },
+        data: { held: false, firedAt },
+      });
+      if (
+        order.status === OrderStatus.READY ||
+        order.status === OrderStatus.SERVED
+      ) {
+        await tx.order.update({
+          where: { id },
+          data: { status: OrderStatus.PREPARING, preparingAt: firedAt },
+        });
+      }
+      const reloaded = await tx.order.findUniqueOrThrow({
+        where: { id },
+        include: {
+          orderItems: {
+            include: {
+              product: {
+                select: { id: true, name: true, price: true, image: true },
+              },
+              modifiers: { include: { modifier: true } },
+            },
+          },
+          table: { select: { id: true, number: true, section: true } },
+          user: { select: { id: true, firstName: true, lastName: true } },
+        },
+      });
+      return { fired: reloaded, itemIds: ids };
+    });
+
+    let kitchenTicketSnapshot: unknown = null;
+    try {
+      kitchenTicketSnapshot =
+        this.receiptSnapshotBuilder.buildKitchenTicketSnapshot({
+          order: ReceiptSnapshotBuilder.toBuilderOrder(fired),
+          onlyItemIds: new Set(itemIds),
+        });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to build fire ticket for order ${fired.orderNumber}: ${(err as Error).message}`,
+      );
+    }
+
+    this.kdsGateway.emitItemsFired(scope.tenantId, fired.branchId, {
+      orderId: fired.id,
+      orderNumber: fired.orderNumber,
+      itemIds,
+      course: course ?? null,
+      kitchenTicketSnapshot,
+    });
+    this.kdsGateway.emitOrderUpdated(scope.tenantId, fired.branchId, fired);
+    this.emitOrderEvent("order.updated.v1", fired);
+    return fired;
   }
 
   private async createInner(

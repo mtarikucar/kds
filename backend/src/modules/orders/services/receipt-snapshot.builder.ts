@@ -238,8 +238,16 @@ export class ReceiptSnapshotBuilder {
 
   buildKitchenTicketSnapshot(args: {
     order: OrderInput;
+    /**
+     * Restrict the ticket to these item ids (a marş/fire ticket). Without it
+     * every item that is not held goes on the ticket.
+     */
+    onlyItemIds?: ReadonlySet<string>;
   }): KitchenTicketSnapshotV1 {
-    const { order } = args;
+    const { order, onlyItemIds } = args;
+    const kitchenItems = order.orderItems.filter((item: any) =>
+      onlyItemIds ? onlyItemIds.has(item.id) : !item.held,
+    );
 
     return {
       version: RECEIPT_SNAPSHOT_VERSION,
@@ -249,7 +257,7 @@ export class ReceiptSnapshotBuilder {
         type: order.type,
         tableNumber: order.table?.number ?? null,
       },
-      items: order.orderItems.map((item) => ({
+      items: kitchenItems.map((item) => ({
         name: item.product.name,
         quantity: item.quantity,
         modifiers: item.modifiers.map((m) => m.name),
