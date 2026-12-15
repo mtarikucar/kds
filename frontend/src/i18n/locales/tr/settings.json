@@ -118,6 +118,9 @@
         "password": "Parola",
         "integratorId": "Entegratör ID (v2)",
         "integratorSecret": "Entegratör Gizli Anahtarı (v2)",
+        "supplierId": "Satıcı ID (Supplier ID)",
+        "apiSecret": "API Gizli Anahtarı (API Secret Key)",
+        "executorEmail": "İşlemi yapan e-posta",
         "apiKey": "API Anahtarı"
       }
     },

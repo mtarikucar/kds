@@ -118,6 +118,9 @@
         "password": "Пароль",
         "integratorId": "ID интегратора (v2)",
         "integratorSecret": "Секрет интегратора (v2)",
+        "supplierId": "ID поставщика (Supplier ID)",
+        "apiSecret": "Секретный ключ API",
+        "executorEmail": "E-mail оператора",
         "apiKey": "Ключ API"
       }
     },

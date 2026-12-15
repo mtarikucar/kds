@@ -118,6 +118,9 @@
         "password": "Parol",
         "integratorId": "Integrator ID raqami (v2)",
         "integratorSecret": "Integrator maxfiy kaliti (v2)",
+        "supplierId": "Yetkazib beruvchi ID",
+        "apiSecret": "API maxfiy kaliti",
+        "executorEmail": "Operator e-pochtasi",
         "apiKey": "API kaliti"
       }
     },

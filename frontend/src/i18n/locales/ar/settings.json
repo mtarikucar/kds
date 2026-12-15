@@ -118,6 +118,9 @@
         "password": "كلمة المرور",
         "integratorId": "معرّف جهة التكامل (v2)",
         "integratorSecret": "سر جهة التكامل (v2)",
+        "supplierId": "معرّف المورّد",
+        "apiSecret": "المفتاح السري لواجهة API",
+        "executorEmail": "البريد الإلكتروني للمشغّل",
         "apiKey": "مفتاح API"
       }
     },

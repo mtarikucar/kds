@@ -118,6 +118,9 @@
         "password": "Password",
         "integratorId": "Integrator ID (v2)",
         "integratorSecret": "Integrator Secret (v2)",
+        "supplierId": "Supplier ID",
+        "apiSecret": "API Secret Key",
+        "executorEmail": "Operator e-mail",
         "apiKey": "API Key"
       }
     },

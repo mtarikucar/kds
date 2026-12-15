@@ -24,16 +24,13 @@ const PLATFORM_FIELDS: Record<string, CredentialField[]> = {
     { key: 'chainCode', type: 'text', required: true },
     { key: 'posVendorId', type: 'text' },
   ],
+  // Uber Eats Trendyol Go — Yemek: seller panel > Hesap Bilgileri >
+  // Entegrasyon Bilgileri. The store id goes in the restaurant id field.
   TRENDYOL: [
-    {
-      key: 'apiVersion',
-      type: 'text',
-      placeholderKey: 'onlineOrders.credentials.apiVersionPlaceholder',
-    },
-    { key: 'username', type: 'text' },
-    { key: 'password', type: 'password' },
-    { key: 'integratorId', type: 'text' },
-    { key: 'integratorSecret', type: 'password' },
+    { key: 'supplierId', type: 'text', required: true },
+    { key: 'apiKey', type: 'text', required: true },
+    { key: 'apiSecret', type: 'password', required: true },
+    { key: 'executorEmail', type: 'text' },
   ],
   MIGROS: [
     { key: 'apiKey', type: 'password', required: true },
