@@ -53,7 +53,38 @@
     "lastVisit": "Last Visit",
     "referralCode": "Referral Code",
     "tags": "Tags",
-    "tagsPlaceholder": "VIP, Regular, etc."
+    "tagsPlaceholder": "VIP, Regular, etc.",
+    "account": {
+      "title": "Customer account (on credit)",
+      "balance": "Current balance",
+      "creditLimit": "Credit limit",
+      "noLimit": "No limit",
+      "saveLimit": "Save",
+      "limitHint": "Leave empty for no limit. Above the limit, the POS will not accept an on-account payment.",
+      "limitSaved": "Limit saved",
+      "collectTitle": "Record a payment",
+      "amount": "Amount",
+      "method": "Method",
+      "note": "Note (optional)",
+      "collect": "Collect",
+      "collectAll": "Full balance",
+      "overBalance": "Amount is more than the balance",
+      "collected": "Payment recorded",
+      "statement": "Statement",
+      "noEntries": "No entries yet",
+      "type": "Entry",
+      "balanceAfter": "Balance",
+      "owes": "Owes {{amount}}",
+      "types": {
+        "CHARGE": "Sale on account",
+        "COLLECTION": "Payment",
+        "REVERSAL": "Refund"
+      },
+      "methods": {
+        "CASH": "Cash",
+        "CARD": "Card",
+        "DIGITAL": "Digital"
+      }
+    }
   }
 }
-

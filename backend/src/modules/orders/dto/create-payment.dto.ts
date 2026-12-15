@@ -4,6 +4,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Matches,
   Max,
@@ -97,4 +98,13 @@ export class CreatePaymentDto {
     message: "customerPhone must be in E.164 format, e.g. +905551234567",
   })
   customerPhone?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Customer whose account (cari hesap) is charged. Required when method is ACCOUNT.",
+  })
+  @EmptyStringToUndefined()
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
 }

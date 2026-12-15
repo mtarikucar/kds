@@ -1987,6 +1987,13 @@ model Customer {
   totalSpent   Decimal @default(0) @db.Decimal(14, 2)
   averageOrder Decimal @default(0) @db.Decimal(14, 2)
 
+  // Cari hesap (veresiye / house account). Positive balance = the customer
+  // owes the restaurant. Changed ONLY through CustomerAccountEntry writes in
+  // CustomerAccountService, inside the same transaction as the entry.
+  accountBalance Decimal  @default(0) @db.Decimal(14, 2)
+  // NULL = no limit. Enforced when an ACCOUNT payment is taken.
+  creditLimit    Decimal? @db.Decimal(14, 2)
+
   // Birthday & Marketing
   birthday    DateTime?
   preferences Json? // Dietary preferences, favorite items, etc.
@@ -2003,6 +2010,7 @@ model Customer {
   payments            Payment[]            @relation("CustomerPayments")
   sessions            CustomerSession[]
   loyaltyTransactions LoyaltyTransaction[]
+  accountEntries      CustomerAccountEntry[]
   referralsMade       CustomerReferral[]   @relation("ReferralsMade")
   referralsReceived   CustomerReferral?    @relation("ReferralsReceived")
 
@@ -2014,6 +2022,35 @@ model Customer {
   @@index([referralCode])
   @@index([loyaltyTier])
   @@map("customers")
+}
+
+// Cari hesap ledger. CHARGE = a sale put on the customer's account (an
+// ACCOUNT-method Payment), COLLECTION = money received against the balance,
+// REVERSAL = a refunded ACCOUNT payment taken back off the balance.
+// `amount` is always positive; the type decides the sign. `balanceAfter`
+// is the running balance right after this entry (statement printing).
+model CustomerAccountEntry {
+  id             String   @id @default(uuid())
+  tenantId       String
+  branchId       String
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type           String // CHARGE, COLLECTION, REVERSAL
+  amount         Decimal  @db.Decimal(14, 2)
+  balanceAfter   Decimal  @db.Decimal(14, 2)
+  // Tender of a COLLECTION (CASH, CARD, ...). NULL for CHARGE/REVERSAL.
+  method         String?
+  orderId        String?
+  paymentId      String?
+  note           String?
+  createdById    String?
+  idempotencyKey String?
+  createdAt      DateTime @default(now())
+
+  @@unique([tenantId, customerId, idempotencyKey])
+  @@index([tenantId, customerId, createdAt])
+  @@index([paymentId])
+  @@map("customer_account_entries")
 }
 
 // ========================================

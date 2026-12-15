@@ -15,6 +15,7 @@ import { CreatePaymentDto } from "../dto/create-payment.dto";
 import { SplitBillDto, SplitType } from "../dto/split-bill.dto";
 import { PayItemsDto } from "../dto/pay-items.dto";
 import {
+  PaymentMethod,
   PaymentStatus,
   OrderStatus,
   StockMovementType,
@@ -34,6 +35,10 @@ import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { PaymentMathCalculator } from "./payment-math.calculator";
 import { PaymentFinalizer } from "./payment-finalizer.service";
 import { PaymentValidator } from "./payment-validator.service";
+import {
+  chargeCustomerAccount,
+  reverseAccountCharge,
+} from "../../customers/account/customer-account.ledger";
 
 // v2.8.97 — single source of truth for the cross-payment-path rounding
 // tolerance. Both the single-payment overpayment check (here, reading the
@@ -368,6 +373,20 @@ export class PaymentsService {
           amount: createPaymentDto.amount,
         });
 
+        if (
+          createPaymentDto.method === PaymentMethod.ACCOUNT &&
+          !createPaymentDto.customerId
+        ) {
+          throw new BadRequestException(
+            "A customer must be selected to put the bill on account",
+          );
+        }
+        if (createPaymentDto.method === PaymentMethod.HOUSE) {
+          throw new BadRequestException(
+            "HOUSE is recorded through the write-off endpoint only",
+          );
+        }
+
         // Verify order exists and belongs to tenant (lightweight pre-check for tenant isolation)
         await this.ordersService.findOneByTenant(orderId, tenantId);
 
@@ -521,6 +540,9 @@ export class PaymentsService {
                 transactionId: createPaymentDto.transactionId,
                 idempotencyKey: createPaymentDto.idempotencyKey,
                 receiptSnapshot,
+                ...(createPaymentDto.method === PaymentMethod.ACCOUNT
+                  ? { customerId: createPaymentDto.customerId }
+                  : {}),
               },
               include: {
                 order: {
@@ -534,6 +556,20 @@ export class PaymentsService {
                 },
               },
             });
+
+            // Veresiye: the amount goes onto the customer's account in the
+            // same transaction (credit-limit breach rolls the payment back).
+            if (createPaymentDto.method === PaymentMethod.ACCOUNT) {
+              await chargeCustomerAccount(tx, {
+                tenantId,
+                branchId: order.branchId,
+                customerId: createPaymentDto.customerId!,
+                amount: createPaymentDto.amount,
+                orderId,
+                paymentId: payment.id,
+                userId: initiatedByUserId,
+              });
+            }
 
             // Check if total payments equal or exceed order amount
             const totalPaid = await tx.payment.aggregate({
@@ -703,6 +739,12 @@ export class PaymentsService {
             throw new BadRequestException(
               "Payment is no longer refundable (state changed mid-flight)",
             );
+          }
+
+          // A refunded veresiye payment comes back off the customer's
+          // account.
+          if (payment.method === PaymentMethod.ACCOUNT) {
+            await reverseAccountCharge(tx, tenantId, id);
           }
 
           // Free the per-item allocations linked to this payment. The

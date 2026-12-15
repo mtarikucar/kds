@@ -113,7 +113,8 @@
     "methods": {
       "cash": "Cash",
       "card": "Card",
-      "digital": "Digital Payment"
+      "digital": "Digital Payment",
+      "account": "On account"
     },
     "transactionIdLabel": "Transaction ID (Optional)",
     "transactionIdPlaceholder": "Enter transaction ID",
@@ -124,7 +125,17 @@
     "changeDue": "Change due",
     "exactAmount": "Exact",
     "insufficientCash": "Amount is insufficient",
-    "receiptPrintFailed": "Receipt print failed — payment recorded."
+    "receiptPrintFailed": "Receipt print failed — payment recorded.",
+    "account": {
+      "customer": "Customer to charge",
+      "searchPlaceholder": "Search by name or phone",
+      "searching": "Searching…",
+      "noCustomers": "No customer found. Add one on the Customers page first.",
+      "balance": "Owes: {{amount}}",
+      "limit": "Limit: {{amount}}",
+      "overLimit": "This bill would exceed the credit limit",
+      "customerRequired": "Select a customer to put the bill on account"
+    }
   },
   "notifications": {
     "pending": "Pending",

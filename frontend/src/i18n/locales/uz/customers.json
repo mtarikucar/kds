@@ -53,6 +53,38 @@
     "noSearchResultsDescription": "Qidirayotgan narsangizni topish uchun qidiruv so'rovini o'zgartirib ko'ring.",
     "addFirstCustomer": "Birinchi mijozni qo'shish",
     "orders": "buyurtmalar",
-    "points": "ball"
+    "points": "ball",
+    "account": {
+      "title": "Mijoz hisobi (nasiya)",
+      "balance": "Joriy qarz",
+      "creditLimit": "Nasiya limiti",
+      "noLimit": "Limitsiz",
+      "saveLimit": "Saqlash",
+      "limitHint": "Limit qo'ymaslik uchun bo'sh qoldiring. Limit oshsa, kassa nasiyani qabul qilmaydi.",
+      "limitSaved": "Limit saqlandi",
+      "collectTitle": "To'lov qabul qilish",
+      "amount": "Summa",
+      "method": "To'lov usuli",
+      "note": "Izoh (ixtiyoriy)",
+      "collect": "Qabul qilish",
+      "collectAll": "Butun qarz",
+      "overBalance": "Summa qarzdan ko'p",
+      "collected": "To'lov yozildi",
+      "statement": "Hisob ko'chirmasi",
+      "noEntries": "Hali amallar yo'q",
+      "type": "Amal",
+      "balanceAfter": "Qoldiq",
+      "owes": "Qarz {{amount}}",
+      "types": {
+        "CHARGE": "Nasiyaga sotuv",
+        "COLLECTION": "To'lov",
+        "REVERSAL": "Qaytarish"
+      },
+      "methods": {
+        "CASH": "Naqd",
+        "CARD": "Karta",
+        "DIGITAL": "Raqamli"
+      }
+    }
   }
 }

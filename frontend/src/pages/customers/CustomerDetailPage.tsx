@@ -6,6 +6,7 @@ import { useCustomer, useDeleteCustomer } from '../../features/customers/custome
 import Button from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
+import CustomerAccountCard from '../../features/customers/CustomerAccountCard';
 import { Customer } from '../../types';
 // deep-review FM6: TRY-only currency regression — money fields hard-coded '$'.
 import { useCurrency } from '../../hooks/useCurrency';
@@ -175,6 +176,9 @@ const CustomerDetailPage = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Cari hesap (veresiye) */}
+      <CustomerAccountCard customerId={typedCustomer.id} />
 
       {/* Order History */}
       <Card className="mt-6">

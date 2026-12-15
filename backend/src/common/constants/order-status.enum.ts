@@ -34,6 +34,14 @@ export enum PaymentMethod {
    */
   HOUSE = "HOUSE",
 
+  /**
+   * Cari hesap (veresiye): the sale is put on a customer's account and paid
+   * later. Requires `customerId` on the payment; the amount is added to
+   * Customer.accountBalance through the account ledger in the same
+   * transaction. Whole-bill payments only (not split / pay-by-items).
+   */
+  ACCOUNT = "ACCOUNT",
+
   // Meal-voucher (yemek çeki / yemek kartı) tenders. First-class TR tender
   // types so they reconcile as their own line in the payment-method breakdown
   // and the Z-report instead of collapsing into "CARD". Fiscally treated as a

@@ -113,7 +113,8 @@
     "methods": {
       "cash": "نقداً",
       "card": "بطاقة",
-      "digital": "دفع إلكتروني"
+      "digital": "دفع إلكتروني",
+      "account": "على الحساب"
     },
     "transactionIdLabel": "رقم المعاملة (اختياري)",
     "transactionIdPlaceholder": "أدخل رقم المعاملة",
@@ -124,7 +125,17 @@
     "changeDue": "الباقي",
     "exactAmount": "بالضبط",
     "insufficientCash": "المبلغ غير كافٍ",
-    "receiptPrintFailed": "تعذّرت طباعة الإيصال — تم تسجيل الدفعة."
+    "receiptPrintFailed": "تعذّرت طباعة الإيصال — تم تسجيل الدفعة.",
+    "account": {
+      "customer": "العميل الذي يُسجَّل عليه المبلغ",
+      "searchPlaceholder": "ابحث بالاسم أو الهاتف",
+      "searching": "جارٍ البحث…",
+      "noCustomers": "لم يُعثر على عميل. أضفه أولًا من صفحة العملاء.",
+      "balance": "المستحق: {{amount}}",
+      "limit": "الحد: {{amount}}",
+      "overLimit": "هذه الفاتورة تتجاوز حد الائتمان",
+      "customerRequired": "اختر عميلًا لتسجيل الفاتورة على الحساب"
+    }
   },
   "notifications": {
     "pending": "قيد الانتظار",

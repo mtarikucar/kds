@@ -7,9 +7,15 @@ import { CustomerSessionService } from "./customer-session.service";
 import { PhoneVerificationService } from "./phone-verification.service";
 import { ReferralService } from "./referral.service";
 import { SmsService } from "./sms.service";
+import { CustomerAccountService } from "./account/customer-account.service";
+import { CustomerAccountController } from "./account/customer-account.controller";
 
 @Module({
-  controllers: [CustomersController, CustomerPublicController],
+  controllers: [
+    CustomersController,
+    CustomerPublicController,
+    CustomerAccountController,
+  ],
   providers: [
     CustomersService,
     LoyaltyService,
@@ -17,6 +23,7 @@ import { SmsService } from "./sms.service";
     PhoneVerificationService,
     ReferralService,
     SmsService,
+    CustomerAccountService,
   ],
   exports: [
     CustomersService,
@@ -25,6 +32,7 @@ import { SmsService } from "./sms.service";
     PhoneVerificationService,
     ReferralService,
     SmsService,
+    CustomerAccountService,
   ],
 })
 export class CustomersModule {}

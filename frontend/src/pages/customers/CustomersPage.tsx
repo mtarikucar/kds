@@ -224,6 +224,11 @@ const CustomersPage = () => {
                       <span className="text-slate-600">{customer.loyaltyPoints || 0}</span>
                       <span className="text-slate-400">{t('customers.points')}</span>
                     </div>
+                    {Number(customer.accountBalance ?? 0) > 0 && (
+                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                        {t('customers.account.owes', { amount: formatCurrency(Number(customer.accountBalance)) })}
+                      </span>
+                    )}
                   </div>
 
                   {/* Tags */}

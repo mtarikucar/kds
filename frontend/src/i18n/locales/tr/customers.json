@@ -53,7 +53,38 @@
     "lastVisit": "Son Ziyaret",
     "referralCode": "Referans Kodu",
     "tags": "Etiketler",
-    "tagsPlaceholder": "VIP, Düzenli vb."
+    "tagsPlaceholder": "VIP, Düzenli vb.",
+    "account": {
+      "title": "Cari hesap (veresiye)",
+      "balance": "Güncel borç",
+      "creditLimit": "Veresiye limiti",
+      "noLimit": "Limit yok",
+      "saveLimit": "Kaydet",
+      "limitHint": "Boş bırakırsanız limit uygulanmaz. Limit aşılırsa kasada veresiye alınmaz.",
+      "limitSaved": "Limit kaydedildi",
+      "collectTitle": "Tahsilat al",
+      "amount": "Tutar",
+      "method": "Ödeme şekli",
+      "note": "Not (isteğe bağlı)",
+      "collect": "Tahsil et",
+      "collectAll": "Borcun tamamı",
+      "overBalance": "Tutar borçtan fazla",
+      "collected": "Tahsilat kaydedildi",
+      "statement": "Hesap ekstresi",
+      "noEntries": "Henüz hareket yok",
+      "type": "İşlem",
+      "balanceAfter": "Bakiye",
+      "owes": "Borç {{amount}}",
+      "types": {
+        "CHARGE": "Veresiye satış",
+        "COLLECTION": "Tahsilat",
+        "REVERSAL": "İade"
+      },
+      "methods": {
+        "CASH": "Nakit",
+        "CARD": "Kart",
+        "DIGITAL": "Dijital"
+      }
+    }
   }
 }
-
