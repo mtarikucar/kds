@@ -1,0 +1,46 @@
+---
+title: Offline mode
+description: Keep taking orders and payments at the till when the internet drops; everything is sent automatically once the connection is back.
+---
+
+import { Callout } from 'nextra/components'
+
+# Offline mode
+
+When the internet drops, the till keeps working. As soon as HummyTummy notices it can't
+reach the server, it keeps orders and payments on that device and sends them in order once
+the connection is back. There is nothing to switch on; this is always active.
+
+## What works without a connection
+
+- **Menu and tables:** the menu, product options and floor plan loaded last time are kept
+  on the device, so the menu is there even if the app is restarted while offline.
+- **New orders and order edits:** the order opens with a temporary number such as `ÇD-1`.
+  In the desktop app, the kitchen ticket prints right away if a kitchen printer is set.
+- **Taking payments:** cash and manually entered card payments are recorded, and the desktop
+  app prints the receipt.
+- **Table status:** tables show as occupied or free on screen immediately.
+
+A yellow notice at the top of the page shows that you are offline and how many actions are
+waiting.
+
+## When the connection is back
+
+The app checks the server every 15 seconds and sends waiting actions in order. Orders and
+payments are recorded with **the time they were actually taken**, so they land on the right
+day and hour in reports and the Z report. An action sent twice is never recorded twice.
+
+If the server refuses an action (for example, a product was deleted in the meantime), the
+notice turns red. Tap it to see which action failed and why, then fix it and press
+**Send now**, or delete the action.
+
+<Callout type="warning">
+  Orders taken offline reach the kitchen display (KDS) and other tills once the connection
+  is back. Until then, work from the kitchen printer ticket. Integrated card terminals,
+  online payments, delivery platforms and fiscal (ÖKC) receipts need the internet.
+</Callout>
+
+<Callout type="info">
+  Waiting actions are stored on the device itself. Don't clear browser data or uninstall the
+  app until the notice has gone away.
+</Callout>

@@ -12,6 +12,7 @@ import {
   ArrayMaxSize,
   MaxLength,
   IsUUID,
+  IsISO8601,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -137,4 +138,18 @@ export class CreateOrderDto {
   @IsUUID()
   @IsOptional()
   idempotencyKey?: string;
+
+  /**
+   * Offline POS replay: when the terminal took this order without a
+   * connection, the moment it was actually rung up. The server only honours
+   * it within the replay window (see resolveOfflineTimestamp); otherwise the
+   * order is stamped with the server time as usual.
+   */
+  @ApiPropertyOptional({
+    description:
+      "Offline POS replay: when the order was actually taken (ISO 8601)",
+  })
+  @IsISO8601()
+  @IsOptional()
+  offlineCreatedAt?: string;
 }

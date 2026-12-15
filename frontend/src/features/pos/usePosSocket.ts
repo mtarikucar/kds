@@ -1,3 +1,4 @@
+import { useOutboxStore } from '../../lib/offline/outbox';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { initializeSocket, disconnectSocket } from '../../lib/socket';
@@ -59,7 +60,12 @@ export const usePosSocket = () => {
       // Skip pending-approval orders: those go to kitchen only after a
       // waiter approves, at which point they're emitted as a status
       // change rather than order:new.
-      if (isTauri() && !event.requiresApproval) {
+      // An order this terminal took offline already had its kitchen ticket
+      // printed locally; its replay must not print it a second time.
+      const printedOffline =
+        typeof event.idempotencyKey === 'string' &&
+        useOutboxStore.getState().printedOffline.includes(event.idempotencyKey);
+      if (isTauri() && !event.requiresApproval && !printedOffline) {
         const kitchenPrinterId = useUiStore.getState().defaultKitchenPrinterId;
         if (kitchenPrinterId && event.kitchenTicketSnapshot) {
           HardwareService.printKitchenOrder(

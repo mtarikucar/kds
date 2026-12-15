@@ -1,3 +1,4 @@
+import { resolveOfflineTimestamp } from "../../../common/utils/offline-timestamp.util";
 import {
   Injectable,
   NotFoundException,
@@ -503,7 +504,17 @@ export class PaymentsService {
                 // same branch as the order — staff at branch B can never book
                 // a payment that lands on a foreign branch's books.
                 branchId: order.branchId,
-                paidAt: new Date(),
+                // Offline POS replay carries the real payment time.
+                paidAt: resolveOfflineTimestamp(
+                  createPaymentDto.offlineCreatedAt,
+                ),
+                ...(createPaymentDto.offlineCreatedAt
+                  ? {
+                      createdAt: resolveOfflineTimestamp(
+                        createPaymentDto.offlineCreatedAt,
+                      ),
+                    }
+                  : {}),
                 // Persist external gateway reference + client-provided idempotency
                 // key so retries of the same request return the same payment row
                 // (enforced by the partial unique index on the schema side).

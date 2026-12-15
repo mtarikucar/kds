@@ -353,5 +353,27 @@
     "noPrinter": "Standart chek printeri sozlanmagan",
     "noSnapshot": "Bu to'lov uchun saqlangan chek nusxasi yo'q",
     "notReprintable": "Qaytarilgan yoki muvaffaqiyatsiz to'lovlarni qayta chop etib bo'lmaydi"
+  },
+  "offline": {
+    "queued": "Aloqa yo'q: amal shu qurilmada saqlandi, aloqa tiklanganda avtomatik yuboriladi.",
+    "synced_one": "{{count}} ta kutilayotgan amal serverga yuborildi.",
+    "synced_other": "{{count}} ta kutilayotgan amal serverga yuborildi.",
+    "syncFailed_one": "{{count}} ta amal server tomonidan rad etildi. Tafsilotlar yuqoridagi ogohlantirishda.",
+    "syncFailed_other": "{{count}} ta amal server tomonidan rad etildi. Tafsilotlar yuqoridagi ogohlantirishda.",
+    "bannerOffline": "Serverga ulanib bo'lmayapti. Oflayn ishlayapsiz.",
+    "bannerSyncing": "Aloqa tiklandi, kutilayotgan amallar yuborilmoqda.",
+    "pendingCount_one": "{{count}} ta amal shu qurilmada kutmoqda.",
+    "pendingCount_other": "{{count}} ta amal shu qurilmada kutmoqda.",
+    "failedCount_one": "{{count}} ta amal yuborilmadi",
+    "failedCount_other": "{{count}} ta amal yuborilmadi",
+    "retryNow": "Hozir yuborish",
+    "discard": "O'chirish",
+    "discardConfirm": "Bu amal o'chirilsinmi? Qaytarib bo'lmaydi.",
+    "kind": {
+      "createOrder": "Yangi buyurtma",
+      "updateOrder": "Buyurtma o'zgarishi",
+      "createPayment": "To'lov",
+      "updateTableStatus": "Stol holati"
+    }
   }
 }

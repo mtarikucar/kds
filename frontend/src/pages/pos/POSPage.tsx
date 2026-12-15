@@ -49,6 +49,7 @@ import { useCartPersistence } from './useCartPersistence';
 import { usePosTourSync } from './usePosTourSync';
 import { runReceiptSideEffects } from './posReceipt';
 import { buildOrderData } from './buildOrderData';
+import { toLocalLines } from './toLocalLines';
 import { useTableSelection } from './useTableSelection';
 import type { POSView, CartItem } from './posTypes';
 import TerminalChargeModal from '../../components/pos/TerminalChargeModal';
@@ -408,6 +409,14 @@ const POSPage = () => {
     setCartDirtySinceOrder(false);
   };
 
+  // Offline POS: the cart as the cashier sees it, so an order that cannot
+  // reach the server can still be shown, printed and replayed later.
+  const withOfflineContext = <T extends object>(orderData: T) => ({
+    ...orderData,
+    offlineLines: toLocalLines(cartItems),
+    offlineTableNumber: selectedTable ? String(selectedTable.number) : null,
+  });
+
   // Create or update order (for two-step checkout)
   const handleCreateOrder = () => {
     // In tableless mode, table is optional
@@ -436,7 +445,7 @@ const POSPage = () => {
       updateOrder(
         {
           id: currentOrderId,
-          data: orderData,
+          data: withOfflineContext(orderData),
         },
         {
           onSuccess: (order) => {
@@ -449,7 +458,7 @@ const POSPage = () => {
     } else {
       // Create new order
       createOrder(
-        orderData,
+        withOfflineContext(orderData),
         {
           onSuccess: (order) => {
             setCurrentOrderId(order.id);
@@ -510,7 +519,7 @@ const POSPage = () => {
       updateOrder(
         {
           id: currentOrderId,
-          data: orderData,
+          data: withOfflineContext(orderData),
         },
         {
           onSuccess: (order) => {
@@ -524,7 +533,7 @@ const POSPage = () => {
     } else {
       // Create new order
       createOrder(
-        orderData,
+        withOfflineContext(orderData),
         {
           onSuccess: (order) => {
             setCurrentOrderId(order.id);

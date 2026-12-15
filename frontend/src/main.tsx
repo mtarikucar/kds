@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { clearQueryCache, restoreQueryCache, startQueryCachePersistence } from './lib/offline/queryPersistence';
+import { useAuthStore } from './store/authStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from 'sonner';
@@ -60,6 +62,22 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Offline POS: keep the menu, tables and settings in localStorage so a
+// terminal started without internet still has them. The copy is tied to the
+// signed-in user and the build, and dropped on logout.
+const queryCacheBuster = (): string | null => {
+  const user = useAuthStore.getState().user;
+  return user ? `${import.meta.env.VITE_APP_VERSION || 'dev'}:${user.tenantId ?? ''}:${user.id}` : null;
+};
+{
+  const buster = queryCacheBuster();
+  if (buster) restoreQueryCache(queryClient, buster);
+  startQueryCachePersistence(queryClient, queryCacheBuster);
+  useAuthStore.subscribe((state, prev) => {
+    if (prev.user && !state.user) clearQueryCache();
+  });
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

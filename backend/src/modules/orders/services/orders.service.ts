@@ -1,3 +1,4 @@
+import { resolveOfflineTimestamp } from "../../../common/utils/offline-timestamp.util";
 import {
   Injectable,
   NotFoundException,
@@ -762,6 +763,12 @@ export class OrdersService {
                 create: orderItems,
               },
             };
+            // Offline POS replay: stamp the time the order was really taken.
+            if (createOrderDto.offlineCreatedAt) {
+              createData.createdAt = resolveOfflineTimestamp(
+                createOrderDto.offlineCreatedAt,
+              );
+            }
 
             if (createOrderDto.tableId) {
               createData.tableId = createOrderDto.tableId;
