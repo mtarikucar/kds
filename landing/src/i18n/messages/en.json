@@ -146,7 +146,7 @@
       "bullets": [
         "Centralized menu and pricing control",
         "Cross-location analytics and reporting",
-        "Branch-specific customization options"
+        "Each branch keeps its own tables, staff, stock and devices"
       ],
       "metrics": {
         "branches": "First branch",
@@ -458,7 +458,7 @@
   },
   "store": {
     "title": "POS Hardware Shop",
-    "subtitle": "Curated point-of-sale terminals, thermal printers, KDS screens, scanners, caller-ID modules, and accessories for restaurants, cafés, and retail.",
+    "subtitle": "Curated point-of-sale terminals, thermal printers, KDS screens, scanners, and accessories for restaurants, cafés, and retail.",
     "backToHome": "Back to home",
     "headerBadge": "May 2026 pricing",
     "categoryAll": "All",
@@ -496,7 +496,7 @@
     "viewDetails": "Details",
     "services": {
       "sectionTitle": "Installation & Integration Services",
-      "sectionSubtitle": "Hardware install, GİB registration, Yemeksepeti/Trendyol integration, menu migration — whether we come on-site or work remotely, every package is transparent."
+      "sectionSubtitle": "Hardware install, GİB registration, e-invoice provider setup, menu migration — whether we come on-site or work remotely, every package is transparent."
     },
     "detail": {
       "backToStore": "Back to store",
@@ -544,7 +544,7 @@
       "support": {
         "title": "Technical Support",
         "content": "For technical issues, account questions, or billing matters, reach us at the address below.",
-        "hours": "Replies on weekdays 09:00 – 18:00 (Turkey time). Urgent issues follow the SLA terms of your Priority Support module."
+        "hours": "Replies on weekdays 09:00 – 18:00 (Turkey time)."
       },
       "kvkk": {
         "title": "KVKK Requests",
@@ -716,17 +716,17 @@
   "cloudKitchenPage": {
     "meta": {
       "title": "Cloud Kitchen Software — Every Platform on One Screen",
-      "description": "Order management for cloud kitchens and delivery restaurants: Yemeksepeti, Getir, Trendyol and Migros Yemek orders in a single feed, sent automatically to the kitchen display. Unlimited menus and categories for multi-brand kitchens.",
+      "description": "Order management for cloud kitchens and delivery restaurants: Yemeksepeti, Getir, Trendyol and Migros Yemek orders in a single feed, sent automatically to the kitchen display (platform approvals pending, pre-registration open). Unlimited menus and categories for multi-brand kitchens.",
       "keywords": "cloud kitchen, ghost kitchen, virtual kitchen, delivery software, yemeksepeti integration, getir integration, trendyol yemek integration, delivery pos"
     },
     "hero": {
       "badge": "Delivery platform integrations",
       "title": "Three tablets, four ringers, one kitchen?",
       "titleHighlight": "Everything on one screen.",
-      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek orders merge into a single order feed on HummyTummy and land on the kitchen display tagged by platform. Built for cloud kitchens and every restaurant that delivers.",
+      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek orders merge into a single order feed on HummyTummy and land on the kitchen display tagged by platform. The platforms' integration approvals are still pending; free pre-registration is open. Built for cloud kitchens and every restaurant that delivers.",
       "ctaPrimary": "Start free",
       "ctaSecondary": "Contact us",
-      "trust1": "4 platform integrations",
+      "trust1": "4 platforms (pre-registration open)",
       "trust2": "Kitchen display included",
       "trust3": "Unlimited brand menus"
     },
@@ -735,8 +735,8 @@
       "body": "A separate tablet, ringer and screen for every platform… Orders missed at rush hour, tickets carried to the kitchen by hand, and a team split across platforms. HummyTummy collects every platform order in one pool: one screen, one flow, zero missed orders."
     },
     "platforms": {
-      "title": "Integrated platforms",
-      "subtitle": "Türkiye's four major food platforms connect out of the box.",
+      "title": "Platform integrations",
+      "subtitle": "Integration approvals for Türkiye's four major food platforms are pending; pre-registration is open and each platform switches on in your account once approved.",
       "items": [
         {
           "name": "Yemeksepeti",
@@ -782,8 +782,8 @@
           "description": "Recognize the caller, enter a phone order in seconds and track the package until it's delivered."
         },
         {
-          "title": "Per-platform reports",
-          "description": "Which platform brings how much revenue, which item sells where? Compare platform performance in one report."
+          "title": "Platform-tagged orders",
+          "description": "Every order is listed with a tag showing which platform it came from; a per-platform revenue report is on our roadmap."
         },
         {
           "title": "Tabs & register in the same system",
@@ -800,7 +800,7 @@
         },
         {
           "q": "Which platforms are integrated?",
-          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek. Orders are received automatically and merged into one screen."
+          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek. The platforms' integration approvals are still pending; we are taking free pre-registrations now and switch each platform on in your account once it is approved. From then on orders are received automatically and merged into one screen."
         },
         {
           "q": "How do orders reach the kitchen?",

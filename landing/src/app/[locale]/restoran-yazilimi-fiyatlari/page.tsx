@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     meta: {
       title: `Restoran Yazılımı Fiyatları (${lastUpdated()}) — Kaynaklı Karşılaştırma`,
       description:
-        'Adisyo, Simpra, robotPOS, Menulux ve Karekod Garson fiyatları, her satır satıcının kendi sayfasından okunmuş ve tarihlenmiş. KDV dahil mi hariç mi ayrı ayrı belirtilmiştir — bu karşılaştırmayı en çok bozan nokta odur.',
+        'Adisyo, Simpra, robotPOS ve Karekod Garson fiyatları, her satır satıcının kendi sayfasından okunmuş ve tarihlenmiş. KDV dahil mi hariç mi ayrı ayrı belirtilmiştir — bu karşılaştırmayı en çok bozan nokta odur.',
       keywords:
         'restoran yazılımı fiyatları, adisyon programı fiyatları, adisyo fiyat, simpra fiyat, restoran pos fiyat, qr menü fiyat, adisyon programı ücretsiz',
     },
@@ -186,8 +186,8 @@ export default async function PricingIndexPage({ params }: Props) {
               Türkiye’de restoran POS ve adisyon yazılımı fiyatlarını karşılaştırmayı
               zorlaştıran şey rakamların kendisi değil, <strong>aynı esasa göre
               yayınlanmamaları</strong>. Adisyo ve Simpra fiyatlarını <strong>KDV
-              hariç</strong> yazıyor; Menulux ve Karekod Garson KDV durumunu hiç
-              belirtmiyor; robotPOS ise fiyatlarını <strong>dolar</strong> cinsinden
+              hariç</strong> yazıyor ama ek modül kartlarında KDV’yi belirtmiyor;
+              Karekod Garson <strong>KDV dahil</strong> yazıyor; robotPOS ise fiyatlarını <strong>dolar</strong> cinsinden
               ve terminal başına tek seferlik lisans + modül başına aylık bedel
               olarak kuruyor. Bu tabloda her satırın hangi esasa göre yayınlandığını
               ayrı bir sütunda gösteriyoruz ve <strong>tahmin etmiyoruz</strong>:

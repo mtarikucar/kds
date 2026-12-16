@@ -21,6 +21,6 @@ export const TRUST: TrustItem[] = [
   { icon: Cloud, label: "7/24 bulut erişim" },
   { icon: Lock, label: "TLS + şifreli anahtar saklama" },
   { icon: ShieldCheck, label: "KVKK uyumlu" },
-  { icon: Truck, label: "4 teslimat platformu" },
+  { icon: Truck, label: "4 teslimat platformu (ön kayıt)" },
   { icon: Headphones, label: "Türkçe destek" },
 ];

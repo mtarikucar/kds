@@ -56,17 +56,26 @@ export class TenantsService {
     private entitlements: EntitlementService,
   ) {}
 
-  async findAllPublic() {
+  /**
+   * Public lookup used by staff self-registration. It used to return EVERY
+   * active tenant (id, name, subdomain) to anonymous callers, which let
+   * anyone scrape the customer list. Now the caller must already know the
+   * restaurant's address (subdomain) and gets at most that one tenant back.
+   */
+  async findAllPublic(subdomain?: string) {
+    const slug = (subdomain ?? "").trim().toLowerCase();
+    if (!slug || !/^[a-z0-9-]{1,63}$/.test(slug)) return [];
     return this.prisma.tenant.findMany({
       where: {
         status: TenantStatus.ACTIVE,
+        subdomain: slug,
       },
       select: {
         id: true,
         name: true,
         subdomain: true,
       },
-      orderBy: { name: "asc" },
+      take: 1,
     });
   }
 

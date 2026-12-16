@@ -319,24 +319,10 @@ export const PRODUCTS = [
   },
 
   // ── Caller ID (Arayan Numara) ────────────────────────────────────────
-  {
-    sku: "caller-id-cidshow-cid602",
-    category: "caller_id",
-    name: "Cidshow CID602 (2-hat Caller ID)",
-    brand: "Cidshow",
-    model: "CID602",
-    description:
-      "2 PSTN hat, USB Caller ID kutusu. Telefon çaldığında müşteri kaydını otomatik açar — paket-servis (pizza/kebap/pide) için kritik. Stack edilerek 4 hatta çıkar.",
-    compat: {
-      requiredAddOn: ["caller_id_integration"],
-      sourceUrl:
-        "https://www.hepsiburada.com/cidshow-cid602-2-hatli-caller-id-pm-telatilimcid602",
-    },
-    priceCents: 40_000,
-    warrantyMonths: 12,
-    images: ["/products/caller-id-cidshow-cid602.webp"],
-    stockStatus: "in_stock",
-  },
+  // No USB / analog caller-ID box is sold: the desktop app has no driver for
+  // one, so the Cidshow CID602 that used to sit here would have been a box
+  // that does nothing. Caller-ID works only through a cloud PBX webhook
+  // (Netgsm, Verimor, 3CX…) — see the caller_id_integration add-on.
 
   // ── Para Çekmecesi ───────────────────────────────────────────────────
   {
@@ -376,7 +362,7 @@ export const PRODUCTS = [
     brand: "HummyTummy",
     model: "BOX-LITE-01",
     description:
-      "HummyTummy Local Bridge Agent önyüklü mini-PC. 4GB RAM, 64GB SSD, fanless. Yazarkasa + printer + caller-ID donanımını buluta bağlar; offline çalışır.",
+      "HummyTummy Local Bridge Agent önyüklü mini-PC. 4GB RAM, 64GB SSD, fanless. Yazarkasa ve yazıcı donanımını buluta bağlar; offline çalışır.",
     compat: { sourceUrl: "https://hummytummy.com/landing" },
     priceCents: 480_000,
     warrantyMonths: 24,
@@ -616,46 +602,11 @@ export const SERVICES = [
       ],
     },
   },
-  {
-    sku: "integration-yemeksepeti",
-    category: "service",
-    name: "Yemeksepeti entegrasyon kurulumu + menü eşleme",
-    description:
-      "Yemeksepeti API anahtarınızı sisteme tanımlar, menünüzü Yemeksepeti tarafıyla eşleriz. Tamamen uzaktan, 2-3 iş günü sürer.",
-    priceCents: 250_000,
-    images: ["/products/_fallback-service.svg"],
-    serviceMeta: { serviceType: "remote", requiresBranch: false },
-    details: {
-      includes: [
-        "Yemeksepeti satıcı paneli üzerinden API key/credentials kurulumu",
-        "Menü kategorileri + ürün eşleme",
-        "2 örnek sipariş ile uçtan uca test",
-        "Sürekli sipariş akışı doğrulaması (24 saat izleme)",
-      ],
-      requirements: [
-        "Yemeksepeti satıcı hesabı + bayi yöneticisi onayı",
-        "Menünüzün HummyTummy tarafında girilmiş olması",
-      ],
-    },
-  },
-  {
-    sku: "integration-trendyol-yemek",
-    category: "service",
-    name: "Trendyol Yemek entegrasyon kurulumu",
-    description:
-      "Trendyol Yemek partner API kurulumu + menü eşleme. Tamamen uzaktan.",
-    priceCents: 250_000,
-    images: ["/products/_fallback-service.svg"],
-    serviceMeta: { serviceType: "remote", requiresBranch: false },
-    details: {
-      includes: [
-        "Trendyol partner API kurulumu",
-        "Menü eşleme",
-        "Test siparişi",
-      ],
-      requirements: ["Trendyol Yemek partner hesabı"],
-    },
-  },
+  // integration-yemeksepeti / integration-trendyol-yemek removed: the
+  // delivery-platform approvals are still pending (the Paket Servis bundle is
+  // sold as pre-order only), so a paid "setup + menu mapping" service could
+  // not be delivered. The seed upserts but never archives, so rows that
+  // already exist must be unpublished separately.
   {
     sku: "integration-efatura-setup",
     category: "service",

@@ -5,12 +5,14 @@ import {
   Body,
   UseGuards,
   Request,
+  Query,
 } from "@nestjs/common";
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiQuery,
 } from "@nestjs/swagger";
 import { TenantsService } from "./tenants.service";
 import { UpdateTenantSettingsDto } from "./dto/update-tenant-settings.dto";
@@ -33,10 +35,17 @@ export class TenantsController {
 
   @Public()
   @Get("public")
-  @ApiOperation({ summary: "Get all active tenants for registration (Public)" })
-  @ApiResponse({ status: 200, description: "List of active tenants" })
-  findAllPublic() {
-    return this.tenantsService.findAllPublic();
+  @ApiOperation({
+    summary:
+      "Look up one active tenant by its subdomain for staff registration (Public)",
+  })
+  @ApiQuery({ name: "subdomain", required: true })
+  @ApiResponse({
+    status: 200,
+    description: "Zero or one matching tenant; never the full list",
+  })
+  findAllPublic(@Query("subdomain") subdomain?: string) {
+    return this.tenantsService.findAllPublic(subdomain);
   }
 
   @ApiBearerAuth()

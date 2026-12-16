@@ -272,6 +272,10 @@ jobs:
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
             SENTRY_ORG=${{ secrets.SENTRY_ORG }}
             SENTRY_PROJECT_FRONTEND=${{ secrets.SENTRY_PROJECT_FRONTEND }}
+            # Browser error reporting. A DSN is a public client key (it ships in
+            # every bundle anyway); project restaurant-pos-frontend on de.sentry.io.
+            VITE_SENTRY_DSN=https://23aec0cd753af21e186a52e332bb8f54@o4510782030675968.ingest.de.sentry.io/4510782104469584
+            VITE_SENTRY_ENVIRONMENT=production
 
       - name: Build & push landing
         uses: docker/build-push-action@v5
@@ -453,6 +457,14 @@ jobs:
           # GRAFANA_ADMIN_PASSWORD is set as a repo secret.
           METRICS_TOKEN=${METRICS_TOKEN}
           GRAFANA_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
+
+          # Error tracking (Sentry, de.sentry.io, project restaurant-pos-backend).
+          # A DSN is a client key, not a secret. Low trace/profile sampling keeps
+          # the free quota for errors.
+          SENTRY_DSN=https://8d746129af10442dc5755e22ba9c2989@o4510782030675968.ingest.de.sentry.io/4510782096539728
+          SENTRY_ENVIRONMENT=production
+          SENTRY_TRACES_SAMPLE_RATE=0.05
+          SENTRY_PROFILES_SAMPLE_RATE=0
 
           # Customer OTP SMS (NetGSM). PLACEHOLDER: creds not ready, so SMS is
           # bypassed for launch — ALLOW_MOCK_SMS_IN_PROD=true lets the backend

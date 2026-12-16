@@ -985,7 +985,7 @@ Hayır. Ödeme, ödeme sağlayıcımız PayTR üzerinden alınır; kart bilgiler
 ## Teknik Destek
 
 ### Destek nasıl alınır?
-- **E-posta**: support@hummytummy.com — her hesap için, ücretsiz çekirdek dahil
+- **E-posta**: contact@hummytummy.com — her hesap için, ücretsiz çekirdek dahil
 - **Dokümantasyon**: Kapsamlı kullanım kılavuzu ve yardım içerikleri
 - **Öncelikli destek** (Bakım, Destek ve Güncelleme kalemine dahil): Destek taleplerinizde öncelikli sıra ve garantili yanıt süresi
 
@@ -1072,8 +1072,8 @@ Hayır. Ödeme, ödeme sağlayıcımız PayTR üzerinden alınır; kart bilgiler
 
 **HummyTummy Teknoloji A.Ş.**
 Adres: [Adres bilgisi]
-E-posta: info@hummytummy.com
-Destek: support@hummytummy.com
+E-posta: contact@hummytummy.com
+Destek: contact@hummytummy.com
 Web: www.hummytummy.com
 
 **Sosyal Medya:**

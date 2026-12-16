@@ -19,9 +19,9 @@ describe('TenantsController', () => {
     ctrl = new TenantsController(svc as any);
   });
 
-  it('findAllPublic forwards no args (public listing)', () => {
-    ctrl.findAllPublic();
-    expect(svc.findAllPublic).toHaveBeenCalledWith();
+  it('findAllPublic forwards the subdomain query (single-tenant lookup)', () => {
+    ctrl.findAllPublic('my-resto');
+    expect(svc.findAllPublic).toHaveBeenCalledWith('my-resto');
   });
 
   it('findSettings forwards req.tenantId', () => {

@@ -114,7 +114,7 @@ const PrivacyPolicyPage: React.FC = () => {
                   If you have any questions about this Privacy Policy, please contact us:
                 </p>
                 <p>
-                  <strong>Email:</strong> privacy@hummytummy.com<br />
+                  <strong>Email:</strong> contact@hummytummy.com<br />
                   <strong>Website:</strong> https://hummytummy.com
                 </p>
               </>
@@ -198,7 +198,7 @@ const PrivacyPolicyPage: React.FC = () => {
                   Bu Gizlilik Politikası hakkında sorularınız varsa, lütfen bizimle iletişime geçin:
                 </p>
                 <p>
-                  <strong>E-posta:</strong> privacy@hummytummy.com<br />
+                  <strong>E-posta:</strong> contact@hummytummy.com<br />
                   <strong>Web sitesi:</strong> https://hummytummy.com
                 </p>
               </>

@@ -880,7 +880,7 @@ No. Card details are handled by PayTR, our payment provider. HummyTummy does not
 ## Technical Support
 
 ### How do I get support?
-- **Email**: support@hummytummy.com
+- **Email**: contact@hummytummy.com
 - **Documentation**: User manual and video tutorials
 - **Priority support** (inside Maintenance, Support & Updates): front-of-queue handling with a guaranteed response time
 
@@ -967,8 +967,8 @@ Prefer a walkthrough?
 
 **HummyTummy Technology Inc.**
 Address: [Address information]
-Email: info@hummytummy.com
-Support: support@hummytummy.com
+Email: contact@hummytummy.com
+Support: contact@hummytummy.com
 Web: www.hummytummy.com
 
 **Social Media:**

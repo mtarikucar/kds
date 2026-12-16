@@ -41,6 +41,6 @@ export const FAQ: QA[] = [
   },
   {
     q: "Birden fazla şubem var, hepsini yönetebilir miyim?",
-    a: "Evet. Tüm şubelerinizi tek hesaptan yönetir; şube bazlı yetki, menü ve raporlama tanımlarsınız. Şube paneli ücretsiz çekirdeğin parçasıdır ve ilk şube ücretsizdir; ek her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar.",
+    a: "Evet. Tüm şubelerinizi tek hesaptan yönetir; menüyü merkezden tüm şubeler için kurar, şube bazlı yetki ve raporlama tanımlarsınız. Şube paneli ücretsiz çekirdeğin parçasıdır ve ilk şube ücretsizdir; ek her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar.",
   },
 ];

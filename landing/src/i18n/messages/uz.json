@@ -146,7 +146,7 @@
       "bullets": [
         "Markazlashtirilgan menyu va narxlarni boshqarish",
         "Joylar bo'yicha tahlil va hisobot",
-        "Filialga xos sozlash imkoniyatlari"
+        "Har bir filialning o'z stollari, xodimlari, ombori va qurilmalari"
       ],
       "metrics": {
         "branches": "Birinchi filial",
@@ -496,7 +496,7 @@
     "viewDetails": "Tafsilotlar",
     "services": {
       "sectionTitle": "O'rnatish va integratsiya xizmatlari",
-      "sectionSubtitle": "Uskuna o'rnatish, GİB ro'yxatga olish, Yemeksepeti/Trendyol integratsiyasi, menyu ko'chirish — joyda yoki masofadan, har bir paket shaffof."
+      "sectionSubtitle": "Uskuna o'rnatish, GİB ro'yxatga olish, e-Faktura provayderini ulash, menyu ko'chirish — joyda yoki masofadan, har bir paket shaffof."
     },
     "detail": {
       "backToStore": "Do'konga qaytish",
@@ -544,7 +544,7 @@
       "support": {
         "title": "Texnik yordam",
         "content": "Texnik muammolar, hisob yoki to'lov masalalari uchun quyidagi manzilga yozing.",
-        "hours": "Ish kunlari 09:00 – 18:00 (Turkiya vaqti) javob beriladi. Shoshilinch masalalar «Ustuvor yordam» modulingiz SLA shartlariga bo'ysunadi."
+        "hours": "Ish kunlari 09:00 – 18:00 (Turkiya vaqti) javob beriladi."
       },
       "kvkk": {
         "title": "KVKK murojaatlari",
@@ -716,17 +716,17 @@
   "cloudKitchenPage": {
     "meta": {
       "title": "Bulutli oshxona dasturi — barcha platformalar bitta ekranda",
-      "description": "Bulutli oshxona va yetkazib berish uchun buyurtma boshqaruvi: Yemeksepeti, Getir, Trendyol va Migros Yemek buyurtmalari bitta oqimda, oshxona ekraniga avtomatik tushadi. Ko‘p brendli oshxonalar uchun cheksiz menyu va kategoriya.",
+      "description": "Bulutli oshxona va yetkazib berish uchun buyurtma boshqaruvi: Yemeksepeti, Getir, Trendyol va Migros Yemek buyurtmalari bitta oqimda, oshxona ekraniga avtomatik tushadi (platformalar tasdig'i kutilmoqda, oldindan ro'yxatdan o'tish ochiq). Ko‘p brendli oshxonalar uchun cheksiz menyu va kategoriya.",
       "keywords": "bulutli oshxona, cloud kitchen, virtual oshxona, yetkazib berish dasturi, yemeksepeti integratsiyasi, getir integratsiyasi"
     },
     "hero": {
       "badge": "Yetkazib berish integratsiyalari",
       "title": "Uchta planshet, to'rtta qo'ng'iroq, bitta oshxonami?",
       "titleHighlight": "Hammasi bitta ekranda.",
-      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek buyurtmalari HummyTummy'da yagona oqimga birlashadi va platforma belgisi bilan oshxona ekraniga tushadi. Bulutli oshxonalar va yetkazib beradigan har bir restoran uchun.",
+      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek buyurtmalari HummyTummy'da yagona oqimga birlashadi va platforma belgisi bilan oshxona ekraniga tushadi. Platformalarning integratsiya tasdig'i hali kutilmoqda; bepul oldindan ro'yxatdan o'tish ochiq. Bulutli oshxonalar va yetkazib beradigan har bir restoran uchun.",
       "ctaPrimary": "Bepul boshlang",
       "ctaSecondary": "Biz bilan bog'laning",
-      "trust1": "4 ta platforma integratsiyasi",
+      "trust1": "4 ta platforma (oldindan ro'yxat)",
       "trust2": "Oshxona ekrani ichida",
       "trust3": "Cheksiz brend menyulari"
     },
@@ -735,8 +735,8 @@
       "body": "Har platforma uchun alohida planshet, qo'ng'iroq va ekran… Gavjum soatlarda yo'qolgan buyurtmalar, oshxonaga qo'lda tashiladigan cheklar, platformalar orasida bo'lingan jamoa. HummyTummy barcha buyurtmalarni bitta hovuzga yig'adi: bitta ekran, bitta oqim, nol yo'qotilgan buyurtma."
     },
     "platforms": {
-      "title": "Integratsiyalangan platformalar",
-      "subtitle": "Turkiyaning to'rtta yirik taom platformasi darhol ulanadi.",
+      "title": "Platforma integratsiyalari",
+      "subtitle": "Turkiyaning to'rtta yirik taom platformasi bilan integratsiya tasdig'i kutilmoqda; oldindan ro'yxatdan o'tish ochiq, tasdiqlangan platforma hisobingizda o'zi yoqiladi.",
       "items": [
         {
           "name": "Yemeksepeti",
@@ -782,8 +782,8 @@
           "description": "Qo'ng'iroq qilgan mijozni taning, telefon buyurtmasini soniyalarda kiriting va paketni topshirilgunicha kuzating."
         },
         {
-          "title": "Platforma bo'yicha hisobotlar",
-          "description": "Qaysi platforma qancha daromad keltiradi, qaysi taom qayerda sotiladi? Platformalarni bitta hisobotda solishtiring."
+          "title": "Platforma belgili buyurtmalar",
+          "description": "Har bir buyurtma qaysi platformadan kelganini ko'rsatuvchi belgi bilan chiqadi; platformalar bo'yicha daromad hisoboti rejamizda."
         },
         {
           "title": "Hisob va kassa o'sha tizimda",
@@ -800,7 +800,7 @@
         },
         {
           "q": "Qaysi platformalar bilan integratsiya bor?",
-          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek. Buyurtmalar avtomatik qabul qilinadi va bitta ekranda birlashadi."
+          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek. Platformalarning integratsiya tasdig'i hali kutilmoqda; hozir bepul oldindan ro'yxatga olamiz va tasdiqlangan platformani hisobingizda o'zi yoqamiz. Shundan so'ng buyurtmalar avtomatik qabul qilinadi va bitta ekranda birlashadi."
         },
         {
           "q": "Buyurtmalar oshxonaga qanday yetadi?",

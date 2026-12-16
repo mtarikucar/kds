@@ -176,7 +176,7 @@ export const MODULES: Module[] = [
     bullets: [
       "Ciro, ürün, personel ve saat bazlı raporlar",
       "Z-raporu ve gün sonu özeti",
-      "Dışa aktarım",
+      "Günlük satış dökümü CSV",
       "Gerçek zamanlı panel",
     ],
   },
@@ -230,7 +230,7 @@ export const MODULES: Module[] = [
     category: "Yönetim & Analiz",
     bullets: [
       "Tüm şubeleri tek hesaptan yönetin",
-      "Şube bazlı yetki, menü ve raporlama",
+      "Merkezi menü; şube bazlı yetki ve raporlama",
       "ESC/POS fiş yazıcı ve yerel köprü desteği",
       "Masaüstü kurulum uygulaması",
     ],

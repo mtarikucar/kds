@@ -169,14 +169,14 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
   {
     key: "diger",
     title: "Geliştirici & Ekran",
-    desc: "Üçüncü taraf ekranlar ve kendi sistemlerinizle bağlantı için API ve partner ekran desteği.",
+    desc: "Üçüncü taraf ekranlar için Partner Ekran API’si, kendi sistemleriniz için giden webhook’lar.",
     icon: Plug,
     brands: [
       { name: "Partner Ekran API", status: "entegre" },
       { name: "Webhooks (olay bildirimleri)", status: "entegre" },
     ],
     noIntegration:
-      "API/webhook kullanmasanız da sistem tam çalışır; entegrasyon ihtiyacı doğduğunda API anahtarınızı oluşturup bağlarsınız.",
+      "API/webhook kullanmasanız da sistem tam çalışır; ihtiyaç doğduğunda giden webhook adresinizi tanımlar, harici ekranlar için Partner Ekran API anahtarı oluşturursunuz.",
   },
 ];
 
