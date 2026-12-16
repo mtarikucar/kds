@@ -12,7 +12,7 @@ const liveIntegrations = INTEGRATION_GROUPS.flatMap((g) => g.brands).filter(
 
 const STATS = [
   { v: String(MODULES.length), l: "modül, tek platformda" },
-  { v: "4", l: "teslimat platformu entegre" },
+  { v: "4", l: "teslimat platformu (ön kayıt açık)" },
   { v: String(liveIntegrations), l: "canlı entegrasyon" },
   { v: "5", l: "dilde arayüz — panel + QR menü (RTL dahil)" },
   { v: "₺0", l: "çekirdek — süresiz ücretsiz, kartsız" },

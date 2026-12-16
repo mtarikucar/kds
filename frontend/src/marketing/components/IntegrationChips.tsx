@@ -24,10 +24,14 @@ function Chip({ name, logo }: { name: string; logo?: string }) {
 }
 
 export default function IntegrationChips() {
-  const delivery =
+  // The four platforms are shown while their approvals are pending, but the
+  // label says so: a logo row must not read as "live today".
+  const deliveryAll =
     INTEGRATION_GROUPS.find((g) => g.key === "teslimat")?.brands.filter(
-      (b) => b.status === "entegre",
+      (b) => !!b.logo,
     ) ?? [];
+  const deliveryLive = deliveryAll.every((b) => b.status === "entegre");
+  const delivery = deliveryAll;
   const invoice =
     INTEGRATION_GROUPS.find((g) => g.key === "muhasebe")?.brands.filter(
       (b) => b.status === "entegre",
@@ -36,7 +40,9 @@ export default function IntegrationChips() {
   return (
     <div className="mt-8 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-[#78716c]">Teslimat:</span>
+        <span className="text-sm font-semibold text-[#78716c]">
+          {deliveryLive ? "Teslimat:" : "Teslimat (ön kayıt açık):"}
+        </span>
         {delivery.map((b) => (
           <Chip key={b.name} name={b.name} logo={b.logo} />
         ))}

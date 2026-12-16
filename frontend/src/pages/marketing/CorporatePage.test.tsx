@@ -15,7 +15,7 @@ describe("CorporatePage", () => {
     );
     // Sister companies present
     expect(screen.getByText("Efruze")).toBeInTheDocument();
-    expect(screen.getByText("Figurinica")).toBeInTheDocument();
+    expect(screen.getByText("Figurunica")).toBeInTheDocument();
     // Pending content is explicitly labelled, not faked
     expect(screen.getAllByText(/yakında/i).length).toBeGreaterThanOrEqual(2);
     // Social responsibility section exists

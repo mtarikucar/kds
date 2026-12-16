@@ -119,3 +119,6 @@ developer/sitemap-routes.generated.json
 /*.jpg
 /*.jpeg
 /*.webp
+
+# Database dumps hold customer data and password hashes: never commit them.
+backups/

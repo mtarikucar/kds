@@ -42,20 +42,20 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
     brands: [
       {
         name: "Yemeksepeti",
-        status: "entegre",
-        note: "Tek pakette dört platform",
+        status: "yakinda",
+        note: "Ön kayıt açık — platform onayı bekleniyor",
         logo: "/brand/logos/yemeksepeti.png",
       },
       {
         name: "Getir",
-        status: "entegre",
-        note: "Tek pakette dört platform",
+        status: "yakinda",
+        note: "Ön kayıt açık — platform onayı bekleniyor",
         logo: "/brand/logos/getir.png",
       },
       {
         name: "Trendyol Yemek",
-        status: "entegre",
-        note: "Tek pakette dört platform",
+        status: "yakinda",
+        note: "Ön kayıt açık — platform onayı bekleniyor",
         logo: "/brand/logos/trendyol.png",
       },
       // v3.6.8: Migros is no longer the odd one out. The three per-platform
@@ -64,8 +64,8 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
       // gate (`@RequiresIntegration("delivery")`, no provider) always did.
       {
         name: "Migros Yemek",
-        status: "entegre",
-        note: "Tek pakette dört platform",
+        status: "yakinda",
+        note: "Ön kayıt açık — platform onayı bekleniyor",
         logo: "/brand/logos/migros.png",
       },
       {
@@ -106,25 +106,25 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
   {
     key: "okc",
     title: "ÖKC / Yazarkasa",
-    desc: "GMP-3 uyumlu yeni nesil yazarkasa ile mali fiş; sertifikasyon tamamlandıkça devreye alınır.",
+    desc: "GMP-3 uyumlu yeni nesil yazarkasa ile mali fiş; üretici onayı alındıkça marka marka devreye alınır.",
     icon: Cpu,
     brands: [
       {
         name: "Hugin",
         status: "yakinda",
-        note: "Sertifikasyon aşamasında",
+        note: "Planlanıyor",
         logo: "/brand/logos/hugin.png",
       },
       {
         name: "Beko",
         status: "yakinda",
-        note: "Sertifikasyon aşamasında",
+        note: "Planlanıyor",
         logo: "/brand/logos/beko.png",
       },
       {
         name: "Paygo SP630",
         status: "yakinda",
-        note: "Sertifikasyon aşamasında",
+        note: "Planlanıyor",
       },
     ],
     noIntegration:
@@ -138,32 +138,33 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
     brands: [
       {
         name: "Yemeksepeti kuryesi",
-        status: "entegre",
+        status: "yakinda",
         note: "Kurye aldı / teslim edildi otomatik işlenir",
         logo: "/brand/logos/yemeksepeti.png",
       },
       {
         name: "Trendyol Yemek kuryesi",
-        status: "entegre",
+        status: "yakinda",
         note: "Kurye aldı / teslim edildi otomatik işlenir",
         logo: "/brand/logos/trendyol.png",
       },
       {
         name: "Getir kuryesi",
-        status: "entegre",
+        status: "yakinda",
         note: "“Kuryeye hazır” bildirimi (handover)",
         logo: "/brand/logos/getir.png",
       },
       {
         name: "Migros Yemek kuryesi",
-        status: "entegre",
+        status: "yakinda",
         note: "“Hazır” bildirimi ile teslim",
         logo: "/brand/logos/migros.png",
       },
-      { name: "Kendi kurye ataması & canlı takip", status: "yakinda" },
+      { name: "Kendi kuryenize sipariş atama", status: "entegre", note: "Kurye ekranı: ara, haritada aç, teslim et" },
+      { name: "Canlı GPS kurye takibi", status: "yakinda" },
     ],
     noIntegration:
-      "Kendi kuryenizle teslimatta siparişi paket sipariş olarak açar, hazır/teslim edildi durumlarını adisyondan işlersiniz. Kurye adı, telefonu veya canlı konum bilgisi platform API’lerinde bulunmaz; kurye atama ve GPS takibi yol haritamızda.",
+      "Kendi kuryenizle teslimatta siparişi paket sipariş olarak açar, hazır/teslim edildi durumlarını adisyondan işlersiniz. Paket servis ekranından siparişi kendi kuryenize atarsınız; kurye kendi ekranında adresi haritada açar ve “teslim edildi” der. Canlı GPS takibi yol haritamızda.",
   },
   {
     key: "diger",
@@ -193,7 +194,7 @@ export const SISTER_COMPANIES: SisterCompany[] = [
     desc: "Aynı çatı altında üreten kardeş markalarımızdan. Detaylı tanıtım içeriği hazırlanıyor.",
   },
   {
-    name: "Figurinica",
+    name: "Figurunica",
     tagline: "Grup şirketi",
     desc: "Aynı çatı altında üreten kardeş markalarımızdan. Detaylı tanıtım içeriği hazırlanıyor.",
   },
