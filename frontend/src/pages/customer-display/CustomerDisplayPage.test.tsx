@@ -49,4 +49,21 @@ describe('CustomerDisplayPage', () => {
     await send({ type: 'paid', total: '₺180,00' });
     expect(screen.getByText('customerDisplay.thanks')).toBeTruthy();
   });
+
+  it('shows kuver and service charge so the lines add up to the total', async () => {
+    render(<CustomerDisplayPage />);
+    await send({
+      type: 'cart',
+      lines: [{ key: 'a', name: 'Humus', quantity: 1, lineTotal: '₺85,00' }],
+      subtotal: '₺85,00',
+      cover: '₺40,00',
+      service: '₺8,50',
+      total: '₺133,50',
+    });
+    expect(screen.getByText('customerDisplay.subtotal')).toBeTruthy();
+    expect(screen.getByText('customerDisplay.cover')).toBeTruthy();
+    expect(screen.getByText('₺40,00')).toBeTruthy();
+    expect(screen.getByText('customerDisplay.service')).toBeTruthy();
+    expect(screen.getByText('₺8,50')).toBeTruthy();
+  });
 });

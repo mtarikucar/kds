@@ -206,6 +206,18 @@ describe('AccountingSettingsPage', () => {
       expect(payload).not.toHaveProperty('nilveraApiUrl');
     });
 
+    it('clears a stored host (null) when the field is emptied, so invoices go live', async () => {
+      h.accounting.data = {
+        provider: 'NILVERA',
+        nilveraApiUrl: 'https://apitest.nilvera.com',
+      };
+      render(<AccountingSettingsPage />);
+      await userEvent.click(screen.getByText('accounting.autoGenerateInvoice'));
+      const state = h.triggerSave.mock.calls[h.triggerSave.mock.calls.length - 1][0];
+      await h.saveFn!({ ...state, nilveraApiUrl: '' });
+      expect(h.updateAsync.mock.calls[0][0].nilveraApiUrl).toBeNull();
+    });
+
     it('passes a valid https://*.nilvera.com URL through unchanged', async () => {
       h.accounting.data = {
         provider: 'NILVERA',

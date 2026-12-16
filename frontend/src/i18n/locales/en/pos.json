@@ -431,7 +431,9 @@
     "total": "Total",
     "amountDue": "Amount due",
     "thanks": "Thank you!",
-    "seeYou": "See you again soon"
+    "seeYou": "See you again soon",
+    "cover": "Cover charge",
+    "service": "Service charge"
   },
   "caller": {
     "incoming": "Incoming call",

@@ -75,6 +75,10 @@ export const useCreateOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Offline POS: run even when the browser reports no network, so the
+    // request fails fast and lands in the offline outbox instead of being
+    // paused by React Query until the connection returns.
+    networkMode: 'always',
     // `offlineLines` is passed only by the POS: with it, an order that
     // cannot reach the server is kept in the offline outbox and replayed.
     mutationFn: async (data: CreateOrderDto & OfflineOrderExtras): Promise<Order> => {
@@ -116,6 +120,10 @@ export const useUpdateOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Offline POS: run even when the browser reports no network, so the
+    // request fails fast and lands in the offline outbox instead of being
+    // paused by React Query until the connection returns.
+    networkMode: 'always',
     mutationFn: async ({
       id,
       data,
@@ -261,6 +269,10 @@ export const useCreatePayment = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Offline POS: run even when the browser reports no network, so the
+    // request fails fast and lands in the offline outbox instead of being
+    // paused by React Query until the connection returns.
+    networkMode: 'always',
     mutationFn: async (data: CreatePaymentDto): Promise<Payment> => {
       const { orderId, ...paymentData } = data;
       // Generate a stable client-side idempotency key per submit. If the

@@ -97,4 +97,20 @@ describe("HotelRunnerClient", () => {
       new HotelRunnerClient(creds, f).inHouse(),
     ).rejects.toBeInstanceOf(HotelRunnerError);
   });
+
+  it("never repeats the API token from HotelRunner's error text", async () => {
+    const f = jest.fn().mockResolvedValue(
+      res(401, {
+        status: "error",
+        message: "Invalid API key (tk&1) specified.",
+      }),
+    );
+    const err = await new HotelRunnerClient(creds, f)
+      .inHouse()
+      .catch((e: Error) => e);
+    expect(err).toBeInstanceOf(HotelRunnerError);
+    expect((err as Error).message).toBe(
+      "HotelRunner: Invalid API key (***) specified.",
+    );
+  });
 });

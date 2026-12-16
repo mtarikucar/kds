@@ -1066,6 +1066,8 @@ const POSPage = () => {
     cartItems,
     subtotal,
     discount: effectiveDiscount,
+    cover: cartCharges.cover,
+    service: cartCharges.service,
     total,
     dueAmount: isPaymentModalOpen
       ? (livePayingOrderAmount ?? liveCurrentOrderAmount ?? total)

@@ -11,6 +11,9 @@ interface Args {
   cartItems: CartItem[];
   subtotal: number;
   discount: number;
+  /** Kuver and service charge already included in `total`. */
+  cover?: number;
+  service?: number;
   total: number;
   /** Amount the guest is about to pay; set while the payment modal is open. */
   dueAmount: number | null;
@@ -27,6 +30,8 @@ export function useCustomerDisplayPublisher({
   cartItems,
   subtotal,
   discount,
+  cover = 0,
+  service = 0,
   total,
   dueAmount,
   brandName,
@@ -74,9 +79,11 @@ export function useCustomerDisplayPublisher({
       lines: toCustomerDisplayLines(cartItems, format),
       subtotal: format(subtotal),
       discount: discount > 0 ? format(discount) : undefined,
+      cover: cover > 0 ? format(cover) : undefined,
+      service: service > 0 ? format(service) : undefined,
       total: format(total),
     });
-  }, [cartItems, subtotal, discount, total, dueAmount, format, send]);
+  }, [cartItems, subtotal, discount, cover, service, total, dueAmount, format, send]);
 
   const publishPaid = useCallback(
     (amount: number) => send({ type: 'paid', total: format(amount) }),

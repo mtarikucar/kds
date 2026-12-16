@@ -230,6 +230,25 @@ describe('offline POS writes', () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
+  it('queues instead of pausing when the browser itself reports offline', async () => {
+    const { AxiosError } = await import('axios');
+    const { onlineManager } = await import('@tanstack/react-query');
+    const { useOutboxStore } = await import('../../lib/offline/outbox');
+    useOutboxStore.setState({ entries: [], localOrders: {}, idMap: {}, offlineSince: null });
+    postMock.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    onlineManager.setOnline(false);
+    try {
+      const client = new QueryClient();
+      const { result } = renderHook(() => useCreatePayment(), { wrapper: wrapper(client) });
+      result.current.mutate({ orderId: 'o-8', amount: 30, method: 'CASH' } as any);
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.isPaused).toBe(false);
+      expect(useOutboxStore.getState().entries).toHaveLength(1);
+    } finally {
+      onlineManager.setOnline(true);
+    }
+  });
+
   it('still surfaces a real server refusal as an error', async () => {
     const { AxiosError, AxiosHeaders } = await import('axios');
     const { useOutboxStore } = await import('../../lib/offline/outbox');

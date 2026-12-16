@@ -25,6 +25,10 @@ export type CustomerDisplayMessage =
       lines: CustomerDisplayLine[];
       subtotal: string;
       discount?: string;
+      /** Kuver (cover charge), when the table has one. */
+      cover?: string;
+      /** Service charge, when the business adds one. */
+      service?: string;
       total: string;
     }
   | { type: 'due'; total: string }

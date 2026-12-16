@@ -103,6 +103,10 @@ export const useUpdateTableStatus = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // Offline POS: run even when the browser reports no network, so the
+    // request fails fast and lands in the offline outbox instead of being
+    // paused by React Query until the connection returns.
+    networkMode: 'always',
     mutationFn: async ({
       id,
       status,

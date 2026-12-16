@@ -86,17 +86,29 @@ const CustomerDisplayPage = () => {
             ))}
           </ul>
           <div className="border-t border-slate-800 px-10 py-6 space-y-2 bg-slate-900">
+            {(view.msg.discount || view.msg.cover || view.msg.service) && (
+              <div className="flex justify-between text-xl text-slate-400">
+                <span>{t('customerDisplay.subtotal')}</span>
+                <span className="tabular-nums">{view.msg.subtotal}</span>
+              </div>
+            )}
             {view.msg.discount && (
-              <>
-                <div className="flex justify-between text-xl text-slate-400">
-                  <span>{t('customerDisplay.subtotal')}</span>
-                  <span className="tabular-nums">{view.msg.subtotal}</span>
-                </div>
-                <div className="flex justify-between text-xl text-emerald-400">
-                  <span>{t('customerDisplay.discount')}</span>
-                  <span className="tabular-nums">−{view.msg.discount}</span>
-                </div>
-              </>
+              <div className="flex justify-between text-xl text-emerald-400">
+                <span>{t('customerDisplay.discount')}</span>
+                <span className="tabular-nums">−{view.msg.discount}</span>
+              </div>
+            )}
+            {view.msg.cover && (
+              <div className="flex justify-between text-xl text-slate-400">
+                <span>{t('customerDisplay.cover')}</span>
+                <span className="tabular-nums">{view.msg.cover}</span>
+              </div>
+            )}
+            {view.msg.service && (
+              <div className="flex justify-between text-xl text-slate-400">
+                <span>{t('customerDisplay.service')}</span>
+                <span className="tabular-nums">{view.msg.service}</span>
+              </div>
             )}
             <div className="flex justify-between text-4xl font-bold">
               <span>{t('customerDisplay.total')}</span>

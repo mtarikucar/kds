@@ -79,6 +79,24 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(err, 'fallback')).toBe(expected);
   });
 
+  it('localizes CREDIT_LIMIT_EXCEEDED with the numbers the backend sent', () => {
+    const err = new AxiosError('bad', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status: 400,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: {
+        errorCode: 'CREDIT_LIMIT_EXCEEDED',
+        message: 'Credit limit exceeded: balance 0.00 + 672.50 > limit 500.00',
+        actionable: { params: { balance: '0.00', amount: '672.50', limit: '500.00' } },
+      },
+    });
+    const msg = getApiErrorMessage(err, 'fallback');
+    expect(msg).toContain('672.50');
+    expect(msg).toContain('500.00');
+    expect(msg).not.toMatch(/^Credit limit exceeded: balance/);
+  });
+
   it('localizes DEMO_PAYMENT_BLOCKED for a blocked demo-tenant payment', () => {
     // Backend 403s any real-money initiation for the shared demo tenant with
     // this errorCode; the toast must show the friendly localized message,

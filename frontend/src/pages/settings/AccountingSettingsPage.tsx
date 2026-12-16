@@ -91,6 +91,7 @@ export const AccountingSettingsPanel = () => {
 
   const [settings, setSettings] = useState<AccountingSettingsState>(defaultSettings);
 
+  const storedNilveraApiUrl = accountingSettings?.nilveraApiUrl || '';
   const saveSettings = useCallback(
     async (newSettings: AccountingSettingsState) => {
       // Don't send empty credential fields (they would wipe stored values)
@@ -125,7 +126,12 @@ export const AccountingSettingsPanel = () => {
       // than a 400). Hold the field back until it matches, same pattern as
       // companyTaxId/nextInvoiceNumber above; a half-typed URL keeps the
       // stored value untouched.
-      if (
+      // An emptied field clears the stored host (null), so the adapter falls
+      // back to the live host: otherwise a business that tested on
+      // apitest.nilvera.com would keep sending real invoices to the sandbox.
+      if (payload.nilveraApiUrl === '' && storedNilveraApiUrl) {
+        (payload as Record<string, unknown>).nilveraApiUrl = null;
+      } else if (
         payload.nilveraApiUrl !== undefined &&
         !NILVERA_API_URL_RE.test(payload.nilveraApiUrl)
       ) {
@@ -133,7 +139,7 @@ export const AccountingSettingsPanel = () => {
       }
       await updateSettings(payload);
     },
-    [updateSettings, taxIdRules]
+    [updateSettings, taxIdRules, storedNilveraApiUrl]
   );
 
   const {
