@@ -431,7 +431,9 @@
     "total": "Jami",
     "amountDue": "To'lanadigan summa",
     "thanks": "Rahmat!",
-    "seeYou": "Yana kutib qolamiz"
+    "seeYou": "Yana kutib qolamiz",
+    "cover": "Kuver to'lovi",
+    "service": "Xizmat haqi"
   },
   "caller": {
     "incoming": "Kiruvchi qo'ng'iroq",

@@ -38,6 +38,12 @@ const hasRequiredModifiers = (product: Product): boolean =>
     (group) => group.isRequired || group.minSelections > 0,
   );
 
+
+// Only stock-tracked products show a count or can run out. The API sends the
+// Decimal stock column as a string ("0"), so compare it as a number.
+const stockOf = (p: { stockTracked?: boolean; currentStock?: number | string | null }): number | null =>
+  p.stockTracked && p.currentStock != null ? Number(p.currentStock) : null;
+
 const MenuPanel = ({
   onAddItem,
   cartQuantities = {},
@@ -190,13 +196,14 @@ const MenuPanel = ({
           /* Grid View */
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-4">
             {filteredProducts.map((product) => {
+              const stock = stockOf(product);
               const inCartQty = cartQuantities[product.id] ?? 0;
               const requiresModifiers = hasRequiredModifiers(product);
               // The whole card is the add target (fast path) unless it's a
               // required-modifier item that's already in the cart — for those
               // the inline badge would be ambiguous about which modifier set
               // to bump, so we keep the explicit modal-opening add button.
-              const cardActsAsAdd = product.currentStock !== 0;
+              const cardActsAsAdd = stock !== 0;
               const showInlineSteppers =
                 inCartQty > 0 && !requiresModifiers && !!onIncrement && !!onDecrement;
 
@@ -249,13 +256,13 @@ const MenuPanel = ({
                     )}
 
                     {/* Stock Badge */}
-                    {product.currentStock !== null && product.currentStock <= 5 && (
+                    {stock !== null && stock <= 5 && (
                       <div className="absolute top-2 right-2">
                         <div className={`text-white text-xs font-bold px-2 py-1 rounded-full flex items-center gap-1 ${
-                          product.currentStock === 0 ? 'bg-red-500' : 'bg-amber-500'
+                          stock === 0 ? 'bg-red-500' : 'bg-amber-500'
                         }`}>
                           <AlertCircle className="h-3 w-3" />
-                          {product.currentStock === 0 ? t('outOfStock') : product.currentStock}
+                          {stock === 0 ? t('outOfStock') : stock}
                         </div>
                       </div>
                     )}
@@ -312,7 +319,7 @@ const MenuPanel = ({
                            mobile (clearer + easier to tap), compact square on sm+. */
                         <span
                           className={`flex items-center justify-center gap-1.5 rounded-lg transition-all duration-200 w-full h-10 sm:w-auto sm:h-auto sm:min-h-[44px] sm:min-w-[44px] sm:p-2 ${
-                            product.currentStock === 0
+                            stock === 0
                               ? 'bg-slate-100 text-slate-400'
                               : 'bg-primary-500 text-white group-hover:bg-primary-600 shadow-sm'
                           }`}
@@ -332,9 +339,10 @@ const MenuPanel = ({
           /* List View */
           <div className="space-y-3">
             {filteredProducts.map((product) => {
+              const stock = stockOf(product);
               const inCartQty = cartQuantities[product.id] ?? 0;
               const requiresModifiers = hasRequiredModifiers(product);
-              const cardActsAsAdd = product.currentStock !== 0;
+              const cardActsAsAdd = stock !== 0;
               const showInlineSteppers =
                 inCartQty > 0 && !requiresModifiers && !!onIncrement && !!onDecrement;
 
@@ -380,12 +388,12 @@ const MenuPanel = ({
                   )}
 
                   {/* Stock Badge */}
-                  {product.currentStock !== null && product.currentStock <= 5 && (
+                  {stock !== null && stock <= 5 && (
                     <div className="absolute top-1.5 right-1.5">
                       <div className={`text-white text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                        product.currentStock === 0 ? 'bg-red-500' : 'bg-amber-500'
+                        stock === 0 ? 'bg-red-500' : 'bg-amber-500'
                       }`}>
-                        {product.currentStock === 0 ? '0' : product.currentStock}
+                        {stock === 0 ? '0' : stock}
                       </div>
                     </div>
                   )}
@@ -405,7 +413,7 @@ const MenuPanel = ({
                         </span>
                       )}
                       <p className="text-primary-600 font-bold text-lg">{formatPrice(product.price)}</p>
-                      {product.currentStock !== null && product.currentStock <= 5 && product.currentStock > 0 && (
+                      {stock !== null && stock <= 5 && stock > 0 && (
                         <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-medium ring-1 ring-inset ring-amber-200/60">
                           {t('lowStock')}
                         </span>
@@ -442,7 +450,7 @@ const MenuPanel = ({
                   ) : (
                     <span
                       className={`px-4 py-2.5 min-h-[44px] rounded-lg font-medium transition-all duration-200 flex items-center gap-2 flex-shrink-0 ${
-                        product.currentStock === 0
+                        stock === 0
                           ? 'bg-slate-100 text-slate-400'
                           : 'bg-primary-500 text-white group-hover:bg-primary-600 shadow-sm'
                       }`}
@@ -450,7 +458,7 @@ const MenuPanel = ({
                     >
                       <Plus className="h-5 w-5" />
                       <span className="hidden md:inline text-sm">
-                        {product.currentStock === 0 ? t('outOfStock') : t('addToOrder')}
+                        {stock === 0 ? t('outOfStock') : t('addToOrder')}
                       </span>
                     </span>
                   )}

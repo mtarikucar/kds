@@ -68,6 +68,16 @@ export class HotelRunnerClient {
     return `${this.creds.baseUrl.replace(/\/+$/, "")}/api/v1/apps/${path}?${q}`;
   }
 
+  /**
+   * HotelRunner echoes the API token back in some errors ("Invalid API key
+   * (<token>) specified."). These messages reach the till, where waiters
+   * read them, so never let the token through.
+   */
+  private redact(message: string): string {
+    const token = this.creds.token;
+    return token ? message.split(token).join("***") : message;
+  }
+
   private async request<T>(
     method: "GET" | "POST",
     path: string,
@@ -85,7 +95,7 @@ export class HotelRunnerClient {
       });
     } catch (e: any) {
       throw new HotelRunnerError(
-        `HotelRunner unreachable: ${e?.message ?? String(e)}`,
+        `HotelRunner unreachable: ${this.redact(e?.message ?? String(e))}`,
       );
     }
     const json: any = await res.json().catch(() => null);
@@ -95,7 +105,7 @@ export class HotelRunnerClient {
         json?.error ??
         (Array.isArray(json?.errors) ? json.errors.join(", ") : json?.errors) ??
         `HTTP ${res.status}`;
-      throw new HotelRunnerError(`HotelRunner: ${String(msg)}`);
+      throw new HotelRunnerError(`HotelRunner: ${this.redact(String(msg))}`);
     }
     return json as T;
   }

@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { ErrorCode } from "../../../common/interfaces/error-response.interface";
 
 /**
  * Cari hesap (veresiye) ledger primitives. Every balance change goes through
@@ -48,9 +49,19 @@ export async function chargeCustomerAccount(tx: Tx, args: ChargeArgs) {
     new Prisma.Decimal(updated.accountBalance).gt(updated.creditLimit)
   ) {
     const before = new Prisma.Decimal(updated.accountBalance).sub(amount);
-    throw new BadRequestException(
-      `Credit limit exceeded: balance ${before.toFixed(2)} + ${amount.toFixed(2)} > limit ${new Prisma.Decimal(updated.creditLimit).toFixed(2)}`,
-    );
+    const limit = new Prisma.Decimal(updated.creditLimit);
+    throw new BadRequestException({
+      statusCode: 400,
+      error: "Bad Request",
+      errorCode: ErrorCode.CREDIT_LIMIT_EXCEEDED,
+      message: `Credit limit exceeded: balance ${before.toFixed(2)} + ${amount.toFixed(2)} > limit ${limit.toFixed(2)}`,
+      // Numbers for the localized till message.
+      params: {
+        balance: before.toFixed(2),
+        amount: amount.toFixed(2),
+        limit: limit.toFixed(2),
+      },
+    });
   }
   return tx.customerAccountEntry.create({
     data: {

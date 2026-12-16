@@ -46,6 +46,8 @@ export interface ApiErrorBody {
   actionable?: {
     /** QR geofence refusal — metres, already rounded by the backend. */
     geofence?: { distanceMeters?: number; radiusMeters?: number };
+    /** Numbers the localized sentence quotes (e.g. credit limit). */
+    params?: Record<string, string | number>;
     [key: string]: unknown;
   };
 }
@@ -124,7 +126,12 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
         });
       }
     }
-    if (i18n.exists(key)) return i18n.t(key);
+    if (i18n.exists(key)) {
+      // A refusal may carry the numbers its sentence quotes (e.g. a credit
+      // limit: balance, amount, limit).
+      const params = api?.response?.data?.actionable?.params;
+      return params && typeof params === 'object' ? i18n.t(key, params) : i18n.t(key);
+    }
   }
   // The backend's raw `message` is only written FOR A USER on the 4xx
   // validation / domain paths ("Table already occupied", "price must be

@@ -431,7 +431,9 @@
     "total": "Toplam",
     "amountDue": "Ödenecek tutar",
     "thanks": "Teşekkür ederiz!",
-    "seeYou": "Yine bekleriz"
+    "seeYou": "Yine bekleriz",
+    "cover": "Kuver",
+    "service": "Servis ücreti"
   },
   "caller": {
     "incoming": "Gelen arama",
