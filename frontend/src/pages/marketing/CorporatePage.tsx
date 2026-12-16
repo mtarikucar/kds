@@ -15,7 +15,7 @@ import { display } from "../../marketing/theme";
 import { SISTER_COMPANIES } from "../../marketing/data/integrations";
 
 /**
- * /kurumsal — Hakkımızda + grup şirketleri (Efruze, Figurinica) + sosyal
+ * /kurumsal — Hakkımızda + grup şirketleri (Efruze, Figurunica) + sosyal
  * sorumluluk. Sister-company copy and social projects are user-supplied;
  * until then the sections show clearly-labelled placeholders (MediaSlot),
  * never fabricated claims.

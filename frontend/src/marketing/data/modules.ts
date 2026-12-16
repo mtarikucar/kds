@@ -245,9 +245,9 @@ export const MODULES: Module[] = [
     imageKey: "deliveryScooter",
     category: "Entegrasyon & Donanım",
     bullets: [
-      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde (Semt yakında)",
+      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde (platform onayları sürüyor, ön kayıt açık)",
       "Menü ve fiyatları tek panelden tüm platformlara gönderin",
-      "Kurye aldı / teslim edildi bildirimi otomatik işlenir",
+      "Kendi kuryenize sipariş atama ve kurye ekranı",
       "e-Fatura / e-Arşiv (Nilvera, Paraşüt, Foriba, Logo)",
       "Partner ekran API’si",
       "PayTR ile online ödeme",
