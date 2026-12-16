@@ -10,8 +10,6 @@ import { FOUNDER_COUPON } from "../checkout/coupons";
  * - `delivery_platforms`: POS-partner approval and test accounts from
  *   Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek; none of the adapters
  *   has ever run against a real account.
- * - `caller_id_integration`: no telephony provider or caller-ID device is
- *   connected; only a generic signed webhook exists.
  * - `onsite_install_full`: nobody is contracted to travel to the business.
  *
  * Until then the store takes a free pre-order (an interest record) instead of
@@ -20,7 +18,6 @@ import { FOUNDER_COUPON } from "../checkout/coupons";
 export const PREORDER_ADDON_CODES: ReadonlySet<string> = new Set([
   "fiscal_hugin",
   "delivery_platforms",
-  "caller_id_integration",
   "onsite_install_full",
 ]);
 
