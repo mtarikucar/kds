@@ -10,6 +10,7 @@ export const createCategorySchema = (t: (key: string) => string) =>
     name: z.string().min(1, t('menu.validation.nameRequired')),
     description: z.string().optional(),
     displayOrder: z.number().optional(),
+    virtualBrandId: z.string().optional(),
   });
 
 export const createProductSchema = (t: (key: string) => string) =>

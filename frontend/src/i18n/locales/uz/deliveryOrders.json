@@ -91,6 +91,8 @@
       "avgMinutes": "O'rt. daq",
       "total": "Summa",
       "toHandIn": "Topshiradi"
-    }
+    },
+    "brandFilter": "Brend",
+    "allBrands": "Barcha brendlar"
   }
 }

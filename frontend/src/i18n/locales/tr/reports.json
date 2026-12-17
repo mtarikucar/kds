@@ -52,6 +52,14 @@
       "sales": "Satış",
       "financeBudget": "Finans & Bütçe",
       "operation": "Operasyon"
+    },
+    "brandSales": {
+      "title": "Marka bazında satış",
+      "brand": "Marka",
+      "orders": "Sipariş",
+      "mainBrand": "Ana marka",
+      "empty": "Bu dönemde ödenmiş satış yok.",
+      "note": "İki markadan ürün içeren sipariş iki markada da sayılır; ciro ürün bazında ayrılır."
     }
   },
   "zReports": {

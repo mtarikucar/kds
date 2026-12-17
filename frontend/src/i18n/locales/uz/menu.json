@@ -298,5 +298,24 @@
     "loadFailed": "3D ko'rgich yuklanmadi.",
     "loading": "3D yuklanmoqda…",
     "viewOnTable": "📱 Stolingizda AR'da ko'ring"
+  },
+  "brands": {
+    "open": "Brendlar",
+    "title": "Virtual brendlar",
+    "help": "Bitta oshxonadan bir nechta yetkazib berish brendi? Har bir brendni shu yerga qo'shing, so'ng kategoriyani tahrirlashda brendni tanlang. Buyurtmalar yetkazish taxtasida va oshxona ekranida brendi bilan ko'rinadi, hisobot tushumni brend bo'yicha ajratadi.",
+    "name": "Brend nomi",
+    "namePlaceholder": "masalan, Burger Lab",
+    "color": "Rang",
+    "add": "Brend qo'shish",
+    "empty": "Hozircha virtual brend yo'q.",
+    "categoryCount_one": "{{count}} kategoriya",
+    "categoryCount_other": "{{count}} kategoriya",
+    "active": "Faol",
+    "delete": "Brendni o'chirish",
+    "deleteConfirm": "\"{{name}}\" o'chirilsinmi? Kategoriyalari asosiy brendga o'tadi.",
+    "created": "Brend qo'shildi",
+    "saveFailed": "Brendni saqlab bo'lmadi",
+    "categoryBrand": "Brend",
+    "mainBrand": "Asosiy brend"
   }
 }

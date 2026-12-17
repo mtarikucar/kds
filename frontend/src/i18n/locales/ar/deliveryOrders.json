@@ -91,6 +91,8 @@
       "avgMinutes": "متوسط الدقائق",
       "total": "المبلغ",
       "toHandIn": "المطلوب تسليمه"
-    }
+    },
+    "brandFilter": "العلامة",
+    "allBrands": "كل العلامات"
   }
 }

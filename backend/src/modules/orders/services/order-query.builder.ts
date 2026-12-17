@@ -30,6 +30,7 @@ export const ORDER_DETAIL_INCLUDE = Object.freeze({
           name: true,
           price: true,
           image: true,
+          categoryId: true,
         },
       },
       modifiers: {
