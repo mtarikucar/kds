@@ -885,5 +885,22 @@
     "closeConfirm": "Bu işletmenin hesabını kapatma talebi gönderilsin mi?",
     "closeRequested": "Talebiniz alındı. 30 gün içinde e-postayla dönüş yapacağız.",
     "failed": "İşlem tamamlanamadı. Tekrar deneyin."
+  },
+  "onlineOrder": {
+    "title": "Online paket sipariş ve WhatsApp",
+    "description": "Müşteriler masada olmadan, evden menü linkinizden paket sipariş verebilir. Komisyon yok; sipariş doğrudan Paket ekranına düşer.",
+    "enable": "Online paket siparişi al",
+    "enableDesc": "Menü linkini açan misafir sepette \"Paket (eve teslim)\" seçip ad, telefon ve adresle sipariş verir.",
+    "minOrder": "En az sipariş tutarı (0 = yok)",
+    "whatsapp": "WhatsApp sipariş numarası",
+    "whatsappDesc": "Numara girerseniz sepette \"WhatsApp ile sipariş ver\" düğmesi çıkar; sepet ve adres hazır mesaj olarak size gelir.",
+    "note": "Misafire not",
+    "notePlaceholder": "Örn. Sadece Çankaya'ya teslim, 30-45 dk",
+    "link": "Sipariş linkiniz:",
+    "copy": "Linki kopyala",
+    "linkCopied": "Link kopyalandı",
+    "save": "Kaydet",
+    "minInvalid": "En az sipariş tutarı geçersiz",
+    "whatsappInvalid": "WhatsApp numarası geçersiz. Örn. 0555 111 22 33"
   }
 }

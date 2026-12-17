@@ -13,6 +13,7 @@ vi.mock('../reports/AccountingReportsTabs', () => ({
 vi.mock('../../../components/reports/HourlyOrdersChart', () => ({ default: () => <div>HOURLY</div> }));
 vi.mock('../../../components/reports/CustomerAnalyticsSection', () => ({ default: () => <div>CUSTOMERS</div> }));
 vi.mock('../../../components/reports/InventorySection', () => ({ default: () => <div>INVENTORY</div> }));
+vi.mock('../../../components/reports/BrandSalesSection', () => ({ default: () => null }));
 vi.mock('../../../components/reports/StaffPerformanceSection', () => ({ default: () => <div>STAFF</div> }));
 // ReportsPage'in kendisi (sales sekmesi) react-query hook'larını doğrudan
 // çağırıyor — QueryClientProvider'sız render için tamamen mock'la.

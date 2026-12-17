@@ -27,6 +27,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("../../components/virtualBrands/VirtualBrandsModal", () => ({ default: () => null }));
+vi.mock("../../features/virtualBrands/virtualBrandsApi", () => ({
+  useVirtualBrands: () => ({ data: [] }),
+}));
 vi.mock("../../features/menu/menuApi", () => ({
   useCategories: () => ({ data: [], isLoading: false, isError: false, error: undefined, refetch: vi.fn() }),
   useProducts: () => ({ data: [], isLoading: false, isError: false, error: undefined, refetch: vi.fn() }),

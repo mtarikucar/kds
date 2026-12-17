@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import PhoneInput from '../../components/ui/PhoneInput';
 import { EmailVerificationCard } from '../../components/EmailVerificationCard';
+import TwoFactorCard from '../../features/twoFactor/TwoFactorCard';
 import {
   User,
   Mail,
@@ -308,6 +309,9 @@ const ProfilePage = () => {
           </form>
         </div>
       </div>
+
+      {/* İki adımlı doğrulama */}
+      <TwoFactorCard />
 
       {/* Email Verification */}
       {profile && !profile.emailVerified && (

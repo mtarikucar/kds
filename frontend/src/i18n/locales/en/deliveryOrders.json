@@ -91,6 +91,8 @@
       "avgMinutes": "Avg min",
       "total": "Amount",
       "toHandIn": "To hand in"
-    }
+    },
+    "brandFilter": "Brand",
+    "allBrands": "All brands"
   }
 }

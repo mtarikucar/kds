@@ -885,5 +885,22 @@
     "closeConfirm": "Ushbu biznes hisobini yopish so'rovi yuborilsinmi?",
     "closeRequested": "So'rovingiz qabul qilindi. 30 kun ichida e-pochta orqali javob beramiz.",
     "failed": "Bajarib bo'lmadi. Qayta urinib ko'ring."
+  },
+  "onlineOrder": {
+    "title": "Onlayn yetkazish va WhatsApp buyurtma",
+    "description": "Mehmonlar menyu havolasi orqali uydan yetkazib berishga buyurtma berishi mumkin. Komissiya yo'q; buyurtmalar Yetkazish ekraniga tushadi.",
+    "enable": "Onlayn yetkazish buyurtmalarini qabul qilish",
+    "enableDesc": "Menyu havolasini ochgan mehmon savatda «Uyga yetkazish»ni tanlab, ism, telefon va manzil bilan buyurtma beradi.",
+    "minOrder": "Minimal buyurtma summasi (0 = yo'q)",
+    "whatsapp": "WhatsApp buyurtma raqami",
+    "whatsappDesc": "Raqam kiritilsa, savatda «WhatsApp orqali buyurtma» tugmasi chiqadi; savat va manzil sizga tayyor xabar bo'lib keladi.",
+    "note": "Mehmonlarga eslatma",
+    "notePlaceholder": "Masalan, faqat markazga, 30-45 daqiqa",
+    "link": "Buyurtma havolangiz:",
+    "copy": "Havolani nusxalash",
+    "linkCopied": "Havola nusxalandi",
+    "save": "Saqlash",
+    "minInvalid": "Minimal summa noto'g'ri",
+    "whatsappInvalid": "WhatsApp raqami noto'g'ri. Masalan, +90 555 111 22 33"
   }
 }

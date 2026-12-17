@@ -79,6 +79,12 @@ export interface MenuData {
    * single boolean to decide whether to render the "Ödemeye Geç" CTA.
    */
   enableCustomerSelfPay?: boolean;
+  /** Own online delivery ordering (guest at home, no table). */
+  enableOnlineDelivery?: boolean;
+  onlineDeliveryMinOrder?: number;
+  onlineDeliveryNote?: string | null;
+  /** E.164 number; shows "order on WhatsApp" in the cart when set. */
+  whatsappOrderNumber?: string | null;
   categories: any[];
   // Menu collections (classification) — each references product ids that also
   // live in `categories`. Rendered as horizontal strips above the categories.

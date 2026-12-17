@@ -17,6 +17,12 @@ import {
   type Courier,
   type DeliveryOrder,
 } from '../../features/deliveries/deliveriesApi';
+import {
+  brandsOfItems,
+  useCategoryBrandMap,
+  useVirtualBrands,
+} from '../../features/virtualBrands/virtualBrandsApi';
+import BrandBadge from '../../components/virtualBrands/BrandBadge';
 
 const courierName = (c: { firstName: string | null; lastName: string | null } | null) =>
   c ? `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() : '';
@@ -39,15 +45,22 @@ function BoardView({ role }: { role?: string }) {
   const { data: orders, isLoading } = useDeliveryBoard();
   const { data: couriers = [] } = useCouriers();
   const canSeeReport = role === UserRole.ADMIN || role === UserRole.MANAGER;
+  const { data: brands = [] } = useVirtualBrands();
+  const categoryBrand = useCategoryBrandMap();
+  const [brandFilter, setBrandFilter] = useState('');
 
   const columns = useMemo(() => {
-    const list = orders ?? [];
+    const list = (orders ?? []).filter(
+      (o) =>
+        !brandFilter ||
+        brandsOfItems(o.orderItems, categoryBrand).some((b) => b.id === brandFilter),
+    );
     return {
       waiting: list.filter((o) => !o.courierId && o.deliveryStatus !== 'DELIVERED'),
       out: list.filter((o) => o.courierId && o.deliveryStatus !== 'DELIVERED'),
       done: list.filter((o) => o.deliveryStatus === 'DELIVERED'),
     };
-  }, [orders]);
+  }, [orders, brandFilter, categoryBrand]);
 
   return (
     <div className="space-y-6">
@@ -57,6 +70,21 @@ function BoardView({ role }: { role?: string }) {
           {t('courier.title')}
         </h1>
         <p className="text-sm text-slate-500 mt-1">{t('courier.description')}</p>
+        {brands.length > 0 && (
+          <label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700">
+            {t('courier.brandFilter')}
+            <select
+              value={brandFilter}
+              onChange={(e) => setBrandFilter(e.target.value)}
+              className="rounded-lg border border-slate-300 px-2 py-1 text-sm"
+            >
+              <option value="">{t('courier.allBrands')}</option>
+              {brands.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {isLoading ? (
@@ -104,11 +132,13 @@ function Column({ title, count, children }: { title: string; count: number; chil
 function OrderHeader({ order }: { order: DeliveryOrder }) {
   const { t } = useTranslation('deliveryOrders');
   const formatPrice = useFormatCurrency();
+  const categoryBrand = useCategoryBrandMap();
   return (
     <>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold text-slate-900">#{order.orderNumber}</p>
+          <BrandBadge brands={brandsOfItems(order.orderItems, categoryBrand)} />
           <p className="text-xs text-slate-500">
             {t(`courier.kitchenStatus.${order.status}`, order.status)}
             {order.source ? ` · ${order.source}` : ''}

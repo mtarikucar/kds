@@ -18,6 +18,8 @@ import {
   kioskQtyText,
 } from './kioskTheme';
 import DeliveryOrderBadge from '../delivery-platforms/DeliveryOrderBadge';
+import BrandBadge from '../virtualBrands/BrandBadge';
+import { brandsOfItems, useBrandMap } from '../virtualBrands/brandMapContext';
 import DeliveryOrderModerationPanel from '../delivery-platforms/DeliveryOrderModerationPanel';
 
 interface OrderCardProps {
@@ -33,6 +35,7 @@ interface OrderCardProps {
 }
 
 const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTourTag, kiosk = false }: OrderCardProps) => {
+  const brandMap = useBrandMap();
   const [elapsedTime, setElapsedTime] = useState('');
   const [urgency, setUrgency] = useState(getOrderUrgency(order.createdAt));
   // Two-step cancel: the dropdown item arms confirmation, then an inline
@@ -173,6 +176,12 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
             <span className={kioskTitleText(kiosk)}>
               #{order.orderNumber}
             </span>
+            <BrandBadge
+              brands={brandsOfItems(
+                (order.orderItems || order.items || []) as { product?: { categoryId?: string | null } | null }[],
+                brandMap,
+              )}
+            />
             {/* Table Badge */}
             {order.table && (
               <span className="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-600 rounded-full whitespace-nowrap">

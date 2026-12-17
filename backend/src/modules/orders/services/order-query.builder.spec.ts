@@ -108,7 +108,13 @@ describe("order-query.builder", () => {
       expect(ORDER_DETAIL_INCLUDE.orderItems).toEqual({
         include: {
           product: {
-            select: { id: true, name: true, price: true, image: true },
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              image: true,
+              categoryId: true,
+            },
           },
           modifiers: {
             include: {

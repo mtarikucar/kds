@@ -91,6 +91,8 @@
       "avgMinutes": "Ср. мин",
       "total": "Сумма",
       "toHandIn": "Сдать"
-    }
+    },
+    "brandFilter": "Бренд",
+    "allBrands": "Все бренды"
   }
 }

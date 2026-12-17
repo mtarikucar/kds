@@ -7,6 +7,7 @@ import {
   IsInt,
   MaxLength,
   Min,
+  IsUUID,
 } from "class-validator";
 
 export class CreateCategoryDto {
@@ -34,4 +35,13 @@ export class CreateCategoryDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiProperty({
+    required: false,
+    nullable: true,
+    description: "Virtual brand this category belongs to (null = main brand)",
+  })
+  @IsOptional()
+  @IsUUID()
+  virtualBrandId?: string | null;
 }

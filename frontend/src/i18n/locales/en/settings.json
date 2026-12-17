@@ -885,5 +885,22 @@
     "closeConfirm": "Send a request to close this business's account?",
     "closeRequested": "Your request was received. We will email you within 30 days.",
     "failed": "Could not complete. Please try again."
+  },
+  "onlineOrder": {
+    "title": "Online delivery and WhatsApp ordering",
+    "description": "Guests can order delivery from home through your menu link, without being at a table. No commission; orders land on the Deliveries screen.",
+    "enable": "Accept online delivery orders",
+    "enableDesc": "A guest opening the menu link picks \"Home delivery\" in the cart and orders with name, phone and address.",
+    "minOrder": "Minimum order amount (0 = none)",
+    "whatsapp": "WhatsApp order number",
+    "whatsappDesc": "With a number set, the cart shows \"Order on WhatsApp\"; the cart and address arrive to you as a ready message.",
+    "note": "Note to guests",
+    "notePlaceholder": "E.g. Delivery to the city centre only, 30-45 min",
+    "link": "Your order link:",
+    "copy": "Copy link",
+    "linkCopied": "Link copied",
+    "save": "Save",
+    "minInvalid": "Minimum order amount is invalid",
+    "whatsappInvalid": "WhatsApp number is invalid. E.g. +90 555 111 22 33"
   }
 }

@@ -256,6 +256,63 @@ describe("CustomerOrdersService.createOrder — guards", () => {
     });
   });
 
+  describe("online delivery (own website ordering)", () => {
+    const deliveryDto = {
+      ...baseDto,
+      type: "DELIVERY",
+      customerPhone: "+905551112233",
+      customerName: "Ayşe",
+      deliveryAddress: "Atatürk Cad. No:5 D:3 Çankaya",
+    };
+
+    it("rejects delivery when the business has online delivery off", async () => {
+      tenantNoGeo();
+      await expect(svc.createOrder(deliveryDto)).rejects.toThrow(
+        /online paket sipariş almıyor/,
+      );
+    });
+
+    it("requires name, phone and a real address", async () => {
+      tenantNoGeo();
+      posSettings.findByTenant.mockResolvedValue({
+        enableCustomerOrdering: true,
+        enableOnlineDelivery: true,
+      });
+      await expect(
+        svc.createOrder({ ...deliveryDto, deliveryAddress: "ev" }),
+      ).rejects.toThrow(/açık adres gerekli/);
+      await expect(
+        svc.createOrder({ ...deliveryDto, customerPhone: undefined }),
+      ).rejects.toThrow(/açık adres gerekli/);
+    });
+
+    it("refuses a table on a delivery order", async () => {
+      tenantNoGeo();
+      posSettings.findByTenant.mockResolvedValue({
+        enableCustomerOrdering: true,
+        enableOnlineDelivery: true,
+      });
+      await expect(
+        svc.createOrder({ ...deliveryDto, tableId: "tb-1" }),
+      ).rejects.toThrow(/masa seçilmez/);
+    });
+
+    it("skips the geofence and the tableless switch for delivery", async () => {
+      // Tenant HAS coordinates and tableless mode is off: a dine-in guest
+      // would be refused, a delivery guest at home must not be.
+      tenantNoGeo({ latitude: 39.9, longitude: 32.8 });
+      posSettings.findByTenant.mockResolvedValue({
+        enableCustomerOrdering: true,
+        enableOnlineDelivery: true,
+        enableTablelessMode: false,
+      });
+      (prisma.branch.findFirst as any).mockResolvedValue(null);
+      await expect(svc.createOrder(deliveryDto)).rejects.toThrow(
+        /no active branch/,
+      );
+    });
+  });
+
   describe("branch selection", () => {
     it("throws NotFound when the supplied tableId does not belong to the tenant", async () => {
       tenantNoGeo();
