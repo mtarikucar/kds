@@ -23,6 +23,32 @@ describe('LoyaltyService (iter-37)', () => {
     svc = new LoyaltyService(prisma as any);
   });
 
+  describe('earnPointsFromOrder rate and tier multiplier', () => {
+    it("uses the business's rate times the customer's tier multiplier", async () => {
+      const txMock: any = {
+        loyaltyTransaction: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          create: jest.fn().mockResolvedValue({ id: 'lt-1' }),
+        },
+        customer: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'cust-1', tenantId: 't1', loyaltyPoints: 0 }),
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
+      };
+      (prisma.$transaction as any).mockImplementation(async (cb: any) => cb(txMock));
+      (prisma.posSettings.findFirst as any).mockResolvedValue({
+        loyaltySettings: { pointsPerCurrencyUnit: 2 },
+      });
+      (prisma.customer.findFirst as any).mockResolvedValue({ id: 'cust-1', loyaltyTier: 'GOLD' });
+      (prisma.loyaltyTransaction.aggregate as any).mockResolvedValue({ _sum: { points: 0 } });
+
+      await svc.earnPointsFromOrder('cust-1', 't1', 'order-1', 'ORD-1', 100);
+
+      // 100 TL × 2 points/TL × GOLD 1.5 = 300
+      expect(txMock.loyaltyTransaction.create.mock.calls[0][0].data.points).toBe(300);
+    });
+  });
+
   describe('earnPointsFromOrder dedup inside txn', () => {
     it('reads the EARNED-row dedup on the TXN client, not bare prisma', async () => {
       const txMock: any = {

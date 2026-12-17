@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, ChefHat, CheckCircle2, Utensils, User, Receipt, RefreshCcw, ChevronDown, ChevronUp, ShoppingBag, ArrowLeft, CreditCard, Banknote, X } from 'lucide-react';
+import { Clock, ChefHat, CheckCircle2, Utensils, User, Receipt, RefreshCcw, ChevronDown, ChevronUp, ShoppingBag, ArrowLeft, CreditCard, Banknote, X, Gift } from 'lucide-react';
 import { Order, OrderItem } from '../../types';
 import { formatCurrency, cn } from '../../lib/utils';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
@@ -14,7 +14,7 @@ import OrderStatusTimeline from './OrderStatusTimeline';
  * to bring the restaurant's own card terminal (physical POS) to the table,
  * so card payment works with no online-payment account at all.
  */
-export type BillPaymentMethod = 'CARD' | 'CASH';
+export type BillPaymentMethod = 'CARD' | 'CASH' | 'POINTS';
 
 interface OrdersContentProps {
   orders: Order[];
@@ -323,6 +323,19 @@ const OrdersContent: React.FC<OrdersContentProps> = ({
                 </span>
                 <span className="text-[11px] text-slate-500 text-center leading-tight">
                   {t('bill.payByCashHint', 'The waiter brings the bill')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseBill('POINTS')}
+                className="col-span-2 rounded-xl border border-slate-200 p-3 flex items-center justify-center gap-2 hover:bg-slate-50"
+              >
+                <Gift className="h-5 w-5" style={{ color: settings.primaryColor }} />
+                <span className="text-sm font-semibold text-slate-900">
+                  {t('bill.payByPoints', 'With my points')}
+                </span>
+                <span className="text-[11px] text-slate-500 leading-tight">
+                  {t('bill.payByPointsHint', 'Your points come off the bill, pay the rest')}
                 </span>
               </button>
             </div>

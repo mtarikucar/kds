@@ -170,3 +170,32 @@ export const useSetCreditLimit = () => {
     },
   });
 };
+
+// ── Sadakat kuralları ─────────────────────────────────────────────
+export type LoyaltyTierKey = 'BRONZE' | 'SILVER' | 'GOLD' | 'PLATINUM';
+export interface LoyaltySettings {
+  pointsPerCurrencyUnit: number;
+  currencyPerPoint: number;
+  minRedeemPoints: number;
+  welcomeBonus: number;
+  birthdayBonus: number;
+  tiers: Record<LoyaltyTierKey, { threshold: number; multiplier: number; name: string }>;
+}
+
+export const useLoyaltySettings = (enabled = true) =>
+  useQuery<LoyaltySettings>({
+    queryKey: ['loyalty-settings'],
+    queryFn: async () => (await api.get('/loyalty-settings')).data,
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+
+export const useSaveLoyaltySettings = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: Partial<Omit<LoyaltySettings, 'tiers'>> & {
+      tiers?: Partial<Record<LoyaltyTierKey, { threshold?: number; multiplier?: number }>>;
+    }) => (await api.put('/loyalty-settings', v)).data as LoyaltySettings,
+    onSuccess: (data) => qc.setQueryData(['loyalty-settings'], data),
+  });
+};

@@ -41,6 +41,10 @@ vi.mock('../../hooks/useCurrency', async () => {
   return { ...actual, useCurrency: () => 'TRY' };
 });
 
+vi.mock('../../components/customers/LoyaltySettingsModal', () => ({ default: () => null }));
+vi.mock('../../store/authStore', () => ({
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { role: 'ADMIN' } }),
+}));
 vi.mock('../../components/ui/ErrorState', () => ({
   ErrorState: ({ onRetry }: any) => (
     <div>

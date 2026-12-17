@@ -8,7 +8,9 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import Modal from '../../components/ui/Modal';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import { Customer } from '../../types';
-import { Users, DollarSign, ShoppingBag, Star, AlertTriangle, Plus } from 'lucide-react';
+import { Users, DollarSign, ShoppingBag, Star, AlertTriangle, Plus, Gift } from 'lucide-react';
+import LoyaltySettingsModal from '../../components/customers/LoyaltySettingsModal';
+import { useAuthStore } from '../../store/authStore';
 import { useCurrency, SUPPORTED_CURRENCIES } from '../../hooks/useCurrency';
 
 const CustomersPage = () => {
@@ -23,6 +25,8 @@ const CustomersPage = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
+  const [loyaltyOpen, setLoyaltyOpen] = useState(false);
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN');
 
   // Format currency based on tenant settings
   const formatCurrency = useCallback((amount: number) => {
@@ -101,10 +105,18 @@ const CustomersPage = () => {
             <p className="text-slate-500 mt-0.5">{t('customers.manageCustomers')}</p>
           </div>
         </div>
+        <div className="flex gap-2">
+        {isAdmin && (
+          <Button variant="outline" onClick={() => setLoyaltyOpen(true)}>
+            <Gift className="h-4 w-4 mr-2" />
+            {t('loyaltySettings.open')}
+          </Button>
+        )}
         <Button onClick={handleAddCustomer}>
           <Plus className="h-4 w-4 mr-2" />
           {t('customers.addCustomer')}
         </Button>
+        </div>
       </div>
 
       {/* Statistics Overview */}
@@ -331,6 +343,7 @@ const CustomersPage = () => {
           </div>
         </div>
       </Modal>
+      <LoyaltySettingsModal isOpen={loyaltyOpen} onClose={() => setLoyaltyOpen(false)} />
     </div>
   );
 };

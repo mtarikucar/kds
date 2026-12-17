@@ -1362,7 +1362,10 @@
     "payByCardHint": "سيحضر النادل جهاز الدفع",
     "payByCash": "نقداً",
     "payByCashHint": "سيحضر النادل الفاتورة",
-    "requestSuccessCard": "تم طلب الفاتورة، النادل قادم بجهاز الدفع"
+    "requestSuccessCard": "تم طلب الفاتورة، النادل قادم بجهاز الدفع",
+    "payByPoints": "بنقاطي",
+    "payByPointsHint": "تُخصم نقاطك من الفاتورة وتدفع الباقي",
+    "requestSuccessPoints": "تم طلب الفاتورة، سيخصم النادل نقاطك"
   },
   "payment": {
     "errors": {

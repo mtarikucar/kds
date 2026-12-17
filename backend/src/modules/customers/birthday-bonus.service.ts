@@ -3,11 +3,12 @@ import { Cron } from "@nestjs/schedule";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
-import { LOYALTY_CONFIG, LoyaltyTransactionType } from "./loyalty.service";
+import { LoyaltyTransactionType } from "./loyalty.service";
+import { loadLoyaltyConfig } from "./loyalty-config";
 
 /**
  * Doğum günü puanı: every morning, customers whose birthday is today (Turkey
- * time) get LOYALTY_CONFIG.birthdayBonus points once a year. The yearly
+ * time) get the business's birthday bonus once a year. The yearly
  * guard lives in the bonus row's metadata, checked in the same transaction.
  */
 @Injectable()
@@ -68,9 +69,10 @@ export class BirthdayBonusService {
   }
 
   private giveOnce(customerId: string, tenantId: string, year: number) {
-    const points = LOYALTY_CONFIG.birthdayBonus;
     return this.prisma.$transaction(
       async (tx) => {
+        const points = (await loadLoyaltyConfig(tx, tenantId)).birthdayBonus;
+        if (points <= 0) return false;
         const already = await tx.loyaltyTransaction.findFirst({
           where: {
             customerId,

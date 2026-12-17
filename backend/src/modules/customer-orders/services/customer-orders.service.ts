@@ -665,6 +665,13 @@ export class CustomerOrdersService {
       dto.sessionId,
     );
     const tenantId = session.tenantId;
+    // Puanla ödeme needs to know whose points: the guest must have
+    // identified with their phone in this session.
+    if (dto.paymentMethod === "POINTS" && !session.customerId) {
+      throw new BadRequestException(
+        "Puanla ödemek için önce telefon numaranızla giriş yapın.",
+      );
+    }
 
     let branchId: string;
     if (dto.tableId) {
@@ -712,12 +719,13 @@ export class CustomerOrdersService {
           data: { paymentMethod: dto.paymentMethod },
           include: { table: true },
         });
+        const [enriched] = await this.withPointsCustomer([updated], tenantId);
         this.kdsGateway.emitBillRequestUpdated(
           tenantId,
           updated.branchId,
-          updated,
+          enriched,
         );
-        return updated;
+        return enriched;
       }
       return existing;
     }
@@ -748,12 +756,9 @@ export class CustomerOrdersService {
       throw err;
     }
 
-    this.kdsGateway.emitBillRequest(
-      tenantId,
-      billRequest.branchId,
-      billRequest,
-    );
-    return billRequest;
+    const [enriched] = await this.withPointsCustomer([billRequest], tenantId);
+    this.kdsGateway.emitBillRequest(tenantId, billRequest.branchId, enriched);
+    return enriched;
   }
 
   async getSessionBillRequests(sessionId: string) {
@@ -775,7 +780,7 @@ export class CustomerOrdersService {
     // Iter-86: same cap rationale as getActiveWaiterRequests above.
     // v3 branch-scope: fence on (tenantId, branchId) — same cross-branch
     // leak close as getActiveWaiterRequests.
-    return this.prisma.billRequest.findMany({
+    const rows = await this.prisma.billRequest.findMany({
       where: {
         ...branchScope(scope),
         status: { in: ["PENDING", "ACKNOWLEDGED"] },
@@ -789,6 +794,35 @@ export class CustomerOrdersService {
       orderBy: { createdAt: "asc" },
       take: 200,
     });
+    return this.withPointsCustomer(rows, scope.tenantId);
+  }
+
+  /**
+   * For "pay with my points" requests, attach the guest's customer record
+   * (name, phone, balance) so the waiter knows whose points to use.
+   */
+  private async withPointsCustomer<
+    T extends { paymentMethod: string | null; sessionId: string },
+  >(rows: T[], tenantId: string) {
+    const ids = rows
+      .filter((r) => r.paymentMethod === "POINTS")
+      .map((r) => r.sessionId);
+    if (ids.length === 0) return rows;
+    const sessions = await this.prisma.customerSession.findMany({
+      where: { sessionId: { in: ids }, tenantId },
+      select: {
+        sessionId: true,
+        customer: {
+          select: { id: true, name: true, phone: true, loyaltyPoints: true },
+        },
+      },
+    });
+    const bySession = new Map(sessions.map((x) => [x.sessionId, x.customer]));
+    return rows.map((r) =>
+      r.paymentMethod === "POINTS"
+        ? { ...r, pointsCustomer: bySession.get(r.sessionId) ?? null }
+        : r,
+    );
   }
 
   async acknowledgeBillRequest(id: string, userId: string, scope: BranchScope) {

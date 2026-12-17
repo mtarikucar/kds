@@ -216,7 +216,9 @@
     "unknownProduct": "Неизвестный продукт",
     "tablelessOrder": "Заказ без стола",
     "bringCardTerminal": "Оплата картой: принесите терминал",
-    "payingCash": "Оплата наличными"
+    "payingCash": "Оплата наличными",
+    "payingPoints": "Хочет оплатить баллами",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} балл. Используйте «Оплатить баллами клиента» на экране оплаты."
   },
   "tableSelection": {
     "title": "Выберите стол",
