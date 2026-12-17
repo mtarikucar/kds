@@ -14,6 +14,22 @@ Complete guide for setting up and using the CI/CD pipeline for the Restaurant PO
 8. [Manual Operations](#manual-operations)
 9. [Troubleshooting](#troubleshooting)
 
+## Continuous deployment (since v3.23)
+
+Nobody pushes tags by hand any more:
+
+1. Open a PR from a branch of this repo. Keep it a **draft** while it is not ready.
+2. Mark it **Ready for review**. When Quality Gates is green on its head commit and no
+   other check failed, `auto-merge.yml` merges it (owner's PRs only; label `hold` stops it).
+3. `auto-release.yml` tags main with the next version and starts `release-deploy.yml`
+   (pre-flight gate, quality suite, image build, `deploy.sh` with DB backup, health probe
+   and automatic rollback).
+
+Version bump: `[major]` in a commit -> major; a `feat` commit / `feat/` branch or `[minor]`
+-> minor; anything else -> patch. `[skip release]` in the merge commit skips the release.
+Pushes that only touch `*.md` or `docs/` are not released. A manual tag push or a
+`workflow_dispatch` of Release Deployment still works for recovery.
+
 ## Overview
 
 Our CI/CD pipeline provides:

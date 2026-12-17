@@ -1,0 +1,133 @@
+name: Auto Merge
+
+# A PR merges itself, and therefore goes live through auto-release.yml, once:
+#   - it is open, NOT a draft, and its branch lives in this repository,
+#   - it was opened by the repository owner (no outside or bot PRs),
+#   - it does not carry the `hold` label,
+#   - the Quality Gates run for its head commit succeeded and no other
+#     check on that commit failed or is still running,
+#   - GitHub reports it mergeable (no conflicts).
+# Keep a PR as a draft (or label it `hold`) to stop it from shipping.
+
+on:
+  workflow_run:
+    workflows: ['Quality Gates']
+    types: [completed]
+  pull_request:
+    types: [ready_for_review, unlabeled, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge green PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      github.event_name == 'pull_request'
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      - name: Find PR and check it is ready to ship
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_run ]; then
+            # workflow_run.pull_requests is empty for some events; look the PR up
+            # by branch and require the head commit to be the one that passed.
+            n=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$RUN_BRANCH" --jq '.[0].number // empty')
+            [ -n "$n" ] || { echo "No open PR for $RUN_BRANCH."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          else
+            n="$PR_NUMBER"
+          fi
+          pr=$(gh api "repos/$REPO/pulls/$n")
+          sha=$(jq -r .head.sha <<< "$pr")
+          if [ "$EVENT" = workflow_run ] && [ "$sha" != "$RUN_SHA" ]; then
+            echo "PR #$n moved on to $sha; waiting for its own run."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          reason=""
+          [ "$(jq -r .state <<< "$pr")" = open ]                       || reason="not open"
+          [ "$(jq -r .draft <<< "$pr")" = false ]                      || reason="draft"
+          [ "$(jq -r .head.repo.full_name <<< "$pr")" = "$REPO" ]      || reason="branch from a fork"
+          [ "$(jq -r .user.login <<< "$pr")" = "$OWNER" ]              || reason="not opened by $OWNER"
+          [ "$(jq -r .base.ref <<< "$pr")" = main ]                    || reason="base is not main"
+          jq -e '[.labels[].name] | index("hold") | not' <<< "$pr" >/dev/null || reason="labelled hold"
+          if [ -n "$reason" ]; then
+            echo "PR #$n not auto-merged: $reason."; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          # Quality Gates must have passed on exactly this commit.
+          qg=$(gh api "repos/$REPO/actions/workflows/quality-gates.yml/runs?head_sha=$sha&event=pull_request&per_page=1" \
+                 --jq '.workflow_runs[0].conclusion // "none"')
+          if [ "$qg" != success ]; then
+            echo "PR #$n: Quality Gates on $sha is '$qg'; the run's completion will retry."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Every other check on the commit must be finished and not failed.
+          bad=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq \
+            '[.check_runs[] | select(.name != "Merge green PR")
+              | select(.status != "completed" or (.conclusion | IN("success","skipped","neutral") | not))
+              | "\(.name)=\(.status)/\(.conclusion)"] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "PR #$n has unfinished or failed checks: $bad"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          echo "ok=true"    >> "$GITHUB_OUTPUT"
+          echo "number=$n"  >> "$GITHUB_OUTPUT"
+          echo "sha=$sha"   >> "$GITHUB_OUTPUT"
+
+      - name: Merge
+        id: merge
+        if: steps.pr.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          N: ${{ steps.pr.outputs.number }}
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # mergeable is computed lazily; poll briefly.
+          for i in 1 2 3 4 5 6; do
+            m=$(gh api "repos/$REPO/pulls/$N" --jq '.mergeable')
+            [ "$m" != null ] && break
+            sleep 5
+          done
+          if [ "$m" != true ]; then
+            echo "::warning::PR #$N is not mergeable (conflicts?). Left open."
+            echo "merged=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # sha pins the merge to the commit that passed the gates.
+          gh api -X PUT "repos/$REPO/pulls/$N/merge" -f merge_method=merge -f sha="$SHA" >/dev/null
+          echo "Merged PR #$N at $SHA."
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+  # A merge made with GITHUB_TOKEN does not fire auto-release.yml's push
+  # trigger, so release from here.
+  release:
+    name: Release
+    needs: merge
+    if: needs.merge.outputs.merged == 'true'
+    uses: ./.github/workflows/auto-release.yml
+    permissions:
+      contents: write
+      actions: write

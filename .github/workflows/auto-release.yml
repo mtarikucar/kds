@@ -1,0 +1,111 @@
+name: Auto Release
+
+# Continuous deployment: every change that lands on main is tagged with the
+# next vX.Y.Z and handed to release-deploy.yml, so nobody has to push a tag
+# by hand. release-deploy.yml still owns the real gates (prod liveness,
+# secrets, quality suite, deploy.sh backup + health probe + auto-rollback);
+# this workflow only decides the version number and starts it.
+#
+# Version rule (computed from the newest vX.Y.Z tag on the remote):
+#   - any commit since that tag contains "[major]"           -> X+1.0.0
+#   - any commit subject/body starts with feat / feat(...) or
+#     comes from a feat/ branch merge, or contains "[minor]" -> X.Y+1.0
+#   - otherwise                                              -> X.Y.Z+1
+#   - "[skip release]" in the head commit message            -> no release
+#
+# Tags pushed with GITHUB_TOKEN do NOT fire `on: push: tags`, so the deploy
+# is started explicitly with a workflow_dispatch on the new tag (the one
+# event GITHUB_TOKEN is allowed to trigger).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  # Called by auto-merge.yml right after it merges a PR: a merge made with
+  # GITHUB_TOKEN never fires the push trigger above.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # push the tag
+  actions: write    # dispatch release-deploy.yml
+
+# One release decision at a time; a queued run sees the tag the previous one
+# pushed and simply releases whatever is newer.
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  tag-and-deploy:
+    name: Tag next version and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main (full history + tags)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Decide version
+        id: ver
+        run: |
+          set -euo pipefail
+          git fetch --tags --force --quiet
+          head=$(git rev-parse HEAD)
+
+          if git log -1 --format=%B "$head" | grep -qi '\[skip release\]'; then
+            echo "Head commit asks to skip release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          [ -n "$last" ] || { echo "::error::No vX.Y.Z tag found"; exit 1; }
+
+          if [ "$(git rev-list -n1 "$last")" = "$head" ] || git tag --points-at "$head" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "HEAD $head is already released as $(git tag --points-at "$head" | head -n1)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$(git rev-list "$last..$head")" ]; then
+            echo "Nothing new since $last."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          log=$(git log --format='%s%n%b' "$last..$head")
+          IFS=. read -r major minor patch <<< "${last#v}"
+          if grep -qi '\[major\]' <<< "$log"; then
+            major=$((major + 1)); minor=0; patch=0; bump=major
+          elif grep -qiE '^(feat(\(|:|!)|merge pull request #[0-9]+ from [^ ]+/feat/)|\[minor\]' <<< "$log"; then
+            minor=$((minor + 1)); patch=0; bump=minor
+          else
+            patch=$((patch + 1)); bump=patch
+          fi
+          next="v${major}.${minor}.${patch}"
+          echo "Last release $last -> $next ($bump) at $head"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "tag=$next"   >> "$GITHUB_OUTPUT"
+          echo "sha=$head"   >> "$GITHUB_OUTPUT"
+
+      - name: Push tag
+        if: steps.ver.outputs.skip == 'false'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          SHA: ${{ steps.ver.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$SHA" -m "Release $TAG (auto)"
+          git push origin "refs/tags/$TAG"
+
+      - name: Start Release Deployment
+        if: steps.ver.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run release-deploy.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+          echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release Deployment started for \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
