@@ -2,12 +2,19 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, ChefHat, CheckCircle2, Utensils, User, Receipt, RefreshCcw, ChevronDown, ChevronUp, ShoppingBag, ArrowLeft, CreditCard } from 'lucide-react';
+import { Clock, ChefHat, CheckCircle2, Utensils, User, Receipt, RefreshCcw, ChevronDown, ChevronUp, ShoppingBag, ArrowLeft, CreditCard, Banknote, X } from 'lucide-react';
 import { Order, OrderItem } from '../../types';
 import { formatCurrency, cn } from '../../lib/utils';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
 import { useCartStore } from '../../store/cartStore';
 import OrderStatusTimeline from './OrderStatusTimeline';
+
+/**
+ * How the guest will settle when asking for the bill. CARD tells the waiter
+ * to bring the restaurant's own card terminal (physical POS) to the table,
+ * so card payment works with no online-payment account at all.
+ */
+export type BillPaymentMethod = 'CARD' | 'CASH';
 
 interface OrdersContentProps {
   orders: Order[];
@@ -15,7 +22,7 @@ interface OrdersContentProps {
   tenantId: string | undefined;
   tableId: string | null;
   onCallWaiter: () => void;
-  onRequestBill: () => void;
+  onRequestBill: (paymentMethod?: BillPaymentMethod) => void;
   onPayNow?: () => void;
   onBrowseMenu: () => void;
   /**
@@ -48,6 +55,11 @@ const OrdersContent: React.FC<OrdersContentProps> = ({
   const tableRequired = !tableId;
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
   const [reorderingOrderId, setReorderingOrderId] = useState<string | null>(null);
+  const [billChooserOpen, setBillChooserOpen] = useState(false);
+  const chooseBill = (method: BillPaymentMethod) => {
+    setBillChooserOpen(false);
+    onRequestBill(method);
+  };
 
   const toggleOrderExpanded = (orderId: string) => {
     const newExpanded = new Set(expandedOrders);
@@ -232,8 +244,9 @@ const OrdersContent: React.FC<OrdersContentProps> = ({
             </span>
           </motion.button>
           <motion.button
-            onClick={onRequestBill}
+            onClick={() => setBillChooserOpen(true)}
             disabled={tableRequired}
+            aria-expanded={billChooserOpen}
             aria-describedby={tableRequired ? 'qr-table-required-hint' : undefined}
             className={cn(
               'bg-white rounded-2xl shadow-md p-4 flex flex-col items-center gap-2 transition-all duration-200',
@@ -265,6 +278,56 @@ const OrdersContent: React.FC<OrdersContentProps> = ({
             </motion.button>
           )}
         </div>
+
+        {billChooserOpen && !tableRequired && (
+          <div
+            role="group"
+            aria-label={t('bill.howToPay', 'How will you pay?')}
+            className="bg-white rounded-2xl shadow-md p-4 -mt-2 mb-6"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <p className="font-semibold text-slate-900 text-sm">
+                {t('bill.howToPay', 'How will you pay?')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setBillChooserOpen(false)}
+                className="p-2 -m-2 text-slate-400 hover:text-slate-600"
+                aria-label={t('app.close', 'Close')}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => chooseBill('CARD')}
+                className="rounded-xl border border-slate-200 p-3 flex flex-col items-center gap-1.5 hover:bg-slate-50"
+              >
+                <CreditCard className="h-5 w-5" style={{ color: settings.primaryColor }} />
+                <span className="text-sm font-semibold text-slate-900">
+                  {t('bill.payByCard', 'Card')}
+                </span>
+                <span className="text-[11px] text-slate-500 text-center leading-tight">
+                  {t('bill.payByCardHint', 'The waiter brings the card machine')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => chooseBill('CASH')}
+                className="rounded-xl border border-slate-200 p-3 flex flex-col items-center gap-1.5 hover:bg-slate-50"
+              >
+                <Banknote className="h-5 w-5" style={{ color: settings.secondaryColor }} />
+                <span className="text-sm font-semibold text-slate-900">
+                  {t('bill.payByCash', 'Cash')}
+                </span>
+                <span className="text-[11px] text-slate-500 text-center leading-tight">
+                  {t('bill.payByCashHint', 'The waiter brings the bill')}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {tableRequired && (
           <p

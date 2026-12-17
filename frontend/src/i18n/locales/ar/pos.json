@@ -205,7 +205,9 @@
     "acknowledgedBy": "تم الاستلام بواسطة",
     "customerRequestedNote": "ملاحظة الطلب",
     "unknownProduct": "منتج غير معروف",
-    "tablelessOrder": "طلب بدون طاولة"
+    "tablelessOrder": "طلب بدون طاولة",
+    "bringCardTerminal": "الدفع بالبطاقة: أحضر جهاز الدفع",
+    "payingCash": "الدفع نقداً"
   },
   "tableSelection": {
     "title": "اختر طاولة",

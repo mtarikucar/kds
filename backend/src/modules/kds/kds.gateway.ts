@@ -925,6 +925,7 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       table: billRequest.table,
       sessionId: billRequest.sessionId,
       status: billRequest.status,
+      paymentMethod: billRequest.paymentMethod ?? null,
       createdAt: billRequest.createdAt,
       timestamp: new Date(),
     });
@@ -937,6 +938,7 @@ export class KdsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       table: billRequest.table,
       sessionId: billRequest.sessionId,
       status: billRequest.status,
+      paymentMethod: billRequest.paymentMethod ?? null,
       acknowledgedById: billRequest.acknowledgedById,
       acknowledgedBy: billRequest.acknowledgedBy,
       acknowledgedAt: billRequest.acknowledgedAt,

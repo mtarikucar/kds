@@ -205,7 +205,9 @@
     "acknowledgedBy": "Принял",
     "customerRequestedNote": "Примечание к заказу",
     "unknownProduct": "Неизвестный продукт",
-    "tablelessOrder": "Заказ без стола"
+    "tablelessOrder": "Заказ без стола",
+    "bringCardTerminal": "Оплата картой: принесите терминал",
+    "payingCash": "Оплата наличными"
   },
   "tableSelection": {
     "title": "Выберите стол",

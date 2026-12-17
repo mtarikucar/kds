@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import QRMenuLayout, { MenuData } from './QRMenuLayout';
-import OrdersContent from '../../components/qr-menu/OrdersContent';
+import OrdersContent, { type BillPaymentMethod } from '../../components/qr-menu/OrdersContent';
 import SelfPayModal from '../../components/qr-menu/SelfPayModal';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -87,7 +87,10 @@ const SubdomainOrdersPage: React.FC<SubdomainOrdersPageProps> = ({ subdomain }) 
     }
   };
 
-  const handleRequestBill = async () => {
+  const handleRequestBill = async (paymentMethod?: BillPaymentMethod) => {
+    // onClick handlers may pass an event: only a real choice goes to the API.
+    const method =
+      paymentMethod === 'CARD' || paymentMethod === 'CASH' ? paymentMethod : undefined;
     if (!sessionId || !menuData) {
       toast.error(t('messages.operationFailed'));
       return;
@@ -113,10 +116,15 @@ const SubdomainOrdersPage: React.FC<SubdomainOrdersPageProps> = ({ subdomain }) 
             tenantId,
             tableId,
             sessionId: sid,
+            ...(method ? { paymentMethod: method } : {}),
           }),
         sessionId,
       );
-      toast.success(t('bill.requestSuccess'));
+      toast.success(
+        method === 'CARD'
+          ? t('bill.requestSuccessCard')
+          : t('bill.requestSuccess'),
+      );
     } catch (error) {
       toast.error(getApiErrorMessage(error, t('bill.requestError')));
     }

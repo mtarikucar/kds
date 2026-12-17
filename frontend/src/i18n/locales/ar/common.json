@@ -1356,7 +1356,13 @@
     "request": "طلب الفاتورة",
     "requestSuccess": "تم إرسال طلب الفاتورة!",
     "requestError": "فشل طلب الفاتورة",
-    "noTable": "امسح رمز QR الخاص بالطاولة لطلب الفاتورة"
+    "noTable": "امسح رمز QR الخاص بالطاولة لطلب الفاتورة",
+    "howToPay": "كيف ستدفع؟",
+    "payByCard": "بطاقة",
+    "payByCardHint": "سيحضر النادل جهاز الدفع",
+    "payByCash": "نقداً",
+    "payByCashHint": "سيحضر النادل الفاتورة",
+    "requestSuccessCard": "تم طلب الفاتورة، النادل قادم بجهاز الدفع"
   },
   "payment": {
     "errors": {
