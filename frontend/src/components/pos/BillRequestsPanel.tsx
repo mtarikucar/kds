@@ -1,4 +1,4 @@
-import { X, Check, Receipt, MapPin, Clock } from 'lucide-react';
+import { X, Check, Receipt, MapPin, Clock, CreditCard, Banknote } from 'lucide-react';
 import { useBillRequests, useAcknowledgeBillRequest, useCompleteBillRequest } from '../../features/orders/ordersApi';
 import { BillRequest } from '../../types';
 import Spinner from '../ui/Spinner';
@@ -138,6 +138,19 @@ const BillRequestsPanel = ({ isOpen, onClose }: BillRequestsPanelProps) => {
                     <p className="text-sm text-slate-600 mb-3">
                       {t('billRequests.customerRequested')}
                     </p>
+
+                    {request.paymentMethod === 'CARD' && (
+                      <div className="mb-3 flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-800 ring-1 ring-inset ring-indigo-200/60">
+                        <CreditCard className="h-4 w-4" />
+                        {t('billRequests.bringCardTerminal')}
+                      </div>
+                    )}
+                    {request.paymentMethod === 'CASH' && (
+                      <div className="mb-3 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800 ring-1 ring-inset ring-emerald-200/60">
+                        <Banknote className="h-4 w-4" />
+                        {t('billRequests.payingCash')}
+                      </div>
+                    )}
 
                     {request.acknowledgedBy && (
                       <div className="text-xs text-slate-500">

@@ -1352,7 +1352,13 @@
     "request": "Hesap İste",
     "requestSuccess": "Hesap isteği gönderildi!",
     "requestError": "Hesap isteği gönderilemedi",
-    "noTable": "Hesabı istemek için lütfen masadaki karekodu okutun"
+    "noTable": "Hesabı istemek için lütfen masadaki karekodu okutun",
+    "howToPay": "Nasıl ödeyeceksiniz?",
+    "payByCard": "Kartla",
+    "payByCardHint": "Garson POS cihazını masaya getirir",
+    "payByCash": "Nakit",
+    "payByCashHint": "Garson hesabı getirir",
+    "requestSuccessCard": "Hesap istendi, garson POS cihazıyla geliyor"
   },
   "payment": {
     "errors": {

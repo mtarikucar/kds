@@ -699,7 +699,28 @@ export class CustomerOrdersService {
       },
       include: { table: true },
     });
-    if (existing) return existing;
+    if (existing) {
+      // Guest changed their mind ("actually, card"): update the open
+      // request so the waiter brings the right thing.
+      if (
+        dto.paymentMethod &&
+        existing.paymentMethod !== dto.paymentMethod &&
+        (existing.status === "PENDING" || existing.status === "ACKNOWLEDGED")
+      ) {
+        const updated = await this.prisma.billRequest.update({
+          where: { id: existing.id },
+          data: { paymentMethod: dto.paymentMethod },
+          include: { table: true },
+        });
+        this.kdsGateway.emitBillRequestUpdated(
+          tenantId,
+          updated.branchId,
+          updated,
+        );
+        return updated;
+      }
+      return existing;
+    }
 
     // v2.8.98 — see createWaiterRequest above; same partial-unique
     // race close (bill_requests_session_active_uniq).
@@ -711,6 +732,7 @@ export class CustomerOrdersService {
           branchId,
           tableId: dto.tableId || null,
           sessionId: dto.sessionId,
+          paymentMethod: dto.paymentMethod ?? null,
           status: "PENDING",
         },
         include: { table: true },

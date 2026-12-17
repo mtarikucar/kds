@@ -1,4 +1,5 @@
 import {
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -56,4 +57,13 @@ export class CreateBillRequestDto {
     message: "sessionId must be a 64-char lower-hex string",
   })
   sessionId: string;
+
+  @ApiPropertyOptional({
+    enum: ["CARD", "CASH"],
+    description:
+      "CARD = bring the card terminal (physical POS) to the table, CASH = cash",
+  })
+  @IsOptional()
+  @IsIn(["CARD", "CASH"])
+  paymentMethod?: "CARD" | "CASH";
 }

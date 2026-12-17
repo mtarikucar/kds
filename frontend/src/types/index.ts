@@ -1555,6 +1555,8 @@ export interface BillRequest {
   tableId?: string | null;
   sessionId: string;
   status: 'PENDING' | 'ACKNOWLEDGED' | 'COMPLETED';
+  /** CARD = bring the card terminal to the table, CASH = cash. */
+  paymentMethod?: 'CARD' | 'CASH' | null;
   acknowledgedAt?: string;
   acknowledgedById?: string;
   completedAt?: string;

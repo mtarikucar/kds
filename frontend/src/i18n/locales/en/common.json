@@ -1352,7 +1352,13 @@
     "request": "Request Bill",
     "requestSuccess": "Bill request sent!",
     "requestError": "Failed to request bill",
-    "noTable": "Please scan the table QR code to request the bill"
+    "noTable": "Please scan the table QR code to request the bill",
+    "howToPay": "How will you pay?",
+    "payByCard": "Card",
+    "payByCardHint": "The waiter brings the card machine",
+    "payByCash": "Cash",
+    "payByCashHint": "The waiter brings the bill",
+    "requestSuccessCard": "Bill requested, the waiter is bringing the card machine"
   },
   "payment": {
     "errors": {

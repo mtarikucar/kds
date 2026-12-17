@@ -205,7 +205,9 @@
     "acknowledgedBy": "Kabul eden",
     "customerRequestedNote": "Sipariş Notu",
     "unknownProduct": "Bilinmeyen Ürün",
-    "tablelessOrder": "Masasız Sipariş"
+    "tablelessOrder": "Masasız Sipariş",
+    "bringCardTerminal": "Kartla ödeyecek: POS cihazını götürün",
+    "payingCash": "Nakit ödeyecek"
   },
   "tableSelection": {
     "title": "Masa Seçin",

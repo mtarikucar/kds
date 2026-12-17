@@ -205,7 +205,9 @@
     "acknowledgedBy": "Acknowledged by",
     "customerRequestedNote": "Order Note",
     "unknownProduct": "Unknown Product",
-    "tablelessOrder": "Tableless Order"
+    "tablelessOrder": "Tableless Order",
+    "bringCardTerminal": "Paying by card: bring the card terminal",
+    "payingCash": "Paying cash"
   },
   "tableSelection": {
     "title": "Select a Table",

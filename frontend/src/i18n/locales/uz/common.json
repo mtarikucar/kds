@@ -1332,7 +1332,13 @@
     "request": "Hisob so'rash",
     "requestSuccess": "Hisob so'rovi yuborildi!",
     "requestError": "Hisob so'rab bo'lmadi",
-    "noTable": "Hisobni soʻrash uchun stoldagi QR kodni skanerlang"
+    "noTable": "Hisobni soʻrash uchun stoldagi QR kodni skanerlang",
+    "howToPay": "Qanday to'laysiz?",
+    "payByCard": "Karta",
+    "payByCardHint": "Ofitsiant terminalni olib keladi",
+    "payByCash": "Naqd",
+    "payByCashHint": "Ofitsiant hisobni olib keladi",
+    "requestSuccessCard": "Hisob so'raldi, ofitsiant terminal bilan keladi"
   },
   "payment": {
     "errors": {

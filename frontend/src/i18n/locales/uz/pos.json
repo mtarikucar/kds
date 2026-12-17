@@ -205,7 +205,9 @@
     "acknowledgedBy": "Qabul qilgan",
     "customerRequestedNote": "Buyurtma eslatmasi",
     "unknownProduct": "Noma'lum mahsulot",
-    "tablelessOrder": "Stolsiz buyurtma"
+    "tablelessOrder": "Stolsiz buyurtma",
+    "bringCardTerminal": "Karta bilan to'laydi: terminalni olib boring",
+    "payingCash": "Naqd to'laydi"
   },
   "tableSelection": {
     "title": "Stol tanlang",

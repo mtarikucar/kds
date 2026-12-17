@@ -2396,6 +2396,9 @@ model WaiterRequest {
 model BillRequest {
   id        String @id @default(uuid())
   status    String @default("PENDING") // PENDING, ACKNOWLEDGED, COMPLETED
+  // How the guest wants to settle: CARD = bring the restaurant's card
+  // terminal (physical POS) to the table, CASH = cash. null = not said.
+  paymentMethod String?
   sessionId String
   tenantId  String
   tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

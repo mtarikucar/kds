@@ -195,6 +195,20 @@ describe('OrdersContent — table-scoped actions', () => {
     ).toBeNull();
   });
 
+  it('asks how the guest will pay before requesting the bill', () => {
+    // CARD tells the waiter to bring the restaurant's own card terminal.
+    renderOrders([mixedOrder], 'tbl-1');
+    fireEvent.click(buttonFor('Request Bill'));
+    expect(onRequestBill).not.toHaveBeenCalled();
+    fireEvent.click(buttonFor('Card'));
+    expect(onRequestBill).toHaveBeenCalledWith('CARD');
+    expect(screen.queryByText('How will you pay?')).toBeNull();
+
+    fireEvent.click(buttonFor('Request Bill'));
+    fireEvent.click(buttonFor('Cash'));
+    expect(onRequestBill).toHaveBeenLastCalledWith('CASH');
+  });
+
   it('disables both, with a hint, when there is no table', () => {
     // Both endpoints refuse a tableless request ("ambiguous across
     // branches"), so the buttons were only ever a route to an error toast.

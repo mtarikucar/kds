@@ -136,6 +136,60 @@ describe('CustomerOrdersService dedup parity (iter-25)', () => {
       expect(Array.isArray(where.OR)).toBe(true);
       expect(where.OR).toHaveLength(2);
     });
+
+    it('stores how the guest will pay (CARD = bring the card terminal)', async () => {
+      (prisma.table.findFirst as any).mockResolvedValue({
+        id: 'tbl-1',
+        branchId: 'b1',
+      });
+      (prisma.billRequest.findFirst as any).mockResolvedValue(null);
+      (prisma.billRequest.create as any).mockResolvedValue({
+        branchId: 'b1',
+        table: null,
+        paymentMethod: 'CARD',
+      });
+
+      await svc.createBillRequest({
+        sessionId: 's1',
+        tableId: 'tbl-1',
+        paymentMethod: 'CARD',
+      });
+
+      const data = (prisma.billRequest.create as any).mock.calls[0][0].data;
+      expect(data.paymentMethod).toBe('CARD');
+    });
+
+    it('updates an open request when the guest switches cash -> card', async () => {
+      (prisma.table.findFirst as any).mockResolvedValue({
+        id: 'tbl-1',
+        branchId: 'b1',
+      });
+      (prisma.billRequest.findFirst as any).mockResolvedValue({
+        id: 'br-1',
+        status: 'PENDING',
+        paymentMethod: 'CASH',
+        branchId: 'b1',
+      });
+      (prisma.billRequest.update as any).mockResolvedValue({
+        id: 'br-1',
+        status: 'PENDING',
+        paymentMethod: 'CARD',
+        branchId: 'b1',
+      });
+
+      const out = await svc.createBillRequest({
+        sessionId: 's1',
+        tableId: 'tbl-1',
+        paymentMethod: 'CARD',
+      });
+
+      expect(prisma.billRequest.create).not.toHaveBeenCalled();
+      expect((prisma.billRequest.update as any).mock.calls[0][0]).toMatchObject({
+        where: { id: 'br-1' },
+        data: { paymentMethod: 'CARD' },
+      });
+      expect(out.paymentMethod).toBe('CARD');
+    });
   });
 
   describe('createBillRequest (parity)', () => {

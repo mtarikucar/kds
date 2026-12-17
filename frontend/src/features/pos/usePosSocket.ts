@@ -358,8 +358,16 @@ export const usePosSocket = () => {
       playNotificationSound();
 
       // Show toast notification
+      // CARD = guest wants the card terminal brought to the table.
+      const methodNote =
+        event.paymentMethod === 'CARD'
+          ? i18n.t('pos:billRequests.bringCardTerminal')
+          : event.paymentMethod === 'CASH'
+            ? i18n.t('pos:billRequests.payingCash')
+            : undefined;
+      const tableNote = event.table ? `${i18n.t('pos:table')} ${event.table.number}` : undefined;
       toast.warning(i18n.t('pos:notifications.newRequest', { type: i18n.t('pos:notifications.bill') }), {
-        description: event.table ? `${i18n.t('pos:table')} ${event.table.number}` : undefined,
+        description: [tableNote, methodNote].filter(Boolean).join(' · ') || undefined,
         duration: 8000,
         position: 'top-right',
       });
