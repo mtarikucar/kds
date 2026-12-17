@@ -1,6 +1,7 @@
 import OfflineBanner from '../../features/offline/OfflineBanner';
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import InstallAppBanner from './InstallAppBanner';
 import { useTranslation } from 'react-i18next';
 import Header from './Header';
 import Sidebar from './Sidebar';
@@ -60,6 +61,8 @@ const Layout = () => {
           <RenewalBanner />
           {/* Offline POS: connection lost / writes waiting to be sent. */}
           <OfflineBanner />
+          {/* Phone browsers: offer "add to home screen" (waiter app). */}
+          <InstallAppBanner />
           {/* THE PAGE-HEIGHT CONTRACT.
               This element is the app's only scroll container, and its height
               is 100dvh minus the header minus whichever of the banners above

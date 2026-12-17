@@ -1538,5 +1538,12 @@
     "whatsapp": "WhatsApp orqali buyurtma",
     "incomplete": "Yetkazish uchun ism, telefon va to'liq manzilni kiriting.",
     "belowMin": "Savat summasi minimal buyurtmadan kam."
+  },
+  "installApp": {
+    "title": "Ilovani o'rnatish",
+    "android": "HummyTummy'ni bosh ekranga qo'shing: to'liq ekranda, to'g'ridan-to'g'ri stollar bilan ochiladi.",
+    "ios": "Bosh ekranga qo'shing: Ulashish, so'ng \"Bosh ekranga qo'shish\"ni bosing. To'liq ekranda stollar bilan ochiladi.",
+    "install": "O'rnatish",
+    "close": "Yopish"
   }
 }
