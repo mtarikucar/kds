@@ -379,7 +379,6 @@ describe("ForibaEfaturaAdapter.setApiBase", () => {
  */
 describe("cancelInvoice — honest GATED stubs (A3)", () => {
   it.each([
-    ["ParasutAdapter", () => new ParasutAdapter(), /Parasut panel/],
     ["LogoAdapter", () => new LogoAdapter(), /Logo panel/],
     ["ForibaEfaturaAdapter", () => new ForibaEfaturaAdapter(), /Foriba panel/],
   ])(
@@ -399,6 +398,12 @@ describe("cancelInvoice — honest GATED stubs (A3)", () => {
     },
   );
 });
+
+/**
+ * ParasutAdapter now calls the documented cancel endpoint
+ * (DELETE /v4/{company}/sales_invoices/{id}/cancel); parasut.adapter.spec.ts
+ * covers success and refusal.
+ */
 
 /**
  * NilveraAdapter — statik API-anahtarı (Persisted Access Token) modeli.
