@@ -24,7 +24,7 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
   // Task 10 — never reached in this spec (demoGuard rejects first, before
   // the country-capability gate runs), but wired so the constructor shape
   // matches production DI.
-  let countryCapability: { paymentProviderFor: jest.Mock };
+  let merchantGateway: { load: jest.Mock };
   let intentService: SelfPayIntentService;
   let facade: CustomerSelfPayService;
 
@@ -58,17 +58,19 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
         }),
       ),
     };
-    countryCapability = {
-      paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }),
-    };
+    merchantGateway = { load: jest.fn().mockResolvedValue(null) };
     intentService = new SelfPayIntentService(
       prisma,
       paymentsService,
       paytrAdapter as any,
       customerSessionService as any,
       config as any,
-      { fetchOrderItemReservations: jest.fn(), assertOrdersSettleable: jest.fn() } as any,
-      countryCapability as any,
+      {
+        fetchOrderItemReservations: jest.fn(),
+        assertOrdersSettleable: jest.fn(),
+      } as any,
+      merchantGateway as any,
+      {} as any,
       demoGuard as any,
     );
     facade = new CustomerSelfPayService(
@@ -90,7 +92,9 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
       response: expect.objectContaining({ errorCode: "DEMO_PAYMENT_BLOCKED" }),
     });
 
-    expect(customerSessionService.requireSession).toHaveBeenCalledWith(SESSION_ID);
+    expect(customerSessionService.requireSession).toHaveBeenCalledWith(
+      SESSION_ID,
+    );
     expect(demoGuard.assertNotDemo).toHaveBeenCalledWith(TENANT_ID);
     expect(prisma.tenant.findUnique).not.toHaveBeenCalled();
     expect(prisma.posSettings.findFirst).not.toHaveBeenCalled();

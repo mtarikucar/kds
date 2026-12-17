@@ -137,10 +137,10 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       eyebrow: "POS & Ödeme",
       title: "Dokunmatik hızda satış, kuruşu kuruşuna doğru hesap",
       subtitle:
-        "Siparişten ödemeye tek ekran: nakit ve kart kaydı, üç yöntemle hesap bölme, satır bazında KDV-dahil vergi ve müşterinin QR'dan online ödediği PayTR self-pay.",
+        "Siparişten ödemeye tek ekran: nakit ve kart kaydı, üç yöntemle hesap bölme, satır bazında KDV-dahil vergi ve müşterinin QR'dan restoranın kendi PayTR/iyzico hesabına online ödediği self-pay.",
     },
     intro:
-      "Yoğun serviste kasa, işletmenin nabzının attığı yerdir; oradaki her saniyelik gecikme masaya, mutfağa ve müşteri memnuniyetine geri döner. HummyTummy POS & Ödeme, siparişi almaktan hesabı kapatmaya kadar tüm akışı tek bir dokunmatik ekranda toplar. Garson ürünü seçer, masayı yönetir, gerektiğinde hesabı böler ve ödemeyi kaydeder — kağıt adisyoya, hesap makinesine ya da kafadan toplama yapmaya gerek kalmadan. Nakit ile kartı ayrı ödeme yöntemleri olarak net biçimde ayırır, KDV'yi %0/%1/%10/%20 oranlarıyla satır satır doğru hesaplar ve dilerseniz müşterinin masadaki QR'dan kendi hesabını PayTR üzerinden çevrimiçi ödemesine izin verirsiniz. Sonuç: daha hızlı masa devri, daha az hesap hatası ve gün sonunda kasayla birbirini tutan rakamlar.",
+      "Yoğun serviste kasa, işletmenin nabzının attığı yerdir; oradaki her saniyelik gecikme masaya, mutfağa ve müşteri memnuniyetine geri döner. HummyTummy POS & Ödeme, siparişi almaktan hesabı kapatmaya kadar tüm akışı tek bir dokunmatik ekranda toplar. Garson ürünü seçer, masayı yönetir, gerektiğinde hesabı böler ve ödemeyi kaydeder — kağıt adisyoya, hesap makinesine ya da kafadan toplama yapmaya gerek kalmadan. Nakit ile kartı ayrı ödeme yöntemleri olarak net biçimde ayırır, KDV'yi %0/%1/%10/%20 oranlarıyla satır satır doğru hesaplar ve dilerseniz müşterinin masadaki QR'dan kendi hesabını çevrimiçi ödemesine izin verirsiniz; para doğrudan sizin PayTR veya iyzico hesabınıza geçer. Sonuç: daha hızlı masa devri, daha az hesap hatası ve gün sonunda kasayla birbirini tutan rakamlar.",
     blocks: [
       {
         title: "Dokunmatik satış ekranı: siparişten ödemeye tek akış",
@@ -163,13 +163,13 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         ],
       },
       {
-        title: "Kasa güvenliği ve QR'dan PayTR self-pay",
-        body: "Para hareketinin izi kaybolmasın. Onaylı kasa çekmecesi hareketleriyle her giriş ve çıkış kayıt altına alınır; para üstü, avans ya da gider gibi hareketleri sisteme işler, gün sonu sayımını tahmine değil gerçek veriye dayandırırsınız. Dilerseniz PayTR self-pay özelliğini açar, müşterinin masadaki QR kodundan kendi hesabını çevrimiçi ödemesine izin verirsiniz — sıra kasada beklemez, garson tahsilat için masaya gitmek zorunda kalmaz. Bu özellik opt-in'dir: ödeme HummyTummy’nin PayTR entegrasyonu üzerinden alınır ve ilgili ayarın açık olması gerekir. Kapalıyken ödemeleri her zamanki gibi kasadan, nakit ya da kendi kart cihazınızla alırsınız.",
+        title: "Kasa güvenliği ve QR'dan masadan ödeme",
+        body: "Para hareketinin izi kaybolmasın. Onaylı kasa çekmecesi hareketleriyle her giriş ve çıkış kayıt altına alınır; para üstü, avans ya da gider gibi hareketleri sisteme işler, gün sonu sayımını tahmine değil gerçek veriye dayandırırsınız. Dilerseniz masadan ödemeyi (self-pay) açar, müşterinin masadaki QR kodundan kendi hesabını çevrimiçi ödemesine izin verirsiniz — sıra kasada beklemez, garson tahsilat için masaya gitmek zorunda kalmaz. Bu özellik opt-in'dir: kendi PayTR veya iyzico sanal POS hesabınızı panele bağlarsınız, para doğrudan sizin hesabınıza geçer; HummyTummy paranıza dokunmaz ve komisyon almaz. Kapalıyken ödemeleri her zamanki gibi kasadan, nakit ya da kendi kart cihazınızla alırsınız.",
         bullets: [
           "Onaylı kasa çekmecesi hareketleriyle her nakit giriş/çıkışının kaydı",
           "Para üstü, avans ve gideri işleyip gün sonu sayımını gerçek veriyle karşılaştırma",
-          "PayTR self-pay: müşteri masadaki QR'dan kendi hesabını online öder (opt-in)",
-          "Self-pay, HummyTummy’nin ödeme entegrasyonu üzerinden çalışır; açmanız yeterlidir",
+          "Masadan ödeme: müşteri masadaki QR'dan hesabını online öder, para doğrudan sizin hesabınıza geçer (opt-in)",
+          "Kendi PayTR veya iyzico hesabınızın anahtarlarını girip açarsınız; HummyTummy aracılık etmez",
         ],
       },
     ],
@@ -186,7 +186,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         },
         {
           title: "Ödemeyi al",
-          body: "Nakit veya kartı yöntem seçerek kaydet; kartta fiziksel tahsilatı kendi cihazından alırsın. Alternatif olarak müşteri masadaki QR'dan PayTR self-pay ile kendi hesabını online ödesin.",
+          body: "Nakit veya kartı yöntem seçerek kaydet; kartta fiziksel tahsilatı kendi cihazından alırsın. Alternatif olarak müşteri masadaki QR'dan hesabını online ödesin; para doğrudan restoranın kendi PayTR/iyzico hesabına geçer.",
         },
         {
           title: "Kasayı ve gün sonunu takip et",
@@ -199,13 +199,13 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Üç yöntemle esnek hesap bölme: eşit, ürün bazlı, özel tutar",
       "Satır bazında KDV-dahil doğru vergi (%0/%1/%10/%20)",
       "Onaylı kasa çekmecesiyle şeffaf ve izlenebilir nakit yönetimi",
-      "PayTR self-pay ile müşteri QR'dan kendi hesabını online öder (opt-in)",
+      "Masadan ödeme ile müşteri QR'dan hesabını online öder, para doğrudan restoranın hesabına geçer (opt-in)",
       "Çoklu şubede aynı, tutarlı POS deneyimi",
     ],
     faq: [
       {
         q: "Kart ödemesini POS terminaliyle mi tahsil ediyorsunuz?",
-        a: "Hayır. POS ekranı kartı bir ödeme yöntemi olarak kaydeder; fiziksel tahsilatı kendi kart/POS cihazınızdan alırsınız. Sistem üzerinden çevrimiçi tahsilat yalnızca PayTR self-pay ile yapılır.",
+        a: "Hayır. POS ekranı kartı bir ödeme yöntemi olarak kaydeder; fiziksel tahsilatı kendi kart/POS cihazınızdan alırsınız. Sistem üzerinden çevrimiçi tahsilat yalnızca masadan ödeme (self-pay) ile, restoranın kendi PayTR veya iyzico hesabı üzerinden yapılır.",
       },
       {
         q: "Hesabı hangi yöntemlerle bölebilirim?",
@@ -217,7 +217,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Müşterinin kendi hesabını online ödemesi için ne gerekiyor?",
-        a: "Self-pay, HummyTummy’nin PayTR entegrasyonu üzerinden çalışır; ayrı bir üye işyeri hesabı açmanız gerekmez, yalnızca özelliği etkinleştirirsiniz. Etkinleştirdiğinizde müşteri masadaki QR'dan kendi hesabını çevrimiçi öder; kapalıyken ödemeleri her zamanki gibi kasadan alırsınız.",
+        a: "Self-pay, restoranın kendi sanal POS hesabıyla çalışır: PayTR veya iyzico üye işyeri hesabınızın API anahtarlarını panele girersiniz, misafirin ödemesi doğrudan sizin hesabınıza geçer. HummyTummy paraya dokunmaz, komisyon almaz; sanal POS komisyonunu kendi sağlayıcınız keser. Kapalıyken ödemeleri her zamanki gibi kasadan alırsınız.",
       },
       {
         q: "Nakit kasa hareketlerini takip edebilir miyim?",
@@ -421,10 +421,10 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       title:
         "Misafir elini kaldırmadan garsonu çağırsın, hesabını kendi telefonundan kapatsın",
       subtitle:
-        "QR menüye gömülü yazılımsal garson çağrısı ve hesap isteme, talebi o masaya bakan personele anlık bildirim olarak düşürür. İsteğe bağlı self-pay ile masadaki misafir adisyonunu kalem kalem seçip PayTR üzerinden online öder; bekleme kısalır, masa devir hızı artar, hiçbir tutar tampere edilemez.",
+        "QR menüye gömülü yazılımsal garson çağrısı ve hesap isteme, talebi o masaya bakan personele anlık bildirim olarak düşürür. İsteğe bağlı self-pay ile masadaki misafir adisyonunu kalem kalem seçip online öder, para doğrudan restoranın kendi PayTR/iyzico hesabına geçer; bekleme kısalır, masa devir hızı artar, hiçbir tutar tampere edilemez.",
     },
     intro:
-      "Yoğun serviste en çok kaybedilen şey zamandır: misafir garsonla göz teması kurmak için beklerken, garson da hesabı getirip POS'a dönmek için masa turu atar. HummyTummy Garson Çağrı & Self-Pay bu iki sürtünme noktasını QR menünün içine gömer. Masasındaki karekodu okutan misafir tek dokunuşla garson çağırır ya da hesabını ister; talep, o masayı gören personele anında bildirim olarak iletilir. Dilerseniz self-pay'i açar, misafirin adisyonunu kendi telefonundan — tüm hesap ya da yalnızca kendi seçtiği kalemler — PayTR ile online kapatmasına izin verirsiniz. Fiyatı her zaman sunucu belirler; misafirin ekranında oynanmaya çalışılan hiçbir tutar tahsilata yansımaz.",
+      "Yoğun serviste en çok kaybedilen şey zamandır: misafir garsonla göz teması kurmak için beklerken, garson da hesabı getirip POS'a dönmek için masa turu atar. HummyTummy Garson Çağrı & Self-Pay bu iki sürtünme noktasını QR menünün içine gömer. Masasındaki karekodu okutan misafir tek dokunuşla garson çağırır ya da hesabını ister; talep, o masayı gören personele anında bildirim olarak iletilir. Dilerseniz self-pay'i açar, misafirin adisyonunu kendi telefonundan — tüm hesap ya da yalnızca kendi seçtiği kalemler — online kapatmasına izin verirsiniz; ödeme sizin bağladığınız PayTR veya iyzico hesabına geçer. Fiyatı her zaman sunucu belirler; misafirin ekranında oynanmaya çalışılan hiçbir tutar tahsilata yansımaz.",
     blocks: [
       {
         title: "Tek dokunuşla garson çağrısı ve hesap isteme",
@@ -438,12 +438,12 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         title: "Masadan kalem kalem veya bölüşerek self-pay ödeme",
-        body: "Self-pay açık olduğunda misafir kendi QR oturumundan adisyonunu görür ve masadan kalkmadan öder. İster tüm hesabı kapatır, ister kalabalık bir masada yalnızca kendi seçtiği kalemleri işaretleyip payını öder. Ödeme PayTR sanal POS üzerinden online alınır ve onaylandığı anda ilgili kalemler adisyonda kapanır; 'kim ne yedi' pazarlığı ya da para üstü telaşı serviste yaşanmaz.",
+        body: "Self-pay açık olduğunda misafir kendi QR oturumundan adisyonunu görür ve masadan kalkmadan öder. İster tüm hesabı kapatır, ister kalabalık bir masada yalnızca kendi seçtiği kalemleri işaretleyip payını öder. Ödeme restoranın kendi PayTR veya iyzico sanal POS hesabından online alınır ve onaylandığı anda ilgili kalemler adisyonda kapanır; 'kim ne yedi' pazarlığı ya da para üstü telaşı serviste yaşanmaz.",
         bullets: [
           "Misafir kendi QR oturumundan adisyonu görür; tüm hesabı ödeyebilir ya da yalnızca seçtiği kalemleri işaretleyip payını kapatabilir.",
           "Kalabalık masalarda herkes kendi payını ayrı ayrı öder; bölüşme hesabı serviste değil, telefonda çözülür.",
-          "Ödeme PayTR sanal POS üzerinden online alınır; tahsilat onaylandığı anda ilgili kalemler adisyonda kapanır.",
-          "Self-pay isteğe bağlıdır: posSettings üzerinden enableCustomerSelfPay'i açtığınız ve PayTR merchant tanımınızın olduğu şubelerde devreye girer.",
+          "Ödeme restoranın kendi PayTR veya iyzico sanal POS hesabından online alınır; tahsilat onaylandığı anda ilgili kalemler adisyonda kapanır.",
+          "Self-pay isteğe bağlıdır: kendi PayTR veya iyzico hesabınızı bağlayıp POS ayarlarından masadan ödemeyi açtığınızda devreye girer.",
         ],
       },
       {
@@ -470,7 +470,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         },
         {
           title: "Self-pay ile masadan ödeme",
-          body: "Self-pay açıksa misafir adisyonu görür, tüm hesabı ya da seçtiği kalemleri işaretler ve PayTR üzerinden online öder. Onaylanan ödeme aynı anda adisyonda kapanır.",
+          body: "Self-pay açıksa misafir adisyonu görür, tüm hesabı ya da seçtiği kalemleri işaretler ve online öder; para doğrudan restoranın hesabına geçer. Onaylanan ödeme aynı anda adisyonda kapanır.",
         },
         {
           title: "Adisyon tek yerde toplansın",
@@ -483,7 +483,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Masa devir hızı artar: hesap isteme ve ödeme, garsonun masaya iki kez gidip gelmesini beklemeden tamamlanır.",
       "Personel yükü azalır: ekip salonu taramak yerine yalnızca gerçek taleplere yönelir.",
       "Bölüşmeli ödeme dertsiz olur: kalabalık masada herkes kendi payını kendi telefonundan kapatır.",
-      "Tahsilat güvenli ve tutarlı: fiyatı hep sunucu belirler, self-pay ödemesi PayTR üzerinden alınıp aynı adisyona işlenir.",
+      "Tahsilat güvenli ve tutarlı: fiyatı hep sunucu belirler, self-pay ödemesi restoranın kendi PayTR/iyzico hesabından alınıp aynı adisyona işlenir.",
       "Kontrol sizde: self-pay şube bazında opt-in; istediğiniz yerde açar, istemediğiniz yerde kapalı tutarsınız.",
     ],
     faq: [
@@ -493,11 +493,11 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Self-pay her şubede otomatik açık mı?",
-        a: "Hayır, self-pay isteğe bağlıdır. posSettings altında enableCustomerSelfPay ayarını açtığınız ve şubede PayTR merchant tanımınızın olduğu durumlarda devreye girer. Açmadığınız sürece misafir yalnızca garson çağırır ve hesap ister; ödemeyi personel alır.",
+        a: "Hayır, self-pay isteğe bağlıdır. Kendi PayTR veya iyzico hesabınızı panele bağlayıp POS ayarlarından masadan ödemeyi açtığınızda devreye girer. Açmadığınız sürece misafir yalnızca garson çağırır ve hesap ister; ödemeyi personel alır.",
       },
       {
         q: "Misafir telefonundaki fiyatı değiştirip daha az ödeyebilir mi?",
-        a: "Hayır. Ödenecek tutar her zaman sunucu tarafından belirlenir. Misafirin ekranında görünen ya da değiştirilmeye çalışılan hiçbir değer tahsilata yansımaz; PayTR'ye giden tutar adisyonun gerçek toplamıdır.",
+        a: "Hayır. Ödenecek tutar her zaman sunucu tarafından belirlenir. Misafirin ekranında görünen ya da değiştirilmeye çalışılan hiçbir değer tahsilata yansımaz; ödeme sağlayıcınıza giden tutar adisyonun gerçek toplamıdır.",
       },
       {
         q: "Kalabalık bir masada herkes kendi payını ayrı ödeyebilir mi?",
@@ -505,7 +505,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Self-pay hangi ödeme yöntemlerini destekliyor?",
-        a: "Self-pay online ödemeleri PayTR sanal POS üzerinden alınır. Yemek kartı (ör. Multinet/Sodexo) ile online tahsilat ya da masadaki kart okuyucu terminalinden çekim self-pay kapsamında değildir; bu tür tahsilatları personel alır.",
+        a: "Self-pay online ödemeleri restoranın kendi PayTR veya iyzico sanal POS hesabından kartla alınır. Yemek kartı (ör. Multinet/Sodexo) ile online tahsilat ya da masadaki kart okuyucu terminalinden çekim self-pay kapsamında değildir; bu tür tahsilatları personel alır.",
       },
     ],
     ctaTitle:
@@ -1081,7 +1081,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen paket siparişler (platform onayları sürüyor, ön kayıt açık), e-Fatura entegratörünüz, partner ekranlarınız ve online tahsilat aynı çatı altında. Ayrı tabletler, elle yeniden giriş ve dağınık sistemler yerine tek, düzenli bir akış.",
     },
     intro:
-      "Bir restoran artık tek bir kanaldan yönetilmiyor: paket siparişler ayrı ayrı teslimat platformlarından geliyor, muhasebe e-fatura entegratörünüz üzerinden yürüyor, online ödemeler ayrı bir kanaldan tahsil ediliyor. HummyTummy Entegrasyonlar modülü bu dağınık akışı tek yerde toplar. Her platformun kendi tabletini önünde personel koşturmak, gelen siparişi elle POS'a yeniden girmek ya da her sistem için ayrı takip tutmak yerine; siparişler otomatik olarak sisteme düşer, doğru şubeye yönlendirilir ve mutfak ekranınıza işlenir. Teslimat platformlarını, e-Fatura/e-Arşiv sağlayıcılarını, partner ekranlarını ve PayTR online ödemeyi tek panelden bağlar, açar-kapatır ve izlersiniz.",
+      "Bir restoran artık tek bir kanaldan yönetilmiyor: paket siparişler ayrı ayrı teslimat platformlarından geliyor, muhasebe e-fatura entegratörünüz üzerinden yürüyor, online ödemeler ayrı bir kanaldan tahsil ediliyor. HummyTummy Entegrasyonlar modülü bu dağınık akışı tek yerde toplar. Her platformun kendi tabletini önünde personel koşturmak, gelen siparişi elle POS'a yeniden girmek ya da her sistem için ayrı takip tutmak yerine; siparişler otomatik olarak sisteme düşer, doğru şubeye yönlendirilir ve mutfak ekranınıza işlenir. Teslimat platformlarını, e-Fatura/e-Arşiv sağlayıcılarını, partner ekranlarını ve masadan ödeme için kendi PayTR/iyzico hesabınızı tek panelden bağlar, açar-kapatır ve izlersiniz.",
     blocks: [
       {
         title: "Dört teslimat platformu, tek paket, tek sipariş paneli",
@@ -1104,13 +1104,13 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         ],
       },
       {
-        title: "Partner Ekran API'si ve PayTR online tahsilat",
-        body: "Masa tabletlerini, self-servis ekranları ya da üçüncü taraf gösterim cihazlarını sisteme bağlamak için kapsamlı bir Partner Ekran API'si sunulur. Her ekran, ana API anahtarınızdan türetilen ve yalnızca ihtiyaç duyduğu yetkileri (scope) taşıyan kendi oturum token'ıyla çalışır. Bir ekranın token'ı asla anahtarın sahip olmadığı bir yetkiyi kazanamaz; böylece salonunuzdaki her cihaz sınırlı ve denetlenebilir bir erişimle çalışır. Online tahsilat tarafında ise PayTR entegrasyonu devrededir: müşteri ödemesini çevrimiçi alırsınız ve tahsilat onaylanmadan işlem tamamlanmaz.",
+        title: "Partner Ekran API'si ve kendi hesabınıza online tahsilat",
+        body: "Masa tabletlerini, self-servis ekranları ya da üçüncü taraf gösterim cihazlarını sisteme bağlamak için kapsamlı bir Partner Ekran API'si sunulur. Her ekran, ana API anahtarınızdan türetilen ve yalnızca ihtiyaç duyduğu yetkileri (scope) taşıyan kendi oturum token'ıyla çalışır. Bir ekranın token'ı asla anahtarın sahip olmadığı bir yetkiyi kazanamaz; böylece salonunuzdaki her cihaz sınırlı ve denetlenebilir bir erişimle çalışır. Online tahsilat tarafında ise kendi PayTR veya iyzico hesabınızı bağlarsınız: müşteri ödemesi doğrudan sizin hesabınıza geçer ve tahsilat onaylanmadan işlem tamamlanmaz.",
         bullets: [
           "Partner Ekran API'si ile masa tabletlerini ve 3. taraf ekranları bağlayın",
           "Ekran başına kapsam (scope) sınırlı token, her zaman ana anahtarın alt kümesi",
           "Bir ekran, anahtarın taşımadığı bir yetkiyi asla kazanamaz",
-          "PayTR ile online tahsilat; ödeme onaylanmadan işlem tamamlanmaz",
+          "Kendi PayTR/iyzico hesabınıza online tahsilat; ödeme onaylanmadan işlem tamamlanmaz",
         ],
       },
     ],
@@ -1141,7 +1141,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Sandbox simülatörüyle canlıya geçmeden risksiz test",
       "e-Fatura / e-Arşiv için Nilvera, Paraşüt, Foriba ve Logo altyapısı",
       "Kapsam sınırlı ekran token'larıyla güvenli üçüncü taraf erişimi",
-      "PayTR ile online tahsilat, ödeme onayına bağlı işlem",
+      "Kendi PayTR/iyzico hesabınıza online tahsilat, ödeme onayına bağlı işlem",
     ],
     faq: [
       {
@@ -1353,7 +1353,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Kart ödeme terminali veya ÖKC yazarkasa ile tahsilat yapabilir miyim?",
-        a: "Şu an için hayır. Modül, gerçek kart terminali ve ÖKC yazarkasa için gereken sertifikasyon tamamlanana kadar bu alanı yalnızca simülatör olarak barındırır; canlı kart terminali tahsilatı devre dışıdır (inert). Online tahsilatınızı PayTR üzerinden yapabilir, kart ile yapılan ödemeleri kayıt olarak işaretleyebilirsiniz.",
+        a: "Şu an için hayır. Modül, gerçek kart terminali ve ÖKC yazarkasa için gereken sertifikasyon tamamlanana kadar bu alanı yalnızca simülatör olarak barındırır; canlı kart terminali tahsilatı devre dışıdır (inert). Online tahsilatınızı kendi PayTR veya iyzico hesabınız üzerinden yapabilir, kart ile yapılan ödemeleri kayıt olarak işaretleyebilirsiniz.",
       },
     ],
     ctaTitle: "Cihazlarınızı tek ağa bağlayın, fiş kaybetmeyi bırakın",

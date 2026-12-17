@@ -13,7 +13,9 @@ import { createHash } from "crypto";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { PaymentsService } from "../../orders/services/payments.service";
 import { PaytrAdapter } from "../../payments/adapters/paytr.adapter";
-import { CountryCapabilityResolver } from "../../../common/country/country-capability.resolver";
+import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
+import { IyzicoClient } from "../../merchant-gateway/iyzico.client";
+import type { MerchantGatewayConfig } from "../../merchant-gateway/merchant-gateway.constants";
 import { CustomerSessionService } from "../../customers/customer-session.service";
 import { DemoGuardService } from "../../demo/demo-guard.service";
 import { CreatePayIntentDto } from "../dto/pay-intent.dto";
@@ -54,12 +56,11 @@ export class SelfPayIntentService {
     private customerSessionService: CustomerSessionService,
     private config: ConfigService,
     private reservations: SelfPayReservationService,
-    // Task 10 — resolves which payment provider this tenant's country
-    // actually has, BEFORE PaytrAdapter (below) is ever touched. Required
-    // (no @Optional): CommonModule is @Global() and always provides it, so
-    // DI fails loud at boot if that ever stops being true, instead of
-    // silently letting every tenant fall through to PayTR.
-    private readonly countryCapability: CountryCapabilityResolver,
+    // The RESTAURANT's own PayTR / iyzico account. Self-pay money is
+    // collected only through it — never through HummyTummy's platform
+    // PayTR store. MerchantGatewayModule is @Global().
+    private readonly merchantGateway: MerchantGatewayService,
+    private readonly iyzico: IyzicoClient,
     // Demo-tenant real-money block. REQUIRED (no @Optional) —
     // CustomerOrdersModule imports DemoGuardModule, so DI fails loud at boot
     // if a future module-wiring regression ever drops that import, instead
@@ -210,36 +211,24 @@ export class SelfPayIntentService {
       }
     }
 
-    // Country capability gate (Task 10) — resolve which payment provider
-    // this tenant's country actually has BEFORE any order/reservation
-    // work or a PayTR call. A country with no payment provider configured
-    // (e.g. UZ, whose profile lists none yet) gets the resolver's own
-    // explicit, country-scoped refusal right here — never a bare PayTR
-    // error surfacing after reservation locks are already held. See
-    // CountryCapabilityResolver.
-    //
-    // This replaces the old local SELF_PAY_UNSUPPORTED_CURRENCY check,
-    // which duplicated the resolver's refusal in a way that could drift:
-    // currency and payment-provider country are independent tenant facts,
-    // and only the latter is this gate's business now. A non-TRY tenant
-    // whose country DOES resolve to PayTR reaches PayTR exactly like any
-    // other tenant — PayTR's own assertPaytrCurrency gate (paytr.adapter.ts,
-    // unchanged) is the sole remaining currency defence, as intended.
-    const paymentProvider = await this.countryCapability.paymentProviderFor(
-      session.tenantId,
-    );
-    if (paymentProvider.id !== "paytr") {
-      // Self-pay only knows how to drive PaytrAdapter's rich iframe-token
-      // API today — a resolver naming a different provider means this
-      // flow isn't implemented for that provider, not that PayTR should
-      // be used anyway.
+    // The restaurant's own virtual-POS account. Without one, self-pay is
+    // off: HummyTummy must never collect a diner's payment into its own
+    // store (that would be unlicensed payment intermediation).
+    const gateway = await this.merchantGateway.load(session.tenantId);
+    if (!gateway) {
       throw selfPayError(
-        "SELF_PAY_UNSUPPORTED_PROVIDER",
-        `Self-pay is not yet available for payment provider '${paymentProvider.id}'.`,
+        "SELF_PAY_NO_MERCHANT_ACCOUNT",
+        "Online payment is not set up for this restaurant. Please ask the waiter to take your payment.",
       );
     }
 
     const orderCurrency = tenant.currency || "TRY";
+    if (orderCurrency !== "TRY" && orderCurrency !== "TL") {
+      throw selfPayError(
+        "SELF_PAY_UNSUPPORTED_CURRENCY",
+        `Online payment supports TRY only (restaurant currency: ${orderCurrency}).`,
+      );
+    }
 
     // Defence-in-depth against the legacy-payment blind spot:
     // self-pay is disabled on any order that already has a Payment
@@ -433,6 +422,7 @@ export class SelfPayIntentService {
     // Lock order: ascending orderId string sort, so two concurrent
     // multi-order intent flows can't deadlock against each other.
     const lockOrderIds = [...itemsByOrder.keys()].sort();
+    const okUrlForIntent = this.resolveReturnUrls(returnOrigin).okUrl;
     const intent = await this.prisma.$transaction(async (tx) => {
       for (const oid of lockOrderIds) {
         await tx.$queryRaw`
@@ -522,6 +512,8 @@ export class SelfPayIntentService {
           // amount, phone); a retry tap with identical inputs hits
           // the dedupExisting branch above and short-circuits.
           requestHash: reqHash,
+          gateway: gateway.provider,
+          returnUrl: `${okUrlForIntent}?oid=${merchantOid}`,
         },
       });
     });
@@ -548,50 +540,27 @@ export class SelfPayIntentService {
     }
 
     try {
-      // Synthetic email for PayTR. Must be syntactically valid but
-      // we deliberately do NOT include the customer's phone number
-      // in the local-part — phone is PII and PayTR retains basket
-      // metadata in their dashboard. Use the merchantOid (already
-      // ours, already in PayTR's database) so it's stable but not
-      // a personal identifier.
-      // `.invalid` is the RFC 2606 reserved TLD; PayTR accepts it.
-      const safeEmail = `${merchantOid.toLowerCase()}@noreply.invalid`;
-      // Phone format: PayTR loosely validates. "05000000000" is a
-      // valid Turkish mobile shape (starts with 05, 11 digits) but
-      // is not a real number. We don't pass the customer's actual
-      // phone here either — same PII rationale as the email.
-      const safePhone = "05000000000";
-
-      const result = await this.paytrAdapter.getIframeToken({
+      const started = await this.startCheckout(gateway, {
+        tenantId: session.tenantId,
         merchantOid,
-        amount: totalAmount,
-        // Validated above to be 'TRY'. Passed explicitly so the
-        // adapter's currency-gate fires as defence in depth.
+        totalAmount,
         currency: orderCurrency,
-        email: safeEmail,
-        userName: "Müşteri",
-        userAddress: "Masa",
-        userPhone: safePhone,
-        userBasket: basket,
+        basket,
         userIp,
-        okUrl: `${okUrl}?oid=${merchantOid}`,
-        failUrl: `${failUrl}?oid=${merchantOid}&status=failed`,
+        okUrl,
+        failUrl,
       });
 
       await this.prisma.pendingSelfPayment.update({
         where: { id: intent.id },
-        data: { paytrToken: result.token },
+        data: { paytrToken: started.token },
       });
 
       return {
         merchantOid,
-        paymentLink: result.paymentLink,
+        paymentLink: started.paymentLink,
         amount: totalAmount.toFixed(2),
-        // Echo back the validated source currency. The pre-check above
-        // guarantees orderCurrency === 'TRY' for any path that reaches
-        // PayTR, but reading from the variable means a future relax of
-        // the gate (extra provider added) won't silently lie about what
-        // the customer was charged.
+        // Echo back the validated source currency.
         currency: orderCurrency,
       };
     } catch (err: any) {
@@ -602,10 +571,83 @@ export class SelfPayIntentService {
         where: { id: intent.id },
         data: {
           status: "FAILED",
-          failureReason: "paytr_token_error",
+          failureReason:
+            gateway.provider === "iyzico"
+              ? "iyzico_init_error"
+              : "paytr_token_error",
         },
       });
       throw err;
     }
+  }
+
+  /**
+   * Open the hosted payment page on the restaurant's own account.
+   * Returns the token to persist and the URL to send the diner to.
+   */
+  private async startCheckout(
+    gateway: MerchantGatewayConfig,
+    args: {
+      tenantId: string;
+      merchantOid: string;
+      totalAmount: Prisma.Decimal;
+      currency: string;
+      basket: Array<[string, string, number]>;
+      userIp: string;
+      okUrl: string;
+      failUrl: string;
+    },
+  ): Promise<{ token: string; paymentLink: string }> {
+    if (args.currency !== "TRY" && args.currency !== "TL") {
+      throw selfPayError(
+        "SELF_PAY_UNSUPPORTED_CURRENCY",
+        `Online payment supports TRY only (restaurant currency: ${args.currency}).`,
+      );
+    }
+
+    if (gateway.provider === "iyzico") {
+      // iyzico requires price === sum(basketItems.price); fold quantity
+      // into each line (round-then-sum, same as totalAmount above).
+      const items = args.basket.map(([name, unit, qty], i) => ({
+        id: `L${i + 1}`,
+        name: qty > 1 ? `${qty} x ${name}` : name,
+        price: new Prisma.Decimal(unit).mul(qty).toDecimalPlaces(2).toFixed(2),
+      }));
+      const result = await this.iyzico.initializeCheckout(gateway, {
+        conversationId: args.merchantOid,
+        basketId: args.merchantOid,
+        price: args.totalAmount.toFixed(2),
+        callbackUrl: this.merchantGateway.iyzicoCallbackUrl(
+          args.tenantId,
+          args.merchantOid,
+        ),
+        buyerIp: args.userIp,
+        items,
+      });
+      return { token: result.token, paymentLink: result.paymentPageUrl };
+    }
+
+    // PayTR. Synthetic email/phone: PayTR keeps basket metadata in the
+    // merchant dashboard, so no diner PII goes there. `.invalid` is the
+    // RFC 2606 reserved TLD; PayTR accepts it.
+    const result = await this.paytrAdapter.getIframeToken(
+      {
+        merchantOid: args.merchantOid,
+        amount: args.totalAmount,
+        currency: args.currency,
+        email: `${args.merchantOid.toLowerCase()}@noreply.invalid`,
+        userName: "Müşteri",
+        userAddress: "Masa",
+        userPhone: "05000000000",
+        userBasket: args.basket,
+        userIp: args.userIp,
+        okUrl: `${args.okUrl}?oid=${args.merchantOid}`,
+        failUrl: `${args.failUrl}?oid=${args.merchantOid}&status=failed`,
+        tenantId: args.tenantId,
+        purpose: "self_pay",
+      },
+      this.merchantGateway.toPaytrOverride(gateway),
+    );
+    return { token: result.token, paymentLink: result.paymentLink };
   }
 }

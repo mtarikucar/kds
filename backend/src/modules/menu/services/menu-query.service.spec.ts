@@ -17,6 +17,10 @@ function makePrisma(overrides: Record<string, any> = {}) {
     table: { findFirst: jest.fn().mockResolvedValue(null) },
     category: { findMany: jest.fn().mockResolvedValue([]) },
     menuCollection: { findMany: jest.fn().mockResolvedValue([]) },
+    // Restaurant's own virtual-POS account connected (self-pay gate).
+    integrationSettings: {
+      findFirst: jest.fn().mockResolvedValue({ id: "gw-1" }),
+    },
     ...overrides,
   };
 }
@@ -44,7 +48,11 @@ describe("MenuQueryService", () => {
   it("404s when the tenant is missing/inactive", async () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValueOnce(null);
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
     await expect(svc.getPublicMenu("nope")).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -53,7 +61,11 @@ describe("MenuQueryService", () => {
   it("null-coalesces missing QR settings to defaults", async () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1", name: "Acme" });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
     const res = await svc.getPublicMenu("t1");
     expect(res.settings.primaryColor).toBe("#3B82F6");
     expect(res.settings.layoutStyle).toBe("GRID");
@@ -71,7 +83,11 @@ describe("MenuQueryService", () => {
   it("asks Prisma for the tenant currency", async () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1", name: "Acme" });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
 
     await svc.getPublicMenu("t1");
 
@@ -88,7 +104,11 @@ describe("MenuQueryService", () => {
       currency: "UZS",
       countryCode: "UZ",
     });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
 
     const res = await svc.getPublicMenu("t1");
 
@@ -99,7 +119,11 @@ describe("MenuQueryService", () => {
   it("coerces enableCustomerSelfPay (truthy number) to a boolean", async () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1", name: "Acme" });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
     const res = await svc.getPublicMenu("t1");
     expect(res.enableCustomerSelfPay).toBe(true);
   });
@@ -134,7 +158,11 @@ describe("MenuQueryService", () => {
         ],
       },
     ]);
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
     const res = await svc.getPublicMenu("t1");
     const product = res.categories[0].products[0];
     expect(typeof product.price).toBe("number");
@@ -148,7 +176,11 @@ describe("MenuQueryService", () => {
   it("looks up the table only when a tableId is supplied", async () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValue({ id: "t1", name: "Acme" });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, makeCache());
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
 
     await svc.getPublicMenu("t1");
     expect(prisma.table.findFirst).not.toHaveBeenCalled();
@@ -163,7 +195,11 @@ describe("MenuQueryService", () => {
     const prisma = makePrisma();
     prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1", name: "Acme" });
     const cache = makeCache(null); // miss
-    const svc = new MenuQueryService(prisma as any, posSettings as any, cache as any);
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      cache as any,
+    );
 
     await svc.getPublicMenu("t1");
 
@@ -188,7 +224,11 @@ describe("MenuQueryService", () => {
       categories: [{ id: "c-cached", products: [] }],
     };
     const cache = makeCache(cachedBase); // hit
-    const svc = new MenuQueryService(prisma as any, posSettings as any, cache as any);
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      cache as any,
+    );
 
     const res = await svc.getPublicMenu("t1");
 
@@ -206,7 +246,11 @@ describe("MenuQueryService", () => {
     const prisma = makePrisma();
     prisma.table.findFirst.mockResolvedValueOnce({ id: "table-7", number: 7 });
     const cache = makeCache({ categories: [], settings: {} });
-    const svc = new MenuQueryService(prisma as any, posSettings as any, cache as any);
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      cache as any,
+    );
 
     const res = await svc.getPublicMenu("t1", { tableId: "table-7" });
 

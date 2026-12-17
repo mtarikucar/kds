@@ -25,6 +25,8 @@ import { getClientIp } from "../../../common/utils/ip-detection.util";
 import { PaytrAdapter } from "../adapters/paytr.adapter";
 import { PaytrSessionService } from "../adapters/paytr-session.service";
 import { TenantBillingProfileService } from "../../billing-profile/tenant-billing-profile.service";
+import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
+import type { PaytrMerchantOverride } from "../adapters/paytr.adapter";
 
 export class SubmitPaytrSessionDto {
   @IsBoolean()
@@ -53,7 +55,28 @@ export class PaytrSessionController {
     private readonly paytr: PaytrAdapter,
     private readonly billing: TenantBillingProfileService,
     private readonly config: ConfigService,
+    private readonly merchantGateway: MerchantGatewayService,
   ) {}
+
+  /**
+   * QR self-pay sessions are paid into the RESTAURANT's own PayTR store
+   * (Direkt API stores), so their form is signed with that store's keys.
+   * Everything else (licence checkout, renewals) uses the platform store.
+   */
+  private async merchantFor(
+    session: SessionRow,
+  ): Promise<PaytrMerchantOverride | null> {
+    if (session.purpose !== "self_pay" || !session.tenantId) return null;
+    const merchant = await this.merchantGateway.paytrOverride(session.tenantId);
+    if (!merchant) {
+      throw new GoneException({
+        code: "PAYMENT_SESSION_EXPIRED",
+        message:
+          "Restoranın ödeme hesabı artık bağlı değil. Lütfen garsondan ödeme alın.",
+      });
+    }
+    return merchant;
+  }
 
   @Get("sessions/:id")
   @Public()
@@ -66,6 +89,7 @@ export class PaytrSessionController {
   ) {
     const session = await this.payable(id);
     const userIp = getClientIp(req);
+    const merchant = await this.merchantFor(session);
     return {
       id: session.id,
       purpose: session.purpose,
@@ -87,9 +111,11 @@ export class PaytrSessionController {
             ? session.renewalChargeAt.toISOString()
             : null,
       },
-      testMode: this.paytr.directTestMode === "1",
+      testMode: merchant
+        ? merchant.testMode === "1"
+        : this.paytr.directTestMode === "1",
       expiresAt: session.expiresAt.toISOString(),
-      form: this.paytr.buildDirectForm(session, userIp, langOf(lang)),
+      form: this.paytr.buildDirectForm(session, userIp, langOf(lang), merchant),
     };
   }
 
@@ -120,8 +146,14 @@ export class PaytrSessionController {
       (session.requireStoreCard || body.storeCard === true);
     await this.sessions.markSubmitted(session.id, storeCard, userIp);
 
-    const form = this.paytr.buildDirectForm(session, userIp, langOf(lang));
-    if (storeCard) {
+    const merchant = await this.merchantFor(session);
+    const form = this.paytr.buildDirectForm(
+      session,
+      userIp,
+      langOf(lang),
+      merchant,
+    );
+    if (storeCard && !merchant) {
       form.fields.store_card = "1";
       if (session.tenantId) {
         const utoken = await this.billing.existingUtoken(session.tenantId);

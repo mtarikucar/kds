@@ -257,6 +257,20 @@ const PAYTR_BIN_DETAIL_ENDPOINT = "https://www.paytr.com/odeme/api/bin-detail";
 const PAYTR_INSTALLMENT_TABLE_ENDPOINT =
   "https://www.paytr.com/odeme/api/taksit-orani";
 
+/**
+ * A restaurant's OWN PayTR store, used for QR self-pay so the diner's money
+ * lands in the restaurant's account, never HummyTummy's. When passed to an
+ * adapter method it replaces the platform PAYTR_* env credentials, test-mode
+ * flag and integration type for that one call.
+ */
+export interface PaytrMerchantOverride {
+  merchantId: string;
+  merchantKey: string;
+  merchantSalt: string;
+  testMode: "0" | "1";
+  integration: PaytrIntegration;
+}
+
 export interface GetIframeTokenInput {
   merchantOid: string;
   amount: Prisma.Decimal | number | string;
@@ -443,6 +457,23 @@ export class PaytrAdapter {
     merchantId: string;
     testMode: string;
   } {
+    return this.credentialsFor();
+  }
+
+  private credentialsFor(
+    merchant?: PaytrMerchantOverride | null,
+  ): PaytrCredentials & {
+    merchantId: string;
+    testMode: string;
+  } {
+    if (merchant) {
+      return {
+        merchantId: merchant.merchantId,
+        merchantKey: merchant.merchantKey,
+        merchantSalt: merchant.merchantSalt,
+        testMode: merchant.testMode,
+      };
+    }
     const merchantId = this.config.get<string>("PAYTR_MERCHANT_ID");
     const merchantKey = this.config.get<string>("PAYTR_MERCHANT_KEY");
     const merchantSalt = this.config.get<string>("PAYTR_MERCHANT_SALT");
@@ -477,6 +508,7 @@ export class PaytrAdapter {
    */
   async getIframeToken(
     input: GetIframeTokenInput,
+    merchant?: PaytrMerchantOverride | null,
   ): Promise<GetIframeTokenResult> {
     // Fail loud + early: refuse non-TRY at the boundary so the higher-
     // level caller never reserves a SubscriptionPayment / PendingSelfPayment
@@ -484,7 +516,7 @@ export class PaytrAdapter {
     assertPaytrCurrency(input.currency);
 
     const { merchantId, merchantKey, merchantSalt, testMode } =
-      this.credentials;
+      this.credentialsFor(merchant);
 
     const paymentAmount = amountToKurus(input.amount);
 
@@ -507,7 +539,8 @@ export class PaytrAdapter {
       };
     }
 
-    if (this.integration === "direct") {
+    const integration = merchant ? merchant.integration : this.integration;
+    if (integration === "direct") {
       return this.createDirectSession(input, paymentAmount);
     }
     if (input.requireStoreCard) {
@@ -678,8 +711,10 @@ export class PaytrAdapter {
     },
     userIp: string,
     clientLang: "tr" | "en" = "tr",
+    merchant?: PaytrMerchantOverride | null,
   ): { action: string; fields: Record<string, string> } {
-    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+    const { merchantId, merchantKey, merchantSalt } =
+      this.credentialsFor(merchant);
     const { okUrl, failUrl } = this.directReturnUrls(session.id);
     const fields = buildDirectFormFields(
       {
@@ -694,7 +729,7 @@ export class PaytrAdapter {
         basket: (session.basketJson ?? []) as PaytrBasket,
         okUrl,
         failUrl,
-        testMode: this.directTestMode,
+        testMode: merchant ? merchant.testMode : this.directTestMode,
         non3d: "0",
         clientLang,
       },
@@ -1001,8 +1036,12 @@ export class PaytrAdapter {
    * Never throws — returns 'unknown' on network errors so the sweeper
    * can just retry next hour.
    */
-  async inquiryStatus(merchantOid: string): Promise<InquiryResult> {
-    const { merchantId, merchantKey, merchantSalt } = this.credentials;
+  async inquiryStatus(
+    merchantOid: string,
+    merchant?: PaytrMerchantOverride | null,
+  ): Promise<InquiryResult> {
+    const { merchantId, merchantKey, merchantSalt } =
+      this.credentialsFor(merchant);
 
     if (this.config.get<string>("PAYTR_USE_FAKE_ADAPTER") === "true") {
       // E2E helper: the test harness can override the synthetic result by
@@ -1228,5 +1267,53 @@ export class PaytrAdapter {
         }))
       : [];
     return { rates, raw: body };
+  }
+
+  /**
+   * Check a restaurant's PayTR store credentials without moving money: ask
+   * the status-inquiry API about an order id that cannot exist. PayTR only
+   * answers "no successful payment for that merchant_oid" (err_no 004) once
+   * merchant_id/key/salt have authenticated; anything else means the
+   * credentials are wrong or the store is not allowed to use the API.
+   */
+  async verifyMerchantCredentials(
+    merchant: PaytrMerchantOverride,
+  ): Promise<{ ok: boolean; message?: string }> {
+    if (this.isFake) return { ok: true };
+    const merchantOid = `HTVERIFY${Date.now()}`;
+    const paytrToken = buildInquirySignature(
+      { merchantId: merchant.merchantId, merchantOid },
+      {
+        merchantKey: merchant.merchantKey,
+        merchantSalt: merchant.merchantSalt,
+      },
+    );
+    const form = new URLSearchParams({
+      merchant_id: merchant.merchantId,
+      merchant_oid: merchantOid,
+      paytr_token: paytrToken,
+    });
+    let body: any;
+    try {
+      const response = await axios.post(
+        PAYTR_INQUIRY_ENDPOINT,
+        form.toString(),
+        {
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          timeout: 15_000,
+        },
+      );
+      body = parseMaybeJson(response.data) ?? {};
+    } catch (err: any) {
+      this.logger.warn(`PayTR verify HTTP failure: ${err?.message}`);
+      return { ok: false, message: "PayTR'ye şu anda ulaşılamıyor." };
+    }
+    const errNo = String(body?.err_no ?? "");
+    const errMsg = String(body?.err_msg ?? body?.reason ?? "");
+    if (errNo === "004" || /bulunamad/i.test(errMsg)) return { ok: true };
+    return {
+      ok: false,
+      message: errMsg || "PayTR mağaza bilgileri doğrulanamadı.",
+    };
   }
 }

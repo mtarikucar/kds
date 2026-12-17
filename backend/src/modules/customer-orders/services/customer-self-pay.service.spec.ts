@@ -61,7 +61,27 @@ describe("CustomerSelfPayService (characterization)", () => {
   // Task 10 — CountryCapabilityResolver gate. Defaults to resolving "paytr"
   // for every tenant (matching this file's implicit TR-only fixtures);
   // individual tests override it to characterize the UZ-refusal path.
-  let countryCapability: { paymentProviderFor: jest.Mock };
+  let merchantGateway: {
+    load: jest.Mock;
+    toPaytrOverride: jest.Mock;
+    iyzicoCallbackUrl: jest.Mock;
+  };
+  let iyzico: { initializeCheckout: jest.Mock };
+  const PAYTR_GATEWAY = {
+    provider: "paytr",
+    merchantId: "123456",
+    merchantKey: "rk",
+    merchantSalt: "rs",
+    integration: "iframe",
+    testMode: "0",
+  };
+  const PAYTR_OVERRIDE = {
+    merchantId: "123456",
+    merchantKey: "rk",
+    merchantSalt: "rs",
+    integration: "iframe",
+    testMode: "0",
+  };
   let svc: CustomerSelfPayService;
   // The intent collaborator — exposed so tests can reach its private
   // resolveReturnUrls helper (moved here from the old monolith).
@@ -117,8 +137,19 @@ describe("CustomerSelfPayService (characterization)", () => {
       }),
     };
     config = makeConfig();
-    countryCapability = {
-      paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }),
+    merchantGateway = {
+      load: jest.fn().mockResolvedValue(PAYTR_GATEWAY),
+      toPaytrOverride: jest.fn().mockReturnValue(PAYTR_OVERRIDE),
+      iyzicoCallbackUrl: jest.fn(
+        (t: string, oid: string) =>
+          `https://api.example.com/api/webhooks/iyzico/self-pay/${t}?oid=${oid}`,
+      ),
+    };
+    iyzico = {
+      initializeCheckout: jest.fn().mockResolvedValue({
+        token: "iyz-token",
+        paymentPageUrl: "https://sandbox-cpp.iyzipay.com?token=iyz-token",
+      }),
     };
 
     // Build the real collaborator graph the way customer-orders.module
@@ -137,7 +168,8 @@ describe("CustomerSelfPayService (characterization)", () => {
       customerSessionService as any,
       config as any,
       reservationService,
-      countryCapability as any,
+      merchantGateway as any,
+      iyzico as any,
     );
     const webhookService = new SelfPayWebhookService(
       prisma as any,
@@ -578,22 +610,16 @@ describe("CustomerSelfPayService (characterization)", () => {
       expect(tokenArg.failUrl).toMatch(/&status=failed$/);
     });
 
-    // Task 10 regression pin — SelfPayIntentService now asks
-    // CountryCapabilityResolver before touching PayTR. This test captures
-    // the EXACT arguments a TR tenant's getIframeToken call carries today
-    // and asserts nothing about them moved as a side effect of the rewire.
-    it("reaches PayTR with byte-identical arguments for a TR tenant (Task 10 regression pin)", async () => {
+    it("mints the PayTR session on the RESTAURANT's own store (override), never the platform's", async () => {
       await runHappyPathIntent();
 
-      // The rewire actually asked the resolver — not a no-op.
-      expect(countryCapability.paymentProviderFor).toHaveBeenCalledWith(
-        TENANT_ID,
-      );
+      expect(merchantGateway.load).toHaveBeenCalledWith(TENANT_ID);
       expect(paytrAdapter.getIframeToken).toHaveBeenCalledTimes(1);
 
-      const call = paytrAdapter.getIframeToken.mock.calls[0][0];
+      const [call, override] = paytrAdapter.getIframeToken.mock.calls[0];
       const oid = call.merchantOid;
       expect(oid).toMatch(/^SP/);
+      expect(override).toEqual(PAYTR_OVERRIDE);
       expect(call).toEqual({
         merchantOid: oid,
         amount: new Prisma.Decimal("25.00"),
@@ -606,7 +632,36 @@ describe("CustomerSelfPayService (characterization)", () => {
         userIp: "1.2.3.4",
         okUrl: `https://fallback.example.com/payment-result?oid=${oid}`,
         failUrl: `https://fallback.example.com/payment-result?oid=${oid}&status=failed`,
+        tenantId: TENANT_ID,
+        purpose: "self_pay",
       });
+      const created = (prisma.pendingSelfPayment.create as any).mock
+        .calls[0][0];
+      expect(created.data.gateway).toBe("paytr");
+    });
+
+    it("uses the restaurant's iyzico Checkout Form when iyzico is connected", async () => {
+      merchantGateway.load.mockResolvedValue({
+        provider: "iyzico",
+        apiKey: "a",
+        secretKey: "s",
+        sandbox: true,
+      });
+      const res = await runHappyPathIntent();
+      expect(paytrAdapter.getIframeToken).not.toHaveBeenCalled();
+      expect(iyzico.initializeCheckout).toHaveBeenCalledTimes(1);
+      const input = iyzico.initializeCheckout.mock.calls[0][1];
+      expect(input.price).toBe("25.00");
+      expect(input.basketId).toBe(res.merchantOid);
+      expect(input.items).toEqual([
+        { id: "L1", name: "Köfte", price: "25.00" },
+      ]);
+      expect(res.paymentLink).toBe(
+        "https://sandbox-cpp.iyzipay.com?token=iyz-token",
+      );
+      const created = (prisma.pendingSelfPayment.create as any).mock
+        .calls[0][0];
+      expect(created.data.gateway).toBe("iyzico");
     });
   });
 
@@ -650,58 +705,26 @@ describe("CustomerSelfPayService (characterization)", () => {
       });
     });
 
-    // Task 10 — the local SELF_PAY_UNSUPPORTED_CURRENCY pre-check (item #7
-    // of the plan) was REMOVED: it duplicated the country-capability
-    // resolver's own refusal in a way that could drift. Currency is no
-    // longer this layer's business — a non-TRY tenant now reaches PayTR
-    // exactly like any other tenant, and PayTR's OWN assertPaytrCurrency
-    // gate (paytr.adapter.ts, unchanged by Task 10) is the sole remaining
-    // defence. This test replaces the old
-    // "throws SELF_PAY_UNSUPPORTED_CURRENCY for a non-TRY tenant" pin.
-    it("no longer blocks a non-TRY tenant at this layer — currency flows through to PayTR unchanged", async () => {
-      const res = await runHappyPathIntent(
-        [{ orderItemId: "oi-1", quantity: 1 }],
-        undefined,
-        "USD",
-      );
-
-      expect(paytrAdapter.getIframeToken).toHaveBeenCalledTimes(1);
-      const call = paytrAdapter.getIframeToken.mock.calls[0][0];
-      expect(call.currency).toBe("USD");
-      expect(res.currency).toBe("USD");
+    it("refuses a non-TRY tenant before reserving anything", async () => {
+      await expect(
+        runHappyPathIntent(
+          [{ orderItemId: "oi-1", quantity: 1 }],
+          undefined,
+          "USD",
+        ),
+      ).rejects.toMatchObject({
+        response: { code: "SELF_PAY_UNSUPPORTED_CURRENCY" },
+      });
+      expect(paytrAdapter.getIframeToken).not.toHaveBeenCalled();
+      expect(prisma.pendingSelfPayment.create).not.toHaveBeenCalled();
     });
 
-    // Task 10 — the new gate. Country (via CountryCapabilityResolver), not
-    // currency, is what decides whether self-pay can reach PayTR at all.
-    it("a UZ-like tenant's self-pay never reaches the PayTR adapter", async () => {
-      countryCapability.paymentProviderFor.mockRejectedValue(
-        new Error(
-          "No payment provider configured for UZ — the country profile " +
-            "lists none yet. A UZ tenant cannot be charged through a " +
-            "provider that does not exist for their country.",
-        ),
-      );
-
-      // Currency is deliberately TRY (the default) here — isolating the
-      // assertion to the country gate, not accidentally re-testing the
-      // currency check this task just removed.
-      let caught: any;
-      try {
-        await runHappyPathIntent();
-      } catch (err) {
-        caught = err;
-      }
-
-      expect(caught).toBeDefined();
-      expect(caught.message).toMatch(/UZ/);
-      expect(caught.message).toMatch(/payment provider/);
-
-      expect(countryCapability.paymentProviderFor).toHaveBeenCalledWith(
-        TENANT_ID,
-      );
-      // The adapter's entry point was never reached.
+    it("refuses self-pay when the restaurant has not connected its own account (money never goes to HummyTummy)", async () => {
+      merchantGateway.load.mockResolvedValue(null);
+      await expect(runHappyPathIntent()).rejects.toMatchObject({
+        response: { code: "SELF_PAY_NO_MERCHANT_ACCOUNT" },
+      });
       expect(paytrAdapter.getIframeToken).not.toHaveBeenCalled();
-      // Fails fast — before any order lock / reservation transaction.
       expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.pendingSelfPayment.create).not.toHaveBeenCalled();
     });
@@ -1006,7 +1029,10 @@ describe("CustomerSelfPayService (characterization)", () => {
         .mockResolvedValue([
           {
             itemsByOrder: [
-              { orderId: "order-A", items: [{ orderItemId: "oi-1", quantity: 2 }] },
+              {
+                orderId: "order-A",
+                items: [{ orderItemId: "oi-1", quantity: 2 }],
+              },
             ],
           },
         ]); // in-tx re-read: oi-1 fully reserved by a competing intent
@@ -1303,7 +1329,8 @@ describe("CustomerSelfPayService (characterization)", () => {
         customerSessionService as any,
         config as any,
         reservationService,
-        countryCapability as any,
+        merchantGateway as any,
+        iyzico as any,
       );
       const webhookService = new SelfPayWebhookService(
         prisma as any,

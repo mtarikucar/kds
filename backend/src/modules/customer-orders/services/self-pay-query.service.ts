@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { forwardRef, Inject } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { hasActiveMerchantGateway } from "../../merchant-gateway/merchant-gateway.constants";
 import { PaymentsService } from "../../orders/services/payments.service";
 import { CustomerSessionService } from "../../customers/customer-session.service";
 import {
@@ -44,7 +45,11 @@ export class SelfPayQueryService {
       where: { tenantId: session.tenantId, branchId: null },
       select: { enableCustomerSelfPay: true },
     });
-    const selfPayEnabled = !!posSettings?.enableCustomerSelfPay;
+    // Only when the restaurant has connected its OWN PayTR/iyzico account:
+    // self-pay money never goes through HummyTummy.
+    const selfPayEnabled =
+      !!posSettings?.enableCustomerSelfPay &&
+      (await hasActiveMerchantGateway(this.prisma, session.tenantId));
 
     // Two query modes:
     //  - Dine-in (session.tableId set): return everyone's open orders

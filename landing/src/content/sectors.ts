@@ -64,7 +64,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       "Kat planı, POS, şube mutfak ekranı, QR menü, stok-reçete, rezervasyon ve raporlama ayrı ayrı programlar değil, tek panelde toplanır",
       "Birden çok şubenizi tek hesaptan yönetin; menüyü merkezden tek seferde kurun, her şubenin stoğunu ve cirosunu ayrı görün ya da topluca izleyin",
       "Masa rezervasyonlarını kat planı üzerinden alın; dolu, ayrılmış ve rezerve masaları karıştırmadan planlayın",
-      "Nakit, kart ve online ödeme tiplerini hesapta kayıt altına alın; online tahsilatı PayTR altyapısıyla toplayın",
+      "Nakit, kart ve online ödeme tiplerini hesapta kayıt altına alın; online tahsilatı kendi PayTR veya iyzico hesabınıza doğrudan alın",
       "Garson, kasiyer, mutfak ve yönetici rolleriyle her ekip üyesi yalnızca kendi işini görür, hesap güvende kalır",
       "Tarayıcıdan çalışan bulut sistem; ağır kurulum yükü olmadan salonda, kasada ve mutfakta aynı anda açık",
     ],
@@ -83,7 +83,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Online ödeme alabiliyor muyum?",
-        a: "Online tahsilatı PayTR altyapısıyla alırsınız. Nakit ve kart gibi ödeme tiplerini de hesapta kayıt altına alarak gün sonunda tutarlı bir kasa raporu görürsünüz.",
+        a: "Online tahsilatı kendi PayTR veya iyzico hesabınızı bağlayarak alırsınız; para doğrudan size geçer. Nakit ve kart gibi ödeme tiplerini de hesapta kayıt altına alarak gün sonunda tutarlı bir kasa raporu görürsünüz.",
       },
       {
         q: "QR menü var mı, menüyü nasıl güncelliyorum?",
@@ -102,7 +102,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
           "Masadaki QR'dan verilen sipariş anında şubenizin mutfak ekranına düşer; el yazısı fiş ve kaybolan adisyon derdi biter.",
           "Dokunmatik POS'ta sık satılan kahve, tatlı ve menüleri tek dokunuşla ekleyin, yoğun saatte saniye kazanın.",
           "Sipariş hazırlanıyor mu, hazır mı ekranda görünür; hangi masanın neyi beklediği net belli olur.",
-          "Online ödemeyi PayTR ile tahsil edin; nakit veya kartla ödeyen müşterinin ödemesini kasada tek dokunuşla adisyona işleyin.",
+          "Online ödemeyi kendi PayTR/iyzico hesabınıza tahsil edin; nakit veya kartla ödeyen müşterinin ödemesini kasada tek dokunuşla adisyona işleyin.",
         ],
       },
       {
@@ -131,7 +131,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       "Şube başına tek mutfak ekranı; siparişler karışmadan, tek yerden ve net görünür.",
       "Arayüz 5 dilde; çok dilli ekibiniz ve yabancı misafirleriniz için tanıdık bir kullanım.",
       "Bulut tabanlı: kasadan, telefon ya da tabletin tarayıcısından aynı canlı veriye ulaşın, ayrıca program kurmayın.",
-      "PayTR ile online tahsilat, nakit ve kart ödeme kaydı, gün sonu raporu tek panelde.",
+      "Kendi PayTR/iyzico hesabınıza online tahsilat, nakit ve kart ödeme kaydı, gün sonu raporu tek panelde.",
       "Teslimat platformları tek pakette: Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek ekranda toplanır (platform onayları sürüyor, ön kayıt açık).",
     ],
     faq: [
@@ -141,7 +141,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Kafede kart ile ödeme alabiliyor muyum?",
-        a: "Online ödemeleri PayTR altyapısıyla güvenle tahsil edersiniz. Kafede nakit ya da kartla ödeyen müşterinin ödemesini ise kasada tek dokunuşla adisyona işlersiniz. Sistemin kendi kartlı ödeme terminaliyle tahsilat özelliği şu an sunulmuyor; kart, ödeme yöntemi olarak kaydedilir.",
+        a: "Online ödemeleri kendi PayTR veya iyzico hesabınıza doğrudan tahsil edersiniz. Kafede nakit ya da kartla ödeyen müşterinin ödemesini ise kasada tek dokunuşla adisyona işlersiniz. Sistemin kendi kartlı ödeme terminaliyle tahsilat özelliği şu an sunulmuyor; kart, ödeme yöntemi olarak kaydedilir.",
       },
       {
         q: "Sadakat ve puan sistemi nasıl işliyor?",
@@ -174,7 +174,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
         bullets: [
           "Masaya ya da bar önüne saniyede adisyon aç; içkiyi hazırlarken sipariş anında bar ekranına düşsün",
           "Tek hesabı kişi kişi ya da içki içki böl; herkes yalnızca kendi tükettiğini ödesin",
-          "Masadaki QR ile misafir kendi hesabını telefonundan görüp online (PayTR) kapatsın",
+          "Masadaki QR ile misafir kendi hesabını telefonundan görüp online kapatsın; para doğrudan sizin PayTR/iyzico hesabınıza geçer",
           "Aynı masaya birden çok adisyon aç; grup dağılıp toplansa da hesap karışmasın",
         ],
       },
@@ -212,14 +212,14 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       "Gece servisinin hızına göre tasarlandı: az dokunuşla adisyon, tek ekranda anında hesap bölme",
       "Şube başına tek bar/mutfak ekranı; siparişler karışmadan tek akışta sıraya girer",
       "İçki maliyeti ve şişe bazlı stok, reçeteyle otomatik takip edilir; fire ve kaçak rapora dökülür",
-      "Masadaki QR ile misafir kendi hesabını görüp online (PayTR) öder; bar önü kuyruğu azalır",
+      "Masadaki QR ile misafir kendi hesabını görüp online öder, para doğrudan sizin hesabınıza geçer; bar önü kuyruğu azalır",
       "Çok şubeli bar ve zincirler için merkezi yönetim; her şubenin cirosu tek panelde toplanır",
       "Arayüz 5 dilde çalışır; yabancı personelin yoğun olduğu barlarda ekip aynı sistemi rahat kullanır",
     ],
     faq: [
       {
         q: "Kalabalık bir masanın hesabını nasıl bölerim?",
-        a: "Tek adisyonu kişi kişi ya da içki içki bölebilirsiniz; herkes yalnızca kendi tükettiğini öder. İsterseniz misafir masadaki QR ile kendi hesabını telefonundan görüp online (PayTR) kapatır, böylece bar önünde ödeme kuyruğu oluşmaz.",
+        a: "Tek adisyonu kişi kişi ya da içki içki bölebilirsiniz; herkes yalnızca kendi tükettiğini öder. İsterseniz misafir masadaki QR ile kendi hesabını telefonundan görüp online kapatır (para doğrudan sizin PayTR/iyzico hesabınıza geçer), böylece bar önünde ödeme kuyruğu oluşmaz.",
       },
       {
         q: "İçki stoğunu şişe şişe takip edebilir miyim?",
@@ -264,11 +264,11 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         title: "Tezgahta hızlı satış, vitrinde dijital menü",
-        body: "Sabah yoğunluğunda kuyruk büyürken satışın hızlı olması gerekir. HummyTummy'nin POS ekranıyla poğaça, ekmek, pasta dilimi gibi satışları saniyeler içinde tamamlarsınız. Vitrininizdeki tüm çeşidi fotoğrafı, açıklaması ve güncel fiyatıyla QR menüde dijital olarak sergiler; müşterilerinizin QR menüden sipariş verip PayTR ile online, güvenle ödemesini sağlarsınız. Tek şubede de, birden çok fırın ve pastanede de satışın tamamı aynı panelde toplanır.",
+        body: "Sabah yoğunluğunda kuyruk büyürken satışın hızlı olması gerekir. HummyTummy'nin POS ekranıyla poğaça, ekmek, pasta dilimi gibi satışları saniyeler içinde tamamlarsınız. Vitrininizdeki tüm çeşidi fotoğrafı, açıklaması ve güncel fiyatıyla QR menüde dijital olarak sergiler; müşterilerinizin QR menüden sipariş verip online, güvenle ödemesini sağlarsınız; para doğrudan sizin PayTR/iyzico hesabınıza geçer. Tek şubede de, birden çok fırın ve pastanede de satışın tamamı aynı panelde toplanır.",
         bullets: [
           "Poğaça, ekmek, pasta dilimi gibi hızlı satışları tezgahta saniyeler içinde tamamlayın",
           "Vitrininizdeki tüm ürünleri fotoğraf, açıklama ve güncel fiyatıyla QR menüde dijital olarak sergileyin",
-          "Müşterileriniz QR menüden sipariş verip PayTR ile online ve güvenli şekilde ödesin",
+          "Müşterileriniz QR menüden sipariş verip online ödesin, para doğrudan sizin hesabınıza geçsin",
           "Tek şubede de, birden çok fırın ve pastanede de tüm satışı aynı panelden takip edin",
         ],
       },
@@ -300,7 +300,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Müşterilerim online sipariş verip ödeyebilir mi?",
-        a: "Evet. Müşterileriniz QR menü üzerinden ürünleri görüp sipariş verebilir ve PayTR ile online ödeme yapabilir. Ödeme onaylandığında sipariş işletmenize düşer.",
+        a: "Evet. Müşterileriniz QR menü üzerinden ürünleri görüp sipariş verebilir ve online ödeme yapabilir; para doğrudan işletmenizin kendi PayTR veya iyzico hesabına geçer. Ödeme onaylandığında sipariş işletmenize düşer.",
       },
       {
         q: "e-Fatura ve muhasebe tarafında ne sağlıyorsunuz?",
@@ -319,10 +319,10 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       {
         title:
           "Kuyruğu eritin: QR menü, self-servis ödeme ve tek dokunuşluk POS",
-        body: "Fast food'da kâr, saniyelerde saklıdır. Öğle patlamasında kasada biriken kuyruk, hem masayı hem ciroyu tıkar. HummyTummy'de müşteri masadaki QR koddan menüyü kendi telefonunda açar, seçer ve self-servis ekranda PayTR ile online öder; sipariş kasada kimseyi beklemeden doğrudan mutfağa düşer. Kasada tercih eden müşteri için hızlı POS ekranı en çok satan menüleri, varyantları ve ekstraları tek dokunuşta önüne getirir — personel ürün ararken zaman kaybetmez.",
+        body: "Fast food'da kâr, saniyelerde saklıdır. Öğle patlamasında kasada biriken kuyruk, hem masayı hem ciroyu tıkar. HummyTummy'de müşteri masadaki QR koddan menüyü kendi telefonunda açar, seçer ve self-servis ekranda online öder (para doğrudan sizin PayTR/iyzico hesabınıza geçer); sipariş kasada kimseyi beklemeden doğrudan mutfağa düşer. Kasada tercih eden müşteri için hızlı POS ekranı en çok satan menüleri, varyantları ve ekstraları tek dokunuşta önüne getirir — personel ürün ararken zaman kaybetmez.",
         bullets: [
           "QR menü: müşteri masada kendi telefonundan seçer, sipariş anında mutfağa iner",
-          "Self-servis ödeme: kasada kuyruk beklemeden PayTR üzerinden online tahsilat",
+          "Self-servis ödeme: kasada kuyruk beklemeden kendi PayTR/iyzico hesabınıza online tahsilat",
           "Hızlı POS: en çok satan ürünler, menüler ve varyantlar tek dokunuş uzağınızda",
           "Nakit, kart ve online ödeme tek ekranda kaydedilir; gün sonu tutarı net",
         ],
@@ -361,11 +361,11 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Kasada kart terminaliyle tahsilat alıyor musunuz?",
-        a: "Uygulama içinden fiziksel kart terminaliyle tahsilat yoktur. Online ödemeler (QR menü ve self-servis) PayTR üzerinden güvenli şekilde alınır; nakit ve kart ödemeleri ise sistemde ödeme kaydı olarak tutulur, gün sonu raporunuza işlenir.",
+        a: "Uygulama içinden fiziksel kart terminaliyle tahsilat yoktur. Online ödemeler (QR menü ve self-servis) işletmenin kendi PayTR veya iyzico hesabı üzerinden alınır, para doğrudan size geçer; nakit ve kart ödemeleri ise sistemde ödeme kaydı olarak tutulur, gün sonu raporunuza işlenir.",
       },
       {
         q: "Yemek kartı (Multinet, Sodexo) ile online ödeme var mı?",
-        a: "Hayır, yemek kartlarıyla online tahsilat sunmuyoruz. Online ödemeler PayTR ile işlenir; yemek kartı ödemesini kasada ödeme yöntemi olarak kaydedebilirsiniz.",
+        a: "Hayır, yemek kartlarıyla online tahsilat sunmuyoruz. Online ödemeler sizin kendi PayTR veya iyzico hesabınızla işlenir; yemek kartı ödemesini kasada ödeme yöntemi olarak kaydedebilirsiniz.",
       },
       {
         q: "Kullanmak için mobil uygulama indirmek gerekiyor mu?",
@@ -380,13 +380,13 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
         "QR menü, self-servis ödeme, tek dokunuşluk POS ve mutfak ekranı; masadan, paketten ve Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek'ten (ön kayıt açık) gelen tüm siparişler tek akışta buluşur.",
     },
     intro:
-      "Fast food işletmesinde her şey öğle ve akşam patlamasında belli olur: kasada uzayan kuyruk, mutfakta biriken fişler, aynı anda üç farklı teslimat platformundan çalan siparişler ve 'bu neydi, kimindi' karmaşası. HummyTummy tam bu yoğunluk için tasarlandı. Müşteri masadaki QR koddan sipariş verir, self-servis ekranda PayTR ile online öder; kasadaki personel hızlı POS ile en çok satan ürünleri tek dokunuşta seçer. Masadan, paketten ve teslimat platformlarından gelen her sipariş şubenin tek mutfak ekranında geliş sırasına göre toplanır, hazırlanıyor ve hazır durumlarıyla takip edilir. Tek hesaptan tüm şubelerinizin cirosunu, en çok satan ürünlerini ve saatlik yoğunluğunu kural tabanlı raporlarla görürsünüz — kağıt fiş, dağınık tablet ve yanlış anlaşılan sipariş devri kapanır.",
+      "Fast food işletmesinde her şey öğle ve akşam patlamasında belli olur: kasada uzayan kuyruk, mutfakta biriken fişler, aynı anda üç farklı teslimat platformundan çalan siparişler ve 'bu neydi, kimindi' karmaşası. HummyTummy tam bu yoğunluk için tasarlandı. Müşteri masadaki QR koddan sipariş verir, self-servis ekranda online öder (para doğrudan sizin PayTR/iyzico hesabınıza geçer); kasadaki personel hızlı POS ile en çok satan ürünleri tek dokunuşta seçer. Masadan, paketten ve teslimat platformlarından gelen her sipariş şubenin tek mutfak ekranında geliş sırasına göre toplanır, hazırlanıyor ve hazır durumlarıyla takip edilir. Tek hesaptan tüm şubelerinizin cirosunu, en çok satan ürünlerini ve saatlik yoğunluğunu kural tabanlı raporlarla görürsünüz — kağıt fiş, dağınık tablet ve yanlış anlaşılan sipariş devri kapanır.",
     why: [
       "Yoğun saatte hız: QR menü, self-servis ödeme ve hızlı POS birlikte kuyruğu eritir",
       "Sipariş doğruluğu: seçim müşteriden dijital olarak mutfağa düşer, yanlış anlaşılan sipariş biter",
       "Tek panelde çok kanal: masa, paket ve dört teslimat platformu (platform onayları sürüyor, ön kayıt açık) aynı akışta birleşir",
       "Çok şube tek merkez: her şubenin cirosu, ürünleri ve mutfak akışı tek hesaptan yönetilir",
-      "Online tahsilat: self-servis ve QR ödemede PayTR ile güvenli, kuyruksuz ödeme",
+      "Online tahsilat: QR'dan ödemede para doğrudan sizin PayTR/iyzico hesabınıza geçer",
       "Kural tabanlı raporlar: en çok satan ürün, saatlik yoğunluk ve şube karşılaştırması net rakamlarla",
     ],
   },
@@ -420,7 +420,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
           "Mozzarella, hamur ve sos stoğunu takip et; kritik seviyede uyarı al",
           "QR menü ile müşteri karekodu okutup güncel menüyü ve fiyatları görür",
           "Gün sonu ciro, en çok satan pizzalar ve kanal (salon/paket/gel-al) kırılımı",
-          "Online tahsilat PayTR ile; kasada veya kapıda alınan kart/nakit ödemeleri adisyona kayıt olarak işle",
+          "Online tahsilat kendi PayTR/iyzico hesabınıza; kasada veya kapıda alınan kart/nakit ödemeleri adisyona kayıt olarak işle",
         ],
       },
     ],
@@ -451,7 +451,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Müşteri QR menüden ödeme yapabilir mi, kart terminaliyle tahsilat var mı?",
-        a: "Müşteri QR menüyü okutup güncel menüyü görür ve sipariş verir. Online tahsilat PayTR altyapısıyla yapılır. Kart ödemesini fiziksel terminalle bu panelden tahsil etmeyiz; kasada veya kapıda alınan kart ve nakit ödemeleri adisyona kayıt olarak işlersiniz.",
+        a: "Müşteri QR menüyü okutup güncel menüyü görür ve sipariş verir. Masadan ödemeyi açarsanız online tahsilat sizin kendi PayTR veya iyzico hesabınız üzerinden yapılır, para doğrudan size geçer. Kart ödemesini fiziksel terminalle bu panelden tahsil etmeyiz; kasada veya kapıda alınan kart ve nakit ödemeleri adisyona kayıt olarak işlersiniz.",
       },
     ],
     ctaTitle:
@@ -485,7 +485,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
         bullets: [
           "Dört teslimat platformunun siparişi tek panelde, ayrı ayrı tablet dolaşmadan yönetilir (platform onayları sürüyor, ön kayıt açık)",
           "Platform siparişi de salon siparişiyle aynı mutfak ekranına düşer, hazırlık akışı bölünmez",
-          "QR menüyle masadaki misafir garson beklemeden sipariş verir, PayTR ile online tahsilat yapılabilir",
+          "QR menüyle masadaki misafir garson beklemeden sipariş verir, kendi PayTR/iyzico hesabınıza online tahsilat yapılabilir",
           "Kanal bazında satış: online mu, salon mu, paket mi çok satıyor tek raporda görünür",
         ],
       },
@@ -515,7 +515,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       "Şube başına tek mutfak ekranı (KDS): onaylanan sipariş anında mutfağa düşer, kağıt fiş kargaşası biter",
       "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde (platform onayları sürüyor, ön kayıt açık); hiçbir online sipariş gözden kaçmaz",
       "Reçete bazlı stok ve maliyet: satılan her burgerde malzeme düşer, kritik stok uyarı verir",
-      "QR menüyle masadaki misafir garson beklemeden sipariş verir, online tahsilat PayTR ile alınır",
+      "QR menüyle masadaki misafir garson beklemeden sipariş verir, online tahsilat kendi PayTR/iyzico hesabınıza alınır",
       "Çoklu şube tek panelde: her şubenin cirosu, en çok satan burgeri ve maliyeti karşılaştırılabilir",
     ],
     faq: [
@@ -537,7 +537,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Müşteri masadan kartla veya online ödeyebilir mi?",
-        a: "QR menüden verilen siparişlerde online tahsilat PayTR altyapısıyla alınabilir. Nakit ve kart ödemeleri kasada kaydedilir; sistem entegre kart ödeme terminaliyle tahsilat yapmaz, kart ödemesi kayıt olarak işlenir.",
+        a: "QR menüden verilen siparişlerde online tahsilat işletmenin kendi PayTR veya iyzico hesabına alınabilir. Nakit ve kart ödemeleri kasada kaydedilir; sistem entegre kart ödeme terminaliyle tahsilat yapmaz, kart ödemesi kayıt olarak işlenir.",
       },
     ],
     ctaTitle: "Burgerciliğini hızlandırmaya hazır mısın?",
@@ -606,7 +606,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Ödeme türlerini nasıl alıyorum?",
-        a: "Kasada nakit, kart ve diğer ödeme türlerini adisyona işaretlersiniz; kart, entegre terminal tahsilatı olarak değil, ödeme türü olarak kaydedilir. Online ödeme tarafında ise PayTR altyapısı kullanılır.",
+        a: "Kasada nakit, kart ve diğer ödeme türlerini adisyona işaretlersiniz; kart, entegre terminal tahsilatı olarak değil, ödeme türü olarak kaydedilir. Online ödeme tarafında ise kendi PayTR veya iyzico hesabınız kullanılır; para doğrudan size geçer.",
       },
       {
         q: "Donanım olarak ne gerekiyor?",

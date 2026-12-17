@@ -6,8 +6,11 @@ import {
   HttpCode,
   Header,
   Optional,
+  Param,
   UseGuards,
 } from "@nestjs/common";
+import { PrismaService } from "../../../prisma/prisma.service";
+import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
 import { ConfigService } from "@nestjs/config";
 import { Public } from "../../auth/decorators/public.decorator";
 import { verifyCallbackHash } from "./paytr-hash.util";
@@ -70,7 +73,109 @@ export class PaytrWebhookController {
     // always provides both.
     @Optional() private readonly sessions?: PaytrSessionService,
     @Optional() private readonly billing?: TenantBillingProfileService,
+    @Optional() private readonly merchantGateway?: MerchantGatewayService,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
+
+  /**
+   * Notification URL a RESTAURANT sets in its own PayTR store panel
+   * ("Bildirim URL"). QR self-pay money is collected on that store, so the
+   * callback is signed with the restaurant's merchant_key/salt, not ours.
+   * Only self-pay ("SP") intents of that same tenant are settled here.
+   */
+  @Post("merchant/:tenantId")
+  @Public()
+  @UseGuards(PaytrIpAllowlistGuard)
+  @HttpCode(200)
+  @Header("Content-Type", "text/plain")
+  async handleMerchant(
+    @Param("tenantId") tenantId: string,
+    @Body() body: PaytrCallbackBody,
+  ): Promise<string> {
+    const merchantOid = body.merchant_oid ?? "";
+    if (!/^[0-9a-f-]{36}$/i.test(tenantId) || !this.merchantGateway) {
+      return "FAIL";
+    }
+    const merchant = await this.merchantGateway.paytrOverride(tenantId);
+    if (!merchant) {
+      this.logger.error(
+        `Restaurant PayTR callback for tenant=${tenantId} oid=${merchantOid} but no PayTR account is connected — FAIL so PayTR retries`,
+      );
+      return "FAIL";
+    }
+    if (
+      !verifyCallbackHash({
+        merchantOid,
+        merchantSalt: merchant.merchantSalt,
+        status: body.status ?? "",
+        totalAmount: body.total_amount ?? "",
+        merchantKey: merchant.merchantKey,
+        providedHash: body.hash ?? "",
+      })
+    ) {
+      this.logger.warn(
+        `Rejected restaurant PayTR callback with bad hash tenant=${tenantId} oid=${merchantOid}`,
+      );
+      return "FAIL";
+    }
+    if (!merchantOid.startsWith("SP")) {
+      // The restaurant may also sell elsewhere through the same store;
+      // nothing of ours to settle. OK stops PayTR from retrying.
+      this.logger.warn(
+        `Restaurant PayTR callback tenant=${tenantId} for non-self-pay oid=${merchantOid} — acknowledged, ignored`,
+      );
+      return "OK";
+    }
+    const intent = await this.prisma?.pendingSelfPayment.findUnique({
+      where: { merchantOid },
+      select: { tenantId: true },
+    });
+    if (!intent || intent.tenantId !== tenantId) {
+      this.logger.warn(
+        `Restaurant PayTR callback tenant=${tenantId} oid=${merchantOid} does not belong to that tenant — acknowledged, ignored`,
+      );
+      return "OK";
+    }
+    if (String(body.test_mode ?? "") === "1" && merchant.testMode === "0") {
+      this.logger.warn(
+        `Restaurant PayTR TEST-mode notification tenant=${tenantId} oid=${merchantOid} while the account is live — acknowledged, nothing settled`,
+      );
+      return "OK";
+    }
+    return this.settleSelfPay(merchantOid, body);
+  }
+
+  private async settleSelfPay(
+    merchantOid: string,
+    body: PaytrCallbackBody,
+  ): Promise<string> {
+    const status = body.status ?? "";
+    try {
+      await this.sessions?.markOutcome(
+        merchantOid,
+        status === "success" ? "completed" : "failed",
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Could not mark payment session outcome for oid=${merchantOid}: ${(err as Error).message}`,
+      );
+    }
+    try {
+      if (status === "success") {
+        await this.selfPay.handleWebhookSuccess(merchantOid, body.payment_type);
+      } else {
+        await this.selfPay.handleWebhookFailure(
+          merchantOid,
+          body.failed_reason_msg ?? body.failed_reason_code,
+        );
+      }
+    } catch (err) {
+      this.logger.error(
+        `Self-pay settlement raised for oid=${merchantOid}: ${(err as Error).message}`,
+      );
+    }
+    return "OK";
+  }
 
   @Post()
   @Public()

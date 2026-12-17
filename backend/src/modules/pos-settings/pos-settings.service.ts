@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { UpdatePosSettingsDto } from "./dto/update-pos-settings.dto";
+import { hasActiveMerchantGateway } from "../merchant-gateway/merchant-gateway.constants";
 
 @Injectable()
 export class PosSettingsService {
@@ -72,6 +73,20 @@ export class PosSettingsService {
       // Note: Tableless mode and customer ordering can now work together
       // - With tableId: DINE_IN order (customer scans table QR)
       // - Without tableId (tableless mode): COUNTER order (customer orders without table)
+
+      // Self-pay collects the diner's card payment straight into the
+      // restaurant's OWN PayTR/iyzico account, so it can only be switched
+      // on once that account is connected (Settings > Masadan ödeme).
+      if (
+        updateDto.enableCustomerSelfPay === true &&
+        existing?.enableCustomerSelfPay !== true &&
+        !(await hasActiveMerchantGateway(tx as any, tenantId))
+      ) {
+        throw new BadRequestException(
+          "Masadan ödemeyi açmak için önce restoranınızın kendi PayTR veya iyzico hesabını bağlayın. " +
+            "Ödemeler doğrudan sizin hesabınıza geçer.",
+        );
+      }
 
       // Validation: Customer ordering requires two-step checkout
       if (updateDto.enableCustomerOrdering === true) {
