@@ -17,6 +17,7 @@ import { MenuModule } from "./modules/menu/menu.module";
 import { TablesModule } from "./modules/tables/tables.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { OrderControlsModule } from "./modules/order-controls/order-controls.module";
+import { PrivacyModule } from "./modules/privacy/privacy.module";
 import { KdsModule } from "./modules/kds/kds.module";
 import { StockModule } from "./modules/stock/stock.module";
 import { ReportsModule } from "./modules/reports/reports.module";
@@ -108,6 +109,7 @@ import { validate } from "./config/env.validation";
     TablesModule,
     OrdersModule,
     OrderControlsModule,
+    PrivacyModule,
     KdsModule,
     StockModule,
     ReportsModule,

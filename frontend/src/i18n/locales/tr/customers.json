@@ -113,5 +113,12 @@
     "save": "Kaydet",
     "saved": "Sadakat kuralları kaydedildi",
     "saveFailed": "Sadakat kuralları kaydedilemedi"
+  },
+  "privacy": {
+    "export": "Verilerini indir (KVKK)",
+    "anonymize": "Kişisel verileri sil",
+    "confirmAnonymize": "{{name}} için ad, telefon, e-posta, adres ve doğum günü kalıcı olarak silinsin mi? Siparişler kişi bilgisi olmadan kalır. Geri alınamaz.",
+    "anonymized": "Kişisel veriler silindi",
+    "failed": "İşlem tamamlanamadı. Tekrar deneyin."
   }
 }

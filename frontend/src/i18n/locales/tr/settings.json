@@ -11,7 +11,8 @@
     "partnerKeys": "Partner API Anahtarları",
     "paymentTerminals": "Kart Terminalleri",
     "shifts": "Vardiya Şablonları",
-    "schedule": "Program"
+    "schedule": "Program",
+    "accountData": "Hesap ve veriler"
   },
   "paymentTerminals": {
     "title": "Kart Terminalleri",
@@ -869,5 +870,20 @@
     "bankHowPayfor": "QNB'den \"3D Host\" yetkili PayFor sanal POS isteyin. MerchantID, API Kullanıcı Kodu (UserCode) ve 3D Güvenlik Anahtarı QNB sanal POS panelinizde yer alır.",
     "bankHowAkbankpos": "Akbank'tan \"3D Pay Hosting\" yetkili yeni sanal POS isteyin. merchantSafeId (Üye İşyeri No), terminalSafeId (Terminal No) ve Gizli Anahtar Akbank sanal POS panelinizde yer alır. Akbank POS'unuz eski Nestpay ise \"Akbank (eski sanal POS, Nestpay)\" seçin.",
     "bankHowPayflex": "VakıfBank'tan \"Ortak Ödeme Sayfası\" yetkili sanal POS isteyin. Üye İşyeri No (HostMerchantId), Terminal No (HostTerminalId) ve üye işyeri şifresi VakıfBank sanal POS panelinizde yer alır. Her ödemenin sonucunu sunucumuz bankaya sorar, bu yüzden 3D anahtarı gerekmez."
+  },
+  "accountData": {
+    "title": "Hesap ve veriler",
+    "description": "KVKK kapsamındaki haklarınız: verilerinizi indirin veya hesabınızın kapatılmasını isteyin.",
+    "exportTitle": "Tüm verilerinizi indirin",
+    "exportDesc": "Menü, siparişler, müşteriler, rezervasyonlar, personel ve giderler tek bir JSON dosyasında.",
+    "exportButton": "Verileri indir",
+    "closeTitle": "Hesabı kapat",
+    "closeDesc": "Talebiniz HummyTummy'ye ulaşır ve en geç 30 gün içinde sonuçlanır. Fatura ve mali kayıtlar yasal süre boyunca saklanır. Önce verilerinizi indirin.",
+    "password": "Şifreniz",
+    "reason": "Neden (isteğe bağlı)",
+    "closeButton": "Hesap kapatma talebi gönder",
+    "closeConfirm": "Bu işletmenin hesabını kapatma talebi gönderilsin mi?",
+    "closeRequested": "Talebiniz alındı. 30 gün içinde e-postayla dönüş yapacağız.",
+    "failed": "İşlem tamamlanamadı. Tekrar deneyin."
   }
 }

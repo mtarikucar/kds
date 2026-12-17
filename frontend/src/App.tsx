@@ -173,6 +173,9 @@ const PaymentResultPage = lazyWithReload(
 const SettingsLayout = lazyWithReload(
   () => import("./pages/settings/SettingsLayout"),
 );
+const AccountDataSettingsPage = lazyWithReload(
+  () => import("./pages/settings/AccountDataSettingsPage"),
+);
 const POSSettingsPage = lazyWithReload(
   () => import("./pages/settings/POSSettingsPage"),
 );
@@ -646,6 +649,7 @@ function App() {
                 element={<Navigate to="/admin/license" replace />}
               />
               <Route path="pos" element={<POSSettingsPage />} />
+              <Route path="account" element={<AccountDataSettingsPage />} />
               <Route path="qr-menu" element={<QRMenuSettingsPage />} />
               <Route path="reports" element={<ReportsSettingsPage />} />
               {/* Özel marka + alan adı ücretsiz çekirdeğe dahildir

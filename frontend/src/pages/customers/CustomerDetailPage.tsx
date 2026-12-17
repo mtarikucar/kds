@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import CustomerAccountCard from '../../features/customers/CustomerAccountCard';
+import CustomerPrivacyActions from '../../features/privacy/CustomerPrivacyActions';
 import { Customer } from '../../types';
 // deep-review FM6: TRY-only currency regression — money fields hard-coded '$'.
 import { useCurrency } from '../../hooks/useCurrency';
@@ -64,7 +65,8 @@ const CustomerDetailPage = () => {
             </span>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <CustomerPrivacyActions customerId={typedCustomer.id} name={typedCustomer.name} />
           <Button variant="outline" size="sm" onClick={() => setIsEditModalOpen(true)}>
             <Edit className="h-4 w-4 mr-1" />
             {t('customers.editCustomer')}
