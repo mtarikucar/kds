@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNotEmpty } from "class-validator";
+import { IsString, IsOptional, IsNotEmpty, MaxLength } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class GoogleAuthDto {
@@ -9,6 +9,12 @@ export class GoogleAuthDto {
   @IsString()
   @IsNotEmpty()
   credential: string;
+
+  @ApiProperty({ required: false, description: "2FA code when enabled" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(14)
+  totpCode?: string;
 }
 
 export class AppleAuthDto {
@@ -35,4 +41,10 @@ export class AppleAuthDto {
   @IsOptional()
   @IsString()
   lastName?: string;
+
+  @ApiProperty({ required: false, description: "2FA code when enabled" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(14)
+  totpCode?: string;
 }
