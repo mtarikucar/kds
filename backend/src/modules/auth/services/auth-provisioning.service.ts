@@ -4,6 +4,7 @@ import { addDays } from "date-fns";
 import * as Sentry from "@sentry/node";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { PlanProjectorService } from "../../entitlements/plan-projector.service";
+import { EmailService } from "../../../common/services/email.service";
 import {
   HARD_RESTRICTED_ROLES,
   UserRole,
@@ -61,7 +62,56 @@ export class AuthProvisioningService {
     // Optional so the service stays constructable bare in unit tests and in
     // AuthService's in-place fallback wiring.
     @Optional() private readonly projector?: PlanProjectorService,
+    @Optional() private readonly email?: EmailService,
   ) {}
+
+  /**
+   * Tell the operator a new restaurant just signed up.
+   *
+   * With zero customers every signup is a lead, and the system used to stay
+   * silent: a real restaurant registered, verified its email and left three
+   * minutes later without anyone noticing. Goes to ADMIN_EMAIL (the same
+   * inbox the contact form uses) with the details needed to call them back.
+   *
+   * Best-effort and never awaited by the signup path's success: a mail
+   * failure must not fail the registration.
+   */
+  async announceNewTenant(tenantId: string, via: string): Promise<void> {
+    if (!this.email) return;
+    try {
+      const tenant = await this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true, subdomain: true, createdAt: true },
+      });
+      const admin = await this.prisma.user.findFirst({
+        where: { tenantId, role: UserRole.ADMIN },
+        orderBy: { createdAt: "asc" },
+        select: { firstName: true, lastName: true, email: true, phone: true },
+      });
+      if (!tenant || !admin) return;
+      await this.email.sendEmail({
+        to: process.env.ADMIN_EMAIL || "contact@hummytummy.com",
+        subject: `Yeni kayıt: ${tenant.name}`,
+        template: "new-signup-admin",
+        context: {
+          restaurantName: tenant.name,
+          subdomain: tenant.subdomain,
+          contactName:
+            `${admin.firstName ?? ""} ${admin.lastName ?? ""}`.trim(),
+          email: admin.email,
+          phone: admin.phone ?? "-",
+          via,
+          createdAt: tenant.createdAt.toLocaleString("tr-TR", {
+            timeZone: "Europe/Istanbul",
+          }),
+        },
+      });
+    } catch (err) {
+      this.logger.warn(
+        `New-signup notification failed for tenant=${tenantId}: ${(err as Error).message}`,
+      );
+    }
+  }
 
   /**
    * Project the free core onto a freshly created tenant, right after its
@@ -411,6 +461,7 @@ export class AuthProvisioningService {
     }
 
     await this.projectNewTenant(user.tenantId);
+    void this.announceNewTenant(user.tenantId, "Google/Apple");
 
     // Track new social auth registration in Sentry — email + name omitted
     // (PII scrub policy). restaurantName is business metadata not PII.
