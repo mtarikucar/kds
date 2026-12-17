@@ -1260,7 +1260,8 @@
     "clearFilters": "Filtrlarni tozalash",
     "notesPlaceholder": "Masalan: piyozsiz, ko'proq sous...",
     "arView": "3D / AR'da ko'rish",
-    "ingredients": "Tarkibi"
+    "ingredients": "Tarkibi",
+    "soldByWeight": "Bu mahsulot vazn bo'yicha sotiladi. Iltimos, ofitsiantga buyurtma bering."
   },
   "qr": {
     "shareText": "Menyumizni ko'ring",

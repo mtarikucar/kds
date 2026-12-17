@@ -317,5 +317,9 @@
     "saveFailed": "Brendni saqlab bo'lmadi",
     "categoryBrand": "Brend",
     "mainBrand": "Asosiy brend"
+  },
+  "weight": {
+    "soldByWeight": "Vazn bo'yicha sotiladi (kg)",
+    "soldByWeightHint": "Narx 1 kilogramm uchun. Kassir har sotuvda vaznni kiritadi yoki USB tarozidan o'qiydi."
   }
 }

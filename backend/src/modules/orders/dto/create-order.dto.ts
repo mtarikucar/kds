@@ -97,6 +97,18 @@ export class CreateOrderItemDto {
 
   @ApiPropertyOptional({
     description:
+      "Tartılı satış: weighed grams for a soldByWeight product (required for those, ignored otherwise)",
+    minimum: 1,
+    maximum: 100000,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100000)
+  weightGrams?: number;
+
+  @ApiPropertyOptional({
+    description:
       "İkram: serve this line free. Needs ITEM_COMP permission (or a manager approval PIN) and a reason.",
   })
   @IsOptional()

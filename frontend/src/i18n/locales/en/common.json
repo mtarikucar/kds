@@ -1280,7 +1280,8 @@
     "clearFilters": "Clear filters",
     "notesPlaceholder": "E.g., No onions, extra sauce...",
     "arView": "View in 3D / AR",
-    "ingredients": "Ingredients"
+    "ingredients": "Ingredients",
+    "soldByWeight": "This item is sold by weight. Please order it from your waiter."
   },
   "qr": {
     "shareText": "Check out our menu",

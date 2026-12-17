@@ -483,20 +483,23 @@ enum ProductType {
 }
 
 model Product {
-  id          String      @id @default(uuid())
-  name        String
-  description String?
-  productType ProductType @default(STANDARD)
+  id           String      @id @default(uuid())
+  name         String
+  description  String?
+  productType  ProductType @default(STANDARD)
+  // Tartılı satış: price is per kilogram; each line carries its weight
+  // (OrderItem.weightGrams) and is charged price x kg.
+  soldByWeight Boolean     @default(false)
   // Customer-facing "içindekiler" (contents/ingredients) shown on the QR menu.
   // Distinct from the internal Recipe (stock-item deduction, not customer-facing).
-  ingredients String?
-  price       Decimal     @db.Decimal(14, 2)
+  ingredients  String?
+  price        Decimal     @db.Decimal(14, 2)
   // Unit COST of the finished product (what it costs to make/buy), distinct
   // from `price` (retail sell price). Drives at-cost inventory valuation,
   // gross margin and menu engineering for products WITHOUT a recipe (recipe
   // products derive cost from plate costing). Nullable: unset = "no cost basis".
-  costPrice   Decimal?    @db.Decimal(14, 2)
-  image       String? // Legacy field, kept for backwards compatibility
+  costPrice    Decimal?    @db.Decimal(14, 2)
+  image        String? // Legacy field, kept for backwards compatibility
 
   // 3D / AR (menu AI-AR feature, Phase 2). A dish photo can be turned into a
   // 3D model via Meshy; the QR menu then offers "view in AR on your table".
@@ -1101,6 +1104,9 @@ model Order {
 model OrderItem {
   id            String  @id @default(uuid())
   quantity      Int
+  // Tartılı satış: weighed amount of a soldByWeight product. unitPrice is
+  // then price-per-kg x kg (so subtotal = quantity x unitPrice still holds).
+  weightGrams   Int?
   unitPrice     Decimal @db.Decimal(14, 2)
   subtotal      Decimal @db.Decimal(14, 2)
   modifierTotal Decimal @default(0) @db.Decimal(14, 2) // Total cost of modifiers

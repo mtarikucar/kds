@@ -317,5 +317,9 @@
     "saveFailed": "Marka kaydedilemedi",
     "categoryBrand": "Marka",
     "mainBrand": "Ana marka"
+  },
+  "weight": {
+    "soldByWeight": "Kilo ile satılır",
+    "soldByWeightHint": "Fiyat 1 kilogram içindir. Kasiyer her satışta ağırlığı kasada girer ya da USB teraziden okur."
   }
 }

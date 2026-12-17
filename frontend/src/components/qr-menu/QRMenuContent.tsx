@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -200,6 +201,12 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
   const handleQuickAdd = useCallback((product: Product, e: React.MouseEvent) => {
     e.stopPropagation();
 
+    // Tartılı satış: weighed at the counter, not orderable from the phone.
+    if (product.soldByWeight) {
+      toast.info(t('qrMenu.soldByWeight'));
+      return;
+    }
+
     const hasRequiredModifiers = product.modifierGroups?.some(
       group => group.isRequired || group.minSelections > 0
     );
@@ -215,7 +222,7 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
     addItem(product, 1, []);
     setAddedProductId(product.id);
     setTimeout(() => setAddedProductId(null), 1500);
-  }, [addItem]);
+  }, [addItem, t]);
 
   const setCategoryRef = useCallback((categoryId: string) => (el: HTMLDivElement | null) => {
     if (el) {
