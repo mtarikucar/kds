@@ -40,6 +40,11 @@ import {
   reverseAccountCharge,
 } from "../../customers/account/customer-account.ledger";
 import {
+  pointsForAmount,
+  refundLoyaltyPoints,
+  spendLoyaltyPoints,
+} from "../../customers/loyalty-tender";
+import {
   HotelPmsService,
   PostedRoomCharge,
 } from "../../hotel-pms/hotel-pms.service";
@@ -387,6 +392,18 @@ export class PaymentsService {
             "A customer must be selected to put the bill on account",
           );
         }
+        if (
+          createPaymentDto.method === PaymentMethod.LOYALTY &&
+          !createPaymentDto.customerId
+        ) {
+          throw new BadRequestException(
+            "Select the customer whose points pay the bill",
+          );
+        }
+        if (createPaymentDto.method === PaymentMethod.LOYALTY) {
+          // Fails fast on an amount that isn't a whole number of points.
+          pointsForAmount(createPaymentDto.amount);
+        }
         if (createPaymentDto.method === PaymentMethod.HOUSE) {
           throw new BadRequestException(
             "HOUSE is recorded through the write-off endpoint only",
@@ -600,7 +617,8 @@ export class PaymentsService {
                     : createPaymentDto.transactionId,
                   idempotencyKey: createPaymentDto.idempotencyKey,
                   receiptSnapshot,
-                  ...(createPaymentDto.method === PaymentMethod.ACCOUNT
+                  ...(createPaymentDto.method === PaymentMethod.ACCOUNT ||
+                  createPaymentDto.method === PaymentMethod.LOYALTY
                     ? { customerId: createPaymentDto.customerId }
                     : {}),
                   ...(roomPosted && !createPaymentDto.notes
@@ -651,6 +669,19 @@ export class PaymentsService {
                   orderId,
                   paymentId: payment.id,
                   userId: initiatedByUserId,
+                });
+              }
+
+              // Puanla ödeme: spend the points in the same transaction (a
+              // short balance rolls the payment back).
+              if (createPaymentDto.method === PaymentMethod.LOYALTY) {
+                await spendLoyaltyPoints(tx, {
+                  tenantId,
+                  customerId: createPaymentDto.customerId!,
+                  amount: createPaymentDto.amount,
+                  orderId,
+                  orderNumber: order.orderNumber,
+                  paymentId: payment.id,
                 });
               }
 
@@ -846,6 +877,16 @@ export class PaymentsService {
           // account.
           if (payment.method === PaymentMethod.ACCOUNT) {
             await reverseAccountCharge(tx, tenantId, id);
+          }
+          // A refunded puanla ödeme gives the points back.
+          if (payment.method === PaymentMethod.LOYALTY && payment.customerId) {
+            await refundLoyaltyPoints(tx, {
+              tenantId,
+              customerId: payment.customerId,
+              amount: payment.amount,
+              orderId: payment.orderId,
+              paymentId: id,
+            });
           }
 
           // Free the per-item allocations linked to this payment. The

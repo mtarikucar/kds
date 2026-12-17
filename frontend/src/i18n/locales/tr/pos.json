@@ -114,7 +114,8 @@
       "card": "Kart",
       "digital": "Dijital Ödeme",
       "account": "Veresiye",
-      "room": "Oda hesabı"
+      "room": "Oda hesabı",
+      "loyalty": "Puan"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -151,6 +152,14 @@
       "loadFailed": "Otel sisteminden misafir listesi alınamadı.",
       "empty": "Konaklayan misafir bulunamadı.",
       "note": "Tutar misafirin otel hesabına (folyo) yazılır; ödemeyi çıkışta otel alır ve faturayı otel keser."
+    },
+    "loyalty": {
+      "open": "Müşteri puanıyla öde",
+      "title": "Puanla öde",
+      "none": "Puanı olan müşteri bulunamadı",
+      "points": "{{points}} puan ({{amount}})",
+      "spend": "{{points}} puan kullan, {{amount}} düş",
+      "applied": "{{points}} puan kullanıldı, {{amount}} düşüldü"
     }
   },
   "checkout": "Ödeme",

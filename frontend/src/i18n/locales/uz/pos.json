@@ -115,7 +115,8 @@
       "card": "Karta",
       "digital": "Elektron to'lov",
       "account": "Nasiya",
-      "room": "Xona hisobiga"
+      "room": "Xona hisobiga",
+      "loyalty": "Ball"
     },
     "transactionIdLabel": "Tranzaksiya ID (Ixtiyoriy)",
     "transactionIdPlaceholder": "Tranzaksiya ID kiriting",
@@ -152,6 +153,14 @@
       "loadFailed": "Mehmonxona tizimidan mehmonlar ro'yxatini olib bo'lmadi.",
       "empty": "Yashayotgan mehmon topilmadi.",
       "note": "Summa mehmonning mehmonxona hisobiga (folio) yoziladi; to'lovni chiqishda mehmonxona oladi va hisob-fakturani beradi."
+    },
+    "loyalty": {
+      "open": "Mijoz ballari bilan to'lash",
+      "title": "Ball bilan to'lash",
+      "none": "Balli mijoz topilmadi",
+      "points": "{{points}} ball ({{amount}})",
+      "spend": "{{points}} ball ishlatish, {{amount}} ayirish",
+      "applied": "{{points}} ball ishlatildi, {{amount}} ayirildi"
     }
   },
   "notifications": {
