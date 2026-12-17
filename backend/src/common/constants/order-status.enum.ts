@@ -51,6 +51,14 @@ export enum PaymentMethod {
    */
   ROOM = "ROOM",
 
+  /**
+   * Puanla ödeme: the customer's loyalty points pay (part of) the bill.
+   * Requires `customerId`; 10 points = 1 lira (LOYALTY_CONFIG). The points
+   * are spent in the payment transaction and given back on refund. Not
+   * available for split / pay-by-items. On the fiş it is a "DİĞER" tender.
+   */
+  LOYALTY = "LOYALTY",
+
   // Meal-voucher (yemek çeki / yemek kartı) tenders. First-class TR tender
   // types so they reconcile as their own line in the payment-method breakdown
   // and the Z-report instead of collapsing into "CARD". Fiscally treated as a

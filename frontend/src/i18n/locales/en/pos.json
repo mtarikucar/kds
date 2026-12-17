@@ -115,7 +115,8 @@
       "card": "Card",
       "digital": "Digital Payment",
       "account": "On account",
-      "room": "Room charge"
+      "room": "Room charge",
+      "loyalty": "Points"
     },
     "transactionIdLabel": "Transaction ID (Optional)",
     "transactionIdPlaceholder": "Enter transaction ID",
@@ -152,6 +153,14 @@
       "loadFailed": "Could not load guests from the hotel system.",
       "empty": "No in-house guests found.",
       "note": "The amount goes on the guest's hotel folio; the hotel collects it at checkout and issues the invoice."
+    },
+    "loyalty": {
+      "open": "Pay with customer points",
+      "title": "Pay with points",
+      "none": "No customer with points found",
+      "points": "{{points}} pts ({{amount}})",
+      "spend": "Use {{points}} pts, take off {{amount}}",
+      "applied": "{{points}} pts used, {{amount}} taken off"
     }
   },
   "notifications": {

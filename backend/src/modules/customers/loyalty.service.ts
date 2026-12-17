@@ -18,7 +18,7 @@ export enum LoyaltyTier {
   PLATINUM = "PLATINUM",
 }
 
-const LOYALTY_CONFIG = {
+export const LOYALTY_CONFIG = {
   pointsPerCurrencyUnit: 1,
   currencyPerPoint: new Prisma.Decimal("0.1"),
   minRedeemPoints: 100,

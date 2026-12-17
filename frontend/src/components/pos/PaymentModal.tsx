@@ -16,6 +16,7 @@ import RoomGuestPicker from './RoomGuestPicker';
 import type { RoomChargeTarget } from '../../types';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
 import DepositSection from './DepositSection';
+import LoyaltySection from './LoyaltySection';
 import type { ApplyDepositResult } from '../../features/reservations/reservationsApi';
 
 // `customerPhone` is now fed by <PhoneInput>, which only ever emits a canonical
@@ -179,6 +180,16 @@ const PaymentModal = ({
 
         {isOpen && orderId && onDepositApplied && (
           <DepositSection orderId={orderId} onApplied={onDepositApplied} />
+        )}
+
+        {isOpen && orderId && onDepositApplied && (
+          <LoyaltySection
+            orderId={orderId}
+            total={total}
+            onPaid={(r) =>
+              onDepositApplied({ ...r, appliedAmount: '0', leftoverToRefund: '0' })
+            }
+          />
         )}
 
         <Controller

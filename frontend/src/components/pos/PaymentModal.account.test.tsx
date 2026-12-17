@@ -5,6 +5,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string, fb?: any) => (typeof fb === 'string' ? fb : k) }),
 }));
 vi.mock('./DepositSection', () => ({ default: () => null }));
+vi.mock('./LoyaltySection', () => ({ default: () => null }));
 vi.mock('../../hooks/useFormatCurrency', () => ({
   useFormatCurrency: () => (n: number) => `${n} TL`,
 }));
