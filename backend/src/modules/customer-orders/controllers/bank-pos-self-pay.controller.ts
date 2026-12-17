@@ -1,9 +1,9 @@
 import {
+  All,
   Controller,
   Get,
   Logger,
   Param,
-  Post,
   Query,
   Req,
   Res,
@@ -17,7 +17,10 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
 import {
   buildBankForm,
+  findBank,
   parseBankResult,
+  payflexQueryResult,
+  payflexRegister,
   renderAutoPostPage,
 } from "../../merchant-gateway/bank-pos";
 import { CustomerSelfPayService } from "../services/customer-self-pay.service";
@@ -26,15 +29,18 @@ const OID_RE = /^SP[A-Za-z0-9]{1,62}$/;
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
 /**
- * QR self-pay through the RESTAURANT's own bank virtual POS (Nestpay banks,
- * Garanti BBVA). Two legs:
+ * QR self-pay through the RESTAURANT's own bank virtual POS (see
+ * merchant-gateway/bank-pos.ts for the banks). Two legs:
  *
  *  1. GET  .../start  — the diner's browser lands here from the pay button;
  *     we answer with a page that auto-posts a form signed with the
  *     restaurant's store key to the bank's hosted 3-D payment page.
- *  2. POST (callback) — the bank posts the signed result back here from the
- *     diner's browser. The signature is checked with the store key, and the
- *     order id and amount must match the intent before anything is settled.
+ *     VakıfBank instead: we register the payment server-to-server and
+ *     redirect the diner to the bank's page.
+ *  2. Callback — the bank sends the diner's browser back here with the
+ *     result. Form banks sign it with the store key; for VakıfBank we ask
+ *     the bank's API what happened. The order id (and amount, where the
+ *     bank reports it) must match the intent before anything is settled.
  */
 @Controller("webhooks/bank-pos")
 export class BankPosSelfPayController {
@@ -99,6 +105,23 @@ export class BankPosSelfPayController {
     }
 
     const callback = this.gateway.bankCallbackUrl(tenantId, intent.merchantOid);
+    res.setHeader("Cache-Control", "no-store");
+    if (findBank(cfg.bank)?.platform === "payflexcp") {
+      try {
+        const { redirectUrl } = await payflexRegister(cfg, {
+          orderId: intent.merchantOid,
+          amount: intent.amount.toFixed(2),
+          okUrl: callback,
+          failUrl: callback,
+        });
+        return res.redirect(303, redirectUrl);
+      } catch (err) {
+        this.logger.error(
+          `bank-pos payflex register failed tenant=${tenantId} oid=${intent.merchantOid}: ${(err as Error).message}`,
+        );
+        return res.redirect(303, failUrl);
+      }
+    }
     const form = buildBankForm(cfg, {
       orderId: intent.merchantOid,
       amount: intent.amount.toFixed(2),
@@ -109,7 +132,6 @@ export class BankPosSelfPayController {
     });
 
     const nonce = randomBytes(16).toString("base64");
-    res.setHeader("Cache-Control", "no-store");
     res.setHeader(
       "Content-Security-Policy",
       `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; form-action https:; base-uri 'none'; frame-ancestors 'none'`,
@@ -118,7 +140,8 @@ export class BankPosSelfPayController {
     return res.status(200).send(renderAutoPostPage(form, nonce));
   }
 
-  @Post("self-pay/:tenantId")
+  // Most banks POST the result; some (VakıfBank) may send it in the query.
+  @All("self-pay/:tenantId")
   @Public()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async callback(
@@ -142,10 +165,25 @@ export class BankPosSelfPayController {
       return res.redirect(303, okUrl);
     }
 
-    const result = parseBankResult(
-      cfg,
-      (req.body ?? {}) as Record<string, unknown>,
-    );
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const isPayflex = findBank(cfg.bank)?.platform === "payflexcp";
+    let result;
+    try {
+      result = isPayflex
+        ? // VakıfBank may return the ids in the query; they are only
+          // used to ask the bank, never trusted on their own.
+          await payflexQueryResult(cfg, {
+            ...((req.query ?? {}) as Record<string, unknown>),
+            ...body,
+          })
+        : parseBankResult(cfg, body);
+    } catch (err) {
+      // Could not ask the bank: leave the intent open, staff checks the panel.
+      this.logger.error(
+        `bank-pos result query failed tenant=${tenantId} oid=${merchantOid}: ${(err as Error).message}`,
+      );
+      return res.redirect(303, okUrl);
+    }
     if (!result.signatureOk) {
       this.logger.warn(
         `bank-pos callback bad signature tenant=${tenantId} oid=${merchantOid}`,
@@ -161,7 +199,12 @@ export class BankPosSelfPayController {
 
     try {
       if (result.status === "success") {
-        if (result.amount !== intent.amount.toFixed(2)) {
+        // An amount the bank did not sign is null; ours was locked by the
+        // signed request. A signed amount must match exactly.
+        if (
+          result.amount !== null &&
+          result.amount !== intent.amount.toFixed(2)
+        ) {
           // Signed by the bank but not what we asked for: never settle it
           // silently. Staff reconciles it in the bank panel.
           this.logger.error(

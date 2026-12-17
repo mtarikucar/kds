@@ -858,6 +858,16 @@
     "bankHowNestpay": "Terminal olgan bankingizdan \"3D Pay Hosting\" virtual POS so'rang. Karta bankning o'z sahifasida kiritiladi. Do'kon raqami va 3D kaliti bankning virtual POS panelida.",
     "bankHowGaranti": "Garanti BBVA'dan \"Umumiy to'lov sahifasi (3D_OOS_PAY)\" virtual POS so'rang. Kerakli ma'lumotlar Garanti panelida.",
     "bankCallbackBody": "Bank ruxsat etilgan qaytish manzilini so'rasa, shuni bering:",
-    "bankVerifyNote": "Banklar kartasiz kalitni tekshirishga ruxsat bermaydi, faqat format tekshiriladi. Kalit noto'g'ri bo'lsa, birinchi to'lovda bank xato beradi va pul yechilmaydi."
+    "bankVerifyNote": "Banklar kartasiz kalitni tekshirishga ruxsat bermaydi, faqat format tekshiriladi. Kalit noto'g'ri bo'lsa, birinchi to'lovda bank xato beradi va pul yechilmaydi.",
+    "bankMerchantId": "Savdo nuqtasi / do'kon raqami",
+    "bankTerminalId": "Terminal raqami",
+    "bankUserCode": "API foydalanuvchi kodi (UserCode)",
+    "bankPassword": "Virtual POS paroli",
+    "bankSecretKey": "Maxfiy kalit",
+    "bankMerchantPass": "Savdo nuqtasi kaliti (MerchantPass)",
+    "bankHowInterpos": "Denizbank'dan \"3D Host\" (umumiy to'lov sahifasi) ruxsatli InterVPOS virtual POS so'rang. ShopCode va savdo nuqtasi kaliti (MerchantPass) InterVPOS panelingizda bor.",
+    "bankHowPayfor": "QNB'dan \"3D Host\" ruxsatli PayFor virtual POS so'rang. MerchantID, API foydalanuvchi kodi (UserCode) va 3D kaliti QNB virtual POS panelingizda bor.",
+    "bankHowAkbankpos": "Akbank'dan \"3D Pay Hosting\" ruxsatli yangi virtual POS so'rang. merchantSafeId (savdo nuqtasi raqami), terminalSafeId (terminal raqami) va maxfiy kalit Akbank panelingizda bor. Akbank POS'ingiz eski Nestpay bo'lsa, \"Akbank (eski sanal POS, Nestpay)\" ni tanlang.",
+    "bankHowPayflex": "VakıfBank'dan \"Umumiy to'lov sahifasi\" (Ortak Ödeme) ruxsatli virtual POS so'rang. Savdo nuqtasi raqami (HostMerchantId), terminal raqami (HostTerminalId) va parol VakıfBank panelingizda bor. Har bir to'lov natijasini serverimiz bankdan so'raydi, shuning uchun 3D kaliti kerak emas."
   }
 }

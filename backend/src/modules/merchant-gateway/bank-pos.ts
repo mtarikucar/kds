@@ -1,86 +1,137 @@
-import { createHash, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 /**
  * Bank virtual POS ("banka sanal POS") for QR self-pay.
  *
  * Many restaurants already have a physical POS from their bank and can get
  * a virtual POS from the same bank without a new PayTR/iyzico application.
- * We support the two bank platforms that cover most Turkish banks, both in
- * their HOSTED-PAGE mode, so card data is typed on the bank's own page and
- * never touches HummyTummy (no PCI scope):
+ * Every platform here runs in its HOSTED-PAGE mode, so card data is typed on
+ * the bank's own page and never touches HummyTummy (no PCI scope):
  *
- *  - Nestpay (EST / Asseco-Payten) "3D Pay Hosting": İş Bankası, Akbank,
- *    Halkbank, Ziraat, TEB, QNB, Şekerbank.
- *  - Garanti BBVA "3D_OOS_PAY" (ortak ödeme sayfası).
+ *  - Nestpay (EST / Asseco-Payten) "3D Pay Hosting": İş Bankası, Akbank
+ *    (eski), Halkbank, Ziraat, TEB, QNB (eski), Şekerbank, ING, Anadolubank
+ *  - Garanti BBVA "3D_OOS_PAY" (ortak ödeme sayfası)
+ *  - Denizbank InterVPOS "3DHost"
+ *  - QNB PayFor "3DHost"
+ *  - Akbank Sanal POS (yeni) "3D_PAY_HOSTING"
+ *  - VakıfBank PayFlex Ortak Ödeme (server registers, then status query)
  *
- * Flow: our start page auto-POSTs a signed form to the bank, the diner pays
- * on the bank's page, the bank POSTs the signed result back to our callback.
- * The callback trusts nothing it is not able to verify with the store key.
+ * Form platforms: our start page auto-POSTs a signed form to the bank, the
+ * diner pays on the bank's page, the bank POSTs the signed result back to
+ * our callback, which trusts nothing it cannot verify with the store key.
+ * PayFlex: we register the payment server-to-server, send the diner to the
+ * bank's page, and on return ask the bank server-to-server what happened.
+ *
+ * Banks left out on purpose: Yapı Kredi / Albaraka (Posnet) and Kuveyt Türk
+ * have no hosted page, so card numbers would pass through our server;
+ * Vakıf Katılım's hosted form is unsigned and Ziraat Katılım's reply hash
+ * is known not to verify.
  */
 
-export type BankPlatform = "nestpay" | "garanti";
+export type BankPlatform =
+  | "nestpay"
+  | "garanti"
+  | "interpos"
+  | "payfor"
+  | "akbankpos"
+  | "payflexcp";
 
 export interface BankInfo {
   code: string;
   name: string;
   platform: BankPlatform;
-  /** Production 3-D gate (form action). */
+  /** Production gate (form action, or API base for PayFlex). */
   gateUrl: string;
+  /** Test gate. */
+  testGateUrl: string;
 }
 
-const NESTPAY_TEST_GATE = "https://entegrasyon.asseco-see.com.tr/fim/est3Dgate";
-const GARANTI_TEST_GATE =
-  "https://sanalposprovtest.garantibbva.com.tr/servlet/gt3dengine";
+const NESTPAY_TEST = "https://entegrasyon.asseco-see.com.tr/fim/est3Dgate";
+
+function nestpay(code: string, name: string, gateUrl: string): BankInfo {
+  return {
+    code,
+    name,
+    platform: "nestpay",
+    gateUrl,
+    testGateUrl: NESTPAY_TEST,
+  };
+}
 
 export const BANKS: BankInfo[] = [
+  nestpay(
+    "isbank",
+    "Türkiye İş Bankası",
+    "https://sanalpos.isbank.com.tr/fim/est3Dgate",
+  ),
   {
-    code: "isbank",
-    name: "Türkiye İş Bankası",
-    platform: "nestpay",
-    gateUrl: "https://sanalpos.isbank.com.tr/fim/est3Dgate",
+    code: "akbankpos",
+    name: "Akbank (yeni sanal POS)",
+    platform: "akbankpos",
+    gateUrl: "https://virtualpospaymentgateway.akbank.com/payhosting",
+    testGateUrl: "https://virtualpospaymentgatewaypre.akbank.com/payhosting",
   },
-  {
-    code: "akbank",
-    name: "Akbank",
-    platform: "nestpay",
-    gateUrl: "https://www.sanalakpos.com/fim/est3Dgate",
-  },
-  {
-    code: "halkbank",
-    name: "Halkbank",
-    platform: "nestpay",
-    gateUrl: "https://sanalpos.halkbank.com.tr/fim/est3dgate",
-  },
-  {
-    code: "ziraat",
-    name: "Ziraat Bankası",
-    platform: "nestpay",
-    gateUrl: "https://sanalpos2.ziraatbank.com.tr/fim/est3Dgate",
-  },
-  {
-    code: "teb",
-    name: "TEB",
-    platform: "nestpay",
-    gateUrl: "https://sanalpos.teb.com.tr/fim/est3Dgate",
-  },
-  {
-    code: "qnb",
-    name: "QNB",
-    platform: "nestpay",
-    gateUrl: "https://www.fbwebpos.com/fim/est3dgate",
-  },
-  {
-    code: "sekerbank",
-    name: "Şekerbank",
-    platform: "nestpay",
-    gateUrl: "https://sanalpos.sekerbank.com.tr/fim/est3Dgate",
-  },
+  nestpay(
+    "akbank",
+    "Akbank (eski sanal POS, Nestpay)",
+    "https://www.sanalakpos.com/fim/est3Dgate",
+  ),
   {
     code: "garanti",
     name: "Garanti BBVA",
     platform: "garanti",
     gateUrl: "https://sanalposprov.garanti.com.tr/servlet/gt3dengine",
+    testGateUrl:
+      "https://sanalposprovtest.garantibbva.com.tr/servlet/gt3dengine",
   },
+  nestpay(
+    "ziraat",
+    "Ziraat Bankası",
+    "https://sanalpos2.ziraatbank.com.tr/fim/est3Dgate",
+  ),
+  nestpay(
+    "halkbank",
+    "Halkbank",
+    "https://sanalpos.halkbank.com.tr/fim/est3dgate",
+  ),
+  {
+    code: "vakifbank",
+    name: "VakıfBank",
+    platform: "payflexcp",
+    gateUrl: "https://cpweb.vakifbank.com.tr/CommonPayment/api",
+    testGateUrl: "https://cptest.vakifbank.com.tr/CommonPayment/api",
+  },
+  {
+    code: "denizbank",
+    name: "Denizbank",
+    platform: "interpos",
+    gateUrl: "https://inter-vpos.com.tr/mpi/3DHost.aspx",
+    testGateUrl: "https://test.inter-vpos.com.tr/mpi/3DHost.aspx",
+  },
+  {
+    code: "qnbpayfor",
+    name: "QNB (PayFor)",
+    platform: "payfor",
+    gateUrl: "https://vpos.qnb.com.tr/Gateway/3DHost.aspx",
+    testGateUrl: "https://vpostest.qnb.com.tr/Gateway/3DHost.aspx",
+  },
+  nestpay(
+    "qnb",
+    "QNB (eski sanal POS, Nestpay)",
+    "https://www.fbwebpos.com/fim/est3dgate",
+  ),
+  nestpay("teb", "TEB", "https://sanalpos.teb.com.tr/fim/est3Dgate"),
+  nestpay("ingbank", "ING", "https://sanalpos.ingbank.com.tr/fim/est3Dgate"),
+  nestpay(
+    "sekerbank",
+    "Şekerbank",
+    "https://sanalpos.sekerbank.com.tr/fim/est3Dgate",
+  ),
+  nestpay(
+    "anadolubank",
+    "Anadolubank",
+    "https://anadolusanalpos.est.com.tr/fim/est3Dgate",
+  ),
 ];
 
 export const BANK_CODES = BANKS.map((b) => b.code);
@@ -89,15 +140,72 @@ export function findBank(code: string | undefined | null): BankInfo | null {
   return BANKS.find((b) => b.code === code) ?? null;
 }
 
+/** Which credential fields each platform needs (drives save + panel). */
+export const PLATFORM_FIELDS: Record<
+  BankPlatform,
+  {
+    terminalId: boolean;
+    userCode: boolean;
+    password: boolean;
+    storeKey: boolean;
+  }
+> = {
+  nestpay: {
+    terminalId: false,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  garanti: {
+    terminalId: true,
+    userCode: false,
+    password: true,
+    storeKey: true,
+  },
+  interpos: {
+    terminalId: false,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  payfor: {
+    terminalId: false,
+    userCode: true,
+    password: false,
+    storeKey: true,
+  },
+  akbankpos: {
+    terminalId: true,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  payflexcp: {
+    terminalId: true,
+    userCode: false,
+    password: true,
+    storeKey: false,
+  },
+};
+
 export interface BankPosCredentials {
   bank: string;
-  /** Nestpay: Mağaza No (clientid). Garanti: Üye İşyeri No (terminalmerchantid). */
+  /**
+   * Nestpay: Mağaza No (clientid). Garanti: Üye İşyeri No. Denizbank:
+   * ShopCode. QNB PayFor: MerchantID. Akbank: merchantSafeId. VakıfBank:
+   * HostMerchantId.
+   */
   merchantId: string;
-  /** Garanti only: Terminal No. */
+  /** Garanti: Terminal No. Akbank: terminalSafeId. VakıfBank: HostTerminalId. */
   terminalId?: string;
-  /** Garanti only: PROVAUT kullanıcısının şifresi. */
+  /** QNB PayFor: UserCode. */
+  userCode?: string;
+  /** Garanti: PROVAUT şifresi. VakıfBank: üye işyeri şifresi. */
   provisionPassword?: string;
-  /** 3D Secure "store key" (Nestpay) / "3D Güvenlik Anahtarı" (Garanti). */
+  /**
+   * 3D store key (Nestpay/Garanti), merchant pass (Denizbank, PayFor),
+   * secret key (Akbank). Unused by VakıfBank.
+   */
   storeKey: string;
   testMode: boolean;
 }
@@ -105,10 +213,7 @@ export interface BankPosCredentials {
 export function gateUrlFor(cred: BankPosCredentials): string {
   const bank = findBank(cred.bank);
   if (!bank) throw new Error(`unknown bank ${cred.bank}`);
-  if (cred.testMode) {
-    return bank.platform === "garanti" ? GARANTI_TEST_GATE : NESTPAY_TEST_GATE;
-  }
-  return bank.gateUrl;
+  return cred.testMode ? bank.testGateUrl : bank.gateUrl;
 }
 
 /** Field shape checks done when the restaurant saves the account. */
@@ -118,31 +223,38 @@ export function checkBankCredentials(cred: BankPosCredentials): {
 } {
   const bank = findBank(cred.bank);
   if (!bank) return { ok: false, message: "Banka seçilmedi." };
-  if (!/^\d{4,20}$/.test(cred.merchantId)) {
+  const need = PLATFORM_FIELDS[bank.platform];
+  if (!/^[A-Za-z0-9]{3,40}$/.test(cred.merchantId ?? "")) {
     return {
       ok: false,
-      message:
-        bank.platform === "garanti"
-          ? "Üye İşyeri No yalnızca rakam olmalı."
-          : "Mağaza No (Client ID) yalnızca rakam olmalı.",
+      message: "Üye işyeri / mağaza numarası yalnızca harf ve rakam olmalı.",
     };
   }
-  if (!cred.storeKey || cred.storeKey.length < 4) {
-    return { ok: false, message: "3D Güvenlik Anahtarı (Store Key) gerekli." };
+  if (need.storeKey && (!cred.storeKey || cred.storeKey.length < 4)) {
+    return { ok: false, message: "3D Güvenlik Anahtarı gerekli." };
   }
-  if (bank.platform === "garanti") {
-    if (!cred.terminalId || !/^\d{1,9}$/.test(cred.terminalId)) {
-      return { ok: false, message: "Terminal No yalnızca rakam olmalı." };
-    }
-    if (!cred.provisionPassword) {
-      return { ok: false, message: "PROVAUT şifresi gerekli." };
-    }
+  if (need.terminalId && !/^[A-Za-z0-9]{1,40}$/.test(cred.terminalId ?? "")) {
+    return { ok: false, message: "Terminal No yalnızca harf ve rakam olmalı." };
+  }
+  if (need.password && !cred.provisionPassword) {
+    return { ok: false, message: "Sanal POS şifresi gerekli." };
+  }
+  if (need.userCode && !cred.userCode) {
+    return { ok: false, message: "Kullanıcı kodu gerekli." };
   }
   return { ok: true };
 }
 
 function sha512(text: string, encoding: "base64" | "hex") {
   return createHash("sha512").update(text, "utf8").digest(encoding);
+}
+
+function sha1b64(text: string) {
+  return createHash("sha1").update(text, "utf8").digest("base64");
+}
+
+function hmac512b64(text: string, key: string) {
+  return createHmac("sha512", key).update(text, "utf8").digest("base64");
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -217,7 +329,29 @@ export function garantiRequestHash(
   ).toUpperCase();
 }
 
-/** Garanti signs its reply over the fields it names in `hashparams`. */
+/**
+ * Banks that sign their reply over a field list they name themselves
+ * (Garanti `hashparams` ":", Denizbank `HASHPARAMS` ":", Akbank
+ * `hashParams` "+"). Returns the names that were signed, or null when the
+ * signature does not check out.
+ */
+function verifyNamedParams(
+  body: Record<string, string>,
+  listField: string,
+  sep: string,
+  given: string,
+  hash: (plain: string) => string,
+  appendKey: string | null,
+): Set<string> | null {
+  const list = String(body[listField] ?? "");
+  if (!list || !given) return null;
+  const names = list.split(sep).filter(Boolean);
+  const plain =
+    names.map((k) => String(body[k] ?? "")).join("") + (appendKey ?? "");
+  const expected = hash(plain);
+  return safeEqual(expected, given) ? new Set(names) : null;
+}
+
 export function garantiResponseHash(
   body: Record<string, string>,
   storeKey: string,
@@ -233,7 +367,197 @@ export function garantiResponseHash(
   return sha512(plain, "hex").toUpperCase();
 }
 
-// ── form building + result parsing ───────────────────────────────────
+// ── Denizbank InterVPOS / QNB PayFor ─────────────────────────────────
+
+export function interposRequestHash(
+  f: Record<string, string>,
+  merchantPass: string,
+): string {
+  return sha1b64(
+    (f.ShopCode ?? "") +
+      f.OrderId +
+      f.PurchAmount +
+      f.OkUrl +
+      f.FailUrl +
+      f.TxnType +
+      f.InstallmentCount +
+      f.Rnd +
+      merchantPass,
+  );
+}
+
+export function payforRequestHash(
+  f: Record<string, string>,
+  merchantPass: string,
+): string {
+  return sha1b64(
+    f.MbrId +
+      f.OrderId +
+      f.PurchAmount +
+      f.OkUrl +
+      f.FailUrl +
+      f.TxnType +
+      f.InstallmentCount +
+      f.Rnd +
+      merchantPass,
+  );
+}
+
+export function payforResponseHash(
+  body: Record<string, string>,
+  cred: Pick<BankPosCredentials, "merchantId" | "storeKey" | "userCode">,
+): string {
+  return sha1b64(
+    cred.merchantId +
+      cred.storeKey +
+      (body.OrderId ?? "") +
+      (body.AuthCode ?? "") +
+      (body.ProcReturnCode ?? "") +
+      (body["3DStatus"] ?? "") +
+      (body.ResponseRnd ?? "") +
+      (cred.userCode ?? ""),
+  );
+}
+
+// ── Akbank Sanal POS (new) ───────────────────────────────────────────
+
+const AKBANK_HASH_ORDER = [
+  "paymentModel",
+  "txnCode",
+  "merchantSafeId",
+  "terminalSafeId",
+  "orderId",
+  "lang",
+  "amount",
+  "ccbRewardAmount",
+  "pcbRewardAmount",
+  "xcbRewardAmount",
+  "currencyCode",
+  "installCount",
+  "okUrl",
+  "failUrl",
+  "emailAddress",
+  "subMerchantId",
+  "creditCard",
+  "expiredDate",
+  "cvv",
+  "randomNumber",
+  "requestDateTime",
+  "b2bIdentityNumber",
+];
+
+export function akbankRequestHash(
+  f: Record<string, string | null | undefined>,
+  secretKey: string,
+): string {
+  return hmac512b64(
+    AKBANK_HASH_ORDER.map((k) => f[k] ?? "").join(""),
+    secretKey,
+  );
+}
+
+// ── VakıfBank PayFlex Common Payment ─────────────────────────────────
+
+export function payflexRegisterHash(f: {
+  HostMerchantId: string;
+  AmountCode: string;
+  Amount: string;
+  MerchantPassword: string;
+}): string {
+  return sha1b64(
+    f.HostMerchantId +
+      f.AmountCode +
+      f.Amount +
+      f.MerchantPassword +
+      "" +
+      "VBank3DPay2014",
+  );
+}
+
+/** Pull `<Tag>value</Tag>` pairs out of a flat bank XML reply. */
+export function parseFlatXml(xml: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const re = /<([A-Za-z_][\w.-]*)>([^<]*)<\/\1>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(xml))) {
+    if (!(m[1] in out)) {
+      out[m[1]] = m[2]
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'")
+        .replace(/&amp;/g, "&");
+    }
+  }
+  return out;
+}
+
+/** Minimal HTTP seam so PayFlex calls can be faked in tests. */
+export type FormPoster = (
+  url: string,
+  form: Record<string, string>,
+) => Promise<string>;
+
+export const defaultFormPoster: FormPoster = async (url, form) => {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "text/xml",
+    },
+    body: new URLSearchParams(form).toString(),
+    signal: AbortSignal.timeout(20_000),
+  });
+  return res.text();
+};
+
+/**
+ * Register a VakıfBank common-payment transaction. Returns the bank page
+ * the diner should open.
+ */
+export async function payflexRegister(
+  cred: BankPosCredentials,
+  args: { orderId: string; amount: string; okUrl: string; failUrl: string },
+  post: FormPoster = defaultFormPoster,
+): Promise<{ redirectUrl: string; paymentToken: string }> {
+  const form: Record<string, string> = {
+    HostMerchantId: cred.merchantId,
+    MerchantPassword: cred.provisionPassword ?? "",
+    HostTerminalId: cred.terminalId ?? "",
+    TransactionType: "Sale",
+    AmountCode: "949",
+    Amount: args.amount,
+    OrderID: args.orderId,
+    IsSecure: "true",
+    AllowNotEnrolledCard: "false",
+    SuccessUrl: args.okUrl,
+    FailUrl: args.failUrl,
+    RequestLanguage: "tr-TR",
+    Extract: "",
+    CustomItems: "",
+  };
+  form.HashedData = payflexRegisterHash({
+    HostMerchantId: form.HostMerchantId,
+    AmountCode: form.AmountCode,
+    Amount: form.Amount,
+    MerchantPassword: form.MerchantPassword,
+  });
+  const reply = parseFlatXml(
+    await post(`${gateUrlFor(cred)}/RegisterTransaction`, form),
+  );
+  if (!reply.PaymentToken || !reply.CommonPaymentUrl) {
+    throw new Error(
+      `VakıfBank ödeme kaydı reddedildi: ${reply.ErrorCode ?? ""} ${reply.ResponseMessage ?? ""}`.trim(),
+    );
+  }
+  const url = new URL(reply.CommonPaymentUrl);
+  if (url.protocol !== "https:")
+    throw new Error("VakıfBank adresi https değil");
+  url.searchParams.set("Ptkn", reply.PaymentToken);
+  return { redirectUrl: url.toString(), paymentToken: reply.PaymentToken };
+}
+
+// ── form building ────────────────────────────────────────────────────
 
 export interface BankFormArgs {
   orderId: string;
@@ -242,7 +566,7 @@ export interface BankFormArgs {
   okUrl: string;
   failUrl: string;
   customerIp: string;
-  /** Random 20+ char string, Nestpay replay guard. */
+  /** Random string, replay guard. */
   rnd: string;
   now?: Date;
 }
@@ -255,8 +579,15 @@ export interface BankForm {
 /** amount "125.50" → "12550" (kuruş), exact, without float maths. */
 export function toKurus(amount: string): string {
   const [whole, frac = ""] = amount.split(".");
-  const kurus = `${whole}${(frac + "00").slice(0, 2)}`.replace(/^0+(?=\d)/, "");
-  return kurus;
+  return `${whole}${(frac + "00").slice(0, 2)}`.replace(/^0+(?=\d)/, "");
+}
+
+/** "2026-12-18T13:00:00.000" in Turkey time (UTC+3, no DST). */
+function turkeyTimestamp(now: Date): string {
+  return new Date(now.getTime() + 3 * 3600_000)
+    .toISOString()
+    .replace(/Z$/, "")
+    .replace(/\.\d{3}$/, ".000");
 }
 
 export function buildBankForm(
@@ -267,63 +598,129 @@ export function buildBankForm(
   if (!bank) throw new Error(`unknown bank ${cred.bank}`);
   const action = gateUrlFor(cred);
 
-  if (bank.platform === "nestpay") {
-    const fields: Record<string, string> = {
-      clientid: cred.merchantId,
-      storetype: "3d_pay_hosting",
-      TranType: "Auth",
-      amount: args.amount,
-      currency: "949",
-      oid: args.orderId,
-      okUrl: args.okUrl,
-      failUrl: args.failUrl,
-      lang: "tr",
-      rnd: args.rnd,
-      taksit: "",
-      hashAlgorithm: "ver3",
-    };
-    fields.hash = nestpayHash(fields, cred.storeKey);
-    return { action, fields };
+  switch (bank.platform) {
+    case "nestpay": {
+      const fields: Record<string, string> = {
+        clientid: cred.merchantId,
+        storetype: "3d_pay_hosting",
+        TranType: "Auth",
+        amount: args.amount,
+        currency: "949",
+        oid: args.orderId,
+        okUrl: args.okUrl,
+        failUrl: args.failUrl,
+        lang: "tr",
+        rnd: args.rnd,
+        taksit: "",
+        hashAlgorithm: "ver3",
+      };
+      fields.hash = nestpayHash(fields, cred.storeKey);
+      return { action, fields };
+    }
+    case "garanti": {
+      const fields: Record<string, string> = {
+        mode: cred.testMode ? "TEST" : "PROD",
+        apiversion: "512",
+        secure3dsecuritylevel: "3D_OOS_PAY",
+        terminalprovuserid: "PROVAUT",
+        terminaluserid: "PROVAUT",
+        terminalmerchantid: cred.merchantId,
+        terminalid: cred.terminalId ?? "",
+        orderid: args.orderId,
+        successurl: args.okUrl,
+        errorurl: args.failUrl,
+        customeremailaddress: `${args.orderId.toLowerCase()}@noreply.invalid`,
+        customeripaddress: args.customerIp,
+        companyname: "HummyTummy",
+        lang: "tr",
+        txntimestamp: (args.now ?? new Date())
+          .toISOString()
+          .replace(/\.\d{3}Z$/, "Z"),
+        refreshtime: "1",
+        txnamount: toKurus(args.amount),
+        txntype: "sales",
+        txncurrencycode: "949",
+        txninstallmentcount: "",
+      };
+      fields.secure3dhash = garantiRequestHash(
+        fields as any,
+        cred.storeKey,
+        cred.provisionPassword ?? "",
+      );
+      return { action, fields };
+    }
+    case "interpos": {
+      const fields: Record<string, string> = {
+        ShopCode: cred.merchantId,
+        TxnType: "Auth",
+        SecureType: "3DHost",
+        PurchAmount: args.amount,
+        OrderId: args.orderId,
+        OkUrl: args.okUrl,
+        FailUrl: args.failUrl,
+        Rnd: args.rnd,
+        Lang: "tr",
+        Currency: "949",
+        InstallmentCount: "",
+      };
+      fields.Hash = interposRequestHash(fields, cred.storeKey);
+      return { action, fields };
+    }
+    case "payfor": {
+      const fields: Record<string, string> = {
+        MbrId: "5",
+        MerchantID: cred.merchantId,
+        UserCode: cred.userCode ?? "",
+        OrderId: args.orderId,
+        Lang: "TR",
+        SecureType: "3DHost",
+        TxnType: "Auth",
+        PurchAmount: args.amount,
+        InstallmentCount: "0",
+        Currency: "949",
+        OkUrl: args.okUrl,
+        FailUrl: args.failUrl,
+        Rnd: args.rnd,
+      };
+      fields.Hash = payforRequestHash(fields, cred.storeKey);
+      return { action, fields };
+    }
+    case "akbankpos": {
+      const fields: Record<string, string> = {
+        paymentModel: "3D_PAY_HOSTING",
+        txnCode: "3000",
+        merchantSafeId: cred.merchantId,
+        terminalSafeId: cred.terminalId ?? "",
+        orderId: args.orderId,
+        lang: "TR",
+        amount: args.amount,
+        currencyCode: "949",
+        installCount: "1",
+        okUrl: args.okUrl,
+        failUrl: args.failUrl,
+        randomNumber: randomBytes(64).toString("hex").toUpperCase(),
+        requestDateTime: turkeyTimestamp(args.now ?? new Date()),
+      };
+      fields.hash = akbankRequestHash(fields, cred.storeKey);
+      return { action, fields };
+    }
+    case "payflexcp":
+      throw new Error("VakıfBank uses payflexRegister, not a form");
   }
-
-  const fields: Record<string, string> = {
-    mode: cred.testMode ? "TEST" : "PROD",
-    apiversion: "512",
-    secure3dsecuritylevel: "3D_OOS_PAY",
-    terminalprovuserid: "PROVAUT",
-    terminaluserid: "PROVAUT",
-    terminalmerchantid: cred.merchantId,
-    terminalid: cred.terminalId ?? "",
-    orderid: args.orderId,
-    successurl: args.okUrl,
-    errorurl: args.failUrl,
-    customeremailaddress: `${args.orderId.toLowerCase()}@noreply.invalid`,
-    customeripaddress: args.customerIp,
-    companyname: "HummyTummy",
-    lang: "tr",
-    txntimestamp: (args.now ?? new Date())
-      .toISOString()
-      .replace(/\.\d{3}Z$/, "Z"),
-    refreshtime: "1",
-    txnamount: toKurus(args.amount),
-    txntype: "sales",
-    txncurrencycode: "949",
-    txninstallmentcount: "",
-  };
-  fields.secure3dhash = garantiRequestHash(
-    fields as any,
-    cred.storeKey,
-    cred.provisionPassword ?? "",
-  );
-  return { action, fields };
 }
 
+// ── result parsing ───────────────────────────────────────────────────
+
 export interface BankResult {
-  /** The bank's signature checked out with the restaurant's store key. */
+  /** The reply checked out with the restaurant's keys. */
   signatureOk: boolean;
   status: "success" | "failed";
   orderId: string;
-  /** Amount the bank reports, normalised to "125.50"; null if absent. */
+  /**
+   * Amount the bank reports, normalised to "125.50", ONLY when the bank
+   * signed it. null when unsigned: then the amount is still locked by our
+   * own signed request.
+   */
   amount: string | null;
   errorMessage: string | null;
 }
@@ -340,47 +737,171 @@ function normAmount(v: string | undefined, kurus: boolean): string | null {
   return Number.isFinite(n) ? n.toFixed(2) : null;
 }
 
-/** Read and verify what the bank posted back to the callback. */
+function stringFields(body: Record<string, unknown>): Record<string, string> {
+  const fields: Record<string, string> = {};
+  for (const [k, v] of Object.entries(body ?? {})) {
+    if (typeof v === "string") fields[k] = v;
+  }
+  return fields;
+}
+
+const FAILED_SIG: BankResult = {
+  signatureOk: false,
+  status: "failed",
+  orderId: "",
+  amount: null,
+  errorMessage: null,
+};
+
+/** Read and verify what the bank posted back (form platforms). */
 export function parseBankResult(
   cred: BankPosCredentials,
   body: Record<string, unknown>,
 ): BankResult {
   const bank = findBank(cred.bank);
-  const fields: Record<string, string> = {};
-  for (const [k, v] of Object.entries(body ?? {})) {
-    if (typeof v === "string") fields[k] = v;
-  }
+  const f = stringFields(body);
 
-  if (bank?.platform === "garanti") {
-    const expected = garantiResponseHash(fields, cred.storeKey);
-    const given = String(fields.hash ?? "").toUpperCase();
-    const signatureOk = Boolean(
-      expected && given && safeEqual(expected, given),
-    );
-    const ok = fields.procreturncode === "00";
+  switch (bank?.platform) {
+    case "garanti": {
+      const signed = verifyNamedParams(
+        f,
+        "hashparams",
+        ":",
+        String(f.hash ?? "").toUpperCase(),
+        (p) => sha512(p, "hex").toUpperCase(),
+        cred.storeKey,
+      );
+      // Only signed values may decide anything.
+      const oidKey = signed?.has("oid") ? "oid" : "orderid";
+      if (!signed || !signed.has("procreturncode") || !signed.has(oidKey)) {
+        return FAILED_SIG;
+      }
+      const ok = f.procreturncode === "00";
+      return {
+        signatureOk: true,
+        status: ok ? "success" : "failed",
+        orderId: f[oidKey] ?? "",
+        amount: signed.has("txnamount") ? normAmount(f.txnamount, true) : null,
+        errorMessage: ok
+          ? null
+          : f.errmsg || f.mderrormessage || f.response || null,
+      };
+    }
+    case "interpos": {
+      const signed = verifyNamedParams(
+        f,
+        "HASHPARAMS",
+        ":",
+        String(f.HASH ?? ""),
+        sha1b64,
+        cred.storeKey,
+      );
+      if (!signed || !signed.has("ProcReturnCode") || !signed.has("OrderId")) {
+        return FAILED_SIG;
+      }
+      const ok = f.ProcReturnCode === "00";
+      return {
+        signatureOk: true,
+        status: ok ? "success" : "failed",
+        orderId: f.OrderId ?? "",
+        amount: signed.has("PurchAmount")
+          ? normAmount(f.PurchAmount, false)
+          : null,
+        errorMessage: ok ? null : f.ErrorMessage || f.ErrMsg || null,
+      };
+    }
+    case "akbankpos": {
+      const signed = verifyNamedParams(
+        f,
+        "hashParams",
+        "+",
+        String(f.hash ?? ""),
+        (p) => hmac512b64(p, cred.storeKey),
+        null,
+      );
+      if (!signed || !signed.has("responseCode") || !signed.has("orderId")) {
+        return FAILED_SIG;
+      }
+      const ok = f.responseCode === "VPS-0000";
+      return {
+        signatureOk: true,
+        status: ok ? "success" : "failed",
+        orderId: f.orderId ?? "",
+        amount: signed.has("amount") ? normAmount(f.amount, false) : null,
+        errorMessage: ok ? null : f.responseMessage || f.hostMessage || null,
+      };
+    }
+    case "payfor": {
+      const given = f.ResponseHash ?? "";
+      const signatureOk =
+        Boolean(given) && safeEqual(payforResponseHash(f, cred), given);
+      if (!signatureOk) return FAILED_SIG;
+      const ok = f.ProcReturnCode === "00";
+      return {
+        signatureOk: true,
+        status: ok ? "success" : "failed",
+        orderId: f.OrderId ?? "",
+        amount: null,
+        errorMessage: ok ? null : f.ErrMsg || f.ErrorMessage || null,
+      };
+    }
+    case "nestpay": {
+      const given = f.HASH ?? f.hash ?? "";
+      const signatureOk =
+        Boolean(given) && safeEqual(nestpayHash(f, cred.storeKey), given);
+      if (!signatureOk) return FAILED_SIG;
+      const ok = f.ProcReturnCode === "00" && f.Response === "Approved";
+      return {
+        signatureOk: true,
+        status: ok ? "success" : "failed",
+        orderId: f.oid ?? f.ReturnOid ?? "",
+        amount: normAmount(f.amount, false),
+        errorMessage: ok
+          ? null
+          : f.ErrMsg || f.mdErrorMsg || f.Response || null,
+      };
+    }
+    default:
+      return FAILED_SIG;
+  }
+}
+
+/**
+ * VakıfBank: the browser return proves nothing, so ask the bank
+ * server-to-server with the restaurant's own password.
+ */
+export async function payflexQueryResult(
+  cred: BankPosCredentials,
+  input: Record<string, unknown>,
+  post: FormPoster = defaultFormPoster,
+): Promise<BankResult> {
+  const f = stringFields(input);
+  if (!f.TransactionId || !f.PaymentToken) {
     return {
-      signatureOk,
-      status: ok ? "success" : "failed",
-      orderId: fields.orderid ?? fields.oid ?? "",
-      amount: normAmount(fields.txnamount, true),
-      errorMessage: ok
-        ? null
-        : fields.errmsg || fields.mderrormessage || fields.response || null,
+      signatureOk: true,
+      status: "failed",
+      orderId: "",
+      amount: null,
+      errorMessage: f.Message || f.ErrorMessage || "vakifbank_no_transaction",
     };
   }
-
-  const given = fields.HASH ?? fields.hash ?? "";
-  const expected = nestpayHash(fields, cred.storeKey);
-  const signatureOk = Boolean(given) && safeEqual(expected, given);
-  const ok = fields.ProcReturnCode === "00" && fields.Response === "Approved";
+  const reply = parseFlatXml(
+    await post(`${gateUrlFor(cred)}/VposTransaction`, {
+      HostMerchantId: cred.merchantId,
+      Password: cred.provisionPassword ?? "",
+      TransactionId: f.TransactionId,
+      PaymentToken: f.PaymentToken,
+    }),
+  );
+  const rc = reply.Rc ?? reply.ResultCode ?? "";
+  const ok = rc === "0000";
   return {
-    signatureOk,
+    // A reply that came from the bank's own API is authentic by transport.
+    signatureOk: true,
     status: ok ? "success" : "failed",
-    orderId: fields.oid ?? fields.ReturnOid ?? "",
-    amount: normAmount(fields.amount, false),
-    errorMessage: ok
-      ? null
-      : fields.ErrMsg || fields.mdErrorMsg || fields.Response || null,
+    orderId: reply.OrderID ?? reply.OrderId ?? "",
+    amount: normAmount(reply.Amount, false),
+    errorMessage: ok ? null : reply.Message || reply.ResponseMessage || rc,
   };
 }
 
