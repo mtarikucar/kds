@@ -50,8 +50,8 @@ describe('OrdersController — handler forwarding', () => {
 
   it('create forwards the scope and dto (so branchId can be stamped for tableless orders)', () => {
     const dto = { type: 'DINE_IN' } as any;
-    ctrl.create(dto, scope);
-    expect(ordersService.create).toHaveBeenCalledWith(scope, dto);
+    ctrl.create(dto, scope, {});
+    expect(ordersService.create).toHaveBeenCalledWith(scope, dto, {});
   });
 
   it('transferTableOrders delegates to the transfer service with scope + dto', () => {
@@ -83,14 +83,14 @@ describe('OrdersController — handler forwarding', () => {
 
   it('update forwards scope, id, dto', () => {
     const dto = { notes: 'x' } as any;
-    ctrl.update('o1', dto, scope);
-    expect(ordersService.update).toHaveBeenCalledWith(scope, 'o1', dto);
+    ctrl.update('o1', dto, scope, {});
+    expect(ordersService.update).toHaveBeenCalledWith(scope, 'o1', dto, {});
   });
 
   it('updateStatus forwards scope, id, dto', () => {
     const dto = { status: 'READY' } as any;
-    ctrl.updateStatus('o1', dto, scope);
-    expect(ordersService.updateStatus).toHaveBeenCalledWith(scope, 'o1', dto);
+    ctrl.updateStatus('o1', dto, scope, {});
+    expect(ordersService.updateStatus).toHaveBeenCalledWith(scope, 'o1', dto, {});
   });
 
   it('approveOrder forwards scope + id', () => {
@@ -99,13 +99,13 @@ describe('OrdersController — handler forwarding', () => {
   });
 
   it('remove forwards scope + id', () => {
-    ctrl.remove('o1', scope);
-    expect(ordersService.remove).toHaveBeenCalledWith(scope, 'o1');
+    ctrl.remove('o1', scope, {});
+    expect(ordersService.remove).toHaveBeenCalledWith(scope, 'o1', {});
   });
 
   it('removeItem forwards scope, orderId AND itemId (both path params)', () => {
-    ctrl.removeItem('o1', 'item-3', scope);
-    expect(ordersService.removeItem).toHaveBeenCalledWith(scope, 'o1', 'item-3');
+    ctrl.removeItem('o1', 'item-3', scope, {});
+    expect(ordersService.removeItem).toHaveBeenCalledWith(scope, 'o1', 'item-3', {});
   });
 
   it('returns the service result (passthrough)', async () => {

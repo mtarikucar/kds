@@ -191,11 +191,11 @@ export const SISTER_COMPANIES: SisterCompany[] = [
   {
     name: "Efruze",
     tagline: "Grup şirketi",
-    desc: "Aynı çatı altında üreten kardeş markalarımızdan. Detaylı tanıtım içeriği hazırlanıyor.",
+    desc: "HummyTummy ile aynı çatı altında çalışan grup şirketimiz.",
   },
   {
     name: "Figurunica",
     tagline: "Grup şirketi",
-    desc: "Aynı çatı altında üreten kardeş markalarımızdan. Detaylı tanıtım içeriği hazırlanıyor.",
+    desc: "HummyTummy ile aynı çatı altında çalışan grup şirketimiz.",
   },
 ];

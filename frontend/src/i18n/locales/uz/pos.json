@@ -115,7 +115,8 @@
       "card": "Karta",
       "digital": "Elektron to'lov",
       "account": "Nasiya",
-      "room": "Xona hisobiga"
+      "room": "Xona hisobiga",
+      "loyalty": "Ball"
     },
     "transactionIdLabel": "Tranzaksiya ID (Ixtiyoriy)",
     "transactionIdPlaceholder": "Tranzaksiya ID kiriting",
@@ -152,6 +153,14 @@
       "loadFailed": "Mehmonxona tizimidan mehmonlar ro'yxatini olib bo'lmadi.",
       "empty": "Yashayotgan mehmon topilmadi.",
       "note": "Summa mehmonning mehmonxona hisobiga (folio) yoziladi; to'lovni chiqishda mehmonxona oladi va hisob-fakturani beradi."
+    },
+    "loyalty": {
+      "open": "Mijoz ballari bilan to'lash",
+      "title": "Ball bilan to'lash",
+      "none": "Balli mijoz topilmadi",
+      "points": "{{points}} ball ({{amount}})",
+      "spend": "{{points}} ball ishlatish, {{amount}} ayirish",
+      "applied": "{{points}} ball ishlatildi, {{amount}} ayirildi"
     }
   },
   "notifications": {
@@ -451,6 +460,34 @@
       "ended": "Tugadi",
       "missed": "Javobsiz qo'ng'iroq"
     }
+  },
+  "orderControls": {
+    "title": "Tasdiq kerak",
+    "titleReason": "Sababini yozing",
+    "reasonLabel": "Sabab",
+    "reasonPlaceholder": "Qisqacha sababini yozing",
+    "quickReasons": {
+      "customerChanged": "Mijoz fikridan qaytdi",
+      "wrongEntry": "Notoʻgʻri kiritildi",
+      "outOfStock": "Mahsulot tugadi",
+      "tooSlow": "Kutish uzoq boʻldi",
+      "quality": "Mijozga yoqmadi",
+      "hospitality": "Muassasa sovgʻasi"
+    },
+    "pinLabel": "Menejer tasdiq PIN kodi",
+    "pinHint": "Bu amal uchun ruxsatingiz yoʻq. Menejer oʻz PIN kodini kiritsin.",
+    "wrongPin": "PIN notoʻgʻri yoki bu filialda vakolatli menejer topilmadi.",
+    "confirm": "Tasdiqlash",
+    "cancel": "Bekor qilish",
+    "actions": {
+      "ORDER_DISCOUNT": "Chegirma",
+      "ORDER_CANCEL": "Buyurtmani bekor qilish",
+      "ITEM_VOID": "Pozitsiyani oʻchirish",
+      "ITEM_COMP": "Sovgʻa"
+    },
+    "comp": "Sovgʻa",
+    "compOn": "Sovgʻa qilindi",
+    "compToggle": "Sovgʻa qilish / bekor qilish"
   },
   "bankUnresolved": {
     "text": "{{where}}: {{time}} da bank orqali {{amount}} to'lov boshlandi, bankdan javob kelmadi. Bank panelini tekshiring.",

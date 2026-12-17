@@ -6,6 +6,7 @@ import { useAuthStore } from './store/authStore';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from 'sonner';
+import { OrderControlDialog } from './features/orderControls/OrderControlDialog';
 import { I18nextProvider } from 'react-i18next';
 import * as Sentry from '@sentry/react';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -89,6 +90,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <ActionableErrorProvider>
                 <App />
               </ActionableErrorProvider>
+              <OrderControlDialog />
               <Toaster position="top-right" richColors />
             </BrowserRouter>
           </QueryClientProvider>

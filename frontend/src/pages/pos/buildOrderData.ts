@@ -26,6 +26,7 @@ export type BuiltOrderData = CreateOrderDto & {
     CreateOrderDto['items'][number] & {
       modifiers?: Array<{ modifierId: string; quantity: number }>;
       comboSelections?: Array<{ groupId: string; componentProductId: string }>;
+      complimentary?: boolean;
     }
   >;
 };
@@ -95,6 +96,7 @@ export function buildOrderData({
       // exact payload shape they always had.
       ...(item.held ? { held: true } : {}),
       ...(item.course ? { course: item.course } : {}),
+      ...(item.complimentary ? { complimentary: true } : {}),
     })),
     // Stable per-click idempotency key. Backend dedupes by
     // (tenantId, idempotencyKey) so a double-tap on a slow network

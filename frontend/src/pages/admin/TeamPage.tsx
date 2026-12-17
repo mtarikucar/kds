@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { UsersRound, Clock, CreditCard } from 'lucide-react';
+import { UsersRound, Clock, CreditCard, ShieldCheck } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { usePersonnelSocket } from '../../features/personnel/usePersonnelSocket';
 import UserManagementPage from './UserManagementPage';
 import AttendanceTab from '../../components/personnel/AttendanceTab';
 import CardShiftTab from '../../components/personnel/CardShiftTab';
+import OrderControlsTab from '../../features/orderControls/OrderControlsTab';
+import { useAuthStore } from '../../store/authStore';
 
 /**
  * Ekip (Team) — the merged Users + Personnel section. "Kullanıcılar" holds the
@@ -16,7 +18,7 @@ import CardShiftTab from '../../components/personnel/CardShiftTab';
  * performance merged into the users table — so those personnel tabs are gone
  * from here.
  */
-type Tab = 'users' | 'attendance' | 'cards';
+type Tab = 'users' | 'attendance' | 'cards' | 'controls';
 
 const TeamPage = () => {
   const { t } = useTranslation(['common', 'personnel']);
@@ -26,6 +28,9 @@ const TeamPage = () => {
   // are no rows for a tap to write onto, so both flags gate the tab.
   const hasCardShift = hasPersonnel && hasFeature('cardShift');
   const [tab, setTab] = useState<Tab>('users');
+  const role = useAuthStore((s) => s.user?.role);
+  // Yetki ve kayıtlar: approval PIN, per-person rights, iptal/ikram log.
+  const canSeeControls = role === 'ADMIN' || role === 'MANAGER';
 
   // Realtime invalidation (attendance clock-ins) — was owned by the old
   // PersonnelManagementPage shell.
@@ -48,6 +53,15 @@ const TeamPage = () => {
             id: 'cards' as const,
             label: t('personnel:cardShift.title', 'Kartlı Vardiya'),
             icon: CreditCard,
+          },
+        ]
+      : []),
+    ...(canSeeControls
+      ? [
+          {
+            id: 'controls' as const,
+            label: t('personnel:controls.tab', 'Yetki ve kayıtlar'),
+            icon: ShieldCheck,
           },
         ]
       : []),
@@ -97,6 +111,7 @@ const TeamPage = () => {
       {tab === 'users' && <UserManagementPage embedded />}
       {tab === 'attendance' && <AttendanceTab />}
       {tab === 'cards' && <CardShiftTab />}
+      {tab === 'controls' && <OrderControlsTab isAdmin={role === 'ADMIN'} />}
     </div>
   );
 };

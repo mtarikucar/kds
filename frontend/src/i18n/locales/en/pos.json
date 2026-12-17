@@ -115,7 +115,8 @@
       "card": "Card",
       "digital": "Digital Payment",
       "account": "On account",
-      "room": "Room charge"
+      "room": "Room charge",
+      "loyalty": "Points"
     },
     "transactionIdLabel": "Transaction ID (Optional)",
     "transactionIdPlaceholder": "Enter transaction ID",
@@ -152,6 +153,14 @@
       "loadFailed": "Could not load guests from the hotel system.",
       "empty": "No in-house guests found.",
       "note": "The amount goes on the guest's hotel folio; the hotel collects it at checkout and issues the invoice."
+    },
+    "loyalty": {
+      "open": "Pay with customer points",
+      "title": "Pay with points",
+      "none": "No customer with points found",
+      "points": "{{points}} pts ({{amount}})",
+      "spend": "Use {{points}} pts, take off {{amount}}",
+      "applied": "{{points}} pts used, {{amount}} taken off"
     }
   },
   "notifications": {
@@ -451,6 +460,34 @@
       "ended": "Ended",
       "missed": "Missed call"
     }
+  },
+  "orderControls": {
+    "title": "Approval required",
+    "titleReason": "Enter a reason",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Briefly say why",
+    "quickReasons": {
+      "customerChanged": "Customer changed mind",
+      "wrongEntry": "Wrong entry",
+      "outOfStock": "Out of stock",
+      "tooSlow": "Waited too long",
+      "quality": "Guest disliked it",
+      "hospitality": "On the house"
+    },
+    "pinLabel": "Manager approval PIN",
+    "pinHint": "You are not allowed to do this. A manager must enter their approval PIN.",
+    "wrongPin": "Wrong PIN, or no authorised manager found for this branch.",
+    "confirm": "Approve",
+    "cancel": "Cancel",
+    "actions": {
+      "ORDER_DISCOUNT": "Discount",
+      "ORDER_CANCEL": "Order cancellation",
+      "ITEM_VOID": "Item void",
+      "ITEM_COMP": "Comp"
+    },
+    "comp": "Comp",
+    "compOn": "Comped",
+    "compToggle": "Comp / remove comp"
   },
   "bankUnresolved": {
     "text": "{{where}}: a {{amount}} bank payment started at {{time}} and the bank sent no result. Check the bank panel.",

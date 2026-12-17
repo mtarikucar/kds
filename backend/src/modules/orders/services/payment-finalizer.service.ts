@@ -334,6 +334,18 @@ export class PaymentFinalizer {
         },
       });
       if (!order?.customerId || order.status !== "PAID") return;
+      // Points earn on what was paid with money: the part paid with points
+      // (LOYALTY payments) earns nothing.
+      const pointsPaid = await this.prisma.payment.aggregate({
+        where: { orderId, method: "LOYALTY", status: "COMPLETED" },
+        _sum: { amount: true },
+      });
+      const earnBase = Prisma.Decimal.max(
+        0,
+        new Prisma.Decimal(order.finalAmount as any).sub(
+          pointsPaid._sum.amount ?? 0,
+        ),
+      );
       // v2.8.96 — pass the Decimal through directly. Pre-fix the
       // Number(finalAmount.toString()) bounce risked precision loss
       // (Number_MAX_SAFE for huge aggregates, IEEE-754 drift for
@@ -345,7 +357,7 @@ export class PaymentFinalizer {
         tenantId,
         orderId,
         order.orderNumber ?? "",
-        order.finalAmount as any,
+        earnBase,
       );
     } catch (err: any) {
       this.logger.warn(
@@ -853,7 +865,7 @@ export class PaymentFinalizer {
     // A reservation deposit paid in cash is still cash on the fiş.
     if (m === "CASH" || m === "DEPOSIT_CASH") return "cash";
     // Veresiye is neither cash nor card on the fiş: GMP-3 "DİĞER" tender.
-    if (m === "ACCOUNT") return "voucher";
+    if (m === "ACCOUNT" || m === "LOYALTY") return "voucher";
     return "card";
   }
 }

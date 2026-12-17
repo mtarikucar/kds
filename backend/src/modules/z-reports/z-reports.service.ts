@@ -194,6 +194,40 @@ export class ZReportsService {
       select: { finalAmount: true },
     });
 
+    // İndirim / iptal / ikram / kalem silme özeti for the day.
+    const controlWhere = {
+      tenantId,
+      branchId,
+      createdAt: { gte: startOfDay, lt: endOfDay },
+    };
+    const [controlByType, controlByUser] = await Promise.all([
+      this.prisma.orderAuditEvent.groupBy({
+        by: ["type"],
+        where: controlWhere,
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
+      this.prisma.orderAuditEvent.groupBy({
+        by: ["actorName", "type"],
+        where: controlWhere,
+        _count: { _all: true },
+        _sum: { amount: true },
+      }),
+    ]);
+    const controlSummary = {
+      summary: controlByType.map((g) => ({
+        type: g.type,
+        count: g._count._all,
+        amount: Number(g._sum.amount ?? 0),
+      })),
+      byUser: controlByUser.map((g) => ({
+        actorName: g.actorName,
+        type: g.type,
+        count: g._count._all,
+        amount: Number(g._sum.amount ?? 0),
+      })),
+    };
+
     // Pure number-crunching lives in ZReportAggregator (god-file split).
     // All Decimal money math, payment/refund/order-type/tax/cash/staff/
     // category/top-product aggregation and rounding is computed there from
@@ -296,6 +330,7 @@ export class ZReportsService {
           // Cancelled orders
           cancelledOrders,
           cancelledOrdersAmount,
+          controlSummary: controlSummary as any,
 
           // Refund data
           totalRefunds,

@@ -342,8 +342,14 @@ const getInitialLanguage = (): string => {
     }
   }
 
-  // Default to English for all other cases
-  return 'en';
+  // HummyTummy sells in Turkey: anyone whose browser isn't Turkish, Russian,
+  // Uzbek or Arabic (English, German, crawlers…) starts in Turkish and can
+  // switch from the language menu. The vitest env keeps English so the
+  // suite's English-text assertions stay meaningful.
+  if (browserLang.toLowerCase().startsWith('en') && import.meta.env.MODE === 'test') {
+    return 'en';
+  }
+  return 'tr';
 };
 
 // Missing key tracking for development

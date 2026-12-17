@@ -509,6 +509,9 @@ describe('PaymentFinalizer', () => {
         status: 'PAID',
         orderNumber: 'ORD-7',
       });
+      (prisma as any).payment.aggregate = jest
+        .fn()
+        .mockResolvedValue({ _sum: { amount: null } });
       await finalizer.creditLoyaltyForFinalizedOrder(ORDER_ID, TENANT_ID);
       expect(loyalty.earnPointsFromOrder).toHaveBeenCalledWith(
         'cust-1',
@@ -517,6 +520,23 @@ describe('PaymentFinalizer', () => {
         'ORD-7',
         expect.anything(),
       );
+      const base = (loyalty.earnPointsFromOrder as jest.Mock).mock.calls[0][4];
+      expect(new Prisma.Decimal(base).toFixed(2)).toBe('100.00');
+    });
+
+    it('earns only on the part not paid with points', async () => {
+      (prisma.order.findUnique as jest.Mock).mockResolvedValue({
+        customerId: 'cust-1',
+        finalAmount: new Prisma.Decimal('100.00'),
+        status: 'PAID',
+        orderNumber: 'ORD-8',
+      });
+      (prisma as any).payment.aggregate = jest
+        .fn()
+        .mockResolvedValue({ _sum: { amount: new Prisma.Decimal('30.00') } });
+      await finalizer.creditLoyaltyForFinalizedOrder(ORDER_ID, TENANT_ID);
+      const base = (loyalty.earnPointsFromOrder as jest.Mock).mock.calls.at(-1)[4];
+      expect(new Prisma.Decimal(base).toFixed(2)).toBe('70.00');
     });
 
     it('does nothing when the order has no customer', async () => {

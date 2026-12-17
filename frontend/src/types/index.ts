@@ -653,6 +653,8 @@ export interface OrderItem {
   held?: boolean;
   course?: number | null;
   firedAt?: string | null;
+  // İkram: line given free (unitPrice 0, listUnitPrice = its value).
+  isComplimentary?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -849,6 +851,8 @@ export enum PaymentMethod {
   ACCOUNT = 'ACCOUNT',
   /** Oda hesabı: posted to a hotel guest's folio (HotelRunner). */
   ROOM = 'ROOM',
+  /** Puanla ödeme: the customer's loyalty points pay (part of) the bill. */
+  LOYALTY = 'LOYALTY',
 }
 
 export interface RoomChargeTarget {

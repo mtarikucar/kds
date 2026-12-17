@@ -115,7 +115,8 @@
       "card": "بطاقة",
       "digital": "دفع إلكتروني",
       "account": "على الحساب",
-      "room": "على حساب الغرفة"
+      "room": "على حساب الغرفة",
+      "loyalty": "النقاط"
     },
     "transactionIdLabel": "رقم المعاملة (اختياري)",
     "transactionIdPlaceholder": "أدخل رقم المعاملة",
@@ -152,6 +153,14 @@
       "loadFailed": "تعذر جلب قائمة النزلاء من نظام الفندق.",
       "empty": "لا يوجد نزلاء مقيمون.",
       "note": "يُسجَّل المبلغ على حساب النزيل في الفندق، ويحصّله الفندق عند المغادرة ويصدر الفاتورة."
+    },
+    "loyalty": {
+      "open": "الدفع بنقاط العميل",
+      "title": "الدفع بالنقاط",
+      "none": "لا يوجد عميل لديه نقاط",
+      "points": "{{points}} نقطة ({{amount}})",
+      "spend": "استخدم {{points}} نقطة، اخصم {{amount}}",
+      "applied": "تم استخدام {{points}} نقطة وخصم {{amount}}"
     }
   },
   "notifications": {
@@ -467,6 +476,34 @@
       "ended": "انتهت",
       "missed": "مكالمة فائتة"
     }
+  },
+  "orderControls": {
+    "title": "الموافقة مطلوبة",
+    "titleReason": "اكتب السبب",
+    "reasonLabel": "السبب",
+    "reasonPlaceholder": "اذكر السبب باختصار",
+    "quickReasons": {
+      "customerChanged": "غيّر الضيف رأيه",
+      "wrongEntry": "إدخال خاطئ",
+      "outOfStock": "نفد المنتج",
+      "tooSlow": "طال الانتظار",
+      "quality": "لم يعجب الضيف",
+      "hospitality": "ضيافة من المطعم"
+    },
+    "pinLabel": "رمز موافقة المدير",
+    "pinHint": "ليست لديك صلاحية لهذا الإجراء. يجب أن يُدخل المدير رمز الموافقة الخاص به.",
+    "wrongPin": "رمز خاطئ أو لا يوجد مدير مخوّل لهذا الفرع.",
+    "confirm": "موافقة",
+    "cancel": "إلغاء",
+    "actions": {
+      "ORDER_DISCOUNT": "خصم",
+      "ORDER_CANCEL": "إلغاء الطلب",
+      "ITEM_VOID": "حذف صنف",
+      "ITEM_COMP": "ضيافة"
+    },
+    "comp": "ضيافة",
+    "compOn": "ضيافة",
+    "compToggle": "ضيافة / إلغاء الضيافة"
   },
   "bankUnresolved": {
     "text": "{{where}}: بدأ دفع {{amount}} عبر البنك في {{time}} ولم تصل نتيجة من البنك. تحقق من لوحة البنك.",

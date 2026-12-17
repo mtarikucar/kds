@@ -182,12 +182,13 @@ model Tenant {
   userBranchAssignments UserBranchAssignment[]
 
   // À-la-carte licensing (v3.3.0).
-  creditLots     CreditLot[]
-  creditLedger   CreditLedger[]
-  renewalCycles  RenewalCycle[]
-  tenantInvoices TenantInvoice[]
+  creditLots       CreditLot[]
+  creditLedger     CreditLedger[]
+  renewalCycles    RenewalCycle[]
+  tenantInvoices   TenantInvoice[]
   // PayTR stored card + auto-renew preference.
-  billingProfile TenantBillingProfile?
+  billingProfile   TenantBillingProfile?
+  orderAuditEvents OrderAuditEvent[]
 
   @@index([currentPlanId])
   @@index([status])
@@ -296,6 +297,16 @@ model User {
   // Onboarding data (persisted for cross-device sync)
   onboardingData Json? // { hasSeenWelcome, tourProgress, skipAllTours }
 
+  // Order controls (indirim / iptal / ikram / kalem silme). ADMIN and MANAGER
+  // may always perform them; other roles need the matching key here
+  // (ORDER_DISCOUNT, ORDER_CANCEL, ITEM_VOID, ITEM_COMP) or a manager's
+  // approval PIN on the request. maxDiscountPercent caps a granted
+  // ORDER_DISCOUNT (null = no cap). approvalPinHash is the bcrypt hash of an
+  // ADMIN/MANAGER's 4-8 digit approval PIN.
+  permissions        String[] @default([])
+  maxDiscountPercent Int?
+  approvalPinHash    String?
+
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -366,13 +377,13 @@ model User {
   staffCardAssignedBy   User?     @relation("StaffCardAssigner", fields: [staffCardAssignedById], references: [id], onDelete: SetNull)
   staffCardAssignments  User[]    @relation("StaffCardAssigner")
 
+  // NULLs are distinct in Postgres, so an unlimited number of card-less staff
+  // coexist; within one tenant two people cannot carry the same card.
+  @@unique([tenantId, staffCardUidHash])
   @@index([tenantId])
   @@index([tenantId, primaryBranchId])
   @@index([email])
   @@index([approvedById])
-  // NULLs are distinct in Postgres, so an unlimited number of card-less staff
-  // coexist; within one tenant two people cannot carry the same card.
-  @@unique([tenantId, staffCardUidHash])
   @@index([staffCardAssignedById])
   @@map("users")
 }
@@ -665,7 +676,6 @@ model ProductMediaJob {
 // time rather than against a calendar month. The refund machinery — no FK to
 // products or jobs, so "delete the product, get the credit back" cannot farm
 // free generations — carried over unchanged.
-
 
 model ProductImage {
   id       String @id @default(uuid())
@@ -973,8 +983,8 @@ model Order {
   idempotencyKey String?
 
   // Customer ordering fields
-  sessionId        String? // UUID for customer session tracking
-  customerPhone    String? // Optional customer phone
+  sessionId     String? // UUID for customer session tracking
+  customerPhone String? // Optional customer phone
 
   // Own-courier delivery (paket servis). deliveryStatus tracks the courier
   // leg separately from the kitchen status: null → ASSIGNED → ON_THE_WAY →
@@ -986,8 +996,8 @@ model Order {
   courierAssignedAt DateTime?
   dispatchedAt      DateTime?
   deliveredAt       DateTime?
-  requiresApproval Boolean   @default(false) // If true, waiter must approve before going to kitchen
-  approvedAt       DateTime? // When the order was approved
+  requiresApproval  Boolean   @default(false) // If true, waiter must approve before going to kitchen
+  approvedAt        DateTime? // When the order was approved
 
   // Idempotency flag for recipe/stock deduction. Prevents duplicate
   // deductions when deductOnStatus is tweaked mid-lifecycle or when
@@ -1018,12 +1028,15 @@ model Order {
   branchId String
   branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
 
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  paidAt      DateTime?
-  preparingAt DateTime?
-  readyAt     DateTime?
-  cancelledAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  paidAt        DateTime?
+  preparingAt   DateTime?
+  readyAt       DateTime?
+  cancelledAt   DateTime?
+  // Who cancelled and why — every cancel path requires a reason.
+  cancelledById String?
+  cancelReason  String?
 
   // Relations
   orderItems    OrderItem[]
@@ -1080,6 +1093,10 @@ model OrderItem {
   // lines that carry the money (money-on-children, spec §2/§4). listUnitPrice
   // snapshots the pre-combo/pre-campaign catalog unit price for "you saved X"
   // analytics. Parent delete cascades children (paket bütünlüğü).
+  // İkram: the line is served free. unitPrice/subtotal are 0 and
+  // listUnitPrice keeps the catalog price so reports can value the comp.
+  isComplimentary Boolean @default(false)
+
   parentOrderItemId String?
   parent            OrderItem?  @relation("ComboChildren", fields: [parentOrderItemId], references: [id], onDelete: Cascade)
   children          OrderItem[] @relation("ComboChildren")
@@ -1421,8 +1438,8 @@ model SubscriptionPlan {
 
   // Relations
   subscriptions       Subscription[]
-  currentPlanTenants  Tenant[]            @relation("CurrentPlan")
-  scheduledDowngrades Subscription[]      @relation("ScheduledDowngrade")
+  currentPlanTenants  Tenant[]       @relation("CurrentPlan")
+  scheduledDowngrades Subscription[] @relation("ScheduledDowngrade")
   // Step-F decoupling: LeadOffer.planId is now a soft (no-FK) reference + plan snapshot.
 
   @@map("subscription_plans")
@@ -1487,8 +1504,8 @@ model Subscription {
   updatedAt DateTime @updatedAt
 
   // Relations
-  payments           SubscriptionPayment[]
-  invoices           Invoice[]
+  payments SubscriptionPayment[]
+  invoices Invoice[]
 
   @@index([tenantId])
   @@index([planId])
@@ -1594,7 +1611,6 @@ model BankTransferSettings {
 // switch between. Products are bought and dropped individually through the
 // checkout rail; capacity downgrades apply at renewal via
 // TenantAddOn.pendingQuantity.
-
 
 model Invoice {
   id String @id @default(uuid())
@@ -1715,11 +1731,11 @@ model PosSettings {
   defaultMapView                String  @default("2d") // Default floor plan view: "2d" or "3d"
   requireServedForDineInPayment Boolean @default(false) // Require SERVED status for dine-in payment in two-step checkout
   // Kuver: amount per guest added to dine-in orders (0 = off).
-  coverChargePerGuest  Decimal @default(0) @db.Decimal(10, 2)
+  coverChargePerGuest           Decimal @default(0) @db.Decimal(10, 2)
   // Servis ücreti: percent of the discounted items total on dine-in orders (0 = off).
-  serviceChargePercent Decimal @default(0) @db.Decimal(5, 2)
+  serviceChargePercent          Decimal @default(0) @db.Decimal(5, 2)
   // KDV rate both charges carry on receipts and fiscal lines.
-  chargesTaxRate       Int     @default(10)
+  chargesTaxRate                Int     @default(10)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2053,13 +2069,13 @@ model Customer {
   lastVisit DateTime?
 
   // Relations
-  orders              Order[]              @relation("CustomerOrders")
-  payments            Payment[]            @relation("CustomerPayments")
+  orders              Order[]                @relation("CustomerOrders")
+  payments            Payment[]              @relation("CustomerPayments")
   sessions            CustomerSession[]
   loyaltyTransactions LoyaltyTransaction[]
   accountEntries      CustomerAccountEntry[]
-  referralsMade       CustomerReferral[]   @relation("ReferralsMade")
-  referralsReceived   CustomerReferral?    @relation("ReferralsReceived")
+  referralsMade       CustomerReferral[]     @relation("ReferralsMade")
+  referralsReceived   CustomerReferral?      @relation("ReferralsReceived")
 
   @@unique([tenantId, email])
   @@unique([tenantId, phone])
@@ -2394,14 +2410,14 @@ model WaiterRequest {
 }
 
 model BillRequest {
-  id        String @id @default(uuid())
-  status    String @default("PENDING") // PENDING, ACKNOWLEDGED, COMPLETED
+  id            String  @id @default(uuid())
+  status        String  @default("PENDING") // PENDING, ACKNOWLEDGED, COMPLETED
   // How the guest wants to settle: CARD = bring the restaurant's card
   // terminal (physical POS) to the table, CASH = cash. null = not said.
   paymentMethod String?
-  sessionId String
-  tenantId  String
-  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessionId     String
+  tenantId      String
+  tenant        Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   tableId String?
   table   Table?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
@@ -2519,6 +2535,10 @@ model ZReport {
   cancelledOrdersAmount Decimal @default(0) @db.Decimal(14, 2)
   refundedPayments      Int     @default(0)
   refundedAmount        Decimal @default(0) @db.Decimal(14, 2)
+
+  // İndirim / iptal / ikram / kalem silme özeti from order_audit_events:
+  // { summary: [{type, count, amount}], byUser: [{actorName, type, count, amount}] }
+  controlSummary Json?
 
   // Staff Performance (stored as JSON for flexibility)
   staffPerformance Json? // Array of {staffId, staffName, sales, orders, refunds}
@@ -2827,6 +2847,33 @@ model AuditLog {
 // ========================================
 // USER ACTIVITY TRACKING
 // ========================================
+
+// Append-only log of money-reducing order actions (indirim, iptal, ikram,
+// kalem silme, sipariş silme). orderId is deliberately NOT a foreign key so a
+// row survives the deletion of its order.
+model OrderAuditEvent {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId       String?
+  orderId        String?
+  orderNumber    String?
+  type           String // DISCOUNT, CANCEL, ITEM_VOID, COMP, ORDER_DELETE
+  amount         Decimal  @default(0) @db.Decimal(14, 2)
+  reason         String?
+  actorId        String?
+  actorName      String
+  actorRole      String?
+  approvedById   String?
+  approvedByName String?
+  details        Json?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, branchId, createdAt])
+  @@index([orderId])
+  @@map("order_audit_events")
+}
 
 model UserActivity {
   id        String   @id @default(uuid())
@@ -4841,11 +4888,11 @@ model OutboxEvent {
 // must already be present before purchase is allowed.
 
 model MarketplaceAddOn {
-  id          String   @id @default(uuid())
+  id                String   @id @default(uuid())
   // Stable code used by checkout/UI/dependencies. NEVER reuse a retired code.
-  code        String   @unique
-  name        String
-  description String?
+  code              String   @unique
+  name              String
+  description       String?
   // Coarse buckets for filtering in the store UI. v3.3.0 (à-la-carte)
   // vocabulary — the pre-3.3 values (software|support) are remapped by the
   // catalog data migration:
@@ -4857,32 +4904,32 @@ model MarketplaceAddOn {
   //   credit       — prepaid consumption pack (AI generations, SMS). Does
   //                  NOT create a TenantAddOn; mints a CreditLot instead.
   //   service      — one-time human services (on-site install, training)
-  kind        String
+  kind              String
   // annual  — billed once per licensing cycle, day-prorated to the tenant's
   //           anniversary on first purchase, full list price on renewal.
   // oneTime — charged once at purchase (credits, services, setup fees).
   // ("recurring" is the pre-3.3 value, remapped to "annual" by migration.)
-  billing     String   @default("annual") // annual|oneTime
+  billing           String   @default("annual") // annual|oneTime
   // KDV-INCLUSIVE list price in kuruş: per CYCLE for annual rows, flat for
   // oneTime rows. Proration divides this; it is never the charged amount.
-  priceCents  Int
+  priceCents        Int
   /// KDV-inclusive MONTHLY price in kuruş for annual rows paid monthly. Null:
   /// derived as priceCents / 12 × 1.2 rounded to the nearest 10 TL (see
   /// licensing/monthly-price.ts). Ignored for oneTime rows.
   monthlyPriceCents Int?
-  currency    String   @default("TRY")
+  currency          String   @default("TRY")
   // Entitlement delta — see header comment.
-  grants      Json
+  grants            Json
   // Other add-on codes required before purchase. Bare codes are matched
   // against the tenant's ACTIVE TenantAddOn rows. The pre-3.3 "plan:<NAME>"
   // form is retired and rejected by the catalog validator — plans no longer
   // exist, so such a dep can never be satisfied.
-  deps        String[] @default([])
+  deps              String[] @default([])
   // Lifecycle: draft can be edited freely; published is offered for sale;
   // archived stays in the catalog for already-active tenants but is hidden
   // from the store. Retired products are ARCHIVED, never deleted: `code` may
   // not be reused and TenantAddOn.addOnId is onDelete: Restrict.
-  status      String   @default("draft")
+  status            String   @default("draft")
 
   /// Hard prerequisite: an active License is required both to BUY and to USE
   /// this row. False for the license itself, credit packs and one-time
@@ -4902,21 +4949,21 @@ model MarketplaceAddOn {
   maxQuantity Int?
 
   /// Storefront ordering within a kind.
-  sortOrder   Int      @default(0)
+  sortOrder Int @default(0)
 
   /// Localized catalog copy: { tr: {name, description}, en: {...}, ar, ru, uz }.
   /// Deliberately in the DB, not in locale files: shipping a product must not
   /// require a 5-locale frontend PR, and "everything is superadmin-editable"
   /// is a hard product requirement.
-  i18n        Json?
+  i18n Json?
 
   /// Marketing-rep commission rate for this product. Replaces
   /// SubscriptionPlan.commissionRate in the PaymentSucceeded payload once the
   /// SUB rail retires — without it, rep commissions silently go to zero.
   commissionRate Decimal @default(0.10) @db.Decimal(5, 4)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   tenantAddOns TenantAddOn[]
 
@@ -4966,24 +5013,24 @@ model TenantAddOn {
   /// prorated figure, not the catalog list price. 0 for operator comps.
   /// Drives the invoice and the "you paid X" UI; renewals deliberately do
   /// NOT price from this, they re-read the live catalog.
-  chargedCents       Int?
-  currency           String           @default("TRY")
+  chargedCents Int?
+  currency     String @default("TRY")
 
   /// { annualPriceCents, proratedDays, cycleDays, anchorAt, mode,
   ///   quantityHistory: [{ at, from, to, chargedCents, paymentRef }] }
   /// Kept as an audit trail so a mid-cycle quantity bump can never be
   /// mistaken for a re-proration of already-paid units.
-  pricingMeta        Json?
+  pricingMeta Json?
 
   /// Quantity to apply at the NEXT anniversary. Capacity DOWNGRADES are
   /// renewal-time only — there are no mid-cycle refunds.
-  pendingQuantity    Int?
+  pendingQuantity Int?
 
   /// purchase | comp | migration — provenance for audit and for keeping
   /// operator comps out of revenue reporting.
-  origin             String           @default("purchase")
-  compReason         String?
-  compActorId        String?
+  origin      String  @default("purchase")
+  compReason  String?
+  compActorId String?
 
   @@index([tenantId, status])
   @@index([addOnId])
@@ -5025,7 +5072,7 @@ model CreditLot {
   addOnCode  String?
   paymentRef String?
   priceCents Int?
-  currency   String @default("TRY")
+  currency   String  @default("TRY")
 
   /// Business rule is "valid until consumed", so this is null in practice.
   /// The column exists so a future promo lot can be time-boxed without a
@@ -5087,13 +5134,13 @@ model RenewalCycle {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   /// The anniversary this cycle covers (UTC midnight).
-  anniversaryAt DateTime
+  anniversaryAt   DateTime
   /// annual | monthly — the interval of the period this cycle BUYS (its cart
   /// is priced in it). Monthly cycles are generated 3 days ahead and remind
   /// only at 1 day; annual keeps 30 days and 30/7/1.
-  billingInterval String @default("annual")
+  billingInterval String   @default("annual")
   /// open | paid | lapsed | cancelled
-  status        String   @default("open")
+  status          String   @default("open")
 
   /// Frozen Cart (checkout.types.Cart) and its CartQuote.
   cartJson   Json
@@ -5629,17 +5676,17 @@ model HardwareOrder {
 ///   provisioned — CheckoutService.confirmAndProvision completed
 ///   failed      — PayTR callback verified status=failed (failureReason set)
 model CheckoutIntent {
-  id              String    @id @default(uuid())
+  id              String   @id @default(uuid())
   tenantId        String
-  paymentRef      String    @unique
+  paymentRef      String   @unique
   cartJson        Json
   amountCents     Int
-  currency        String    @default("TRY")
-  providerId      String    @default("paytr")
-  status          String    @default("pending")
+  currency        String   @default("TRY")
+  providerId      String   @default("paytr")
+  status          String   @default("pending")
   failureReason   String?
   hardwareOrderId String?
-  addOnIds        String[]  @default([])
+  addOnIds        String[] @default([])
 
   /// FROZEN pricing instant (v3.3.0). Annual proration depends on `now`, and
   /// settlement re-quotes the cart and refuses to provision on >1 kuruş
@@ -5648,12 +5695,12 @@ model CheckoutIntent {
   /// is charged while NOTHING is provisioned — every night. Settlement passes
   /// this as `now`, so the tolerance keeps doing its real job: catching
   /// catalog price edits between intent and settlement.
-  pricedAt        DateTime  @default(now())
+  pricedAt  DateTime  @default(now())
   /// Frozen CartQuote snapshot — the invoice source and the audit trail.
-  quoteJson       Json?
+  quoteJson Json?
   /// Intents older than this are refused at settlement. A stale intent
   /// settled after the anniversary would provision an already-ended period.
-  expiresAt       DateTime?
+  expiresAt DateTime?
 
   /// Marketing-rep referral snapshot, carried from the buyer's tenant at
   /// intent time and forwarded to the invoice + the PaymentSucceeded event.
@@ -5663,18 +5710,18 @@ model CheckoutIntent {
   referredByMarketingUserId String?
 
   /// Set when this intent settles a generated RenewalCycle.
-  renewalCycleId  String?
+  renewalCycleId String?
 
   /// Where the distance-selling consent for this charge comes from:
   /// null = ticked on this checkout (ConsentService rows),
   /// "auto_renew_stored" = the auto-renew consent stored on the tenant's
   /// billing profile (an unattended stored-card renewal charge).
-  consentSource   String?
+  consentSource String?
 
-  createdAt       DateTime  @default(now())
-  succeededAt     DateTime?
-  provisionedAt   DateTime?
-  failedAt        DateTime?
+  createdAt     DateTime  @default(now())
+  succeededAt   DateTime?
+  provisionedAt DateTime?
+  failedAt      DateTime?
 
   @@index([tenantId, status])
   @@index([createdAt])
@@ -6207,47 +6254,47 @@ model WebhookDelivery {
 /// per request for the caller's IP). The id is unguessable (uuid v4) and is
 /// the only credential for the public endpoints.
 model PaytrPaymentSession {
-  id              String    @id @default(uuid())
+  id               String    @id @default(uuid())
   /// PayTR merchant_oid. Alphanumeric only (PayTR rejects anything else).
-  merchantOid     String    @unique
-  tenantId        String?
+  merchantOid      String    @unique
+  tenantId         String?
   /// checkout | renewal | self_pay | other — display + store-card policy.
-  purpose         String
-  amountCents     Int
-  currency        String    @default("TRY")
-  email           String
-  userName        String
-  userAddress     String
-  userPhone       String
+  purpose          String
+  amountCents      Int
+  currency         String    @default("TRY")
+  email            String
+  userName         String
+  userAddress      String
+  userPhone        String
   /// [[name, "12.34", qty], ...] exactly as PayTR's user_basket wants it.
-  basketJson      Json
-  okUrl           String
-  failUrl         String
+  basketJson       Json
+  okUrl            String
+  failUrl          String
   /// Whether the page offers "store my card for auto-renew".
-  offerStoreCard  Boolean   @default(false)
+  offerStoreCard   Boolean   @default(false)
   /// The buyer's choice, recorded by POST /submit right before the browser
   /// posts to PayTR. null = never submitted / unknown.
-  storeCardChosen Boolean?
+  storeCardChosen  Boolean?
   /// Monthly billing: storing the card is a condition of the purchase, so
   /// the page shows the box ticked and locked and /submit forces store_card.
-  requireStoreCard Boolean  @default(false)
+  requireStoreCard Boolean   @default(false)
   /// annual | monthly — the interval the renewal offer below is quoted in.
-  billingInterval String?
+  billingInterval  String?
   /// Display-only renewal offer (amount the stored card will be charged at
   /// the next renewal and when).
-  renewalCents    Int?
-  renewalChargeAt DateTime?
+  renewalCents     Int?
+  renewalChargeAt  DateTime?
   /// utoken PayTR returned for this payment (encrypted). Also captured from
   /// test-mode notifications, which never settle anything.
-  utokenEnc       String?
+  utokenEnc        String?
   /// Public IP that submitted the card form (what PayTR saw as user_ip);
   /// kept as the stored card's IP for later unattended charges.
-  clientIp        String?
+  clientIp         String?
   /// created | submitted | completed | failed
-  status          String    @default("created")
-  expiresAt       DateTime
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  status           String    @default("created")
+  expiresAt        DateTime
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([tenantId])
   @@index([status, expiresAt])
@@ -6259,39 +6306,39 @@ model PaytrPaymentSession {
 /// itself lives at PayTR. last4/brand/bank/expiry are display metadata from
 /// PayTR's capi/list.
 model TenantBillingProfile {
-  id              String    @id @default(uuid())
-  tenantId        String    @unique
-  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  autoRenew       Boolean   @default(false)
+  id                     String    @id @default(uuid())
+  tenantId               String    @unique
+  tenant                 Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  autoRenew              Boolean   @default(false)
   /// annual | monthly — the interval of the CURRENT paid period. A
   /// mid-period purchase is priced and prorated in this interval.
-  billingInterval String    @default("annual")
+  billingInterval        String    @default("annual")
   /// annual | monthly, set when the admin switches interval in the panel. It
   /// takes effect at the next renewal: the next generated cycle is priced in
   /// it, and paying that cycle moves it into billingInterval. Null: no switch.
   pendingBillingInterval String?
-  provider        String    @default("paytr")
-  utokenEnc       String?
-  ctokenEnc       String?
-  cardLast4       String?
-  cardBrand       String?
-  cardBank        String?
-  cardExpMonth    String?
-  cardExpYear     String?
+  provider               String    @default("paytr")
+  utokenEnc              String?
+  ctokenEnc              String?
+  cardLast4              String?
+  cardBrand              String?
+  cardBank               String?
+  cardExpMonth           String?
+  cardExpYear            String?
   /// PayTR says this card needs the CVV on every charge — such a card cannot
   /// be charged unattended.
-  cardRequireCvv  Boolean   @default(false)
-  cardSavedAt     DateTime?
+  cardRequireCvv         Boolean   @default(false)
+  cardSavedAt            DateTime?
   /// Buyer IP of the 3-D Secure payment that stored the card; sent as
   /// user_ip on unattended recurring charges.
-  cardIp          String?
+  cardIp                 String?
   /// When the buyer accepted auto-renewal (ticked the box on the pay page).
-  consentAt       DateTime?
+  consentAt              DateTime?
   /// merchant_oid of the payment that stored the current card. Makes the
   /// notification handler idempotent across PayTR's retries.
-  cardSourceOid   String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  cardSourceOid          String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   @@map("tenant_billing_profiles")
 }

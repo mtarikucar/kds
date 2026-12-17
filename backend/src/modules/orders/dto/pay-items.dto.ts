@@ -49,9 +49,9 @@ export class PayItemsDto {
 
   @ApiProperty({ enum: PaymentMethod, description: "Payment method" })
   @IsEnum(PaymentMethod)
-  @IsNotIn([PaymentMethod.ACCOUNT, PaymentMethod.ROOM], {
+  @IsNotIn([PaymentMethod.ACCOUNT, PaymentMethod.ROOM, PaymentMethod.LOYALTY], {
     message:
-      "ACCOUNT (cari hesap) and ROOM (oda hesabı) are only available for whole-bill payments",
+      "ACCOUNT (cari hesap), ROOM (oda hesabı) and LOYALTY (puan) are only available for whole-bill payments",
   })
   method: PaymentMethod;
 

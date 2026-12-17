@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import CorporatePage from "./CorporatePage";
 
 describe("CorporatePage", () => {
-  it("renders values, sister companies, and clearly-marked pending content", () => {
+  it("renders values and sister companies, with no placeholder sections", () => {
     render(
       <MemoryRouter>
         <CorporatePage />
@@ -16,9 +16,8 @@ describe("CorporatePage", () => {
     // Sister companies present
     expect(screen.getByText("Efruze")).toBeInTheDocument();
     expect(screen.getByText("Figurunica")).toBeInTheDocument();
-    // Pending content is explicitly labelled, not faked
-    expect(screen.getAllByText(/yakında/i).length).toBeGreaterThanOrEqual(2);
-    // Social responsibility section exists
-    expect(screen.getAllByText(/Sosyal sorumluluk/i).length).toBeGreaterThan(0);
+    // No "coming soon" placeholders on a public page
+    expect(screen.queryByText(/içerik yakında|Tanıtım içeriği yakında/i)).toBeNull();
+    expect(screen.queryByText(/Sosyal sorumluluk/i)).toBeNull();
   });
 });

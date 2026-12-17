@@ -114,7 +114,8 @@
       "card": "Kart",
       "digital": "Dijital Ödeme",
       "account": "Veresiye",
-      "room": "Oda hesabı"
+      "room": "Oda hesabı",
+      "loyalty": "Puan"
     },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
@@ -151,6 +152,14 @@
       "loadFailed": "Otel sisteminden misafir listesi alınamadı.",
       "empty": "Konaklayan misafir bulunamadı.",
       "note": "Tutar misafirin otel hesabına (folyo) yazılır; ödemeyi çıkışta otel alır ve faturayı otel keser."
+    },
+    "loyalty": {
+      "open": "Müşteri puanıyla öde",
+      "title": "Puanla öde",
+      "none": "Puanı olan müşteri bulunamadı",
+      "points": "{{points}} puan ({{amount}})",
+      "spend": "{{points}} puan kullan, {{amount}} düş",
+      "applied": "{{points}} puan kullanıldı, {{amount}} düşüldü"
     }
   },
   "checkout": "Ödeme",
@@ -451,6 +460,34 @@
       "ended": "Bitti",
       "missed": "Cevapsız arama"
     }
+  },
+  "orderControls": {
+    "title": "Onay gerekiyor",
+    "titleReason": "Neden yazın",
+    "reasonLabel": "Neden",
+    "reasonPlaceholder": "Kısaca neden yapıldığını yazın",
+    "quickReasons": {
+      "customerChanged": "Müşteri vazgeçti",
+      "wrongEntry": "Yanlış giriş",
+      "outOfStock": "Ürün kalmadı",
+      "tooSlow": "Bekleme süresi uzun",
+      "quality": "Ürün beğenilmedi",
+      "hospitality": "İşletme ikramı"
+    },
+    "pinLabel": "Yönetici onay PIN'i",
+    "pinHint": "Bu işlem için yetkiniz yok. Bir yönetici ya da müdür kendi onay PIN'ini girsin.",
+    "wrongPin": "PIN hatalı ya da bu şubede yetkili bir yönetici bulunamadı.",
+    "confirm": "Onayla",
+    "cancel": "Vazgeç",
+    "actions": {
+      "ORDER_DISCOUNT": "İndirim",
+      "ORDER_CANCEL": "Sipariş iptali",
+      "ITEM_VOID": "Kalem silme",
+      "ITEM_COMP": "İkram"
+    },
+    "comp": "İkram",
+    "compOn": "İkram edildi",
+    "compToggle": "İkram et / ikramı kaldır"
   },
   "bankUnresolved": {
     "text": "{{where}}: {{time}}'de bankayla {{amount}} ödeme başlatıldı, bankadan sonuç gelmedi. Banka panelinden kontrol edin.",

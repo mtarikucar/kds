@@ -31,6 +31,16 @@ import { SmsNotificationService } from "../../sms-settings/sms-notification.serv
 import { TaxCalculationService } from "../../accounting/services/tax-calculation.service";
 import { withTransaction, addBreadcrumb } from "../../../common/utils/tracing";
 import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
+import { OrderControlService } from "../../order-controls/order-control.service";
+import type {
+  ControlledAction,
+  ControlDecision,
+} from "../../order-controls/order-control.service";
+import { ControlInput } from "../../order-controls/control-context.decorator";
+import {
+  OrderAuditType,
+  OrderPermission,
+} from "../../order-controls/order-controls.constants";
 import { OrderPricingCalculator } from "./order-pricing.calculator";
 import {
   explodeComboLine,
@@ -86,6 +96,11 @@ export class OrdersService {
     // as a provider) keep the identical pricing behaviour.
     @Optional()
     pricingCalculator?: OrderPricingCalculator,
+    // İndirim / iptal / ikram / kalem silme kontrolü. Optional so specs that
+    // construct OrdersService positionally keep working; when absent no
+    // control is enforced (production always wires it via OrdersModule).
+    @Optional()
+    private readonly orderControls?: OrderControlService,
   ) {
     this.pricingCalculator = pricingCalculator ?? new OrderPricingCalculator();
   }
@@ -235,14 +250,18 @@ export class OrdersService {
     );
   }
 
-  async create(scope: BranchScope, createOrderDto: CreateOrderDto) {
+  async create(
+    scope: BranchScope,
+    createOrderDto: CreateOrderDto,
+    ctl: ControlInput = {},
+  ) {
     if (
       createOrderDto.type === OrderType.DELIVERY &&
       !createOrderDto.deliveryAddress?.trim()
     ) {
       throw new BadRequestException("A delivery order needs an address");
     }
-    const created = await this.createInner(scope, createOrderDto);
+    const created = await this.createInner(scope, createOrderDto, ctl);
     // Outbox emit happens AFTER the transaction commits so consumers don't
     // see an order that later rolled back. Best-effort: a failed emit logs
     // a warning but never undoes a committed order.
@@ -546,6 +565,7 @@ export class OrdersService {
   private async createInner(
     scope: BranchScope,
     createOrderDto: CreateOrderDto,
+    ctl: ControlInput = {},
   ) {
     const { tenantId, userId } = scope;
     return withTransaction(
@@ -840,6 +860,11 @@ export class OrdersService {
         const comboDtoItems = createOrderDto.items.filter(
           (i) => productMap.get(i.productId)?.productType === "COMBO",
         );
+        if (comboDtoItems.some((i: any) => i.complimentary)) {
+          throw new BadRequestException(
+            "Kombo ürünler ikram edilemez; kombonun içindeki ürünleri ayrı ayrı ikram edin.",
+          );
+        }
         const standard = this.pricingCalculator.priceItems(
           standardDtoItems,
           productMap,
@@ -885,6 +910,28 @@ export class OrdersService {
         const discount = charges.discount;
         const finalAmount = charges.finalAmount;
         const adjustedTaxAmount = charges.taxAmount;
+
+        // İndirim / ikram kontrolü — before anything is written.
+        const compValue = OrdersService.compValueOf(orderItems as any[]);
+        const createActions: ControlledAction[] = [];
+        if (Number(discount) > 0) {
+          createActions.push({
+            permission: OrderPermission.ORDER_DISCOUNT,
+            needsReason: false,
+            discountPercent:
+              itemsTotal > 0 ? (Number(discount) / itemsTotal) * 100 : 100,
+          });
+        }
+        if (compValue.qty > 0) {
+          createActions.push({
+            permission: OrderPermission.ITEM_COMP,
+            needsReason: true,
+          });
+        }
+        const createDecision =
+          this.orderControls && createActions.length > 0
+            ? await this.orderControls.authorize(scope, createActions, ctl)
+            : null;
 
         // Shared read shape for the created order (both the plain and the
         // combo-atomic write branches return exactly this).
@@ -1092,6 +1139,27 @@ export class OrdersService {
           );
         }
 
+        if (createDecision && this.orderControls) {
+          if (Number(discount) > 0) {
+            await this.orderControls.recordSafe(scope, createDecision, {
+              type: OrderAuditType.DISCOUNT,
+              orderId: createdOrder.id,
+              orderNumber: createdOrder.orderNumber,
+              amount: Number(discount),
+              details: { itemsTotal, previousDiscount: 0 },
+            });
+          }
+          if (compValue.qty > 0) {
+            await this.orderControls.recordSafe(scope, createDecision, {
+              type: OrderAuditType.COMP,
+              orderId: createdOrder.id,
+              orderNumber: createdOrder.orderNumber,
+              amount: compValue.amount,
+              details: { lines: compValue.lines },
+            });
+          }
+        }
+
         addBreadcrumb("Order created successfully", "order", {
           orderId: createdOrder.id,
           orderNumber: createdOrder.orderNumber,
@@ -1181,7 +1249,163 @@ export class OrdersService {
     return order;
   }
 
-  async update(scope: BranchScope, id: string, updateOrderDto: UpdateOrderDto) {
+  /**
+   * Value of the complimentary (ikram) lines in a priced item set: what the
+   * guest would have paid at catalog price. Used for the audit amount.
+   */
+  static compValueOf(items: any[]): {
+    qty: number;
+    amount: number;
+    lines: Array<{ productId: string; quantity: number; value: number }>;
+  } {
+    let qty = 0;
+    let amount = 0;
+    const lines: Array<{ productId: string; quantity: number; value: number }> =
+      [];
+    for (const it of items ?? []) {
+      if (!it?.isComplimentary) continue;
+      const q = Number(it.quantity) || 0;
+      const unit = Number(it.listUnitPrice ?? 0);
+      const value = Math.round(q * unit * 100) / 100;
+      qty += q;
+      amount += value;
+      lines.push({ productId: it.productId, quantity: q, value });
+    }
+    return { qty, amount: Math.round(amount * 100) / 100, lines };
+  }
+
+  /**
+   * Compare an update request with the stored order and list the controlled
+   * actions it performs: a larger discount, fewer (non-ikram) units of a
+   * product than before (kalem silme), or more ikram units than before.
+   * Turning a paid line into ikram counts as ikram, not as a void.
+   */
+  private diffForControl(
+    order: any,
+    updateData: any,
+  ): {
+    actions: ControlledAction[];
+    events: Array<{
+      type: OrderAuditType;
+      amount: number;
+      details?: Record<string, unknown>;
+    }>;
+  } {
+    const actions: ControlledAction[] = [];
+    const events: Array<{
+      type: OrderAuditType;
+      amount: number;
+      details?: Record<string, unknown>;
+    }> = [];
+
+    const oldDiscount = Number(order.discount ?? 0);
+    if (updateData.discount !== undefined) {
+      const newDiscount = Number(updateData.discount);
+      if (newDiscount > oldDiscount + 0.004) {
+        const total = Number(updateData.totalAmount ?? order.totalAmount) || 0;
+        actions.push({
+          permission: OrderPermission.ORDER_DISCOUNT,
+          needsReason: false,
+          discountPercent: total > 0 ? (newDiscount / total) * 100 : 100,
+        });
+        events.push({
+          type: OrderAuditType.DISCOUNT,
+          amount: Math.round((newDiscount - oldDiscount) * 100) / 100,
+          details: { previousDiscount: oldDiscount, newDiscount },
+        });
+      }
+    }
+
+    const newItems: any[] | undefined = updateData.orderItems?.create;
+    if (newItems) {
+      type Agg = { paid: number; comp: number; value: number; name?: string };
+      const tally = (rows: any[], useSubtotal: boolean) => {
+        const m = new Map<string, Agg>();
+        for (const r of rows ?? []) {
+          if (r.parentOrderItemId) continue; // combo children follow the parent
+          const a = m.get(r.productId) ?? { paid: 0, comp: 0, value: 0 };
+          const q = Number(r.quantity) || 0;
+          if (r.isComplimentary) a.comp += q;
+          else {
+            a.paid += q;
+            if (useSubtotal) a.value += Number(r.subtotal) || 0;
+          }
+          a.name = a.name ?? r.product?.name;
+          m.set(r.productId, a);
+        }
+        return m;
+      };
+      const before = tally(order.orderItems ?? [], true);
+      const after = tally(newItems, false);
+      const voided: Array<Record<string, unknown>> = [];
+      let voidAmount = 0;
+      const comped: Array<Record<string, unknown>> = [];
+      let compAmount = 0;
+      const ids = new Set([...before.keys(), ...after.keys()]);
+      for (const pid of ids) {
+        const b = before.get(pid) ?? { paid: 0, comp: 0, value: 0 };
+        const a = after.get(pid) ?? { paid: 0, comp: 0, value: 0 };
+        const compInc = Math.max(0, a.comp - b.comp);
+        const paidDec = Math.max(0, b.paid - a.paid);
+        const voidQty = Math.max(0, paidDec - compInc);
+        const unit = b.paid > 0 ? b.value / b.paid : 0;
+        if (voidQty > 0) {
+          const value = Math.round(voidQty * unit * 100) / 100;
+          voidAmount += value;
+          voided.push({
+            productId: pid,
+            name: b.name,
+            quantity: voidQty,
+            value,
+          });
+        }
+        if (compInc > 0) {
+          const line = newItems.find(
+            (r) => r.productId === pid && r.isComplimentary,
+          );
+          const cUnit = Number(line?.listUnitPrice ?? 0);
+          const value = Math.round(compInc * cUnit * 100) / 100;
+          compAmount += value;
+          comped.push({
+            productId: pid,
+            name: b.name,
+            quantity: compInc,
+            value,
+          });
+        }
+      }
+      if (voided.length > 0) {
+        actions.push({
+          permission: OrderPermission.ITEM_VOID,
+          needsReason: true,
+        });
+        events.push({
+          type: OrderAuditType.ITEM_VOID,
+          amount: Math.round(voidAmount * 100) / 100,
+          details: { lines: voided, orderStatus: order.status },
+        });
+      }
+      if (comped.length > 0) {
+        actions.push({
+          permission: OrderPermission.ITEM_COMP,
+          needsReason: true,
+        });
+        events.push({
+          type: OrderAuditType.COMP,
+          amount: Math.round(compAmount * 100) / 100,
+          details: { lines: comped },
+        });
+      }
+    }
+    return { actions, events };
+  }
+
+  async update(
+    scope: BranchScope,
+    id: string,
+    updateOrderDto: UpdateOrderDto,
+    ctl: ControlInput = {},
+  ) {
     // Check if order exists and belongs to scope
     const order = await this.findOne(scope, id);
 
@@ -1328,6 +1552,11 @@ export class OrdersService {
       const comboDtoItems = updateOrderDto.items.filter(
         (i) => (productMap.get(i.productId) as any)?.productType === "COMBO",
       );
+      if (comboDtoItems.some((i: any) => i.complimentary)) {
+        throw new BadRequestException(
+          "Kombo ürünler ikram edilemez; kombonun içindeki ürünleri ayrı ayrı ikram edin.",
+        );
+      }
       const standard = this.pricingCalculator.priceItems(
         standardDtoItems,
         productMap,
@@ -1459,6 +1688,14 @@ export class OrdersService {
           : new Prisma.Decimal(0);
       }
     }
+
+    // İndirim / ikram / kalem silme kontrolü: diff the request against the
+    // stored order and ask for a reason / approval before anything is written.
+    const control = this.diffForControl(order, updateData);
+    const updateDecision =
+      this.orderControls && control.actions.length > 0
+        ? await this.orderControls.authorize(scope, control.actions, ctl)
+        : null;
 
     // Atomic replace of the item set: a crash between the deleteMany
     // and the nested create previously produced empty orders. Same tx
@@ -1596,6 +1833,16 @@ export class OrdersService {
       return updated;
     });
 
+    if (updateDecision && this.orderControls) {
+      for (const ev of control.events) {
+        await this.orderControls.recordSafe(scope, updateDecision, {
+          ...ev,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+        });
+      }
+    }
+
     // Always emit to kitchen via WebSocket when order is updated
     // This ensures KDS updates even when only discount/notes/customerName change
     this.kdsGateway.emitOrderUpdated(
@@ -1616,7 +1863,23 @@ export class OrdersService {
     scope: BranchScope,
     id: string,
     updateStatusDto: UpdateOrderStatusDto,
+    ctl: ControlInput = {},
   ) {
+    // İptal: reason + permission (or a manager's approval PIN) first.
+    const cancelDecision: ControlDecision | null =
+      updateStatusDto.status === OrderStatus.CANCELLED && this.orderControls
+        ? await this.orderControls.authorize(
+            scope,
+            [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
+            ctl,
+          )
+        : null;
+    let cancelledFrom: {
+      status: string;
+      finalAmount: any;
+      orderNumber: string;
+    } | null = null;
+
     // Use transaction to prevent race conditions on status transitions
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
       // Check if order exists and belongs to scope (tenant + branch)
@@ -1666,8 +1929,18 @@ export class OrdersService {
         statusUpdateData.preparingAt = new Date();
       if (updateStatusDto.status === OrderStatus.READY)
         statusUpdateData.readyAt = new Date();
-      if (updateStatusDto.status === OrderStatus.CANCELLED)
+      if (updateStatusDto.status === OrderStatus.CANCELLED) {
         statusUpdateData.cancelledAt = new Date();
+        if (cancelDecision) {
+          statusUpdateData.cancelledById = cancelDecision.actor.id;
+          statusUpdateData.cancelReason = cancelDecision.reason;
+        }
+        cancelledFrom = {
+          status: order.status,
+          finalAmount: order.finalAmount,
+          orderNumber: order.orderNumber,
+        };
+      }
 
       // Conditional write: include the observed `order.status` in the
       // where filter so two concurrent transitions can't both pass the
@@ -1727,6 +2000,21 @@ export class OrdersService {
 
       return updated;
     });
+
+    if (cancelDecision && cancelledFrom && this.orderControls) {
+      const from = cancelledFrom as {
+        status: string;
+        finalAmount: any;
+        orderNumber: string;
+      };
+      await this.orderControls.recordSafe(scope, cancelDecision, {
+        type: OrderAuditType.CANCEL,
+        orderId: id,
+        orderNumber: from.orderNumber,
+        amount: Number(from.finalAmount ?? 0),
+        details: { previousStatus: from.status, via: "pos" },
+      });
+    }
 
     // Reverse finished-good (Product.currentStock) deductions on cancellation —
     // symmetric with deductStockForOrder so a cancelled stockTracked sale
@@ -1847,7 +2135,7 @@ export class OrdersService {
     return updatedOrder;
   }
 
-  async remove(scope: BranchScope, id: string) {
+  async remove(scope: BranchScope, id: string, ctl: ControlInput = {}) {
     // Check if order exists and belongs to scope
     const order = await this.findOne(scope, id);
 
@@ -1878,6 +2166,26 @@ export class OrdersService {
         "Order status changed concurrently — cannot delete.",
       );
     }
+    if (this.orderControls) {
+      // ADMIN/MANAGER only (route roles) — no approval, but the deletion is
+      // logged with a snapshot because the order row itself is gone.
+      const decision = await this.orderControls.authorize(scope, [], ctl);
+      await this.orderControls.recordSafe(scope, decision, {
+        type: OrderAuditType.ORDER_DELETE,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        amount: Number(order.finalAmount ?? 0),
+        details: {
+          status: order.status,
+          cancelReason: (order as any).cancelReason ?? null,
+          lines: (order.orderItems ?? []).map((i: any) => ({
+            name: i.product?.name,
+            quantity: i.quantity,
+            subtotal: Number(i.subtotal),
+          })),
+        },
+      });
+    }
     return { id };
   }
 
@@ -1894,7 +2202,19 @@ export class OrdersService {
    *    are recomputed from the surviving items so the rest of the bill
    *    settles cleanly. Discount stays put.
    */
-  async removeItem(scope: BranchScope, orderId: string, itemId: string) {
+  async removeItem(
+    scope: BranchScope,
+    orderId: string,
+    itemId: string,
+    ctl: ControlInput = {},
+  ) {
+    const voidDecision: ControlDecision | null = this.orderControls
+      ? await this.orderControls.authorize(
+          scope,
+          [{ permission: OrderPermission.ITEM_VOID, needsReason: true }],
+          ctl,
+        )
+      : null;
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findFirst({
         where: { id: orderId, ...branchScope(scope) },
@@ -1973,6 +2293,25 @@ export class OrdersService {
 
       // Delete the parent — the cascade removes its children in the same tx.
       await tx.orderItem.delete({ where: { id: itemId } });
+      if (voidDecision && this.orderControls && !item.isComplimentary) {
+        await this.orderControls.record(tx, scope, voidDecision, {
+          type: OrderAuditType.ITEM_VOID,
+          orderId,
+          orderNumber: order.orderNumber,
+          amount: Number(item.subtotal),
+          details: {
+            lines: [
+              {
+                productId: item.productId,
+                quantity: item.quantity,
+                value: Number(item.subtotal),
+              },
+            ],
+            orderStatus: order.status,
+            itemStatus: item.status,
+          },
+        });
+      }
 
       // Recompute totals from the surviving items (EXCLUDING the cascaded combo
       // children) so the order math stays self-consistent.
