@@ -846,7 +846,7 @@
     "copied": "Nusxalandi",
     "moneyNote": "Kalitlaringiz shifrlangan holda saqlanadi va qayta ko'rsatilmaydi. Saqlashda provayder orqali tekshiriladi; noto'g'ri kalitlar saqlanmaydi.",
     "requiredForSelfPay": "Stolda to'lovni yoqish uchun avval quyida o'z PayTR yoki iyzico hisobingizni ulang.",
-    "bankPos": "Bank virtual POS",
+    "bankPos": "Bankning virtual POS terminali",
     "bankName": "Bank",
     "nestpayClientId": "Do'kon raqami (Client ID)",
     "garantiMerchantId": "Savdo nuqtasi raqami",
