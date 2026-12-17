@@ -1525,5 +1525,17 @@
     "noKiosks": "No kiosks yet.",
     "thisDevice": "this device",
     "switchOff": "Switch off"
+  },
+  "delivery": {
+    "title": "Order type",
+    "dineIn": "At the table / pick-up",
+    "homeDelivery": "Home delivery",
+    "name": "Full name",
+    "phone": "Phone",
+    "address": "Full address (street, number, flat)",
+    "minOrder": "Minimum order: {{amount}}",
+    "whatsapp": "Order on WhatsApp",
+    "incomplete": "Enter your name, phone and full address for delivery.",
+    "belowMin": "Your cart is below the minimum order amount."
   }
 }

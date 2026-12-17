@@ -1525,5 +1525,17 @@
     "noKiosks": "Henüz kiosk yok.",
     "thisDevice": "bu cihaz",
     "switchOff": "Kapat"
+  },
+  "delivery": {
+    "title": "Sipariş türü",
+    "dineIn": "Masada / gel-al",
+    "homeDelivery": "Paket (eve teslim)",
+    "name": "Adınız soyadınız",
+    "phone": "Telefon",
+    "address": "Açık adres (mahalle, sokak, no, daire)",
+    "minOrder": "En az sipariş tutarı: {{amount}}",
+    "whatsapp": "WhatsApp ile sipariş ver",
+    "incomplete": "Paket sipariş için ad, telefon ve açık adres girin.",
+    "belowMin": "Sepet tutarı en az sipariş tutarının altında."
   }
 }

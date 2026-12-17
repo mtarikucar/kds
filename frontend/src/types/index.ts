@@ -1363,6 +1363,10 @@ export interface PosSettings {
   /** Servis ücreti percent on dine-in orders (0 = off). */
   serviceChargePercent?: number | string;
   chargesTaxRate?: number;
+  enableOnlineDelivery?: boolean;
+  onlineDeliveryMinOrder?: number | string;
+  onlineDeliveryNote?: string | null;
+  whatsappOrderNumber?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1377,6 +1381,10 @@ export interface UpdatePosSettingsDto {
   coverChargePerGuest?: number;
   serviceChargePercent?: number;
   chargesTaxRate?: number;
+  enableOnlineDelivery?: boolean;
+  onlineDeliveryMinOrder?: number;
+  onlineDeliveryNote?: string | null;
+  whatsappOrderNumber?: string | null;
 }
 
 // Modifier Types

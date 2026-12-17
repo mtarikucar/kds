@@ -142,6 +142,22 @@ export class CreateCustomerOrderDto {
   @Matches(E164_PATTERN)
   customerPhone?: string;
 
+  @ApiPropertyOptional({
+    description: "Online delivery (type DELIVERY): guest's name",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  customerName?: string;
+
+  @ApiPropertyOptional({
+    description: "Online delivery (type DELIVERY): full delivery address",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  deliveryAddress?: string;
+
   @ApiProperty({ type: [CreateOrderItemDto] })
   @IsArray()
   // A customer order can realistically span a dozen dishes, not a hundred.

@@ -37,12 +37,13 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 vi.mock('../../i18n/config', () => ({ default: { t: (k: string) => k } }));
 
 const navigate = vi.fn();
+let urlTable: string | null = 'tbl-9';
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<any>('react-router-dom');
   return {
     ...actual,
     useNavigate: () => navigate,
-    useSearchParams: () => [{ get: () => 'tbl-9' }],
+    useSearchParams: () => [{ get: () => urlTable }],
   };
 });
 
@@ -84,6 +85,7 @@ import SubdomainCartPage from './SubdomainCartPage';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  urlTable = 'tbl-9';
   ensureCustomerSession.mockResolvedValue(MINTED_SESSION);
   geo = { latitude: 1, longitude: 2, loading: false };
   getCurrentPosition.mockResolvedValue({ latitude: 1, longitude: 2 });
@@ -233,5 +235,33 @@ describe('SubdomainCartPage — location gate', () => {
     const [, body] = post.mock.calls[0] as [string, any];
     expect(body.latitude).toBe(0);
     expect(body.longitude).toBe(0);
+  });
+
+  it('posts a DELIVERY order with name, phone and address, no table, no geofence', async () => {
+    urlTable = null;
+    geo = { latitude: null, longitude: null, loading: false };
+    getCurrentPosition.mockResolvedValue(null);
+    cart.items = [{ product: { id: 'p2', name: 'Pide' }, quantity: 1, modifiers: [], notes: '', itemTotal: 150 }];
+    menuFixture = { ...menuFixture, enableTablelessMode: false, enableOnlineDelivery: true, onlineDeliveryMinOrder: 100 };
+    post.mockResolvedValue({ data: {} });
+    render(<SubdomainCartPage subdomain="acme" />);
+    fireEvent.click(screen.getByText('load'));
+    fireEvent.click(screen.getByText('delivery.homeDelivery'));
+    // Incomplete form is refused locally, before any POST.
+    fireEvent.click(screen.getByText('submit'));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('delivery.incomplete'));
+    fireEvent.change(screen.getByLabelText('delivery.name'), { target: { value: 'Ayşe' } });
+    fireEvent.change(screen.getByLabelText('delivery.phone'), { target: { value: '0555 111 22 33' } });
+    fireEvent.change(screen.getByLabelText('delivery.address'), { target: { value: 'Atatürk Cad. No 5 D 3' } });
+    fireEvent.click(screen.getByText('submit'));
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    const body = post.mock.calls[0][1];
+    expect(body).toMatchObject({
+      type: 'DELIVERY',
+      customerName: 'Ayşe',
+      customerPhone: '0555 111 22 33',
+      deliveryAddress: 'Atatürk Cad. No 5 D 3',
+    });
+    expect(body.tableId).toBeUndefined();
   });
 });

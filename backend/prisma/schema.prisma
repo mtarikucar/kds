@@ -1739,6 +1739,14 @@ model PosSettings {
   loyaltySettings               Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
+  // Kendi online paket siparişi: guests order to their address from the
+  // restaurant's own QR/online menu link (pay at the door).
+  enableOnlineDelivery          Boolean @default(false)
+  onlineDeliveryMinOrder        Decimal @default(0) @db.Decimal(10, 2)
+  onlineDeliveryNote            String? @db.VarChar(200)
+  // WhatsApp sipariş: the restaurant's WhatsApp number (E.164) the menu's
+  // "WhatsApp ile sipariş ver" button writes to. Null = button hidden.
+  whatsappOrderNumber           String? @db.VarChar(20)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

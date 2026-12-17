@@ -12,6 +12,7 @@ import MerchantGatewayCard from '../../features/merchantGateway/MerchantGatewayC
 import { useMerchantGateway } from '../../features/merchantGateway/merchantGatewayApi';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types';
+import OnlineOrderSettings from '../../components/settings/OnlineOrderSettings';
 
 interface PosSettingsState {
   enableTablelessMode: boolean;
@@ -248,6 +249,9 @@ const POSSettingsPage = () => {
             />
           </SettingsGroup>
         </SettingsSection>
+
+        <div className="mt-6" />
+        <OnlineOrderSettings />
 
         <div className="mt-6" />
         <SettingsSection

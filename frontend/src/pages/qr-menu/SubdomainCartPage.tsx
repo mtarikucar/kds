@@ -12,6 +12,12 @@ import { useGeolocation } from "../../hooks";
 import { MapPinOff } from "lucide-react";
 import { buildQRMenuUrl } from "../../utils/subdomain";
 import { getApiErrorMessage } from "../../lib/api-error";
+import DeliveryCheckout from "../../components/qr-menu/DeliveryCheckout";
+import {
+  emptyDeliveryInfo,
+  isDeliveryInfoComplete,
+  type DeliveryInfo,
+} from "../../components/qr-menu/deliveryCheckoutUtils";
 
 interface SubdomainCartPageProps {
   subdomain: string;
@@ -44,6 +50,11 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
   // flips after the geolocation await; every tap in that window used to POST
   // a duplicate order.
   const submitLockRef = useRef(false);
+  // Own online delivery: guest at home picks "Paket" and gives name, phone
+  // and address; no table, no geofence.
+  const [deliveryMode, setDeliveryMode] = useState(false);
+  const [deliveryInfo, setDeliveryInfo] =
+    useState<DeliveryInfo>(emptyDeliveryInfo);
 
   const { items, tableId: cartTableId, clearCart, setTableId } = useCartStore();
   const {
@@ -97,7 +108,26 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
         typeof selectedTableId === "string" ? selectedTableId : undefined;
       const effectiveTableId = tableOverride || tableId || undefined;
 
-      if (!effectiveTableId && !menuData?.enableTablelessMode) {
+      const isDelivery =
+        deliveryMode && !!menuData?.enableOnlineDelivery && !effectiveTableId;
+      if (isDelivery) {
+        if (!isDeliveryInfoComplete(deliveryInfo)) {
+          toast.error(t("delivery.incomplete"));
+          return;
+        }
+        const min = menuData?.onlineDeliveryMinOrder ?? 0;
+        const subtotal = items.reduce((sum, i) => sum + i.itemTotal, 0);
+        if (min > 0 && subtotal < min) {
+          toast.error(t("delivery.belowMin"));
+          return;
+        }
+      }
+
+      if (
+        !isDelivery &&
+        !effectiveTableId &&
+        !menuData?.enableTablelessMode
+      ) {
         setIsShowingTableSelection(true);
         return;
       }
@@ -108,7 +138,7 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
       let orderLat = latitude;
       let orderLng = longitude;
 
-      if (orderLat === null || orderLng === null) {
+      if (!isDelivery && (orderLat === null || orderLng === null)) {
         const position = await getCurrentPosition();
         if (position) {
           orderLat = position.latitude;
@@ -134,6 +164,14 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
         axios.post(orderUrl, {
           tenantId,
           tableId: effectiveTableId,
+          ...(isDelivery
+            ? {
+                type: "DELIVERY",
+                customerName: deliveryInfo.name.trim(),
+                customerPhone: deliveryInfo.phone.trim(),
+                deliveryAddress: deliveryInfo.address.trim(),
+              }
+            : {}),
           sessionId,
           // Review C4: order-level notes were captured but silently dropped.
           notes: specialNotes.trim() || undefined,
@@ -189,7 +227,7 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
     >
       {menuData && (
         <>
-          {locationBlocked && items.length > 0 && (
+          {locationBlocked && !deliveryMode && items.length > 0 && (
             <div
               role="alert"
               className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
@@ -219,6 +257,25 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
               </div>
             </div>
           )}
+          {!tableId &&
+            items.length > 0 &&
+            (menuData.enableOnlineDelivery ||
+              menuData.whatsappOrderNumber) && (
+              <DeliveryCheckout
+                deliveryMode={deliveryMode}
+                onDeliveryModeChange={setDeliveryMode}
+                info={deliveryInfo}
+                onInfoChange={setDeliveryInfo}
+                minOrder={menuData.onlineDeliveryMinOrder ?? 0}
+                note={menuData.onlineDeliveryNote}
+                whatsappNumber={menuData.whatsappOrderNumber}
+                items={items}
+                currency={menuData.tenant.currency || "TRY"}
+                specialNotes={specialNotes}
+                onlineEnabled={!!menuData.enableOnlineDelivery}
+                primaryColor={menuData.settings.primaryColor}
+              />
+            )}
           <CartContent
             settings={menuData.settings}
             enableCustomerOrdering={menuData.enableCustomerOrdering}
