@@ -9,6 +9,7 @@ import { OrdersModule } from "../orders/orders.module";
 import { DeliveryPlatformsModule } from "../delivery-platforms/delivery-platforms.module";
 import { StockManagementModule } from "../stock-management/stock-management.module";
 import { OutboxModule } from "../outbox/outbox.module";
+import { OrderControlsModule } from "../order-controls/order-controls.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { OutboxModule } from "../outbox/outbox.module";
     // dependency legible (it appends order.updated/completed/cancelled.v1
     // for KDS-originated status transitions).
     OutboxModule,
+    OrderControlsModule,
     forwardRef(() => OrdersModule),
     forwardRef(() => DeliveryPlatformsModule),
     forwardRef(() => StockManagementModule),

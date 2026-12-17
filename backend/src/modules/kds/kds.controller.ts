@@ -6,6 +6,10 @@ import {
   ApiResponse,
 } from "@nestjs/swagger";
 import { KdsService } from "./kds.service";
+import {
+  ControlContext,
+  ControlInput,
+} from "../order-controls/control-context.decorator";
 import { UpdateOrderItemStatusDto } from "./dto/update-order-item-status.dto";
 import { UpdateOrderStatusDto } from "../orders/dto/update-order-status.dto";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -42,8 +46,14 @@ export class KdsController {
     @Param("id") id: string,
     @Body() updateStatusDto: UpdateOrderStatusDto,
     @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
   ) {
-    return this.kdsService.updateOrderStatus(scope, id, updateStatusDto.status);
+    return this.kdsService.updateOrderStatus(
+      scope,
+      id,
+      updateStatusDto.status,
+      ctl,
+    );
   }
 
   @Patch("order-items/:id/status")
@@ -72,7 +82,11 @@ export class KdsController {
   @ApiResponse({ status: 404, description: "Order not found" })
   @ApiResponse({ status: 400, description: "Cannot cancel paid orders" })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  cancelOrder(@Param("id") id: string, @CurrentScope() scope: BranchScope) {
-    return this.kdsService.cancelOrder(scope, id);
+  cancelOrder(
+    @Param("id") id: string,
+    @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
+  ) {
+    return this.kdsService.cancelOrder(scope, id, ctl);
   }
 }

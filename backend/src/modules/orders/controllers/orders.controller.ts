@@ -35,6 +35,10 @@ import { BranchScope } from "../../../common/scoping/branch-scope";
 import { UserRole } from "../../../common/constants/roles.enum";
 import { OrderStatus } from "../../../common/constants/order-status.enum";
 import { FireItemsDto } from "../dto/fire-items.dto";
+import {
+  ControlContext,
+  ControlInput,
+} from "../../order-controls/control-context.decorator";
 
 @ApiTags("orders")
 @ApiBearerAuth()
@@ -56,6 +60,7 @@ export class OrdersController {
   create(
     @Body() createOrderDto: CreateOrderDto,
     @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
   ) {
     // v3.0.1 audit fix — POST /orders used to drop into the service with
     // tenantId only; tableless / counter / QR-self-pickup orders ended
@@ -63,7 +68,7 @@ export class OrdersController {
     // -filtered read (KDS, reports, daily totals). Forward the resolved
     // scope so createInner can stamp branchId from `scope.branchId` when
     // no tableId was provided.
-    return this.ordersService.create(scope, createOrderDto);
+    return this.ordersService.create(scope, createOrderDto, ctl);
   }
 
   // ========================================
@@ -240,8 +245,9 @@ export class OrdersController {
     @Param("id") id: string,
     @Body() updateOrderDto: UpdateOrderDto,
     @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
   ) {
-    return this.ordersService.update(scope, id, updateOrderDto);
+    return this.ordersService.update(scope, id, updateOrderDto, ctl);
   }
 
   @Patch(":id/status")
@@ -257,8 +263,9 @@ export class OrdersController {
     @Param("id") id: string,
     @Body() updateStatusDto: UpdateOrderStatusDto,
     @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
   ) {
-    return this.ordersService.updateStatus(scope, id, updateStatusDto);
+    return this.ordersService.updateStatus(scope, id, updateStatusDto, ctl);
   }
 
   @Post(":id/fire")
@@ -297,8 +304,12 @@ export class OrdersController {
     description: "Can only delete pending or cancelled orders",
   })
   @ApiResponse({ status: 403, description: "Insufficient permissions" })
-  remove(@Param("id") id: string, @CurrentScope() scope: BranchScope) {
-    return this.ordersService.remove(scope, id);
+  remove(
+    @Param("id") id: string,
+    @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
+  ) {
+    return this.ordersService.remove(scope, id, ctl);
   }
 
   @Delete(":orderId/items/:itemId")
@@ -325,7 +336,8 @@ export class OrdersController {
     @Param("orderId") orderId: string,
     @Param("itemId") itemId: string,
     @CurrentScope() scope: BranchScope,
+    @ControlContext() ctl: ControlInput,
   ) {
-    return this.ordersService.removeItem(scope, orderId, itemId);
+    return this.ordersService.removeItem(scope, orderId, itemId, ctl);
   }
 }

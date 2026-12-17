@@ -476,5 +476,33 @@
       "ended": "انتهت",
       "missed": "مكالمة فائتة"
     }
+  },
+  "orderControls": {
+    "title": "الموافقة مطلوبة",
+    "titleReason": "اكتب السبب",
+    "reasonLabel": "السبب",
+    "reasonPlaceholder": "اذكر السبب باختصار",
+    "quickReasons": {
+      "customerChanged": "غيّر الضيف رأيه",
+      "wrongEntry": "إدخال خاطئ",
+      "outOfStock": "نفد المنتج",
+      "tooSlow": "طال الانتظار",
+      "quality": "لم يعجب الضيف",
+      "hospitality": "ضيافة من المطعم"
+    },
+    "pinLabel": "رمز موافقة المدير",
+    "pinHint": "ليست لديك صلاحية لهذا الإجراء. يجب أن يُدخل المدير رمز الموافقة الخاص به.",
+    "wrongPin": "رمز خاطئ أو لا يوجد مدير مخوّل لهذا الفرع.",
+    "confirm": "موافقة",
+    "cancel": "إلغاء",
+    "actions": {
+      "ORDER_DISCOUNT": "خصم",
+      "ORDER_CANCEL": "إلغاء الطلب",
+      "ITEM_VOID": "حذف صنف",
+      "ITEM_COMP": "ضيافة"
+    },
+    "comp": "ضيافة",
+    "compOn": "ضيافة",
+    "compToggle": "ضيافة / إلغاء الضيافة"
   }
 }

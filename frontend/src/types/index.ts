@@ -653,6 +653,8 @@ export interface OrderItem {
   held?: boolean;
   course?: number | null;
   firedAt?: string | null;
+  // İkram: line given free (unitPrice 0, listUnitPrice = its value).
+  isComplimentary?: boolean;
   createdAt: string;
   updatedAt: string;
 }

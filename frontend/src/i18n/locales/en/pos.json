@@ -460,5 +460,33 @@
       "ended": "Ended",
       "missed": "Missed call"
     }
+  },
+  "orderControls": {
+    "title": "Approval required",
+    "titleReason": "Enter a reason",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Briefly say why",
+    "quickReasons": {
+      "customerChanged": "Customer changed mind",
+      "wrongEntry": "Wrong entry",
+      "outOfStock": "Out of stock",
+      "tooSlow": "Waited too long",
+      "quality": "Guest disliked it",
+      "hospitality": "On the house"
+    },
+    "pinLabel": "Manager approval PIN",
+    "pinHint": "You are not allowed to do this. A manager must enter their approval PIN.",
+    "wrongPin": "Wrong PIN, or no authorised manager found for this branch.",
+    "confirm": "Approve",
+    "cancel": "Cancel",
+    "actions": {
+      "ORDER_DISCOUNT": "Discount",
+      "ORDER_CANCEL": "Order cancellation",
+      "ITEM_VOID": "Item void",
+      "ITEM_COMP": "Comp"
+    },
+    "comp": "Comp",
+    "compOn": "Comped",
+    "compToggle": "Comp / remove comp"
   }
 }

@@ -32,7 +32,7 @@ import {
 import { toast } from 'sonner';
 
 const ZReportsSection = () => {
-  const { t } = useTranslation(['reports', 'common']);
+  const { t } = useTranslation(['reports', 'common', 'personnel']);
   const queryClient = useQueryClient();
   const formatCurrency = useFormatCurrency();
   const { formatDate } = useFormatDate();
@@ -431,6 +431,38 @@ const ZReportsSection = () => {
                 </div>
               </div>
             )}
+
+            {/* İndirim / iptal / ikram / kalem silme */}
+            {selectedReport.controlSummary &&
+              selectedReport.controlSummary.summary.length > 0 && (
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <h4 className="font-semibold mb-3">
+                    {t('personnel:controls.logTitle')}
+                  </h4>
+                  <div className="space-y-1">
+                    {selectedReport.controlSummary.summary.map((row) => (
+                      <div key={row.type} className="flex justify-between">
+                        <span className="text-slate-600">
+                          {t(`personnel:controls.types.${row.type}`, row.type)} ×{row.count}
+                        </span>
+                        <span className="font-medium">{formatCurrency(row.amount)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {selectedReport.controlSummary.byUser.length > 0 && (
+                    <div className="mt-3 space-y-1 border-t border-slate-200 pt-2 text-sm">
+                      {selectedReport.controlSummary.byUser.map((row) => (
+                        <div key={`${row.actorName}-${row.type}`} className="flex justify-between text-slate-600">
+                          <span>
+                            {row.actorName} · {t(`personnel:controls.types.${row.type}`, row.type)} ×{row.count}
+                          </span>
+                          <span>{formatCurrency(row.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
             {/* Actions */}
             <div className="flex gap-3 pt-4 border-t">

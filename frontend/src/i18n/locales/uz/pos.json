@@ -460,5 +460,33 @@
       "ended": "Tugadi",
       "missed": "Javobsiz qo'ng'iroq"
     }
+  },
+  "orderControls": {
+    "title": "Tasdiq kerak",
+    "titleReason": "Sababini yozing",
+    "reasonLabel": "Sabab",
+    "reasonPlaceholder": "Qisqacha sababini yozing",
+    "quickReasons": {
+      "customerChanged": "Mijoz fikridan qaytdi",
+      "wrongEntry": "Notoʻgʻri kiritildi",
+      "outOfStock": "Mahsulot tugadi",
+      "tooSlow": "Kutish uzoq boʻldi",
+      "quality": "Mijozga yoqmadi",
+      "hospitality": "Muassasa sovgʻasi"
+    },
+    "pinLabel": "Menejer tasdiq PIN kodi",
+    "pinHint": "Bu amal uchun ruxsatingiz yoʻq. Menejer oʻz PIN kodini kiritsin.",
+    "wrongPin": "PIN notoʻgʻri yoki bu filialda vakolatli menejer topilmadi.",
+    "confirm": "Tasdiqlash",
+    "cancel": "Bekor qilish",
+    "actions": {
+      "ORDER_DISCOUNT": "Chegirma",
+      "ORDER_CANCEL": "Buyurtmani bekor qilish",
+      "ITEM_VOID": "Pozitsiyani oʻchirish",
+      "ITEM_COMP": "Sovgʻa"
+    },
+    "comp": "Sovgʻa",
+    "compOn": "Sovgʻa qilindi",
+    "compToggle": "Sovgʻa qilish / bekor qilish"
   }
 }

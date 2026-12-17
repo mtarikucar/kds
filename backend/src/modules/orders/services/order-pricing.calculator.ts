@@ -30,6 +30,8 @@ export interface PricingItemInput {
   held?: boolean;
   course?: number;
   modifiers?: Array<{ modifierId: string; quantity: number }>;
+  /** İkram: serve free. Priced at 0; listUnitPrice keeps the unit value. */
+  complimentary?: boolean;
 }
 
 export interface PricedOrderItem {
@@ -49,6 +51,9 @@ export interface PricedOrderItem {
   // price, so the receipt/analytics can show "was X". undefined otherwise —
   // Jest toEqual ignores undefined keys so existing specs are unaffected.
   listUnitPrice?: number;
+  // İkram line: unitPrice/subtotal/tax are 0 and listUnitPrice is the unit
+  // value (price + modifiers) the guest would have paid.
+  isComplimentary?: boolean;
   modifiers?: {
     create: Array<{
       modifierId: string;
@@ -109,6 +114,32 @@ export class OrderPricingCalculator {
           priceAdjustment,
         };
       });
+
+      if (item.complimentary) {
+        return {
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: 0,
+          subtotal: 0,
+          modifierTotal: 0,
+          taxRate,
+          taxAmount: 0,
+          notes: item.notes,
+          ...(item.held ? { held: true } : {}),
+          ...(item.course ? { course: item.course } : {}),
+          listUnitPrice: Math.round((serverPrice + modifierTotal) * 100) / 100,
+          isComplimentary: true,
+          modifiers:
+            itemModifiers.length > 0
+              ? {
+                  create: itemModifiers.map((m) => ({
+                    ...m,
+                    priceAdjustment: 0,
+                  })),
+                }
+              : undefined,
+        };
+      }
 
       const subtotal = item.quantity * (serverPrice + modifierTotal);
       totalAmount += subtotal;

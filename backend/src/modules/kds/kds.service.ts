@@ -18,6 +18,12 @@ import { KdsGateway } from "./kds.gateway";
 import { DeliveryStatusSyncService } from "../delivery-platforms/services/delivery-status-sync.service";
 import { StockDeductionService } from "../stock-management/services/stock-deduction.service";
 import { OrdersService } from "../orders/services/orders.service";
+import { OrderControlService } from "../order-controls/order-control.service";
+import { ControlInput } from "../order-controls/control-context.decorator";
+import {
+  OrderAuditType,
+  OrderPermission,
+} from "../order-controls/order-controls.constants";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { MetricsService } from "../../common/metrics/metrics.service";
 import { OutboxService } from "../outbox/outbox.service";
@@ -53,6 +59,10 @@ export class KdsService {
     @Optional()
     @Inject(forwardRef(() => OrdersService))
     private ordersService?: OrdersService,
+    // İptal kontrolü (neden + yetki/yönetici onayı + denetim kaydı). Optional
+    // so bare-constructed unit specs keep working; production always has it.
+    @Optional()
+    private readonly orderControls?: OrderControlService,
   ) {}
 
   /**
@@ -142,7 +152,12 @@ export class KdsService {
     });
   }
 
-  async updateOrderStatus(scope: BranchScope, id: string, status: OrderStatus) {
+  async updateOrderStatus(
+    scope: BranchScope,
+    id: string,
+    status: OrderStatus,
+    ctl: ControlInput = {},
+  ) {
     // Verify order exists and belongs to this tenant AND branch — a
     // kitchen display is pinned to one branch, so an id from another
     // branch must read as not-found rather than be mutable.
@@ -170,11 +185,26 @@ export class KdsService {
     // Validate state transition using state machine (STRICT mode)
     validateTransition(order.status as OrderStatus, status);
 
+    const cancelDecision =
+      status === OrderStatus.CANCELLED && this.orderControls
+        ? await this.orderControls.authorize(
+            scope,
+            [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
+            ctl,
+          )
+        : null;
+
     // Build update data with status timestamps
     const updateData: any = { status };
     if (status === OrderStatus.PREPARING) updateData.preparingAt = new Date();
     if (status === OrderStatus.READY) updateData.readyAt = new Date();
-    if (status === OrderStatus.CANCELLED) updateData.cancelledAt = new Date();
+    if (status === OrderStatus.CANCELLED) {
+      updateData.cancelledAt = new Date();
+      if (cancelDecision) {
+        updateData.cancelledById = cancelDecision.actor.id;
+        updateData.cancelReason = cancelDecision.reason;
+      }
+    }
 
     // Compound WHERE on the original status closes the TOCTOU window
     // between the read above and the write here. Without it, kitchen and
@@ -190,6 +220,15 @@ export class KdsService {
       throw new BadRequestException(
         "Order status changed concurrently — refresh and retry.",
       );
+    }
+    if (cancelDecision && this.orderControls) {
+      await this.orderControls.recordSafe(scope, cancelDecision, {
+        type: OrderAuditType.CANCEL,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        amount: order.finalAmount,
+        details: { previousStatus: order.status, via: "kds" },
+      });
     }
     const updatedOrder = await this.prisma.order.findUniqueOrThrow({
       where: { id },
@@ -401,7 +440,7 @@ export class KdsService {
     return updatedOrderItem;
   }
 
-  async cancelOrder(scope: BranchScope, id: string) {
+  async cancelOrder(scope: BranchScope, id: string, ctl: ControlInput = {}) {
     // Verify order exists and belongs to this tenant AND branch — an id
     // from a sibling branch must read as not-found, never be cancellable.
     const order = await this.prisma.order.findFirst({
@@ -419,18 +458,44 @@ export class KdsService {
     // This handles PAID and CANCELLED terminal states
     validateTransition(order.status as OrderStatus, OrderStatus.CANCELLED);
 
+    const decision = this.orderControls
+      ? await this.orderControls.authorize(
+          scope,
+          [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
+          ctl,
+        )
+      : null;
+
     // Compound WHERE on the original status guards the same TOCTOU window
     // as updateOrderStatus — a concurrent transition (e.g. status moves to
     // PAID between the read and the write) must not be silently overwritten
     // by a stale CANCELLED claim.
     const cancelClaim = await this.prisma.order.updateMany({
       where: { id, ...branchScope(scope), status: order.status },
-      data: { status: OrderStatus.CANCELLED, cancelledAt: new Date() },
+      data: {
+        status: OrderStatus.CANCELLED,
+        cancelledAt: new Date(),
+        ...(decision
+          ? {
+              cancelledById: decision.actor.id,
+              cancelReason: decision.reason,
+            }
+          : {}),
+      },
     });
     if (cancelClaim.count === 0) {
       throw new BadRequestException(
         "Order status changed concurrently — refresh and retry.",
       );
+    }
+    if (decision && this.orderControls) {
+      await this.orderControls.recordSafe(scope, decision, {
+        type: OrderAuditType.CANCEL,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        amount: order.finalAmount,
+        details: { previousStatus: order.status, via: "kds" },
+      });
     }
     const updatedOrder = await this.prisma.order.findUniqueOrThrow({
       where: { id },

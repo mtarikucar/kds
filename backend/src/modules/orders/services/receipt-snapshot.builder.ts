@@ -244,6 +244,10 @@ export class ReceiptSnapshotBuilder {
       ...orderRow,
       orderItems: (orderRow.orderItems ?? []).map((oi: any) => ({
         ...oi,
+        // İkram lines print at 0 with a visible marker on fiş and ticket.
+        ...(oi.isComplimentary && oi.product
+          ? { product: { ...oi.product, name: `${oi.product.name} (İkram)` } }
+          : {}),
         totalPrice: oi.subtotal,
         modifiers: (oi.modifiers ?? []).map((om: any) => ({
           name: om.modifier?.name ?? "",

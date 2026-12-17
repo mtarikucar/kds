@@ -28,6 +28,11 @@ export interface ZReport {
   pdfExported: boolean;
   notes?: string;
   topProducts?: Array<{ name: string; quantity: number; revenue: number }>;
+  // İndirim / iptal / ikram / kalem silme for the day (order-controls log).
+  controlSummary?: {
+    summary: Array<{ type: string; count: number; amount: number }>;
+    byUser: Array<{ actorName: string; type: string; count: number; amount: number }>;
+  } | null;
   staffPerformance?: Array<any>;
   createdAt: string;
 }

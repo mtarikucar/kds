@@ -1,4 +1,10 @@
 import axios from "axios";
+import {
+  ACTION_REASON_HEADER,
+  APPROVAL_PIN_HEADER,
+  isOrderControlChallenge,
+  useOrderControlPrompt,
+} from "../features/orderControls/orderControlPrompt";
 import { useAuthStore } from "../store/authStore";
 import { useBranchScopeStore } from "../store/branchScopeStore";
 import { API_URL } from "./env";
@@ -228,6 +234,42 @@ api.interceptors.response.use(
     // hard-reloading to /login, which wipes that toast and looks like a
     // mysterious bounce. See isAuthCredentialPath above.
     if (isAuthCredentialPath(originalRequest?.url)) {
+      return Promise.reject(error);
+    }
+
+    // İndirim / iptal / ikram / kalem silme kontrolü: the server wants a reason
+    // and/or a manager approval PIN. Ask the operator, then retry the same
+    // request with the answers as headers. Up to 3 rounds (a mistyped PIN
+    // re-opens the dialog with an error); cancelling rejects as before.
+    if (
+      (error.response?.status === 400 || error.response?.status === 403) &&
+      isOrderControlChallenge(error.response?.data)
+    ) {
+      const rounds = (originalRequest._controlRounds ?? 0) + 1;
+      if (rounds <= 3) {
+        const d = error.response.data;
+        const answer = await useOrderControlPrompt.getState().ask({
+          needReason: !!d.needReason,
+          needApproval: !!d.needApproval,
+          wrongPin: !!d.wrongPin,
+          actions: d.actions,
+          message: d.message,
+        });
+        if (answer) {
+          originalRequest._controlRounds = rounds;
+          originalRequest.headers = originalRequest.headers ?? {};
+          if (answer.reason) {
+            originalRequest.headers[ACTION_REASON_HEADER] = encodeURIComponent(
+              answer.reason,
+            );
+          }
+          if (answer.approverPin) {
+            originalRequest.headers[APPROVAL_PIN_HEADER] = answer.approverPin;
+          }
+          return api(originalRequest);
+        }
+        error.orderControlDismissed = true;
+      }
       return Promise.reject(error);
     }
 

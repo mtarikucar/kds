@@ -460,5 +460,33 @@
       "ended": "Bitti",
       "missed": "Cevapsız arama"
     }
+  },
+  "orderControls": {
+    "title": "Onay gerekiyor",
+    "titleReason": "Neden yazın",
+    "reasonLabel": "Neden",
+    "reasonPlaceholder": "Kısaca neden yapıldığını yazın",
+    "quickReasons": {
+      "customerChanged": "Müşteri vazgeçti",
+      "wrongEntry": "Yanlış giriş",
+      "outOfStock": "Ürün kalmadı",
+      "tooSlow": "Bekleme süresi uzun",
+      "quality": "Ürün beğenilmedi",
+      "hospitality": "İşletme ikramı"
+    },
+    "pinLabel": "Yönetici onay PIN'i",
+    "pinHint": "Bu işlem için yetkiniz yok. Bir yönetici ya da müdür kendi onay PIN'ini girsin.",
+    "wrongPin": "PIN hatalı ya da bu şubede yetkili bir yönetici bulunamadı.",
+    "confirm": "Onayla",
+    "cancel": "Vazgeç",
+    "actions": {
+      "ORDER_DISCOUNT": "İndirim",
+      "ORDER_CANCEL": "Sipariş iptali",
+      "ITEM_VOID": "Kalem silme",
+      "ITEM_COMP": "İkram"
+    },
+    "comp": "İkram",
+    "compOn": "İkram edildi",
+    "compToggle": "İkram et / ikramı kaldır"
   }
 }
