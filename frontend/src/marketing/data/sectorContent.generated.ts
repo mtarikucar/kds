@@ -91,11 +91,11 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
       },
       {
         title: "Sabah kahvesine gelen müşteri, yarın yine sizde olsun",
-        body: "Kafe işi tekrar eden müşteriyle büyür. Her gün aynı kahveyi içen müşterinizi hatırlamak ve ona bir sebep vermek, tek seferlik bir satıştan çok daha değerlidir. HummyTummy'nin puan ve kademe tabanlı sadakat sistemiyle sık gelen müşterinizi tanır, ona özel avantaj tanımlar ve geri dönüşünü artırırsınız.",
+        body: "Kafe işi tekrar eden müşteriyle büyür. Her gün aynı kahveyi içen müşterinizi hatırlamak ve ona bir sebep vermek, tek seferlik bir satıştan çok daha değerlidir. HummyTummy'nin puan ve kademe tabanlı sadakat sistemiyle sık gelen müşterinizi tanır, kademesi yükseldikçe daha hızlı puan kazandırır ve geri dönüşünü artırırsınız.",
         bullets: [
-          "Her harcamada puan biriktirin, belirlediğiniz kademelerde sadık müşterinize otomatik avantaj tanımlayın.",
+          "Her harcamada belirlediğiniz oranda puan biriksin; Bronz'dan Platin'e kademe yükseldikçe müşteriniz otomatik olarak daha hızlı puan kazansın, doğum gününde hediye puan alsın.",
           "Müşteri telefon numarasıyla tanınsın; kim ne sıklıkla geliyor panelde görünür olsun.",
-          "Biriken puanı indirim ya da ödüle çevirerek müşterinizi yeniden masaya oturtun.",
+          "Biriken puan kasada ya da QR menüden hesaptan düşülsün, puanın değerini siz belirleyin; müşteriniz yeniden masaya otursun.",
         ],
       },
       {
@@ -129,7 +129,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
       },
       {
         q: "Sadakat ve puan sistemi nasıl işliyor?",
-        a: "Müşteriniz telefon numarasıyla tanınır ve her harcamasında puan biriktirir. Belirlediğiniz kademelere göre sadık müşterilerinize avantaj tanımlar, biriken puanı indirim veya ödüle çevirirsiniz. Böylece sık gelen müşterinizi hatırlar ve geri dönüşünü artırırsınız.",
+        a: "Müşteriniz telefon numarasıyla tanınır ve her harcamasında puan biriktirir. Kademesi (Bronz, Gümüş, Altın, Platin) yükseldikçe puanı daha hızlı birikir, doğum gününde hediye puan alır; biriken puanı kasada hesabından düşebilirsiniz. Böylece sık gelen müşterinizi hatırlar ve geri dönüşünü artırırsınız.",
       },
       {
         q: "Teslimat platformlarıyla çalışıyor mu, kendi kuryemi takip edebilir miyim?",

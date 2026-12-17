@@ -1338,7 +1338,10 @@
     "payByCardHint": "Ofitsiant terminalni olib keladi",
     "payByCash": "Naqd",
     "payByCashHint": "Ofitsiant hisobni olib keladi",
-    "requestSuccessCard": "Hisob so'raldi, ofitsiant terminal bilan keladi"
+    "requestSuccessCard": "Hisob so'raldi, ofitsiant terminal bilan keladi",
+    "payByPoints": "Ballarim bilan",
+    "payByPointsHint": "Ballaringiz hisobdan ayiriladi, qolganini to'laysiz",
+    "requestSuccessPoints": "Hisob so'raldi, ofitsiant ballaringizni ayiradi"
   },
   "payment": {
     "errors": {

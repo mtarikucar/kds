@@ -45,6 +45,7 @@ vi.mock('../../components/pos/ProductOptionsModal', () => ({ default: () => null
 vi.mock('../../components/pos/StickyCartBar', () => ({ default: () => <div data-testid="sticky-cart" /> }));
 vi.mock('../../components/pos/CartDrawer', () => ({ default: () => null }));
 vi.mock('../../components/pos/NotificationBar', () => ({ default: () => <div data-testid="notif-bar" /> }));
+vi.mock('../../components/pos/BankPaymentAlerts', () => ({ default: () => null }));
 // DeliveryInboxButton: the persistent inbox opener (its own badge/count logic
 // is pinned in DeliveryInboxButton.test.tsx — here we only pin the wiring).
 vi.mock('../../components/pos/DeliveryInboxButton', () => ({

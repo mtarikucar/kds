@@ -1571,8 +1571,10 @@ export interface BillRequest {
   tableId?: string | null;
   sessionId: string;
   status: 'PENDING' | 'ACKNOWLEDGED' | 'COMPLETED';
-  /** CARD = bring the card terminal to the table, CASH = cash. */
-  paymentMethod?: 'CARD' | 'CASH' | null;
+  /** CARD = bring the card terminal to the table, CASH = cash, POINTS = loyalty points. */
+  paymentMethod?: 'CARD' | 'CASH' | 'POINTS' | null;
+  /** On POINTS requests: whose points (from the guest's phone sign-in). */
+  pointsCustomer?: { id: string; name: string; phone: string | null; loyaltyPoints: number } | null;
   acknowledgedAt?: string;
   acknowledgedById?: string;
   completedAt?: string;

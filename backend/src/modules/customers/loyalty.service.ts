@@ -1,6 +1,13 @@
 import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
+import {
+  DEFAULT_LOYALTY_CONFIG,
+  LoyaltyConfig,
+  loadLoyaltyConfig,
+  serializeLoyaltyConfig,
+  TIER_ORDER,
+} from "./loyalty-config";
 
 export enum LoyaltyTransactionType {
   EARNED = "EARNED",
@@ -18,19 +25,8 @@ export enum LoyaltyTier {
   PLATINUM = "PLATINUM",
 }
 
-export const LOYALTY_CONFIG = {
-  pointsPerCurrencyUnit: 1,
-  currencyPerPoint: new Prisma.Decimal("0.1"),
-  minRedeemPoints: 100,
-  welcomeBonus: 50,
-  birthdayBonus: 100,
-  tiers: {
-    BRONZE: { threshold: 0, multiplier: 1.0, name: "Bronze" },
-    SILVER: { threshold: 500, multiplier: 1.25, name: "Silver" },
-    GOLD: { threshold: 2000, multiplier: 1.5, name: "Gold" },
-    PLATINUM: { threshold: 5000, multiplier: 2.0, name: "Platinum" },
-  },
-};
+/** Code defaults; each business can override them (see loyalty-config.ts). */
+export const LOYALTY_CONFIG = DEFAULT_LOYALTY_CONFIG;
 
 @Injectable()
 export class LoyaltyService {
@@ -130,8 +126,19 @@ export class LoyaltyService {
     // (number/string/Decimal) means a downstream refactor that swaps
     // to a fractional rate doesn't quietly bias point totals.
     const amountDec = new Prisma.Decimal(orderAmount as any);
+    // The business's own earn rate, times the customer's tier multiplier
+    // (Gümüş/Altın/Platin earn faster).
+    const cfg = await this.config(tenantId);
+    const tierRow = await this.prisma.customer.findFirst({
+      where: { id: customerId, tenantId },
+      select: { loyaltyTier: true },
+    });
+    const multiplier =
+      cfg.tiers[(tierRow?.loyaltyTier as LoyaltyTier) ?? LoyaltyTier.BRONZE]
+        ?.multiplier ?? 1;
     const points = amountDec
-      .mul(LOYALTY_CONFIG.pointsPerCurrencyUnit)
+      .mul(cfg.pointsPerCurrencyUnit)
+      .mul(multiplier)
       .floor()
       .toNumber();
 
@@ -244,13 +251,14 @@ export class LoyaltyService {
     orderId?: string,
     orderNumber?: string,
   ) {
-    if (pointsToRedeem < LOYALTY_CONFIG.minRedeemPoints) {
+    const cfg = await this.config(tenantId);
+    if (pointsToRedeem < cfg.minRedeemPoints) {
       throw new BadRequestException(
-        `Minimum ${LOYALTY_CONFIG.minRedeemPoints} points required to redeem`,
+        `Minimum ${cfg.minRedeemPoints} points required to redeem`,
       );
     }
 
-    const discountAmount = LOYALTY_CONFIG.currencyPerPoint.mul(pointsToRedeem);
+    const discountAmount = cfg.currencyPerPoint.mul(pointsToRedeem);
 
     const result = await this.awardPoints(
       customerId,
@@ -297,7 +305,10 @@ export class LoyaltyService {
         });
         if (!customer) throw new BadRequestException("Customer not found");
 
-        const points = LOYALTY_CONFIG.welcomeBonus;
+        const points = (await loadLoyaltyConfig(tx, tenantId)).welcomeBonus;
+        if (points <= 0) {
+          return { transaction: null, newBalance: customer.loyaltyPoints };
+        }
         const balanceBefore = customer.loyaltyPoints;
         const balanceAfter = balanceBefore + points;
 
@@ -325,12 +336,13 @@ export class LoyaltyService {
   }
 
   async awardBirthdayBonus(customerId: string, tenantId: string) {
+    const { birthdayBonus } = await this.config(tenantId);
     return this.awardPoints(
       customerId,
       tenantId,
-      LOYALTY_CONFIG.birthdayBonus,
+      birthdayBonus,
       LoyaltyTransactionType.BONUS,
-      `Birthday bonus: ${LOYALTY_CONFIG.birthdayBonus} points`,
+      `Birthday bonus: ${birthdayBonus} points`,
     );
   }
 
@@ -355,14 +367,14 @@ export class LoyaltyService {
     });
     if (!customer) throw new BadRequestException("Customer not found");
 
-    const redeemable = LOYALTY_CONFIG.currencyPerPoint.mul(
-      customer.loyaltyPoints,
-    );
+    const cfg = await this.config(tenantId);
+    const redeemable = cfg.currencyPerPoint.mul(customer.loyaltyPoints);
     return {
       points: customer.loyaltyPoints,
       redeemableAmount: redeemable.toNumber(),
-      canRedeem: customer.loyaltyPoints >= LOYALTY_CONFIG.minRedeemPoints,
-      minRedeemPoints: LOYALTY_CONFIG.minRedeemPoints,
+      canRedeem: customer.loyaltyPoints >= cfg.minRedeemPoints,
+      minRedeemPoints: cfg.minRedeemPoints,
+      currencyPerPoint: cfg.currencyPerPoint.toNumber(),
     };
   }
 
@@ -401,18 +413,23 @@ export class LoyaltyService {
     };
   }
 
-  calculateTier(lifetimePoints: number): LoyaltyTier {
-    if (lifetimePoints >= LOYALTY_CONFIG.tiers.PLATINUM.threshold)
-      return LoyaltyTier.PLATINUM;
-    if (lifetimePoints >= LOYALTY_CONFIG.tiers.GOLD.threshold)
-      return LoyaltyTier.GOLD;
-    if (lifetimePoints >= LOYALTY_CONFIG.tiers.SILVER.threshold)
-      return LoyaltyTier.SILVER;
+  calculateTier(
+    lifetimePoints: number,
+    cfg: LoyaltyConfig = DEFAULT_LOYALTY_CONFIG,
+  ): LoyaltyTier {
+    for (const k of [...TIER_ORDER].reverse()) {
+      if (lifetimePoints >= cfg.tiers[k].threshold) return k as LoyaltyTier;
+    }
     return LoyaltyTier.BRONZE;
   }
 
-  getTierInfo(tier: LoyaltyTier) {
-    return LOYALTY_CONFIG.tiers[tier];
+  getTierInfo(tier: LoyaltyTier, cfg: LoyaltyConfig = DEFAULT_LOYALTY_CONFIG) {
+    return cfg.tiers[tier];
+  }
+
+  /** This business's loyalty rules (defaults when it never set any). */
+  config(tenantId: string): Promise<LoyaltyConfig> {
+    return loadLoyaltyConfig(this.prisma, tenantId);
   }
 
   async checkAndUpgradeTier(customerId: string, tenantId: string) {
@@ -427,7 +444,10 @@ export class LoyaltyService {
       _sum: { points: true },
     });
     const lifetimePoints = lifetimeAgg._sum.points ?? 0;
-    const calculatedTier = this.calculateTier(lifetimePoints);
+    const calculatedTier = this.calculateTier(
+      lifetimePoints,
+      await this.config(tenantId),
+    );
     const currentTier = customer.loyaltyTier as LoyaltyTier;
 
     const order = [
@@ -470,7 +490,8 @@ export class LoyaltyService {
     });
     const lifetimePoints = lifetimeAgg._sum.points ?? 0;
     const currentTier = customer.loyaltyTier as LoyaltyTier;
-    const currentTierInfo = this.getTierInfo(currentTier);
+    const cfg = await this.config(tenantId);
+    const currentTierInfo = this.getTierInfo(currentTier, cfg);
 
     const order = [
       LoyaltyTier.BRONZE,
@@ -480,7 +501,7 @@ export class LoyaltyService {
     ];
     const nextIdx = order.indexOf(currentTier) + 1;
     const nextTier = nextIdx < order.length ? order[nextIdx] : null;
-    const nextTierInfo = nextTier ? this.getTierInfo(nextTier) : null;
+    const nextTierInfo = nextTier ? this.getTierInfo(nextTier, cfg) : null;
 
     return {
       currentTier,
@@ -538,14 +559,9 @@ export class LoyaltyService {
     return { ...result, tierUpgrade: tierResult.upgraded ? tierResult : null };
   }
 
-  getLoyaltyConfig() {
-    return {
-      pointsPerCurrencyUnit: LOYALTY_CONFIG.pointsPerCurrencyUnit,
-      currencyPerPoint: LOYALTY_CONFIG.currencyPerPoint.toNumber(),
-      minRedeemPoints: LOYALTY_CONFIG.minRedeemPoints,
-      welcomeBonus: LOYALTY_CONFIG.welcomeBonus,
-      birthdayBonus: LOYALTY_CONFIG.birthdayBonus,
-      tiers: LOYALTY_CONFIG.tiers,
-    };
+  async getLoyaltyConfig(tenantId?: string) {
+    return serializeLoyaltyConfig(
+      tenantId ? await this.config(tenantId) : DEFAULT_LOYALTY_CONFIG,
+    );
   }
 }

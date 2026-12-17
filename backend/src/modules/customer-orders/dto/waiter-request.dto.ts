@@ -59,11 +59,11 @@ export class CreateBillRequestDto {
   sessionId: string;
 
   @ApiPropertyOptional({
-    enum: ["CARD", "CASH"],
+    enum: ["CARD", "CASH", "POINTS"],
     description:
-      "CARD = bring the card terminal (physical POS) to the table, CASH = cash",
+      "CARD = bring the card terminal (physical POS) to the table, CASH = cash, POINTS = pay (part) with my loyalty points",
   })
   @IsOptional()
-  @IsIn(["CARD", "CASH"])
-  paymentMethod?: "CARD" | "CASH";
+  @IsIn(["CARD", "CASH", "POINTS"])
+  paymentMethod?: "CARD" | "CASH" | "POINTS";
 }

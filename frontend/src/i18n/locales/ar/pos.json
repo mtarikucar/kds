@@ -216,7 +216,9 @@
     "unknownProduct": "منتج غير معروف",
     "tablelessOrder": "طلب بدون طاولة",
     "bringCardTerminal": "الدفع بالبطاقة: أحضر جهاز الدفع",
-    "payingCash": "الدفع نقداً"
+    "payingCash": "الدفع نقداً",
+    "payingPoints": "يريد الدفع بالنقاط",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} نقطة. استخدم \"الدفع بنقاط العميل\" في شاشة الدفع."
   },
   "tableSelection": {
     "title": "اختر طاولة",
@@ -504,5 +506,15 @@
     "comp": "ضيافة",
     "compOn": "ضيافة",
     "compToggle": "ضيافة / إلغاء الضيافة"
+  },
+  "bankUnresolved": {
+    "text": "{{where}}: بدأ دفع {{amount}} عبر البنك في {{time}} ولم تصل نتيجة من البنك. تحقق من لوحة البنك.",
+    "table": "طاولة {{n}}",
+    "paid": "مدفوع في البنك",
+    "notPaid": "غير مدفوع",
+    "askManager": "أبلغ المدير",
+    "markedPaid": "سُجل كمدفوع",
+    "markedNotPaid": "أُغلق كغير مدفوع",
+    "failed": "تعذر الحفظ"
   }
 }

@@ -7,6 +7,7 @@ describe("BirthdayBonusService", () => {
         findFirst: jest.fn().mockResolvedValue(already ? { id: "x" } : null),
         create: jest.fn().mockResolvedValue({}),
       },
+      posSettings: { findFirst: jest.fn().mockResolvedValue(null) },
       customer: {
         findFirst: jest.fn().mockResolvedValue({ loyaltyPoints: 40 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),

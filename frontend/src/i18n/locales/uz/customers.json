@@ -86,5 +86,32 @@
         "DIGITAL": "Raqamli"
       }
     }
+  },
+  "loyaltySettings": {
+    "open": "Sodiqlik qoidalari",
+    "title": "Sodiqlik qoidalari",
+    "help": "Mijoz qancha ball olishi va bir ball qancha turishini belgilang. O'zgarishlar yangi sotuvlarga qo'llanadi.",
+    "fields": {
+      "pointsPerCurrencyUnit": "1 birlik xarid uchun ball",
+      "currencyPerPoint": "1 ball qiymati",
+      "minRedeemPoints": "Ishlatish uchun eng kam ball",
+      "welcomeBonus": "Xush kelibsiz bali",
+      "birthdayBonus": "Tug'ilgan kun bali"
+    },
+    "example": "Misol: 100 xarid {{earn}} ball beradi, kassada {{value}} turadi.",
+    "tiers": "Darajalar",
+    "threshold": "Kerakli jami ball",
+    "multiplier": "Ball koeffitsienti",
+    "tierNames": {
+      "BRONZE": "Bronza",
+      "SILVER": "Kumush",
+      "GOLD": "Oltin",
+      "PLATINUM": "Platina"
+    },
+    "tiersHelp": "Mijozlar darajasi avtomatik oshadi; yuqori darajalar tezroq ball yig'adi.",
+    "cancel": "Bekor qilish",
+    "save": "Saqlash",
+    "saved": "Qoidalar saqlandi",
+    "saveFailed": "Qoidalarni saqlab bo'lmadi"
   }
 }

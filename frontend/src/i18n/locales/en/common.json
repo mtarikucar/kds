@@ -1358,7 +1358,10 @@
     "payByCardHint": "The waiter brings the card machine",
     "payByCash": "Cash",
     "payByCashHint": "The waiter brings the bill",
-    "requestSuccessCard": "Bill requested, the waiter is bringing the card machine"
+    "requestSuccessCard": "Bill requested, the waiter is bringing the card machine",
+    "payByPoints": "With my points",
+    "payByPointsHint": "Your points come off the bill, pay the rest",
+    "requestSuccessPoints": "Bill requested, the waiter will take your points off the bill"
   },
   "payment": {
     "errors": {

@@ -1358,7 +1358,10 @@
     "payByCardHint": "Garson POS cihazını masaya getirir",
     "payByCash": "Nakit",
     "payByCashHint": "Garson hesabı getirir",
-    "requestSuccessCard": "Hesap istendi, garson POS cihazıyla geliyor"
+    "requestSuccessCard": "Hesap istendi, garson POS cihazıyla geliyor",
+    "payByPoints": "Puanımla",
+    "payByPointsHint": "Puanınız hesaptan düşülür, kalanını ödersiniz",
+    "requestSuccessPoints": "Hesap istendi, garson puanınızı hesaptan düşecek"
   },
   "payment": {
     "errors": {
