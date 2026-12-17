@@ -216,7 +216,9 @@
     "unknownProduct": "Bilinmeyen Ürün",
     "tablelessOrder": "Masasız Sipariş",
     "bringCardTerminal": "Kartla ödeyecek: POS cihazını götürün",
-    "payingCash": "Nakit ödeyecek"
+    "payingCash": "Nakit ödeyecek",
+    "payingPoints": "Puanıyla ödemek istiyor",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} puan. Ödeme ekranında \"Müşteri puanıyla öde\"yi kullanın."
   },
   "tableSelection": {
     "title": "Masa Seçin",

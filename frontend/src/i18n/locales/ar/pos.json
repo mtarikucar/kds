@@ -216,7 +216,9 @@
     "unknownProduct": "منتج غير معروف",
     "tablelessOrder": "طلب بدون طاولة",
     "bringCardTerminal": "الدفع بالبطاقة: أحضر جهاز الدفع",
-    "payingCash": "الدفع نقداً"
+    "payingCash": "الدفع نقداً",
+    "payingPoints": "يريد الدفع بالنقاط",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} نقطة. استخدم \"الدفع بنقاط العميل\" في شاشة الدفع."
   },
   "tableSelection": {
     "title": "اختر طاولة",

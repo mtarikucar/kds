@@ -15,10 +15,11 @@ import { mockPrismaClient, MockPrismaClient } from '../../../common/test/prisma-
 describe('CustomerOrdersService dedup parity (iter-25)', () => {
   let prisma: MockPrismaClient;
   let svc: CustomerOrdersService;
+  let sessionService: any;
 
   beforeEach(() => {
     prisma = mockPrismaClient();
-    const sessionService = {
+    sessionService = {
       requireSession: jest.fn().mockResolvedValue({ tenantId: 't1' }),
     } as any;
     const kdsGateway = {
@@ -189,6 +190,34 @@ describe('CustomerOrdersService dedup parity (iter-25)', () => {
         data: { paymentMethod: 'CARD' },
       });
       expect(out.paymentMethod).toBe('CARD');
+    });
+  });
+
+  describe('createBillRequest (pay with points)', () => {
+    it('refuses POINTS when the guest has not identified with a phone', async () => {
+      await expect(
+        svc.createBillRequest({ sessionId: 's1', tableId: 'tbl-1', paymentMethod: 'POINTS' }),
+      ).rejects.toThrow(/telefon/);
+    });
+
+    it("attaches the guest's customer and balance for the waiter", async () => {
+      sessionService.requireSession.mockResolvedValue({ tenantId: 't1', customerId: 'c1' });
+      (prisma.table.findFirst as any).mockResolvedValue({ id: 'tbl-1', branchId: 'b1' });
+      (prisma.billRequest.findFirst as any).mockResolvedValue(null);
+      (prisma.billRequest.create as any).mockResolvedValue({
+        branchId: 'b1',
+        sessionId: 's1',
+        paymentMethod: 'POINTS',
+      });
+      (prisma.customerSession.findMany as any).mockResolvedValue([
+        { sessionId: 's1', customer: { id: 'c1', name: 'Ayşe', phone: '+905', loyaltyPoints: 420 } },
+      ]);
+      const out: any = await svc.createBillRequest({
+        sessionId: 's1',
+        tableId: 'tbl-1',
+        paymentMethod: 'POINTS',
+      });
+      expect(out.pointsCustomer).toMatchObject({ id: 'c1', loyaltyPoints: 420 });
     });
   });
 

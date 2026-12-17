@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { LOYALTY_CONFIG, LoyaltyTransactionType } from "./loyalty.service";
+import { LoyaltyTransactionType } from "./loyalty.service";
+import { DEFAULT_LOYALTY_CONFIG, loadLoyaltyConfig } from "./loyalty-config";
 
 /**
  * Puanla ödeme: a LOYALTY-method payment spends the customer's points as
@@ -10,15 +11,19 @@ import { LOYALTY_CONFIG, LoyaltyTransactionType } from "./loyalty.service";
 
 type Tx = Prisma.TransactionClient;
 
-/** Points needed to pay `amount` (currencyPerPoint is 0.10 → 10 points per lira). */
+/**
+ * Points needed to pay `amount` at `currencyPerPoint` lira per point
+ * (default 0.10 → 10 points per lira). Must come out whole.
+ */
 export function pointsForAmount(
   amount: Prisma.Decimal | number | string,
+  currencyPerPoint: Prisma.Decimal = DEFAULT_LOYALTY_CONFIG.currencyPerPoint,
 ): number {
   const dec = new Prisma.Decimal(amount);
-  const points = dec.div(LOYALTY_CONFIG.currencyPerPoint);
+  const points = dec.div(currencyPerPoint);
   if (!points.isInteger()) {
     throw new BadRequestException(
-      `Puanla ödeme tutarı ${LOYALTY_CONFIG.currencyPerPoint.toString()} katı olmalı`,
+      `Puanla ödeme tutarı ${currencyPerPoint.toString()} katı olmalı`,
     );
   }
   return points.toNumber();
@@ -36,7 +41,8 @@ export async function spendLoyaltyPoints(
     paymentId: string;
   },
 ) {
-  const points = pointsForAmount(args.amount);
+  const cfg = await loadLoyaltyConfig(tx, args.tenantId);
+  const points = pointsForAmount(args.amount, cfg.currencyPerPoint);
   if (points <= 0) throw new BadRequestException("Puan tutarı pozitif olmalı");
   const customer = await tx.customer.findFirst({
     where: { id: args.customerId, tenantId: args.tenantId },
@@ -87,7 +93,22 @@ export async function refundLoyaltyPoints(
     paymentId: string;
   },
 ) {
-  const points = pointsForAmount(args.amount);
+  // Give back exactly what was spent (the rate may have changed since).
+  const spent = await tx.loyaltyTransaction.findFirst({
+    where: {
+      tenantId: args.tenantId,
+      customerId: args.customerId,
+      type: LoyaltyTransactionType.REDEEMED,
+      metadata: { path: ["paymentId"], equals: args.paymentId },
+    },
+    select: { points: true },
+  });
+  const points = spent
+    ? Math.abs(spent.points)
+    : pointsForAmount(
+        args.amount,
+        (await loadLoyaltyConfig(tx, args.tenantId)).currencyPerPoint,
+      );
   const customer = await tx.customer.findFirst({
     where: { id: args.customerId, tenantId: args.tenantId },
     select: { loyaltyPoints: true },

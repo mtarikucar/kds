@@ -216,7 +216,9 @@
     "unknownProduct": "Unknown Product",
     "tablelessOrder": "Tableless Order",
     "bringCardTerminal": "Paying by card: bring the card terminal",
-    "payingCash": "Paying cash"
+    "payingCash": "Paying cash",
+    "payingPoints": "Wants to pay with points",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} pts. Use \"Pay with customer points\" on the payment screen."
   },
   "tableSelection": {
     "title": "Select a Table",

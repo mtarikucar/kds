@@ -216,7 +216,9 @@
     "unknownProduct": "Noma'lum mahsulot",
     "tablelessOrder": "Stolsiz buyurtma",
     "bringCardTerminal": "Karta bilan to'laydi: terminalni olib boring",
-    "payingCash": "Naqd to'laydi"
+    "payingCash": "Naqd to'laydi",
+    "payingPoints": "Ball bilan to'lamoqchi",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} ball. To'lov ekranida \"Mijoz ballari bilan to'lash\"dan foydalaning."
   },
   "tableSelection": {
     "title": "Stol tanlang",
