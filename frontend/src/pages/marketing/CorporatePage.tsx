@@ -5,7 +5,6 @@ import {
   HeartHandshake,
   Hammer,
   ShieldCheck,
-  Building2,
 } from "lucide-react";
 import MarketingLayout from "../../marketing/MarketingLayout";
 import Section from "../../marketing/components/Section";
@@ -15,10 +14,10 @@ import { display } from "../../marketing/theme";
 import { SISTER_COMPANIES } from "../../marketing/data/integrations";
 
 /**
- * /kurumsal — Hakkımızda + grup şirketleri (Efruze, Figurunica) + sosyal
- * sorumluluk. Sister-company copy and social projects are user-supplied;
- * until then the sections show clearly-labelled placeholders (MediaSlot),
- * never fabricated claims.
+ * /kurumsal — Hakkımızda + grup şirketleri (Efruze, Figurunica). The social
+ * responsibility section and "content coming soon" badges were removed: a
+ * public page shows only what exists. Add a section back once its real
+ * content (projects, photos) is supplied.
  */
 
 const VALUES = [
@@ -157,42 +156,8 @@ export default function CorporatePage() {
               <p className="mt-5 flex-1 leading-relaxed text-[#57534e]">
                 {c.desc}
               </p>
-              <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#fff3e8] px-3 py-1 text-xs font-semibold text-[#b45309]">
-                <Building2 className="h-3.5 w-3.5" /> Tanıtım içeriği yakında
-              </span>
             </div>
           ))}
-        </div>
-      </Section>
-
-      {/* Social responsibility */}
-      <Section
-        index="03"
-        eyebrow="Sosyal sorumluluk"
-        title="İşin sofra tarafı kadar, toplum tarafı da var"
-        subtitle="Yürüttüğümüz sosyal sorumluluk projelerini burada tek tek anlatacağız."
-      >
-        <div className="mt-10 grid items-center gap-8 lg:grid-cols-[1fr_0.9fr]">
-          <MediaSlot kind="wide" label="Sosyal sorumluluk projesi görseli" />
-          <div className="space-y-4">
-            {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="rounded-2xl border-2 border-dashed border-[#e3c9a8] bg-[#fff8f1] p-6"
-              >
-                <h3
-                  className="text-lg font-semibold text-[#b45309]"
-                  style={display}
-                >
-                  Proje {i} — içerik yakında
-                </h3>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#8a7250]">
-                  Proje adı, hikayesi ve görselleri eklendiğinde bu kart gerçek
-                  içerikle dolacak.
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
       </Section>
 
