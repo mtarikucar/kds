@@ -298,5 +298,9 @@
     "loadFailed": "3D görüntüleyici yüklenemedi.",
     "loading": "3D yükleniyor…",
     "viewOnTable": "📱 Masanda AR ile gör"
+  },
+  "weight": {
+    "soldByWeight": "Kilo ile satılır",
+    "soldByWeightHint": "Fiyat 1 kilogram içindir. Kasiyer her satışta ağırlığı kasada girer ya da USB teraziden okur."
   }
 }

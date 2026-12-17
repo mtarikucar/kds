@@ -500,5 +500,15 @@
     "markedPaid": "To'langan deb belgilandi",
     "markedNotPaid": "To'lanmagan deb yopildi",
     "failed": "Saqlab bo'lmadi"
+  },
+  "weigh": {
+    "perKg": "Kilogramm narxi: {{price}}",
+    "weight": "Vazn",
+    "readScale": "Tarozidan o'qish",
+    "noData": "Tarozi vazn yubormadi. Mahsulotni qo'yib, qayta urinib ko'ring.",
+    "readFailed": "Tarozini o'qib bo'lmadi. Kabelni tekshiring yoki vaznni qo'lda yozing.",
+    "total": "Summa",
+    "cancel": "Bekor qilish",
+    "add": "Buyurtmaga qo'shish"
   }
 }

@@ -968,6 +968,14 @@ export class CustomerOrdersService {
         "One or more products are invalid or unavailable",
       );
     }
+
+    // Tartılı satış: weighed at the counter, so not orderable from the QR menu.
+    const weighed = products.find((p) => p.soldByWeight);
+    if (weighed) {
+      throw new BadRequestException(
+        `"${weighed.name}" kilo ile satılıyor; lütfen kasaya sipariş verin.`,
+      );
+    }
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     for (const item of items) {

@@ -178,6 +178,17 @@ export class CreateProductDto {
   @IsOptional()
   stockTracked?: boolean;
 
+  @ApiProperty({
+    example: false,
+    default: false,
+    required: false,
+    description:
+      "Sold by weight: price is per kg, the cashier weighs each sale",
+  })
+  @IsBoolean()
+  @IsOptional()
+  soldByWeight?: boolean;
+
   // v2.8.98 — was @IsInt(); the column is now Decimal(10, 3) so
   // fractional units (kg cuts, pours) are accepted. The numeric range
   // cap stays at 1M since the database max is 9,999,999.999.

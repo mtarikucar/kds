@@ -27,6 +27,7 @@ export const createProductSchema = (t: (key: string) => string) =>
     // When true, this product's currentStock decrements on each sale and the
     // POS shows a live low-stock / out-of-stock badge.
     stockTracked: z.boolean().optional(),
+    soldByWeight: z.boolean().optional(),
     // KDV (VAT) rate — TR allows 0/1/10/20. Optional; backend defaults to 10.
     taxRate: z.number().optional(),
     // Combo + campaign. productType STANDARD unless this is a combo bundle;

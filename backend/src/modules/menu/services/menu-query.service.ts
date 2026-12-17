@@ -119,6 +119,7 @@ export class MenuQueryService {
             taxRate: true,
             // Campaign + combo (menu combo feature)
             productType: true,
+            soldByWeight: true,
             campaignPrice: true,
             campaignLabel: true,
             campaignStartAt: true,
@@ -237,6 +238,7 @@ export class MenuQueryService {
           campaignActive,
           campaignLabel: campaignActive ? product.campaignLabel : undefined,
           productType: product.productType,
+          soldByWeight: product.soldByWeight,
           // Combo slots for the client's selection modal (Phase 3). Only present
           // on COMBO products; STANDARD carries an empty array.
           comboGroups: (product.comboGroups ?? []).map((g) => ({

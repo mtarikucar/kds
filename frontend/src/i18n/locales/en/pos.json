@@ -500,5 +500,15 @@
     "markedPaid": "Recorded as paid",
     "markedNotPaid": "Closed as not paid",
     "failed": "Could not save"
+  },
+  "weigh": {
+    "perKg": "Price per kg: {{price}}",
+    "weight": "Weight",
+    "readScale": "Read from scale",
+    "noData": "The scale sent no weight. Put the item on it and try again.",
+    "readFailed": "Could not read the scale. Check the cable, or type the weight.",
+    "total": "Line total",
+    "cancel": "Cancel",
+    "add": "Add to order"
   }
 }

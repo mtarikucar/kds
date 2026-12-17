@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -271,6 +272,11 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
 
   const handleAddToCart = () => {
     if (!canAddToCart()) return;
+    // Tartılı satış: weighed at the counter, not orderable from the phone.
+    if (product.soldByWeight) {
+      toast.info(t("qrMenu.soldByWeight"));
+      return;
+    }
 
     const allModifiers: CartModifier[] = [];
     selectedModifiers.forEach((modifiers) => {

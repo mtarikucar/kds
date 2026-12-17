@@ -18,6 +18,7 @@ interface CartItem extends Product {
   held?: boolean;
   course?: number;
   complimentary?: boolean;
+  weightGrams?: number;
 }
 
 interface OrderCartProps {
@@ -289,6 +290,11 @@ const OrderCart = ({
                           .join(', ')}
                       </p>
                     )}
+                    {item.weightGrams ? (
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {(item.weightGrams / 1000).toFixed(3).replace('.', ',')} kg
+                      </p>
+                    ) : null}
                     <p className="text-sm text-slate-500 mt-0.5">
                       {formatPrice(item.price)} × {item.quantity}
                       {/* Line extended total (incl. modifiers) */}

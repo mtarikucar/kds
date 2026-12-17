@@ -284,7 +284,7 @@ const MenuPanel = ({
                             {formatPrice(product.listPrice)}
                           </span>
                         )}
-                        {formatPrice(product.price)}
+                        {formatPrice(product.price)}{product.soldByWeight ? " /kg" : ""}
                       </p>
                       {showInlineSteppers ? (
                         /* Inline +/- stepper for an in-cart item (no modal).
@@ -412,7 +412,7 @@ const MenuPanel = ({
                           {formatPrice(product.listPrice)}
                         </span>
                       )}
-                      <p className="text-primary-600 font-bold text-lg">{formatPrice(product.price)}</p>
+                      <p className="text-primary-600 font-bold text-lg">{formatPrice(product.price)}{product.soldByWeight ? " /kg" : ""}</p>
                       {stock !== null && stock <= 5 && stock > 0 && (
                         <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full font-medium ring-1 ring-inset ring-amber-200/60">
                           {t('lowStock')}
