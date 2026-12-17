@@ -61,6 +61,7 @@ import { SmsCoreModule } from "./modules/sms-core/sms-core.module";
 import { PaymentTerminalModule } from "./modules/payment-terminal/payment-terminal.module";
 import { CallerModule } from "./modules/caller/caller.module";
 import { HotelPmsModule } from "./modules/hotel-pms/hotel-pms.module";
+import { MerchantGatewayModule } from "./modules/merchant-gateway/merchant-gateway.module";
 import { FulfillmentModule } from "./modules/fulfillment/fulfillment.module";
 import { Print3dModule } from "./modules/print3d/print3d.module";
 import { IntegrationGatewayModule } from "./modules/integration-gateway/integration-gateway.module";
@@ -170,6 +171,7 @@ import { validate } from "./config/env.validation";
     CallerModule,
     // Oda hesabına yazma: restaurant bills posted to a hotel PMS folio.
     HotelPmsModule,
+    MerchantGatewayModule,
     // HummyTummy Phase 10: shipments, warranty, installation.
     FulfillmentModule,
     // v3.7.0 — 3D baskı figür hizmeti: canlı teklif + kiracı iş okumaları.

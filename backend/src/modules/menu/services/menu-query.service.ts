@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { hasActiveMerchantGateway } from "../../merchant-gateway/merchant-gateway.constants";
 import { PosSettingsService } from "../../pos-settings/pos-settings.service";
 import {
   resolveEffectivePrice,
@@ -351,7 +352,11 @@ export class MenuQueryService {
       },
       enableCustomerOrdering: posSettings.enableCustomerOrdering,
       enableTablelessMode: posSettings.enableTablelessMode,
-      enableCustomerSelfPay: !!posSettings.enableCustomerSelfPay,
+      // Self-pay shows only when the restaurant connected its own
+      // PayTR/iyzico account (money never goes through HummyTummy).
+      enableCustomerSelfPay:
+        !!posSettings.enableCustomerSelfPay &&
+        (await hasActiveMerchantGateway(this.prisma, tenantId)),
       categories: transformedCategories,
       collections,
     };

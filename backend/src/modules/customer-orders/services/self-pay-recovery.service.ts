@@ -7,6 +7,8 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { PaytrAdapter } from "../../payments/adapters/paytr.adapter";
 import { CountryCapabilityResolver } from "../../../common/country/country-capability.resolver";
 import { SelfPayWebhookService } from "./self-pay-webhook.service";
+import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
+import { IyzicoClient } from "../../merchant-gateway/iyzico.client";
 
 /**
  * Inquiry-recovery cron for customer self-pay (QR-menu PayTR) intents —
@@ -73,7 +75,63 @@ export class SelfPayRecoveryService {
     // Required (no @Optional): CommonModule is @Global(), so DI fails
     // loud at boot instead of silently letting every row through.
     private readonly countryCapability: CountryCapabilityResolver,
+    private readonly merchantGateway: MerchantGatewayService,
+    private readonly iyzico: IyzicoClient,
   ) {}
+
+  /**
+   * Ask the account that actually collected the intent what happened.
+   * Restaurant-account rows (gateway set) are inquired with the
+   * restaurant's own keys; legacy rows (gateway null) with the platform's.
+   */
+  private async inquire(row: {
+    merchantOid: string;
+    tenantId: string;
+    gateway: string | null;
+    paytrToken: string | null;
+  }): Promise<{ status: string; paymentType?: string }> {
+    if (row.gateway === "iyzico" || row.gateway === "paytr") {
+      const cfg = await this.merchantGateway.load(row.tenantId);
+      if (!cfg || cfg.provider !== row.gateway) {
+        throw new Error(
+          `self-pay recovery: tenant ${row.tenantId} no longer has its ${row.gateway} account connected — cannot inquire oid=${row.merchantOid}`,
+        );
+      }
+      if (cfg.provider === "iyzico") {
+        if (!row.paytrToken) return { status: "unknown" };
+        const r = await this.iyzico.retrieveCheckout(
+          cfg,
+          row.paytrToken,
+          row.merchantOid,
+        );
+        if (
+          r.status === "success" &&
+          r.basketId &&
+          r.basketId !== row.merchantOid
+        ) {
+          throw new Error(
+            `self-pay recovery: iyzico basketId mismatch for oid=${row.merchantOid}`,
+          );
+        }
+        return { status: r.status, paymentType: "card" };
+      }
+      return this.paytr.inquiryStatus(
+        row.merchantOid,
+        this.merchantGateway.toPaytrOverride(cfg),
+      );
+    }
+    const provider = await this.countryCapability.paymentProviderFor(
+      row.tenantId,
+    );
+    if (provider.id !== "paytr") {
+      throw new Error(
+        `self-pay recovery: tenant ${row.tenantId} resolves to ` +
+          `payment provider '${provider.id}', not paytr — cannot ` +
+          `inquire oid=${row.merchantOid}`,
+      );
+    }
+    return this.paytr.inquiryStatus(row.merchantOid);
+  }
 
   @Cron(CronExpression.EVERY_HOUR, { name: "self-pay-inquiry-recovery" })
   async recoverStuckIntents(): Promise<void> {
@@ -115,7 +173,13 @@ export class SelfPayRecoveryService {
               },
             ],
           },
-          select: { id: true, merchantOid: true, tenantId: true },
+          select: {
+            id: true,
+            merchantOid: true,
+            tenantId: true,
+            gateway: true,
+            paytrToken: true,
+          },
           orderBy: { createdAt: "asc" },
           take: 50,
         });
@@ -139,17 +203,7 @@ export class SelfPayRecoveryService {
             // other outcome falls into the same per-row isolation the
             // catch below already provides — one bad row never blocks
             // the rest of the batch.
-            const provider = await this.countryCapability.paymentProviderFor(
-              row.tenantId,
-            );
-            if (provider.id !== "paytr") {
-              throw new Error(
-                `self-pay recovery: tenant ${row.tenantId} resolves to ` +
-                  `payment provider '${provider.id}', not paytr — cannot ` +
-                  `inquire oid=${oid}`,
-              );
-            }
-            const inquiry = await this.paytr.inquiryStatus(oid);
+            const inquiry = await this.inquire(row);
             if (inquiry.status === "success") {
               // Replay settlement. handleWebhookSuccess re-opens the
               // terminal row and settles idempotently; it emits

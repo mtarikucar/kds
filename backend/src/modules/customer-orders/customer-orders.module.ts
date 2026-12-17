@@ -10,6 +10,7 @@ import { SelfPayWebhookService } from "./services/self-pay-webhook.service";
 import { SelfPaySweeperService } from "./services/self-pay-sweeper.service";
 import { SelfPayRecoveryService } from "./services/self-pay-recovery.service";
 import { CustomerSelfPayController } from "./controllers/customer-self-pay.controller";
+import { IyzicoSelfPayCallbackController } from "./controllers/iyzico-self-pay-callback.controller";
 import { PrismaModule } from "../../prisma/prisma.module";
 import { PosSettingsModule } from "../pos-settings/pos-settings.module";
 import { KdsModule } from "../kds/kds.module";
@@ -33,7 +34,11 @@ import { DemoGuardModule } from "../demo/demo-guard.module";
     // customer self-pay intent on the shared demo tenant.
     DemoGuardModule,
   ],
-  controllers: [CustomerOrdersController, CustomerSelfPayController],
+  controllers: [
+    CustomerOrdersController,
+    CustomerSelfPayController,
+    IyzicoSelfPayCallbackController,
+  ],
   providers: [
     CustomerOrdersService,
     CustomerSelfPayService,

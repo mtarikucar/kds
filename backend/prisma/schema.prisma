@@ -1273,6 +1273,14 @@ model PendingSelfPayment {
   // double-tap retry before minting a second PayTR session.
   // Nullable for backwards-compat with rows written pre-v2.8.98.
   requestHash   String?
+  // v3.23.0 — which of the RESTAURANT's own accounts collected this
+  // intent: "paytr" | "iyzico". null = legacy row minted on HummyTummy's
+  // platform PayTR store (no longer created). For iyzico, paytrToken holds
+  // the Checkout Form token.
+  gateway       String?
+  // Where the diner's browser goes after an iyzico callback (the restaurant
+  // host it came from, already allowlisted at intent time).
+  returnUrl     String?
 
   expiresAt   DateTime
   createdAt   DateTime  @default(now())

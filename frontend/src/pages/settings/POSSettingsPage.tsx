@@ -8,6 +8,10 @@ import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { parseChargeInput } from './parseChargeInput';
 import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
 import { SettingsToggle, SettingsSelect, SettingsInput } from '../../components/settings/SettingsToggle';
+import MerchantGatewayCard from '../../features/merchantGateway/MerchantGatewayCard';
+import { useMerchantGateway } from '../../features/merchantGateway/merchantGatewayApi';
+import { useAuthStore } from '../../store/authStore';
+import { UserRole } from '../../types';
 
 interface PosSettingsState {
   enableTablelessMode: boolean;
@@ -26,6 +30,11 @@ const POSSettingsPage = () => {
   const { t } = useTranslation('settings');
   const { data: posSettings, isLoading } = useGetPosSettings();
   const { mutateAsync: updatePosSettings } = useUpdatePosSettings();
+  const isAdmin = useAuthStore((s) => s.user?.role) === UserRole.ADMIN;
+  // Self-pay money goes to the restaurant's OWN PayTR/iyzico account, so the
+  // toggle can only be switched on once that account is connected.
+  const { data: merchantGateway } = useMerchantGateway(isAdmin);
+  const gatewayConnected = Boolean(merchantGateway?.enabled);
 
   const [settings, setSettings] = useState<PosSettingsState>({
     enableTablelessMode: false,
@@ -95,6 +104,11 @@ const POSSettingsPage = () => {
     // Validation: Cannot disable two-step checkout if customer ordering is active
     if (field === 'enableTwoStepCheckout' && !value && settings.enableCustomerOrdering) {
       toast.error(t('twoStepCheckout.cannotDisableWithCustomerOrdering'));
+      return;
+    }
+
+    if (field === 'enableCustomerSelfPay' && value && isAdmin && !gatewayConnected) {
+      toast.error(t('merchantGateway.requiredForSelfPay'));
       return;
     }
 
@@ -200,14 +214,16 @@ const POSSettingsPage = () => {
             <SettingsDivider />
 
             <SettingsToggle
-              label={t('customerSelfPay.title', 'Müşteri Self-Pay (PayTR)')}
-              description={t(
-                'customerSelfPay.description',
-                'QR menüden müşterilerin kendi telefonlarından PayTR ile ödeme yapmasına izin ver. Yalnızca Türkiye bölgesindeki tenantlar için ve PayTR hesabı gerektirir.',
-              )}
+              label={t('customerSelfPay.title')}
+              description={t('customerSelfPay.description')}
               checked={settings.enableCustomerSelfPay}
               onChange={(checked) => handleToggleChange('enableCustomerSelfPay', checked)}
             />
+            {isAdmin && merchantGateway && !gatewayConnected && (
+              <p className="px-1 pb-2 text-xs text-amber-700">
+                {t('merchantGateway.requiredForSelfPay')}
+              </p>
+            )}
 
             <SettingsDivider />
 
@@ -278,6 +294,10 @@ const POSSettingsPage = () => {
             />
           </SettingsGroup>
         </SettingsSection>
+
+        <div className="mt-6">
+          <MerchantGatewayCard />
+        </div>
       </div>
     </div>
   );

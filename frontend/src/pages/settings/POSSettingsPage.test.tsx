@@ -8,11 +8,21 @@ const h = vi.hoisted(() => ({
   retry: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
+  gateway: { enabled: true } as any,
 }));
 
 vi.mock('../../features/pos/posApi', () => ({
   useGetPosSettings: () => h.posSettings,
   useUpdatePosSettings: () => ({ mutateAsync: h.updateAsync }),
+}));
+vi.mock('../../features/merchantGateway/merchantGatewayApi', () => ({
+  useMerchantGateway: () => ({ data: h.gateway }),
+}));
+vi.mock('../../features/merchantGateway/MerchantGatewayCard', () => ({
+  default: () => <div data-testid="merchant-gateway-card" />,
+}));
+vi.mock('../../store/authStore', () => ({
+  useAuthStore: (sel: (s: any) => unknown) => sel({ user: { role: 'ADMIN' } }),
 }));
 vi.mock('../../hooks/useAutoSave', () => ({
   useAutoSave: () => ({ status: 'idle', setValue: h.triggerSave, retry: h.retry }),
@@ -123,6 +133,25 @@ describe('POSSettingsPage', () => {
     fireEvent.click(tableless);
     expect(h.triggerSave).toHaveBeenCalledWith(
       expect.objectContaining({ enableTablelessMode: true }),
+    );
+  });
+
+  it("won't switch pay-at-table on before the restaurant connects its own account", () => {
+    h.gateway = { enabled: false };
+    render(<POSSettingsPage />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'customerSelfPay.title' }));
+    expect(h.triggerSave).not.toHaveBeenCalled();
+    expect(h.toastError).toHaveBeenCalledWith('merchantGateway.requiredForSelfPay');
+    expect(screen.getByTestId('merchant-gateway-card')).toBeInTheDocument();
+    h.gateway = { enabled: true };
+  });
+
+  it('switches pay-at-table on once the account is connected', () => {
+    h.gateway = { enabled: true };
+    render(<POSSettingsPage />);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'customerSelfPay.title' }));
+    expect(h.triggerSave).toHaveBeenCalledWith(
+      expect.objectContaining({ enableCustomerSelfPay: true }),
     );
   });
 

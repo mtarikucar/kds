@@ -775,8 +775,8 @@
     }
   },
   "customerSelfPay": {
-    "title": "Müşteri Self-Pay (PayTR)",
-    "description": "QR menüden müşterilerin kendi telefonlarından PayTR ile ödeme yapmasına izin ver. Yalnızca Türkiye bölgesindeki tenantlar için ve PayTR hesabı gerektirir."
+    "title": "Masadan ödeme (QR)",
+    "description": "Misafirler QR menüden hesabı kendi telefonlarından kartla öder. Para doğrudan restoranınızın bağlı PayTR veya iyzico hesabına geçer; önce aşağıdaki Masadan ödeme hesabı bölümünden hesabınızı bağlayın."
   },
   "charges": {
     "title": "Kuver ve servis ücreti",
@@ -812,5 +812,39 @@
     "saveFailed": "Otel bağlantısı kaydedilemedi",
     "testFailed": "Otel sistemine bağlanılamadı",
     "cancelFailed": "İptal yine yapılamadı"
+  },
+  "merchantGateway": {
+    "title": "Masadan ödeme hesabı",
+    "connected": "{{provider}} bağlı",
+    "testModeBadge": "Test modu",
+    "intro": "Misafirleriniz QR menüden hesabı kendi telefonlarından kartla öder; para doğrudan sizin PayTR veya iyzico hesabınıza geçer. HummyTummy paranıza hiç dokunmaz ve komisyon almaz; sanal POS komisyonunu kendi sağlayıcınız keser.",
+    "provider": "Sanal POS sağlayıcınız",
+    "paytrMerchantId": "Mağaza No (merchant_id)",
+    "paytrMerchantKey": "Mağaza Parola (merchant_key)",
+    "paytrMerchantSalt": "Mağaza Gizli Anahtar (merchant_salt)",
+    "paytrIntegration": "PayTR entegrasyon tipi",
+    "paytrIframe": "iFrame API (yeni mağazalarda varsayılan)",
+    "paytrDirect": "Direkt API",
+    "iyzicoApiKey": "API Anahtarı",
+    "iyzicoSecretKey": "Güvenlik Anahtarı (secret key)",
+    "testModePaytr": "Test modu (gerçek para çekilmez; canlıya geçince kapatın)",
+    "testModeIyzico": "Sandbox hesabı (sandbox-merchant.iyzipay.com anahtarları)",
+    "kept": "Kayıtlı, değiştirmek için yeni değer yazın",
+    "save": "Kaydet ve doğrula",
+    "test": "Bağlantıyı test et",
+    "remove": "Hesabı kaldır",
+    "saved": "Ödeme hesabı doğrulandı ve kaydedildi",
+    "saveFailed": "Ödeme hesabı kaydedilemedi",
+    "testOk": "Ödeme hesabı çalışıyor",
+    "testFailed": "Ödeme hesabı doğrulanamadı",
+    "removed": "Ödeme hesabı kaldırıldı, masadan ödeme kapatıldı",
+    "lastCheckFailed": "Son kontrol başarısız: {{message}}",
+    "paytrNotifyTitle": "PayTR panelinde yapmanız gereken tek ayar",
+    "paytrNotifyBody": "PayTR mağaza panelinizde Ayarlar > Bildirim URL alanına şu adresi yazın. Ödeme sonucu bu adrese gelir; yazılmazsa ödemeler hesabınıza geçer ama adisyon kapanmaz.",
+    "paytrNotifyWarning": "PayTR bir mağazada tek bildirim adresine izin verir. Aynı mağazayı web sitenizde de kullanıyorsanız masadan ödeme için ayrı bir PayTR mağazası açtırın.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "moneyNote": "Anahtarlarınız şifrelenerek saklanır ve bir daha gösterilmez. Kaydederken sağlayıcıya doğrulatılır; hatalıysa kaydedilmez.",
+    "requiredForSelfPay": "Masadan ödemeyi açmak için önce aşağıdan kendi PayTR veya iyzico hesabınızı bağlayın."
   }
 }

@@ -182,6 +182,15 @@ describe("self-pay inquiry-recovery (sweep-3 #4)", () => {
     // file's TR-only fixtures); the UZ test below overrides per-tenantId.
     let countryCapability: { paymentProviderFor: jest.Mock };
     let svc: SelfPayRecoveryService;
+    const RESTAURANT_OVERRIDE = {
+      merchantId: "999",
+      merchantKey: "k",
+      merchantSalt: "s",
+      testMode: "0",
+      integration: "iframe",
+    };
+    let merchantGateway: { load: jest.Mock; toPaytrOverride: jest.Mock };
+    let iyzico: { retrieveCheckout: jest.Mock };
 
     beforeEach(() => {
       // Advisory lock acquired (v2: xact lock inside a $transaction).
@@ -189,20 +198,84 @@ describe("self-pay inquiry-recovery (sweep-3 #4)", () => {
         { locked: true },
       ]);
       (prisma.$transaction as unknown as jest.Mock).mockImplementation(
-        async (cb: any) => (typeof cb === "function" ? cb(prisma) : Promise.all(cb)),
+        async (cb: any) =>
+          typeof cb === "function" ? cb(prisma) : Promise.all(cb),
       );
 
       paytr = { inquiryStatus: jest.fn() };
-      webhook = { handleWebhookSuccess: jest.fn().mockResolvedValue(undefined) };
+      webhook = {
+        handleWebhookSuccess: jest.fn().mockResolvedValue(undefined),
+      };
       countryCapability = {
         paymentProviderFor: jest.fn().mockResolvedValue({ id: "paytr" }),
       };
+      merchantGateway = {
+        load: jest.fn().mockResolvedValue({ provider: "paytr" }),
+        toPaytrOverride: jest.fn().mockReturnValue(RESTAURANT_OVERRIDE),
+      };
+      iyzico = { retrieveCheckout: jest.fn() };
       svc = new SelfPayRecoveryService(
         prisma as any,
         paytr as any,
         webhook as any,
         countryCapability as any,
+        merchantGateway as any,
+        iyzico as any,
       );
+    });
+
+    it("inquires the RESTAURANT's own PayTR store for a restaurant-account row", async () => {
+      (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([
+        {
+          id: "intent-9",
+          merchantOid: "SPr",
+          tenantId: TENANT_ID,
+          gateway: "paytr",
+          paytrToken: "t",
+        },
+      ]);
+      paytr.inquiryStatus.mockResolvedValue({
+        status: "success",
+        paymentType: "card",
+        raw: {},
+      });
+      await svc.recoverStuckIntents();
+      expect(paytr.inquiryStatus).toHaveBeenCalledWith(
+        "SPr",
+        RESTAURANT_OVERRIDE,
+      );
+      expect(webhook.handleWebhookSuccess).toHaveBeenCalledWith("SPr", "card");
+    });
+
+    it("asks iyzico (restaurant keys, stored token) for an iyzico row", async () => {
+      merchantGateway.load.mockResolvedValue({
+        provider: "iyzico",
+        apiKey: "a",
+        secretKey: "s",
+        sandbox: false,
+      });
+      iyzico.retrieveCheckout.mockResolvedValue({
+        status: "success",
+        basketId: "SPi",
+        raw: {},
+      });
+      (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([
+        {
+          id: "intent-8",
+          merchantOid: "SPi",
+          tenantId: TENANT_ID,
+          gateway: "iyzico",
+          paytrToken: "iyz-tok",
+        },
+      ]);
+      await svc.recoverStuckIntents();
+      expect(paytr.inquiryStatus).not.toHaveBeenCalled();
+      expect(iyzico.retrieveCheckout).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: "iyzico" }),
+        "iyz-tok",
+        "SPi",
+      );
+      expect(webhook.handleWebhookSuccess).toHaveBeenCalledWith("SPi", "card");
     });
 
     it("inquires PayTR for an EXPIRED row and replays settlement on success", async () => {
@@ -267,7 +340,11 @@ describe("self-pay inquiry-recovery (sweep-3 #4)", () => {
       ]);
       paytr.inquiryStatus
         .mockRejectedValueOnce(new Error("paytr 500"))
-        .mockResolvedValueOnce({ status: "success", paymentType: "card", raw: {} });
+        .mockResolvedValueOnce({
+          status: "success",
+          paymentType: "card",
+          raw: {},
+        });
 
       await svc.recoverStuckIntents();
 
@@ -327,10 +404,7 @@ describe("self-pay inquiry-recovery (sweep-3 #4)", () => {
       // ...but the TR row in the same batch still did (per-row isolation —
       // the UZ refusal didn't abort the rest of the batch).
       expect(paytr.inquiryStatus).toHaveBeenCalledWith("SPtr");
-      expect(webhook.handleWebhookSuccess).toHaveBeenCalledWith(
-        "SPtr",
-        "card",
-      );
+      expect(webhook.handleWebhookSuccess).toHaveBeenCalledWith("SPtr", "card");
       expect(webhook.handleWebhookSuccess).not.toHaveBeenCalledWith(
         "SPuz",
         expect.anything(),

@@ -51,6 +51,14 @@ describe("PaytrSessionController", () => {
   let paytr: { buildDirectForm: jest.Mock; directTestMode: "0" | "1" };
   let billing: { existingUtoken: jest.Mock };
   let ctrl: PaytrSessionController;
+  const RESTAURANT_STORE = {
+    merchantId: "999",
+    merchantKey: "rk",
+    merchantSalt: "rs",
+    testMode: "1",
+    integration: "direct",
+  };
+  let merchantGateway: { paytrOverride: jest.Mock };
 
   beforeEach(() => {
     sessions = {
@@ -65,11 +73,15 @@ describe("PaytrSessionController", () => {
       })),
     };
     billing = { existingUtoken: jest.fn().mockResolvedValue("UT-OLD") };
+    merchantGateway = {
+      paytrOverride: jest.fn().mockResolvedValue(RESTAURANT_STORE),
+    };
     ctrl = new PaytrSessionController(
       sessions as any,
       paytr as any,
       billing as any,
       { get: () => "https://hummytummy.com" } as any,
+      merchantGateway as any,
     );
   });
 
@@ -91,7 +103,10 @@ describe("PaytrSessionController", () => {
         expect.objectContaining({ id: ID }),
         "85.105.1.2",
         "tr",
+        null,
       );
+      // Licence checkout is signed with the platform store, not a tenant's.
+      expect(merchantGateway.paytrOverride).not.toHaveBeenCalled();
       // The utoken is never exposed on the GET.
       expect(JSON.stringify(out)).not.toContain("UT-OLD");
     });
@@ -107,6 +122,24 @@ describe("PaytrSessionController", () => {
         billingInterval: "annual",
         renewalCents: null,
         renewalChargeAt: null,
+      });
+      // QR self-pay is signed with the RESTAURANT's own PayTR store.
+      expect(paytr.buildDirectForm).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.any(String),
+        "tr",
+        RESTAURANT_STORE,
+      );
+      expect(out.testMode).toBe(true);
+    });
+
+    it("refuses a self-pay session whose restaurant account was removed", async () => {
+      sessions.findById.mockResolvedValue(
+        session({ offerStoreCard: false, purpose: "self_pay" }),
+      );
+      merchantGateway.paytrOverride.mockResolvedValue(null);
+      await expect(ctrl.get(ID, req())).rejects.toMatchObject({
+        status: 410,
       });
     });
 
