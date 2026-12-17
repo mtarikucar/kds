@@ -66,24 +66,40 @@ export class SaveMerchantGatewayDto {
   bank?: string;
 
   @ApiPropertyOptional({
-    description: "Nestpay: Mağaza No (Client ID). Garanti BBVA: Üye İşyeri No.",
+    description:
+      "Mağaza No / Üye İşyeri No (Nestpay Client ID, Garanti, Denizbank ShopCode, QNB MerchantID, Akbank merchantSafeId, VakıfBank HostMerchantId).",
   })
   @IsOptional()
   @IsString()
-  @Matches(/^\d{0,20}$/, {
-    message: "Mağaza / Üye İşyeri No yalnızca rakam olmalı",
+  @Matches(/^[A-Za-z0-9]{0,40}$/, {
+    message: "Mağaza / Üye İşyeri No yalnızca harf ve rakam olmalı",
   })
   bankMerchantId?: string;
 
-  @ApiPropertyOptional({ description: "Garanti BBVA: Terminal No" })
+  @ApiPropertyOptional({
+    description:
+      "Terminal No (Garanti), terminalSafeId (Akbank), HostTerminalId (VakıfBank)",
+  })
   @IsOptional()
   @IsString()
-  @Matches(/^\d{0,9}$/, { message: "Terminal No yalnızca rakam olmalı" })
+  @Matches(/^[A-Za-z0-9]{0,40}$/, {
+    message: "Terminal No yalnızca harf ve rakam olmalı",
+  })
   bankTerminalId?: string;
 
   @ApiPropertyOptional({
+    description: "QNB PayFor: UserCode (API kullanıcısı)",
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_.-]{0,64}$/, {
+    message: "Kullanıcı kodu yalnızca harf, rakam, _ . - içerebilir",
+  })
+  bankUserCode?: string;
+
+  @ApiPropertyOptional({
     description:
-      "Garanti BBVA: PROVAUT şifresi. Leave empty to keep the stored one.",
+      "Garanti BBVA: PROVAUT şifresi. VakıfBank: üye işyeri şifresi. Leave empty to keep the stored one.",
   })
   @IsOptional()
   @IsString()

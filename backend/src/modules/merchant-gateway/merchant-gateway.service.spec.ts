@@ -117,6 +117,49 @@ describe("MerchantGatewayService", () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it("connects VakıfBank with terminal and password, no store key", async () => {
+    const status = await svc.save(TENANT, {
+      provider: "bank",
+      bank: "vakifbank",
+      bankMerchantId: "000000000111111",
+      bankTerminalId: "VP000095",
+      bankProvisionPassword: "VAKIF-SECRET",
+    });
+    expect(status.bank).toMatchObject({
+      bank: "vakifbank",
+      platform: "payflexcp",
+      terminalId: "VP000095",
+      hasProvisionPassword: true,
+      hasStoreKey: false,
+    });
+    expect(JSON.stringify(row.config)).not.toContain("VAKIF-SECRET");
+    expect(await svc.load(TENANT)).toMatchObject({
+      provider: "bank",
+      bank: "vakifbank",
+      provisionPassword: "VAKIF-SECRET",
+      storeKey: "",
+    });
+  });
+
+  it("asks QNB PayFor for the user code too", async () => {
+    await expect(
+      svc.save(TENANT, {
+        provider: "bank",
+        bank: "qnbpayfor",
+        bankMerchantId: "085300000009704",
+        bankStoreKey: "12345678",
+      }),
+    ).rejects.toThrow("Kullanıcı Kodu");
+    const status = await svc.save(TENANT, {
+      provider: "bank",
+      bank: "qnbpayfor",
+      bankMerchantId: "085300000009704",
+      bankUserCode: "QNB_API",
+      bankStoreKey: "12345678",
+    });
+    expect(status.bank).toMatchObject({ userCode: "QNB_API" });
+  });
+
   it("stores PayTR secrets encrypted and never returns them", async () => {
     const status = await svc.save(TENANT, {
       provider: "paytr",

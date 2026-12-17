@@ -858,6 +858,16 @@
     "bankHowNestpay": "اطلب من البنك الذي أعطاك جهاز الدفع نقطة بيع افتراضية بخاصية \"3D Pay Hosting\". تُدخل البطاقة في صفحة البنك نفسه. رقم المتجر ومفتاح 3D موجودان في لوحة البنك.",
     "bankHowGaranti": "اطلب من Garanti BBVA نقطة بيع افتراضية بـ\"صفحة الدفع المشتركة (3D_OOS_PAY)\". البيانات المطلوبة في لوحة Garanti.",
     "bankCallbackBody": "إذا طلب البنك عنوان إرجاع مسموحاً، أعطه هذا العنوان:",
-    "bankVerifyNote": "لا تسمح البنوك باختبار المفاتيح بدون بطاقة، لذا يُفحص الشكل فقط. إذا كان المفتاح خاطئاً يظهر خطأ في أول دفعة ولا يُسحب أي مبلغ."
+    "bankVerifyNote": "لا تسمح البنوك باختبار المفاتيح بدون بطاقة، لذا يُفحص الشكل فقط. إذا كان المفتاح خاطئاً يظهر خطأ في أول دفعة ولا يُسحب أي مبلغ.",
+    "bankMerchantId": "رقم التاجر / المتجر",
+    "bankTerminalId": "رقم الطرفية",
+    "bankUserCode": "رمز مستخدم API (UserCode)",
+    "bankPassword": "كلمة مرور نقطة البيع الافتراضية",
+    "bankSecretKey": "المفتاح السري",
+    "bankMerchantPass": "مفتاح التاجر (MerchantPass)",
+    "bankHowInterpos": "اطلب من Denizbank نقطة بيع افتراضية InterVPOS بنمط \"3D Host\" (صفحة الدفع المشتركة). تجد ShopCode ومفتاح التاجر (MerchantPass) في لوحة InterVPOS.",
+    "bankHowPayfor": "اطلب من QNB نقطة بيع افتراضية PayFor بنمط \"3D Host\". تجد MerchantID ورمز مستخدم API (UserCode) ومفتاح 3D في لوحة QNB.",
+    "bankHowAkbankpos": "اطلب من Akbank نقطة البيع الافتراضية الجديدة بنمط \"3D Pay Hosting\". تجد merchantSafeId (رقم التاجر) وterminalSafeId (رقم الطرفية) والمفتاح السري في لوحة Akbank. إذا كانت نقطة البيع لديك من نظام Nestpay القديم فاختر \"Akbank (eski sanal POS, Nestpay)\".",
+    "bankHowPayflex": "اطلب من VakıfBank نقطة بيع افتراضية بـ\"صفحة الدفع المشتركة\" (Ortak Ödeme). تجد رقم التاجر (HostMerchantId) ورقم الطرفية (HostTerminalId) وكلمة المرور في لوحة VakıfBank. يسأل خادمنا البنك عن نتيجة كل دفعة، لذلك لا حاجة لمفتاح 3D."
   }
 }

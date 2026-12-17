@@ -858,6 +858,16 @@
     "bankHowNestpay": "Ask the bank that gave you your card terminal for a virtual POS with \"3D Pay Hosting\". The card is typed on the bank's own payment page. The store number and 3D security key (Store Key) are in the virtual POS panel your bank gives you.",
     "bankHowGaranti": "Ask Garanti BBVA for a virtual POS with the \"Common Payment Page (3D_OOS_PAY)\". The merchant number, terminal number, PROVAUT password and 3D security key are in your Garanti virtual POS panel.",
     "bankCallbackBody": "If the bank asks for an allowed return address, give it this one:",
-    "bankVerifyNote": "Banks don't allow testing keys without a card, so only the format is checked. If a key is wrong the bank shows an error on the first payment and nothing is charged, so try a small amount on day one."
+    "bankVerifyNote": "Banks don't allow testing keys without a card, so only the format is checked. If a key is wrong the bank shows an error on the first payment and nothing is charged, so try a small amount on day one.",
+    "bankMerchantId": "Merchant / store number",
+    "bankTerminalId": "Terminal number",
+    "bankUserCode": "API user code (UserCode)",
+    "bankPassword": "Virtual POS password",
+    "bankSecretKey": "Secret key",
+    "bankMerchantPass": "Merchant key (MerchantPass)",
+    "bankHowInterpos": "Ask Denizbank for an InterVPOS virtual POS with \"3D Host\" (common payment page). The ShopCode and merchant key (MerchantPass) are in your InterVPOS panel.",
+    "bankHowPayfor": "Ask QNB for a PayFor virtual POS with \"3D Host\". The MerchantID, API user code (UserCode) and 3D store key are in your QNB virtual POS panel.",
+    "bankHowAkbankpos": "Ask Akbank for the new virtual POS with \"3D Pay Hosting\". The merchantSafeId (merchant number), terminalSafeId (terminal number) and secret key are in your Akbank virtual POS panel. If your Akbank POS is the old Nestpay one, pick \"Akbank (eski sanal POS, Nestpay)\" instead.",
+    "bankHowPayflex": "Ask VakıfBank for a \"Common Payment Page (Ortak Ödeme)\" virtual POS. The merchant number (HostMerchantId), terminal number (HostTerminalId) and merchant password are in your VakıfBank virtual POS panel. Our server asks the bank for each payment's result, so no store key is needed."
   }
 }

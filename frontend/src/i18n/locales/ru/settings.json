@@ -858,6 +858,16 @@
     "bankHowNestpay": "Запросите у банка, выдавшего терминал, виртуальный POS с режимом \"3D Pay Hosting\". Карта вводится на странице банка. Номер магазина и ключ 3D (Store Key) есть в панели виртуального POS банка.",
     "bankHowGaranti": "Запросите у Garanti BBVA виртуальный POS с \"общей платёжной страницей (3D_OOS_PAY)\". Номер торговой точки, терминала, пароль PROVAUT и ключ 3D есть в панели Garanti.",
     "bankCallbackBody": "Если банк спросит разрешённый адрес возврата, укажите этот:",
-    "bankVerifyNote": "Банки не дают проверить ключи без карты, поэтому проверяется только формат. Если ключ неверен, банк покажет ошибку при первой оплате и деньги не спишутся."
+    "bankVerifyNote": "Банки не дают проверить ключи без карты, поэтому проверяется только формат. Если ключ неверен, банк покажет ошибку при первой оплате и деньги не спишутся.",
+    "bankMerchantId": "Номер торговой точки / магазина",
+    "bankTerminalId": "Номер терминала",
+    "bankUserCode": "Код пользователя API (UserCode)",
+    "bankPassword": "Пароль виртуального POS",
+    "bankSecretKey": "Секретный ключ",
+    "bankMerchantPass": "Ключ торговой точки (MerchantPass)",
+    "bankHowInterpos": "Попросите в Denizbank виртуальный POS InterVPOS с режимом «3D Host» (общая платёжная страница). ShopCode и ключ торговой точки (MerchantPass) есть в панели InterVPOS.",
+    "bankHowPayfor": "Попросите в QNB виртуальный POS PayFor с режимом «3D Host». MerchantID, код пользователя API (UserCode) и 3D-ключ есть в панели виртуального POS QNB.",
+    "bankHowAkbankpos": "Попросите в Akbank новый виртуальный POS с режимом «3D Pay Hosting». merchantSafeId (номер точки), terminalSafeId (номер терминала) и секретный ключ есть в панели Akbank. Если у вас старый POS Akbank на Nestpay, выберите «Akbank (eski sanal POS, Nestpay)».",
+    "bankHowPayflex": "Попросите в VakıfBank виртуальный POS с «общей платёжной страницей» (Ortak Ödeme). Номер точки (HostMerchantId), номер терминала (HostTerminalId) и пароль есть в панели VakıfBank. Результат каждой оплаты наш сервер запрашивает у банка, поэтому 3D-ключ не нужен."
   }
 }

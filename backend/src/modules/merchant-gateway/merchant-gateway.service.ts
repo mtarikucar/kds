@@ -10,7 +10,7 @@ import {
   PaytrMerchantOverride,
 } from "../payments/adapters/paytr.adapter";
 import { IyzicoClient } from "./iyzico.client";
-import { checkBankCredentials, findBank } from "./bank-pos";
+import { checkBankCredentials, findBank, PLATFORM_FIELDS } from "./bank-pos";
 import {
   BankMerchantConfig,
   IyzicoMerchantConfig,
@@ -32,6 +32,7 @@ interface StoredConfig {
   bank?: string;
   bankMerchantId?: string;
   bankTerminalId?: string;
+  bankUserCode?: string;
   bankProvisionPasswordEnc?: string;
   bankStoreKeyEnc?: string;
   testMode?: boolean;
@@ -122,6 +123,7 @@ export class MerchantGatewayService {
         platform: findBank(cfg.bank)?.platform ?? null,
         merchantId: cfg.bankMerchantId ?? "",
         terminalId: cfg.bankTerminalId ?? "",
+        userCode: cfg.bankUserCode ?? "",
         hasStoreKey: Boolean(cfg.bankStoreKeyEnc),
         hasProvisionPassword: Boolean(cfg.bankProvisionPasswordEnc),
         // Some banks ask which return address to allow on the virtual POS.
@@ -177,45 +179,57 @@ export class MerchantGatewayService {
       if (!bank) {
         throw new BadRequestException("Sanal POS'unuzun bankasını seçin.");
       }
+      const need = PLATFORM_FIELDS[bank.platform];
       // Switching bank is a different account: never reuse its secrets.
       const sameBank = same && prev.bank === bank.code;
+      const keep = <T>(v: T | undefined) => (sameBank ? v : undefined);
       const bankMerchantId =
-        dto.bankMerchantId?.trim() || (sameBank ? prev.bankMerchantId : "");
-      const bankStoreKeyEnc = this.enc(
-        tenantId,
-        "bank-store-key",
-        dto.bankStoreKey,
-        sameBank ? prev.bankStoreKeyEnc : undefined,
-      );
-      if (!bankMerchantId || !bankStoreKeyEnc) {
+        dto.bankMerchantId?.trim() || keep(prev.bankMerchantId) || "";
+      const bankTerminalId = need.terminalId
+        ? dto.bankTerminalId?.trim() || keep(prev.bankTerminalId) || ""
+        : "";
+      const bankUserCode = need.userCode
+        ? dto.bankUserCode?.trim() || keep(prev.bankUserCode) || ""
+        : "";
+      const bankStoreKeyEnc = need.storeKey
+        ? this.enc(
+            tenantId,
+            "bank-store-key",
+            dto.bankStoreKey,
+            keep(prev.bankStoreKeyEnc),
+          )
+        : undefined;
+      const bankProvisionPasswordEnc = need.password
+        ? this.enc(
+            tenantId,
+            "bank-provision-password",
+            dto.bankProvisionPassword,
+            keep(prev.bankProvisionPasswordEnc),
+          )
+        : undefined;
+      const missing: string[] = [];
+      if (!bankMerchantId) missing.push("Üye İşyeri / Mağaza No");
+      if (need.terminalId && !bankTerminalId) missing.push("Terminal No");
+      if (need.userCode && !bankUserCode) missing.push("Kullanıcı Kodu");
+      if (need.password && !bankProvisionPasswordEnc) missing.push("Şifre");
+      if (need.storeKey && !bankStoreKeyEnc) {
+        missing.push("3D Güvenlik Anahtarı");
+      }
+      if (missing.length) {
         throw new BadRequestException(
-          bank.platform === "garanti"
-            ? "Garanti BBVA için Üye İşyeri No, Terminal No, PROVAUT şifresi ve 3D Güvenlik Anahtarı gerekli."
-            : `${bank.name} için Mağaza No (Client ID) ve 3D Güvenlik Anahtarı (Store Key) gerekli.`,
+          `${bank.name} için şunlar gerekli: ${missing.join(", ")}.`,
         );
       }
       next = {
         provider: "bank",
         bank: bank.code,
         bankMerchantId,
-        bankStoreKeyEnc,
         testMode: dto.testMode ?? false,
       };
-      if (bank.platform === "garanti") {
-        const bankTerminalId =
-          dto.bankTerminalId?.trim() || (sameBank ? prev.bankTerminalId : "");
-        const bankProvisionPasswordEnc = this.enc(
-          tenantId,
-          "bank-provision-password",
-          dto.bankProvisionPassword,
-          sameBank ? prev.bankProvisionPasswordEnc : undefined,
-        );
-        if (!bankTerminalId || !bankProvisionPasswordEnc) {
-          throw new BadRequestException(
-            "Garanti BBVA için Terminal No ve PROVAUT şifresi gerekli.",
-          );
-        }
-        next.bankTerminalId = bankTerminalId;
+      if (bankTerminalId) next.bankTerminalId = bankTerminalId;
+      if (bankUserCode) next.bankUserCode = bankUserCode;
+      if (bankStoreKeyEnc) next.bankStoreKeyEnc = bankStoreKeyEnc;
+      if (bankProvisionPasswordEnc) {
         next.bankProvisionPasswordEnc = bankProvisionPasswordEnc;
       }
     } else {
@@ -379,24 +393,29 @@ export class MerchantGatewayService {
         } satisfies PaytrMerchantConfig;
       }
       if (cfg.provider === "bank") {
-        if (!cfg.bank || !cfg.bankMerchantId || !cfg.bankStoreKeyEnc) {
-          return null;
-        }
+        const bank = findBank(cfg.bank);
+        if (!bank || !cfg.bankMerchantId) return null;
+        const need = PLATFORM_FIELDS[bank.platform];
+        if (need.storeKey && !cfg.bankStoreKeyEnc) return null;
+        if (need.password && !cfg.bankProvisionPasswordEnc) return null;
         return {
           provider: "bank",
           bank: cfg.bank,
           merchantId: cfg.bankMerchantId,
           terminalId: cfg.bankTerminalId,
+          userCode: cfg.bankUserCode,
           provisionPassword: cfg.bankProvisionPasswordEnc
             ? decryptString(
                 cfg.bankProvisionPasswordEnc,
                 this.context(tenantId, "bank-provision-password"),
               )
             : undefined,
-          storeKey: decryptString(
-            cfg.bankStoreKeyEnc,
-            this.context(tenantId, "bank-store-key"),
-          ),
+          storeKey: cfg.bankStoreKeyEnc
+            ? decryptString(
+                cfg.bankStoreKeyEnc,
+                this.context(tenantId, "bank-store-key"),
+              )
+            : "",
           testMode: Boolean(cfg.testMode),
         } satisfies BankMerchantConfig;
       }

@@ -131,4 +131,75 @@ describe("BankPosSelfPayController", () => {
     expect(html).toContain('name="amount" value="125.50"');
     expect(html).toContain('name="oid" value="SPabc123"');
   });
+
+  describe("VakıfBank (PayFlex)", () => {
+    const VAKIF = {
+      provider: "bank",
+      bank: "vakifbank",
+      merchantId: "000000000111111",
+      terminalId: "VP000095",
+      provisionPassword: "PW",
+      storeKey: "",
+      testMode: true,
+    };
+    let fetchSpy: jest.SpyInstance;
+    const reply = (xml: string) =>
+      ({ text: async () => xml }) as unknown as Response;
+
+    beforeEach(() => {
+      (ctrl as any).gateway.load = jest.fn(async () => VAKIF);
+      fetchSpy = jest.spyOn(global, "fetch");
+    });
+    afterEach(() => fetchSpy.mockRestore());
+
+    it("registers the payment and redirects to the bank's page", async () => {
+      fetchSpy.mockResolvedValueOnce(
+        reply(
+          "<R><PaymentToken>pt1</PaymentToken><CommonPaymentUrl>https://cptest.vakifbank.com.tr/CommonPayment/SecurePayment</CommonPaymentUrl></R>",
+        ),
+      );
+      await ctrl.start(TENANT, OID, "tok", { ip: "1.2.3.4" } as any, res);
+      expect(res.redirect).toHaveBeenCalledWith(
+        303,
+        "https://cptest.vakifbank.com.tr/CommonPayment/SecurePayment?Ptkn=pt1",
+      );
+      const sent = String(fetchSpy.mock.calls[0][1].body);
+      expect(sent).toContain("Amount=125.50");
+      expect(sent).toContain(`OrderID=${OID}`);
+    });
+
+    it("settles only what the bank's API confirms", async () => {
+      fetchSpy.mockResolvedValueOnce(
+        reply(
+          `<R><Rc>0000</Rc><OrderID>${OID}</OrderID><Amount>125.50</Amount></R>`,
+        ),
+      );
+      await ctrl.callback(
+        TENANT,
+        OID,
+        {
+          query: { oid: OID },
+          body: { TransactionId: "t1", PaymentToken: "pt1" },
+        } as any,
+        res,
+      );
+      expect(selfPay.handleWebhookSuccess).toHaveBeenCalledWith(OID, "card");
+    });
+
+    it("does not settle another order's confirmed payment", async () => {
+      fetchSpy.mockResolvedValueOnce(
+        reply(
+          "<R><Rc>0000</Rc><OrderID>SPother</OrderID><Amount>125.50</Amount></R>",
+        ),
+      );
+      await ctrl.callback(
+        TENANT,
+        OID,
+        { body: { TransactionId: "t1", PaymentToken: "pt1" } } as any,
+        res,
+      );
+      expect(selfPay.handleWebhookSuccess).not.toHaveBeenCalled();
+      expect(res.redirect.mock.calls[0][1]).toContain("status=failed");
+    });
+  });
 });

@@ -21,9 +21,10 @@ export interface MerchantGatewayStatus {
   bank?: {
     bank: string | null;
     bankName: string | null;
-    platform: "nestpay" | "garanti" | null;
+    platform: BankPlatform | null;
     merchantId: string;
     terminalId: string;
+    userCode?: string;
     hasStoreKey: boolean;
     hasProvisionPassword: boolean;
     callbackUrl: string;
@@ -34,24 +35,91 @@ export interface MerchantGatewayStatus {
 
 export type MerchantGatewayProvider = "paytr" | "iyzico" | "bank";
 
+export type BankPlatform =
+  | "nestpay"
+  | "garanti"
+  | "interpos"
+  | "payfor"
+  | "akbankpos"
+  | "payflexcp";
+
 /**
- * Bank virtual POS platforms we can drive in hosted-page mode (the card is
- * typed on the bank's own page). Codes match backend bank-pos.ts.
+ * Bank virtual POS accounts we can drive in hosted-page mode (the card is
+ * typed on the bank's own page). Codes and platforms match backend
+ * bank-pos.ts.
  */
 export const BANK_OPTIONS: Array<{
   code: string;
   name: string;
-  platform: "nestpay" | "garanti";
+  platform: BankPlatform;
 }> = [
   { code: "isbank", name: "Türkiye İş Bankası", platform: "nestpay" },
-  { code: "akbank", name: "Akbank", platform: "nestpay" },
+  { code: "akbankpos", name: "Akbank (yeni sanal POS)", platform: "akbankpos" },
+  {
+    code: "akbank",
+    name: "Akbank (eski sanal POS, Nestpay)",
+    platform: "nestpay",
+  },
   { code: "garanti", name: "Garanti BBVA", platform: "garanti" },
-  { code: "halkbank", name: "Halkbank", platform: "nestpay" },
   { code: "ziraat", name: "Ziraat Bankası", platform: "nestpay" },
+  { code: "halkbank", name: "Halkbank", platform: "nestpay" },
+  { code: "vakifbank", name: "VakıfBank", platform: "payflexcp" },
+  { code: "denizbank", name: "Denizbank", platform: "interpos" },
+  { code: "qnbpayfor", name: "QNB (PayFor)", platform: "payfor" },
+  { code: "qnb", name: "QNB (eski sanal POS, Nestpay)", platform: "nestpay" },
   { code: "teb", name: "TEB", platform: "nestpay" },
-  { code: "qnb", name: "QNB", platform: "nestpay" },
+  { code: "ingbank", name: "ING", platform: "nestpay" },
   { code: "sekerbank", name: "Şekerbank", platform: "nestpay" },
+  { code: "anadolubank", name: "Anadolubank", platform: "nestpay" },
 ];
+
+/** Which fields each platform asks for (mirrors backend PLATFORM_FIELDS). */
+export const BANK_PLATFORM_FIELDS: Record<
+  BankPlatform,
+  {
+    terminalId: boolean;
+    userCode: boolean;
+    password: boolean;
+    storeKey: boolean;
+  }
+> = {
+  nestpay: {
+    terminalId: false,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  garanti: {
+    terminalId: true,
+    userCode: false,
+    password: true,
+    storeKey: true,
+  },
+  interpos: {
+    terminalId: false,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  payfor: {
+    terminalId: false,
+    userCode: true,
+    password: false,
+    storeKey: true,
+  },
+  akbankpos: {
+    terminalId: true,
+    userCode: false,
+    password: false,
+    storeKey: true,
+  },
+  payflexcp: {
+    terminalId: true,
+    userCode: false,
+    password: true,
+    storeKey: false,
+  },
+};
 
 export interface SaveMerchantGateway {
   provider: MerchantGatewayProvider;
@@ -64,6 +132,7 @@ export interface SaveMerchantGateway {
   bank?: string;
   bankMerchantId?: string;
   bankTerminalId?: string;
+  bankUserCode?: string;
   bankProvisionPassword?: string;
   bankStoreKey?: string;
   testMode?: boolean;

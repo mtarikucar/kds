@@ -858,6 +858,16 @@
     "bankHowNestpay": "POS'unuzu aldığınız bankadan \"3D Pay Hosting\" yetkili sanal POS isteyin. Kart bilgisi bankanın kendi ödeme sayfasında girilir. Mağaza No ve 3D Güvenlik Anahtarı (Store Key) bankanın size verdiği sanal POS panelinde yer alır.",
     "bankHowGaranti": "Garanti BBVA'dan \"Ortak Ödeme Sayfası (3D_OOS_PAY)\" yetkili sanal POS isteyin. Üye İşyeri No, Terminal No, PROVAUT şifresi ve 3D Güvenlik Anahtarı Garanti sanal POS panelinizde yer alır.",
     "bankCallbackBody": "Banka izinli dönüş adresi sorarsa bu adresi verin:",
-    "bankVerifyNote": "Bankalar kart olmadan anahtar denemeye izin vermediği için yalnızca biçim kontrol edilir. Anahtar yanlışsa ilk ödemede banka hata verir ve para çekilmez; bu yüzden ilk gün küçük bir tutarla deneyin."
+    "bankVerifyNote": "Bankalar kart olmadan anahtar denemeye izin vermediği için yalnızca biçim kontrol edilir. Anahtar yanlışsa ilk ödemede banka hata verir ve para çekilmez; bu yüzden ilk gün küçük bir tutarla deneyin.",
+    "bankMerchantId": "Üye İşyeri No / Mağaza No",
+    "bankTerminalId": "Terminal No",
+    "bankUserCode": "API Kullanıcı Kodu (UserCode)",
+    "bankPassword": "Sanal POS şifresi",
+    "bankSecretKey": "Gizli Anahtar (Secret Key)",
+    "bankMerchantPass": "Üye İşyeri Anahtarı (MerchantPass)",
+    "bankHowInterpos": "Denizbank'tan \"3D Host\" (ortak ödeme sayfası) yetkili InterVPOS sanal POS isteyin. ShopCode ve Üye İşyeri Anahtarı (MerchantPass) InterVPOS panelinizde yer alır.",
+    "bankHowPayfor": "QNB'den \"3D Host\" yetkili PayFor sanal POS isteyin. MerchantID, API Kullanıcı Kodu (UserCode) ve 3D Güvenlik Anahtarı QNB sanal POS panelinizde yer alır.",
+    "bankHowAkbankpos": "Akbank'tan \"3D Pay Hosting\" yetkili yeni sanal POS isteyin. merchantSafeId (Üye İşyeri No), terminalSafeId (Terminal No) ve Gizli Anahtar Akbank sanal POS panelinizde yer alır. Akbank POS'unuz eski Nestpay ise \"Akbank (eski sanal POS, Nestpay)\" seçin.",
+    "bankHowPayflex": "VakıfBank'tan \"Ortak Ödeme Sayfası\" yetkili sanal POS isteyin. Üye İşyeri No (HostMerchantId), Terminal No (HostTerminalId) ve üye işyeri şifresi VakıfBank sanal POS panelinizde yer alır. Her ödemenin sonucunu sunucumuz bankaya sorar, bu yüzden 3D anahtarı gerekmez."
   }
 }
