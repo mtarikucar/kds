@@ -356,7 +356,7 @@ export default function LandingPage() {
         id="entegrasyonlar"
         eyebrow="Entegrasyonlar"
         title="Tüm sipariş kanalları tek panelde"
-        subtitle="Teslimat platformlarındaki siparişleriniz HummyTummy’de toplanır; ayrı ekranlarda takip etmezsiniz."
+        subtitle="Teslimat platformlarındaki siparişleriniz HummyTummy’de toplanır (platform onayları sürüyor, ön kayıt açık); ayrı ekranlarda takip etmezsiniz."
       >
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
@@ -383,11 +383,11 @@ export default function LandingPage() {
         id="raporlar"
         eyebrow="Raporlar & Analiz"
         title="Rakamları gör, kararı hızlı ver"
-        desc="Ciro, ürün, personel ve saat bazlı raporlar; gün sonu Z-raporu ve dışa aktarım tek panelde."
+        desc="Ciro, ürün, personel ve saat bazlı raporlar; gün sonu Z-raporu ve günlük satış CSV’si tek panelde."
         bullets={[
           "Ciro, ürün, personel ve saat raporları",
           "Z-raporu ve gün sonu özeti",
-          "Gerçek zamanlı panel ve dışa aktarım",
+          "Gerçek zamanlı panel ve CSV satış dökümü",
         ]}
         image="screenDashboard"
         reverse
@@ -397,10 +397,10 @@ export default function LandingPage() {
         id="coklu-sube"
         eyebrow="Çoklu Şube"
         title="Tüm şubeler, tek hesap"
-        desc="Bütün şubelerinizi tek hesaptan yönetin; şube bazlı yetki, menü ve raporlama tanımlayın. Bulut altyapı her şubeyi birbirine bağlar."
+        desc="Bütün şubelerinizi tek hesaptan yönetin; menüyü merkezden tüm şubeler için kurun, şube bazlı yetki ve raporlama tanımlayın. Bulut altyapı her şubeyi birbirine bağlar."
         bullets={[
           "Tüm şubeler tek hesaptan",
-          "Şube bazlı yetki, menü ve rapor",
+          "Merkezi menü, şube bazlı yetki ve rapor",
           "ESC/POS fiş yazıcı ve yerel köprü",
           "Masaüstü kurulum uygulaması",
         ]}

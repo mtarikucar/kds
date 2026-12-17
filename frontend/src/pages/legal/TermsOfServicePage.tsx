@@ -114,7 +114,7 @@ const TermsOfServicePage: React.FC = () => {
                   If you have any questions about these Terms, please contact us at:
                 </p>
                 <p>
-                  <strong>Email:</strong> support@hummytummy.com<br />
+                  <strong>Email:</strong> contact@hummytummy.com<br />
                   <strong>Website:</strong> https://hummytummy.com
                 </p>
               </>
@@ -198,7 +198,7 @@ const TermsOfServicePage: React.FC = () => {
                   Bu Şartlar hakkında sorularınız varsa, lütfen bizimle iletişime geçin:
                 </p>
                 <p>
-                  <strong>E-posta:</strong> support@hummytummy.com<br />
+                  <strong>E-posta:</strong> contact@hummytummy.com<br />
                   <strong>Web sitesi:</strong> https://hummytummy.com
                 </p>
               </>

@@ -62,7 +62,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     ],
     why: [
       "Kat planı, POS, şube mutfak ekranı, QR menü, stok-reçete, rezervasyon ve raporlama ayrı ayrı programlar değil, tek panelde toplanır",
-      "Birden çok şubenizi tek hesaptan yönetin; her şubenin menüsünü, stoğunu ve cirosunu ayrı görün ya da topluca izleyin",
+      "Birden çok şubenizi tek hesaptan yönetin; menüyü merkezden tek seferde kurun, her şubenin stoğunu ve cirosunu ayrı görün ya da topluca izleyin",
       "Masa rezervasyonlarını kat planı üzerinden alın; dolu, ayrılmış ve rezerve masaları karıştırmadan planlayın",
       "Nakit, kart ve online ödeme tiplerini hesapta kayıt altına alın; online tahsilatı PayTR altyapısıyla toplayın",
       "Garson, kasiyer, mutfak ve yönetici rolleriyle her ekip üyesi yalnızca kendi işini görür, hesap güvende kalır",
@@ -79,7 +79,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Birden fazla şubem var, hepsini tek yerden yönetebilir miyim?",
-        a: "Evet. Şubelerinizi tek hesaptan yönetir, her şubenin menüsünü, stoğunu ve raporunu ayrı ayrı görebilir ya da tümüne toplu bakabilirsiniz.",
+        a: "Evet. Şubelerinizi tek hesaptan yönetir, menünüzü tüm şubeler için merkezden kurarsınız; her şubenin stoğunu ve raporunu ayrı ayrı görebilir ya da tümüne toplu bakabilirsiniz.",
       },
       {
         q: "Online ödeme alabiliyor muyum?",
@@ -117,10 +117,10 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       {
         title:
           "Fincan başına maliyeti bilin, teslimat siparişini tek ekrandan yönetin",
-        body: "Süt, çekirdek, şurup derken maliyet sessizce sızar; teslimat siparişleri de her platformun ayrı tabletinde beklemenizi ister. HummyTummy stok tüketimini reçeteye bağlar, teslimat platformlarını tek panele toplar ve kural/eşik tabanlı raporlarla neyin işlediğini, neyin kar ettiğini gösterir.",
+        body: "Süt, çekirdek, şurup derken maliyet sessizce sızar; teslimat siparişleri de her platformun ayrı tabletinde beklemenizi ister. HummyTummy stok tüketimini reçeteye bağlar, teslimat platformlarını (platform onayları sürüyor, ön kayıt açık) tek panele toplar ve kural/eşik tabanlı raporlarla neyin işlediğini, neyin kar ettiğini gösterir.",
         bullets: [
           "Süt, çekirdek, şurup gibi malzemelerin stoğunu takip edin; reçeteye bağlı tüketimle kalan miktarı görün.",
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşsün; her platform için ayrı tablet başında beklemeyin.",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşsün; her platform için ayrı tablet başında beklemeyin (platform onayları sürüyor, ön kayıt açık).",
           "Kural ve eşik tabanlı raporlarla en çok satan ürünü, en yoğun saati ve azalan stoğu görün.",
           "Çok şubeliyseniz şube başına satışı ve ürün maliyetini yan yana karşılaştırın.",
         ],
@@ -132,7 +132,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       "Arayüz 5 dilde; çok dilli ekibiniz ve yabancı misafirleriniz için tanıdık bir kullanım.",
       "Bulut tabanlı: kasadan, telefon ya da tabletin tarayıcısından aynı canlı veriye ulaşın, ayrıca program kurmayın.",
       "PayTR ile online tahsilat, nakit ve kart ödeme kaydı, gün sonu raporu tek panelde.",
-      "Teslimat platformları entegre: Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek ekranda toplanır.",
+      "Teslimat platformları tek pakette: Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek ekranda toplanır (platform onayları sürüyor, ön kayıt açık).",
     ],
     faq: [
       {
@@ -149,7 +149,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Teslimat platformlarıyla çalışıyor mu, kendi kuryemi takip edebilir miyim?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşer; her platform için ayrı ekran başında beklemezsiniz. Teslimatı platformun kendi kurye ağı üstlenir. Kendi kuryenizi atayıp canlı GPS ile konum takibi yapma özelliği ise bulunmuyor.",
+        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşer; her platform için ayrı ekran başında beklemezsiniz. Teslimatı platformun kendi kurye ağı üstlenir. Kendi kuryenizi atayıp canlı GPS ile konum takibi yapma özelliği ise bulunmuyor.",
       },
       {
         q: "Birden fazla şubem var, hepsini tek yerden yönetebilir miyim?",
@@ -338,10 +338,10 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
         ],
       },
       {
-        title: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde",
-        body: "Ayrı ayrı tabletlerde çalan üç farklı platform, yoğun saatte kabus olur. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu kanallardan gelen siparişleri tek panelde toplar; her sipariş otomatik olarak mutfak ekranına ve satış raporlarına düşer. Böylece masa, paket ve platform siparişleri aynı sistemde, aynı personelle yürür. Teslimatı platformların kendi kurye ağı taşır — siz sipariş ve mutfak akışına odaklanırsınız.",
+        title: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde (ön kayıt açık)",
+        body: "Ayrı ayrı tabletlerde çalan üç farklı platform, yoğun saatte kabus olur. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu kanallardan gelen siparişleri tek panelde toplar (platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz); her sipariş otomatik olarak mutfak ekranına ve satış raporlarına düşer. Böylece masa, paket ve platform siparişleri aynı sistemde, aynı personelle yürür. Teslimatı platformların kendi kurye ağı taşır — siz sipariş ve mutfak akışına odaklanırsınız.",
         bullets: [
-          "Üç teslimat platformunun siparişleri tek panelde, tek akışta toplanır",
+          "Dört teslimat platformunun siparişleri tek panelde, tek akışta toplanır (platform onayları sürüyor, ön kayıt açık)",
           "Gelen her sipariş otomatik mutfak ekranına ve satış raporlarına yansır",
           "Masa, paket ve platform siparişleri aynı sistemde birlikte yönetilir",
           "Şube bazında hangi kanal ne kadar satıyor, kural tabanlı raporlarla net görün",
@@ -353,7 +353,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Kendi kuryemi atayıp canlı GPS ile takip edebilir miyim?",
-        a: "Hayır. HummyTummy kurye atama veya canlı GPS takibi sunmaz. Bunun yerine Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu platformların siparişlerini tek panelde toplarız; teslimatı platformların kendi kurye ağı yürütür, siz sadece sipariş ve mutfak akışını yönetirsiniz.",
+        a: "Hayır. HummyTummy kurye atama veya canlı GPS takibi sunmaz. Bunun yerine Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu platformların siparişlerini tek panelde toplarız (platform onayları sürüyor, ön kayıt açık); teslimatı platformların kendi kurye ağı yürütür, siz sadece sipariş ve mutfak akışını yönetirsiniz.",
       },
       {
         q: "Mutfak ekranı istasyon bazlı yönlendirme yapıyor mu (ızgara, fritöz ayrı)?",
@@ -377,14 +377,14 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       title:
         "Fast food'da kazandıran tek şey hız — HummyTummy onu sisteme bağlar",
       subtitle:
-        "QR menü, self-servis ödeme, tek dokunuşluk POS ve mutfak ekranı; masadan, paketten ve Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek'ten gelen tüm siparişler tek akışta buluşur.",
+        "QR menü, self-servis ödeme, tek dokunuşluk POS ve mutfak ekranı; masadan, paketten ve Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek'ten (ön kayıt açık) gelen tüm siparişler tek akışta buluşur.",
     },
     intro:
       "Fast food işletmesinde her şey öğle ve akşam patlamasında belli olur: kasada uzayan kuyruk, mutfakta biriken fişler, aynı anda üç farklı teslimat platformundan çalan siparişler ve 'bu neydi, kimindi' karmaşası. HummyTummy tam bu yoğunluk için tasarlandı. Müşteri masadaki QR koddan sipariş verir, self-servis ekranda PayTR ile online öder; kasadaki personel hızlı POS ile en çok satan ürünleri tek dokunuşta seçer. Masadan, paketten ve teslimat platformlarından gelen her sipariş şubenin tek mutfak ekranında geliş sırasına göre toplanır, hazırlanıyor ve hazır durumlarıyla takip edilir. Tek hesaptan tüm şubelerinizin cirosunu, en çok satan ürünlerini ve saatlik yoğunluğunu kural tabanlı raporlarla görürsünüz — kağıt fiş, dağınık tablet ve yanlış anlaşılan sipariş devri kapanır.",
     why: [
       "Yoğun saatte hız: QR menü, self-servis ödeme ve hızlı POS birlikte kuyruğu eritir",
       "Sipariş doğruluğu: seçim müşteriden dijital olarak mutfağa düşer, yanlış anlaşılan sipariş biter",
-      "Tek panelde çok kanal: masa, paket ve üç teslimat platformu aynı akışta birleşir",
+      "Tek panelde çok kanal: masa, paket ve dört teslimat platformu (platform onayları sürüyor, ön kayıt açık) aynı akışta birleşir",
       "Çok şube tek merkez: her şubenin cirosu, ürünleri ve mutfak akışı tek hesaptan yönetilir",
       "Online tahsilat: self-servis ve QR ödemede PayTR ile güvenli, kuyruksuz ödeme",
       "Kural tabanlı raporlar: en çok satan ürün, saatlik yoğunluk ve şube karşılaştırması net rakamlarla",
@@ -397,7 +397,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
         body: "Cuma akşamı salon dolu, telefon susmuyor, Yemeksepeti ve Getir'den siparişler arka arkaya düşüyor. HummyTummy bu üç kanalı tek adisyon akışında birleştirir; personeliniz masa ile paket arasında koşarken siparişleri karıştırmaz. Her pizzayı boyutu, hamuru ve malzeme seçenekleriyle tanımlar, ekstra malzeme farklarını fiyatıyla adisyona işlersiniz.",
         bullets: [
           "Masadaki açık hesap, gel-al ve paket siparişleri tek sipariş ekranında",
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik panele düşer; ayrı platform tabletleri arasında koşmak yok",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik panele düşer; ayrı platform tabletleri arasında koşmak yok (platform onayları sürüyor, ön kayıt açık)",
           "Boyut (orta/büyük/aile), hamur ve malzeme seçenekleriyle her pizzayı tek dokunuşla oluştur",
           "Yarım-yarım pizza ve ekstra malzeme farklarını fiyatıyla adisyona ekle",
         ],
@@ -427,7 +427,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     why: [
       "Akşam ve hafta sonu yoğunluğunda salon, telefon ve platform siparişlerini karıştırmadan tek panelden yönetirsiniz",
       "Fırın önündeki mutfak ekranıyla sipariş sırası ve bekleme süresi her an gözünüzün önünde olur",
-      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla platform siparişleri otomatik panele ve mutfak ekranına düşer",
+      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla platform siparişleri otomatik panele ve mutfak ekranına düşer (platform onayları sürüyor, ön kayıt açık)",
       "Boyut, hamur ve malzeme varyasyonlarıyla pizza menünüzü ve kampanyalarınızı esnek kurarsınız",
       "Malzeme stok takibiyle mozzarella veya hamur bitmeden haberiniz olur",
       "Çok şubeli pizzacıda her şubenin cirosunu ve performansını tek yerden görürsünüz",
@@ -435,11 +435,11 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Yemeksepeti ve Getir siparişleri panele otomatik düşer mi?",
-        a: "Evet. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek hesaplarınızı bağladığınızda gelen siparişler otomatik olarak sipariş panelinize ve mutfak ekranınıza düşer; personeliniz ayrı platform tabletleri arasında koşmak zorunda kalmaz.",
+        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek hesaplarınızı bağladığınızda gelen siparişler otomatik olarak sipariş panelinize ve mutfak ekranınıza düşer; personeliniz ayrı platform tabletleri arasında koşmak zorunda kalmaz.",
       },
       {
         q: "Kendi motorlu kuryemi atayıp canlı olarak takip edebilir miyim?",
-        a: "Hayır. HummyTummy kendi kurye atama ve GPS ile canlı konum takibi sunmaz. Teslimat tarafını Yemeksepeti ve Getir gibi platform entegrasyonları üzerinden yönetirsiniz; sipariş ve teslim durumunu adisyon üzerinden kayıt altına alabilirsiniz.",
+        a: "Hayır. HummyTummy kendi kurye atama ve GPS ile canlı konum takibi sunmaz. Teslimat tarafını Yemeksepeti ve Getir gibi platform entegrasyonları (platform onayları sürüyor, ön kayıt açık) üzerinden yönetirsiniz; sipariş ve teslim durumunu adisyon üzerinden kayıt altına alabilirsiniz.",
       },
       {
         q: "Yarım-yarım pizza ve ekstra malzeme farklarını adisyona işleyebilir miyim?",
@@ -480,10 +480,10 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         title:
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri aynı ekranda toplansın",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri aynı ekranda toplansın (platform onayları sürüyor, ön kayıt açık)",
         body: "Burgerin en çok satıldığı yer çoğu zaman paket ve online; ama her platformun ayrı tableti masada bip bip öter, biri gözden kaçar, biri geç onaylanır. HummyTummy; Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişlerini tek panelde toplar, hepsi aynı POS ve mutfak akışına düşer. Masadaki misafir için QR menüden sipariş, salon ve paket aynı sistemde birleşir; hangi kanaldan kaç burger gittiğini tek yerden görürsün. (Kendi kurye ekibini yönetmek veya canlı harita takibi yerine, teslimatı platformların kendi kuryesiyle yürütür; sen mutfağa ve satışa odaklanırsın.)",
         bullets: [
-          "Üç teslimat platformunun siparişi tek panelde, ayrı ayrı tablet dolaşmadan yönetilir",
+          "Dört teslimat platformunun siparişi tek panelde, ayrı ayrı tablet dolaşmadan yönetilir (platform onayları sürüyor, ön kayıt açık)",
           "Platform siparişi de salon siparişiyle aynı mutfak ekranına düşer, hazırlık akışı bölünmez",
           "QR menüyle masadaki misafir garson beklemeden sipariş verir, PayTR ile online tahsilat yapılabilir",
           "Kanal bazında satış: online mu, salon mu, paket mi çok satıyor tek raporda görünür",
@@ -506,14 +506,14 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       title:
         "Kalabalık akşam servisinde her burger sıcak, hızlı ve tam istendiği gibi çıksın",
       subtitle:
-        "HummyTummy; hızlı POS, şube mutfak ekranı (KDS), QR menü, üç teslimat platformu entegrasyonu ve reçete bazlı stok-maliyet takibini tek sistemde birleştirir. Tek dükkândan zincire, her siparişi hatasız çevirirsin.",
+        "HummyTummy; hızlı POS, şube mutfak ekranı (KDS), QR menü, dört teslimat platformu entegrasyonu (ön kayıt açık) ve reçete bazlı stok-maliyet takibini tek sistemde birleştirir. Tek dükkândan zincire, her siparişi hatasız çevirirsin.",
     },
     intro:
-      "Burgercilik hız işidir: sipariş yoğunlaştığında kasa tıkanmamalı, mutfak ne pişireceğini net görmeli, paket ve online siparişler birbirine karışmamalı. HummyTummy tam bu akışı düzenler. Kasadan geçen sipariş anında şubenin mutfak ekranına düşer; 'çift köfte, ekstra cheddar, acılı, soğansız' gibi özelleştirmeler mutfağa net satır olarak gider. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde toplanır, salon ve QR menü siparişleriyle aynı akışa girer. Her burgerin reçetesini tanımlarsın; satış oldukça köfte, ekmek ve sos stoktan otomatik düşer, maliyetin ve kârın gözünün önünde durur. Tek şubede de, büyüyen bir zincirde de aynı sadelikle çalışırsın.",
+      "Burgercilik hız işidir: sipariş yoğunlaştığında kasa tıkanmamalı, mutfak ne pişireceğini net görmeli, paket ve online siparişler birbirine karışmamalı. HummyTummy tam bu akışı düzenler. Kasadan geçen sipariş anında şubenin mutfak ekranına düşer; 'çift köfte, ekstra cheddar, acılı, soğansız' gibi özelleştirmeler mutfağa net satır olarak gider. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde toplanır, salon ve QR menü siparişleriyle aynı akışa girer (platform onayları sürüyor, ön kayıt açık). Her burgerin reçetesini tanımlarsın; satış oldukça köfte, ekmek ve sos stoktan otomatik düşer, maliyetin ve kârın gözünün önünde durur. Tek şubede de, büyüyen bir zincirde de aynı sadelikle çalışırsın.",
     why: [
       "Hızlı POS ile yoğun saatte fiş kesme hızlanır; ekstralar ve pişirme notları hatasız girilir",
       "Şube başına tek mutfak ekranı (KDS): onaylanan sipariş anında mutfağa düşer, kağıt fiş kargaşası biter",
-      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde; hiçbir online sipariş gözden kaçmaz",
+      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde (platform onayları sürüyor, ön kayıt açık); hiçbir online sipariş gözden kaçmaz",
       "Reçete bazlı stok ve maliyet: satılan her burgerde malzeme düşer, kritik stok uyarı verir",
       "QR menüyle masadaki misafir garson beklemeden sipariş verir, online tahsilat PayTR ile alınır",
       "Çoklu şube tek panelde: her şubenin cirosu, en çok satan burgeri ve maliyeti karşılaştırılabilir",
@@ -521,7 +521,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri sisteme otomatik düşüyor mu?",
-        a: "Evet. Üç platformun siparişleri tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Teslimat, platformların kendi kuryeleriyle yürür; sistem kendi kurye atama veya canlı harita takibi yapmaz.",
+        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında dört platformun siparişleri tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Teslimat, platformların kendi kuryeleriyle yürür; sistem kendi kurye atama veya canlı harita takibi yapmaz.",
       },
       {
         q: "Mutfak ekranı istasyon istasyon mu çalışıyor (ızgara, paket ayrı)?",
@@ -546,10 +546,10 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     blocks: [
       {
         title: "Tüm şubeleri tek hesaptan yönetin",
-        body: "Zincirinizin tamamı tek bir hesapta toplanır. Menüyü merkezden kurar, her şubeye kendi fiyatını, stok durumunu ve yetkisini verirsiniz. Şube müdürü yalnızca kendi şubesini, genel müdürlük ise tüm şubeleri görür; herkes yetkisi kadarını yönetir, karışıklık olmaz.",
+        body: "Zincirinizin tamamı tek bir hesapta toplanır. Menüyü ve fiyatları merkezden bir kez kurarsınız, tüm şubeler aynı menüyle çalışır; her şubenin stoğu, ekibi ve yetkileri ise ayrıdır. Şube müdürü yalnızca kendi şubesini, genel müdürlük ise tüm şubeleri görür; herkes yetkisi kadarını yönetir, karışıklık olmaz.",
         bullets: [
           "Tek hesapla oturum açın, yetkinize göre bir, beş ya da elli şube arasında saniyeler içinde geçin",
-          "Menüyü merkezden yönetin; her şubede ürünün fiyatını ve açık/kapalı durumunu ayrı ayrı ayarlayın",
+          "Menüyü ve fiyatları merkezden yönetin; yaptığınız değişiklik tüm şubelere aynı anda yansır",
           "Kasa, garson, mutfak ve yönetici rollerini her şube için ayrı tanımlayın, yetkiyi şubeyle sınırlayın",
           "Şube müdürü sadece kendi şubesinin verisini görür; genel müdür tüm zinciri tek ekrandan izler",
         ],
@@ -579,15 +579,15 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       eyebrow: "Şubeli & Zincir İşletmeler için",
       title: "Tüm şubeleriniz tek hesapta, tek ekranda",
       subtitle:
-        "Her şubenin menüsünü, yetkisini ve raporunu merkezden yönetin; şubeleri yan yana karşılaştırın, cihazlarınızı tek ağdan izleyin. Genel müdürlükten kasaya kadar herkes aynı sistemde çalışsın.",
+        "Menünüzü tüm şubeler için merkezden, her şubenin yetkisini ve raporunu ayrı ayrı yönetin; şubeleri yan yana karşılaştırın, cihazlarınızı tek ağdan izleyin. Genel müdürlükten kasaya kadar herkes aynı sistemde çalışsın.",
     },
     intro:
-      "Şubeleriniz çoğaldıkça yönetim de dağılıyor: her şube ayrı bir program, ayrı bir Excel, ayrı bir telefon trafiği. Hangi şube kâr ediyor, hangi üründe fire var, kimin yetkisi nereye kadar uzanıyor — hepsi kafanızda kalıyor. HummyTummy zincirinizin tamamını tek hesapta toplar. Menüyü merkezden yönetir, her şubeye kendi fiyatını ve yetkisini verir, tüm şubeleri aynı ekranda yan yana karşılaştırırsınız. Kasadan mutfağa, garsondan genel müdüre kadar herkes aynı sistemde çalışır; siz de nerede olursanız olun zincirin nabzını tek yerden tutarsınız.",
+      "Şubeleriniz çoğaldıkça yönetim de dağılıyor: her şube ayrı bir program, ayrı bir Excel, ayrı bir telefon trafiği. Hangi şube kâr ediyor, hangi üründe fire var, kimin yetkisi nereye kadar uzanıyor — hepsi kafanızda kalıyor. HummyTummy zincirinizin tamamını tek hesapta toplar. Menüyü ve fiyatları merkezden tek seferde yönetir, her şubeye kendi ekibini ve yetkisini verir, tüm şubeleri aynı ekranda yan yana karşılaştırırsınız. Kasadan mutfağa, garsondan genel müdüre kadar herkes aynı sistemde çalışır; siz de nerede olursanız olun zincirin nabzını tek yerden tutarsınız.",
     why: [
       "Tek hesap, tüm şubeler: yeni şube açmak ayrı bir sistem kurmayı gerektirmez, aynı panele eklersiniz",
       "Şube bazlı yetki: her müdür kendi şubesinden sorumludur, genel müdürlük her şeyi görür",
       "Karşılaştırmalı rapor: en güçlü ve en zayıf şubeyi rakamla görür, kararı veriye dayandırırsınız",
-      "Merkezi menü, esnek şube ayarı: aynı menü, şubeye göre farklı fiyat ve stok durumu",
+      "Merkezi menü: ürün ve fiyatları bir kez girersiniz, tüm şubelerde geçerli olur; stok her şubede ayrı tutulur",
       "Cihaz ağı: onlarca cihazı tek yerden izler, çevrimdışı kalanı anında yakalarsınız",
       "Bulut tabanlı: telefon ya da bilgisayarın tarayıcısından tüm zincire her yerden bakarsınız",
     ],
@@ -598,7 +598,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Her şube farklı menü ve fiyat kullanabilir mi?",
-        a: "Evet. Menüyü merkezden yönetirsiniz, ama her şubede ürünün fiyatını, stok durumunu ve açık/kapalı olduğunu ayrı ayrı ayarlarsınız. Bir şubede satılan ürünü başka şubede kapalı tutabilirsiniz.",
+        a: "Şu an hayır. Menü, kategoriler ve fiyatlar merkezden yönetilir ve tüm şubelerde ortaktır; şubeye özel fiyat ya da bir ürünü yalnızca tek şubede kapatma henüz yok. Stok, masalar, siparişler, personel ve raporlar ise her şubede ayrıdır.",
       },
       {
         q: "Şube müdürü diğer şubelerin verilerini görebilir mi?",
@@ -620,9 +620,9 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     blocks: [
       {
         title: "Üç platformun siparişi tek akışta birleşir",
-        body: "Bulut mutfağın en büyük derdi, mutfağın bir köşesinde yan yana dizili tabletler ve her platformun ayrı ekranıdır. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir panelde toplar. Personelin bir tabletten diğerine koşup siparişi deftere kopyalamasına gerek kalmaz; her sipariş hangi platformdan geldiği, ne zaman girildiği ve hangi aşamada olduğu net biçimde tek akışta görünür.",
+        body: "Bulut mutfağın en büyük derdi, mutfağın bir köşesinde yan yana dizili tabletler ve her platformun ayrı ekranıdır. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir panelde toplar (platform onayları sürüyor, ön kayıt açık). Personelin bir tabletten diğerine koşup siparişi deftere kopyalamasına gerek kalmaz; her sipariş hangi platformdan geldiği, ne zaman girildiği ve hangi aşamada olduğu net biçimde tek akışta görünür.",
         bullets: [
-          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak aynı sipariş akışına düşer",
+          "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak aynı sipariş akışına düşer (platform onayları sürüyor, ön kayıt açık)",
           "Her sipariş kaynak platformuna göre etiketlenir; hangi kanaldan geldiği tek bakışta belli",
           "Aynı mutfaktan işlettiğiniz birden fazla sanal markanın siparişleri de aynı panelde toplanır, marka bazında filtrelenir",
           "Yoğun saatte tablet başında bekleyip sipariş kaçırma riski ortadan kalkar",
@@ -651,7 +651,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     ],
     why: [
       "Sadece teslimat modeline göre kurgulandı: masa-adisyon karmaşası yerine sipariş hızı ve doğruluğu önceliğiniz olur",
-      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde birleşir; mutfaktaki tablet kalabalığı ve kanal karmaşası biter",
+      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde birleşir (platform onayları sürüyor, ön kayıt açık); mutfaktaki tablet kalabalığı ve kanal karmaşası biter",
       "Aynı mutfaktan yürüttüğünüz birden fazla sanal markayı tek ekrandan yönetir, marka bazında raporlarsınız",
       "Bulut tabanlı çalışır: mutfaktaki ekran, ofisteki bilgisayar ve telefon tarayıcısı hep aynı güncel veriyi gösterir",
       "Arayüz Türkçe dahil 5 dilde; farklı vardiya ve ekiplerle çalışmak kolaylaşır",
@@ -660,11 +660,11 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Kendi kuryemi atayıp canlı GPS ile takip edebilir miyim?",
-        a: "Hayır. HummyTummy kurye atama ve canlı GPS/rota takibi yapmaz. Teslimatı Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek kendi kurye ağlarıyla yürütür; biz bu platformlardan gelen siparişleri tek panelde toplar, mutfağınızı, stoğunuzu ve raporlarınızı yönetiriz.",
+        a: "Hayır. HummyTummy kurye atama ve canlı GPS/rota takibi yapmaz. Teslimatı Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek kendi kurye ağlarıyla yürütür; biz bu platformlardan gelen siparişleri (platform onayları sürüyor, ön kayıt açık) tek panelde toplar, mutfağınızı, stoğunuzu ve raporlarınızı yönetiriz.",
       },
       {
         q: "Hangi teslimat platformlarıyla çalışıyor?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele akar. Böylece her platform için ayrı tablet ve ayrı ekran takip etmek yerine tüm siparişleri aynı akışta görürsünüz.",
+        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele akar. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Böylece her platform için ayrı tablet ve ayrı ekran takip etmek yerine tüm siparişleri aynı akışta görürsünüz.",
       },
       {
         q: "Aynı mutfaktan birden fazla sanal marka işletiyorum, hepsini tek yerden yönetebilir miyim?",
@@ -684,11 +684,11 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     hero: {
       eyebrow: "Bulut Mutfak Yönetimi",
       title:
-        "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek — hepsi tek mutfak panelinde",
+        "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek — hepsi tek mutfak panelinde (platform onayları sürüyor, ön kayıt açık)",
       subtitle:
         "Sadece teslimat üzerine çalışan bulut mutfaklar için: üç platformun siparişini tek ekranda birleştirin, mutfağı hızlandırın, stok ve raporları tek yerden yönetin.",
     },
     intro:
-      "HummyTummy, masası ve salonu olmayan, işini tamamen teslimat üzerine kuran bulut mutfaklar için tasarlandı. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir ekranda toplar; ayrı ayrı tabletler arasında koşmayı, siparişi elle deftere yazmayı ve yoğun saatteki platform kargaşasını ortadan kaldırır. Aynı mutfaktan birden fazla sanal marka işletiyor olsanız bile her siparişin hangi platformdan geldiğini, ne zaman girildiğini ve mutfağın hangi aşamada olduğunu tek bakışta görürsünüz. Siparişler anlık olarak mutfak ekranına düşer, satışla birlikte stok azalır ve platform ile marka bazında raporlar tek yerde birikir — böylece tüm dikkatinizi tek işe, siparişi hızlı ve doğru hazırlamaya verirsiniz.",
+      "HummyTummy, masası ve salonu olmayan, işini tamamen teslimat üzerine kuran bulut mutfaklar için tasarlandı. Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen tüm siparişleri tek bir ekranda toplar (platform onayları sürüyor, ön kayıt açık); ayrı ayrı tabletler arasında koşmayı, siparişi elle deftere yazmayı ve yoğun saatteki platform kargaşasını ortadan kaldırır. Aynı mutfaktan birden fazla sanal marka işletiyor olsanız bile her siparişin hangi platformdan geldiğini, ne zaman girildiğini ve mutfağın hangi aşamada olduğunu tek bakışta görürsünüz. Siparişler anlık olarak mutfak ekranına düşer, satışla birlikte stok azalır ve satış raporları tek yerde birikir — böylece tüm dikkatinizi tek işe, siparişi hızlı ve doğru hazırlamaya verirsiniz.",
   },
 };

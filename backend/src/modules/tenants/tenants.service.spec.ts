@@ -355,11 +355,19 @@ describe('TenantsService.findSettings / findAllPublic', () => {
     ]);
   });
 
-  it('findAllPublic only returns ACTIVE tenants ordered by name', async () => {
+  it('findAllPublic returns nothing without a subdomain (no tenant list leak)', async () => {
+    (prisma.tenant.findMany as any).mockResolvedValue([{ id: 'x' }]);
+    await expect(svc.findAllPublic()).resolves.toEqual([]);
+    await expect(svc.findAllPublic('  ')).resolves.toEqual([]);
+    await expect(svc.findAllPublic('bad slug!')).resolves.toEqual([]);
+    expect(prisma.tenant.findMany).not.toHaveBeenCalled();
+  });
+
+  it('findAllPublic looks up one ACTIVE tenant by subdomain', async () => {
     (prisma.tenant.findMany as any).mockResolvedValue([]);
-    await svc.findAllPublic();
+    await svc.findAllPublic(' My-Resto ');
     const args = (prisma.tenant.findMany as any).mock.calls[0][0];
-    expect(args.where.status).toBe('ACTIVE');
-    expect(args.orderBy).toEqual({ name: 'asc' });
+    expect(args.where).toEqual({ status: 'ACTIVE', subdomain: 'my-resto' });
+    expect(args.take).toBe(1);
   });
 });

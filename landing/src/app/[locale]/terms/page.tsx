@@ -141,7 +141,7 @@ export default async function TermsOfServicePage({ params }: Props) {
                 {t('sections.contact.content')}
               </p>
               <p className="text-slate-600 mt-4">
-                Email: info@hummytummy.com
+                Email: contact@hummytummy.com
               </p>
             </section>
           </div>

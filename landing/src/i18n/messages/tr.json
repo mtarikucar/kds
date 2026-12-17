@@ -146,7 +146,7 @@
       "bullets": [
         "Merkezi menü ve fiyatlandırma kontrolü",
         "Lokasyonlar arası analitik ve raporlama",
-        "Şubeye özel özelleştirme seçenekleri"
+        "Her şubenin kendi masaları, ekibi, stoğu ve cihazları"
       ],
       "metrics": {
         "branches": "İlk şube",
@@ -458,7 +458,7 @@
   },
   "store": {
     "title": "POS Donanım Mağazası",
-    "subtitle": "Restoran, cafe ve perakende işletmeleri için kürelenmiş yeni nesil yazarkasa POS, termal yazıcı, KDS ekranı, barkod okuyucu, arayan numara modülü ve aksesuarlar.",
+    "subtitle": "Restoran, cafe ve perakende işletmeleri için kürelenmiş yeni nesil yazarkasa POS, termal yazıcı, KDS ekranı, barkod okuyucu ve aksesuarlar.",
     "backToHome": "Ana Sayfaya Dön",
     "headerBadge": "Mayıs 2026 fiyatlandırması",
     "categoryAll": "Tümü",
@@ -496,7 +496,7 @@
     "viewDetails": "Detaylar",
     "services": {
       "sectionTitle": "Kurulum & Entegrasyon Hizmetleri",
-      "sectionSubtitle": "Donanım kurulumu, GİB kaydı, Yemeksepeti/Trendyol entegrasyonu, menü migrasyonu — sahaya gelmemiz veya uzaktan destek vermemiz fark etmeksizin paketler şeffaftır."
+      "sectionSubtitle": "Donanım kurulumu, GİB kaydı, e-Fatura sağlayıcı kurulumu, menü migrasyonu — sahaya gelmemiz veya uzaktan destek vermemiz fark etmeksizin paketler şeffaftır."
     },
     "detail": {
       "backToStore": "Mağazaya dön",
@@ -544,7 +544,7 @@
       "support": {
         "title": "Teknik Destek",
         "content": "Hizmeti kullanırken karşılaştığınız teknik sorunlar, hesabınız veya faturalama ile ilgili konular için aşağıdaki adresten bize ulaşabilirsiniz.",
-        "hours": "Hafta içi 09:00 – 18:00 (Türkiye Saati) arasında yanıtlanır. Acil sorunlar için Bakım, Destek ve Güncelleme kaleminizin SLA hükümleri geçerlidir."
+        "hours": "Hafta içi 09:00 – 18:00 (Türkiye Saati) arasında yanıtlanır."
       },
       "kvkk": {
         "title": "KVKK Başvuruları",
@@ -716,17 +716,17 @@
   "cloudKitchenPage": {
     "meta": {
       "title": "Bulut Mutfak Yazılımı — Tüm Platformlar Tek Ekranda",
-      "description": "Bulut mutfak ve paket servis işletmeleri için sipariş yönetimi: Yemeksepeti, Getir, Trendyol ve Migros Yemek siparişleri tek ekranda toplanır, mutfak ekranına otomatik düşer. Çok markalı sanal mutfaklar için sınırsız menü ve kategori.",
+      "description": "Bulut mutfak ve paket servis işletmeleri için sipariş yönetimi: Yemeksepeti, Getir, Trendyol ve Migros Yemek siparişleri tek ekranda toplanır, mutfak ekranına otomatik düşer (platform onayları sürüyor, ön kayıt açık). Çok markalı sanal mutfaklar için sınırsız menü ve kategori.",
       "keywords": "bulut mutfak, cloud kitchen, sanal mutfak, hayalet mutfak, paket servis yazılımı, yemeksepeti entegrasyonu, getir entegrasyonu, trendyol yemek entegrasyonu, paket servis pos"
     },
     "hero": {
       "badge": "Paket servis entegrasyonları",
       "title": "Üç tablet, dört zil, tek mutfak mı?",
       "titleHighlight": "Hepsi tek ekranda.",
-      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek siparişleri HummyTummy'de tek sipariş akışında birleşir, mutfak ekranına platform etiketiyle otomatik düşer. Bulut mutfaklar ve paket servis yapan her restoran için.",
+      "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek siparişleri HummyTummy'de tek sipariş akışında birleşir, mutfak ekranına platform etiketiyle otomatik düşer. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz. Bulut mutfaklar ve paket servis yapan her restoran için.",
       "ctaPrimary": "Ücretsiz başla",
       "ctaSecondary": "Bize ulaşın",
-      "trust1": "4 platform entegrasyonu",
+      "trust1": "4 platform (ön kayıt açık)",
       "trust2": "Mutfak ekranı dahil",
       "trust3": "Sınırsız marka menüsü"
     },
@@ -735,8 +735,8 @@
       "body": "Her platformun ayrı tableti, ayrı zili, ayrı ekranı… Yoğun saatte kaçan siparişler, mutfağa elle taşınan fişler ve platformlar arasında bölünen ekip. HummyTummy tüm platform siparişlerini tek havuzda toplar: tek ekran, tek akış, sıfır kaçırılan sipariş."
     },
     "platforms": {
-      "title": "Entegre platformlar",
-      "subtitle": "Türkiye'nin dört büyük yemek platformu, kutudan çıktığı gibi bağlanır.",
+      "title": "Platform entegrasyonları",
+      "subtitle": "Türkiye'nin dört büyük yemek platformu için entegrasyon onay süreci devam ediyor; ön kayıt açık, onay gelen platform hesabınızda kendiliğinden açılır.",
       "items": [
         {
           "name": "Yemeksepeti",
@@ -782,8 +782,8 @@
           "description": "Arayan müşteriyi tanıyın, telefon siparişini saniyeler içinde girin, paketin durumunu teslimata kadar izleyin."
         },
         {
-          "title": "Platform bazlı raporlar",
-          "description": "Hangi platform ne kadar ciro getiriyor, hangi ürün nerede satıyor? Platform performansını tek raporda karşılaştırın."
+          "title": "Platform etiketli siparişler",
+          "description": "Her sipariş hangi platformdan geldiğini gösteren etiketle listelenir; platform bazlı ciro raporu yol haritamızda."
         },
         {
           "title": "Adisyon ve kasa aynı sistemde",
@@ -800,7 +800,7 @@
         },
         {
           "q": "Hangi platformlarla entegrasyon var?",
-          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek. Siparişler otomatik alınır ve tek ekranda birleşir."
+          "a": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında siparişler otomatik alınır ve tek ekranda birleşir."
         },
         {
           "q": "Siparişler mutfağa nasıl iletiliyor?",

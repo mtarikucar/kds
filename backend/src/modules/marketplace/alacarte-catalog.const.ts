@@ -292,7 +292,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: "api_access",
     name: "API & Webhook Erişimi",
     description:
-      "Kendi sistemlerinizi bağlamak için REST API anahtarları ve giden webhook'lar.",
+      "Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir.",
     kind: "module",
     billing: "annual",
     priceCents: 249_000,
@@ -303,23 +303,23 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     i18n: t(
       [
         "API & Webhook Erişimi",
-        "Kendi sistemlerinizi bağlamak için REST API anahtarları ve giden webhook'lar.",
+        "Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir.",
       ],
       [
         "API & Webhook Access",
-        "REST API keys and outbound webhooks for connecting your own systems.",
+        "Orders and events are pushed to your own system in real time via outbound webhooks.",
       ],
       [
         "Доступ к API и вебхукам",
-        "Ключи REST API и исходящие вебхуки для подключения ваших систем.",
+        "Заказы и события в реальном времени передаются в вашу систему через исходящие вебхуки.",
       ],
       [
         "الوصول إلى API والويب هوك",
-        "مفاتيح REST API وخطافات الويب الصادرة لربط أنظمتك الخاصة.",
+        "تُرسَل الطلبات والأحداث إلى نظامك الخاص فورًا عبر خطافات الويب الصادرة.",
       ],
       [
         "API va Webhook kirishi",
-        "O'z tizimlaringizni ulash uchun REST API kalitlari va chiquvchi webhook'lar.",
+        "Buyurtmalar va hodisalar chiquvchi webhook'lar orqali o'z tizimingizga darhol yuboriladi.",
       ],
     ),
   },
@@ -499,7 +499,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: "caller_id_integration",
     name: "Çağrı-ID Entegrasyonu",
     description:
-      "Gelen telefon çağrılarında müşteriyi otomatik tanıma ve tek tıkla sipariş açma.",
+      "Gelen telefon çağrılarında müşteriyi otomatik tanıma ve tek tıkla sipariş açma. Bulut santral (Netgsm, Verimor, 3CX vb.) gerekir; USB arayan numara cihazları desteklenmez.",
     kind: "integration",
     billing: "annual",
     priceCents: 149_000,
@@ -510,23 +510,23 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     i18n: t(
       [
         "Çağrı-ID Entegrasyonu",
-        "Gelen çağrılarda müşteriyi otomatik tanıyın, tek tıkla sipariş açın.",
+        "Gelen çağrılarda müşteriyi otomatik tanıyın, tek tıkla sipariş açın. Bulut santral (Netgsm, Verimor, 3CX vb.) gerekir; USB arayan numara cihazları desteklenmez.",
       ],
       [
         "Caller-ID Integration",
-        "Recognise the customer on an incoming call and open an order in one click.",
+        "Recognise the customer on an incoming call and open an order in one click. Requires a cloud PBX (Netgsm, Verimor, 3CX etc.); USB caller-ID boxes are not supported.",
       ],
       [
         "Интеграция Caller-ID",
-        "Автоматическое распознавание клиента при входящем звонке и заказ в один клик.",
+        "Автоматическое распознавание клиента при входящем звонке и заказ в один клик. Нужна облачная АТС (Netgsm, Verimor, 3CX и др.); USB-определители номера не поддерживаются.",
       ],
       [
         "تكامل معرّف المتصل",
-        "التعرف تلقائيًا على العميل عند المكالمة الواردة وفتح طلب بنقرة واحدة.",
+        "التعرف تلقائيًا على العميل عند المكالمة الواردة وفتح طلب بنقرة واحدة. يتطلب سنترالًا سحابيًا (Netgsm أو Verimor أو 3CX وغيرها)؛ أجهزة معرّف المتصل عبر USB غير مدعومة.",
       ],
       [
         "Caller-ID integratsiyasi",
-        "Kiruvchi qo'ng'iroqda mijozni avtomatik aniqlang va bir bosishda buyurtma oching.",
+        "Kiruvchi qo'ng'iroqda mijozni avtomatik aniqlang va bir bosishda buyurtma oching. Bulutli ATS (Netgsm, Verimor, 3CX va h.k.) kerak; USB caller-ID qurilmalari qo'llab-quvvatlanmaydi.",
       ],
     ),
   },
@@ -534,7 +534,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: "sms_integration",
     name: "SMS Bildirimleri",
     description:
-      "Sipariş, rezervasyon ve kampanya SMS'leri. Gönderimler kontörle harcanır.",
+      "Sipariş ve rezervasyon SMS'leri. Gönderimler kontörle harcanır.",
     kind: "integration",
     billing: "annual",
     priceCents: 99_000,
@@ -545,23 +545,23 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     i18n: t(
       [
         "SMS Bildirimleri",
-        "Sipariş, rezervasyon ve kampanya SMS'leri. Gönderimler kontörle harcanır.",
+        "Sipariş ve rezervasyon SMS'leri. Gönderimler kontörle harcanır.",
       ],
       [
         "SMS Notifications",
-        "Order, reservation and campaign SMS. Each send is paid for with credits.",
+        "Order and reservation SMS. Each send is paid for with credits.",
       ],
       [
         "SMS-уведомления",
-        "SMS о заказах, бронях и акциях. Каждая отправка расходует кредиты.",
+        "SMS о заказах и бронях. Каждая отправка расходует кредиты.",
       ],
       [
         "إشعارات الرسائل القصيرة",
-        "رسائل الطلبات والحجوزات والحملات. تُخصم كل رسالة من الرصيد.",
+        "رسائل الطلبات والحجوزات. تُخصم كل رسالة من الرصيد.",
       ],
       [
         "SMS bildirishnomalari",
-        "Buyurtma, rezervatsiya va kampaniya SMS'lari. Har bir yuborish kredit hisobidan yechiladi.",
+        "Buyurtma va rezervatsiya SMS'lari. Har bir yuborish kredit hisobidan yechiladi.",
       ],
     ),
   },

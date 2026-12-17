@@ -34,8 +34,8 @@ vi.mock('../../features/auth/authApi', () => ({
 vi.mock('../../api/tenantsApi', () => ({
   useGetPublicTenants: () => ({
     data: [
-      { id: 't1', name: 'Pizza Place' },
-      { id: 't2', name: 'Burger Joint' },
+      { id: 't1', name: 'Pizza Place', subdomain: 'pizza-place' },
+      { id: 't2', name: 'Burger Joint', subdomain: 'burger-joint' },
     ],
     isLoading: false,
   }),
@@ -154,9 +154,13 @@ describe('RegisterPage payload shaping by role', () => {
     fireEvent.change(screen.getByLabelText('auth:register.lastName'), {
       target: { value: 'Staff' },
     });
+    // Staff type the restaurant's address; the lookup is debounced.
     fireEvent.change(screen.getByLabelText('auth:register.selectRestaurant'), {
-      target: { value: 't2' },
+      target: { value: 'burger-joint' },
     });
+    await waitFor(() =>
+      expect(screen.getByText('auth:register.restaurantFound')).toBeInTheDocument(),
+    );
     fireEvent.click(screen.getByLabelText('terms'));
     fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
 

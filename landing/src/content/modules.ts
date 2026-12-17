@@ -705,7 +705,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       eyebrow: "Raporlar & Analiz",
       title: "İşletmenizi tahminle değil, rakamla yönetin",
       subtitle:
-        "Ciro, en çok satan ürünler, ödeme dağılımı, yoğun saatler, stok ve personel performansı tek panelde. Gerçek zamanlı, kural tabanlı ve tek tıkla dışa aktarılabilir.",
+        "Ciro, en çok satan ürünler, ödeme dağılımı, yoğun saatler, stok ve personel performansı tek panelde. Gerçek zamanlı ve kural tabanlı; günlük satış dökümü tek tıkla CSV olarak indirilir.",
     },
     intro:
       'HummyTummy Raporlar & Analiz modülü; POS\'ta kesilen her adisyonu, QR menüden gelen her siparişi ve mutfak ekranına düşen her kalemi tek bir veri havuzunda toplar, bunları anlaşılır grafiklere ve gün sonu özetlerine dönüştürür. Böylece \\"bugün ne kadar sattık, hangi ürün tutuyor, hangi saatte yoğunlaşıyoruz, ödemelerin ne kadarı nakit ne kadarı kart\\" sorularının cevabını akşamı beklemeden, dakikalar içinde ekrandan görürsünüz. Tüm analizler net kural ve eşik tabanlı hesaplamalara dayanır; yani her rakamın nereden geldiği bellidir, kara kutu ya da sürpriz yoktur. Vardiya planlamasından menü kararlarına, stok takibinden gün sonu kapanışına kadar işletmenizin nabzını tek yerden tutarsınız.',
@@ -732,11 +732,11 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         title: "Gün sonunu kapatın, ekibi ve salonu ölçün",
-        body: "Gün biterken kapanışı tahminle değil dökümle yapın. Gün sonu Z-raporu; günün cirosunu, işlem sayısını ve nakit/kart/online ödeme dökümünü tek bir özet halinde önünüze koyar, kasa uyumunu görmenizi kolaylaştırır. Personel performansı raporuyla kişi bazında açılan adisyonu, işlenen satışı ve ciro katkısını görür; İhtiyaç duyduğunuz her raporu Excel/CSV olarak dışa aktarıp muhasebenize iletebilir ya da kendi analizinizde kullanabilirsiniz.",
+        body: "Gün biterken kapanışı tahminle değil dökümle yapın. Gün sonu Z-raporu; günün cirosunu, işlem sayısını ve nakit/kart/online ödeme dökümünü tek bir özet halinde önünüze koyar, kasa uyumunu görmenizi kolaylaştırır. Personel performansı raporuyla kişi bazında açılan adisyonu, işlenen satışı ve ciro katkısını görür; Günlük satış dökümünü, kasa vardiyası kayıtlarını ve personel puantaj özetini CSV olarak indirip muhasebenize iletebilirsiniz; diğer raporlar panelde görüntülenir.",
         bullets: [
           "Gün sonu Z-raporu: kapanışta günün cirosunu, işlem sayısını ve ödeme dökümünü tek özette alın",
           "Personel performansı: kişi bazında açılan adisyon, işlenen satış ve ciro katkısı",
-          "Excel/CSV dışa aktarım: her raporu tek tıkla indirip muhasebe veya kendi analizinizde kullanın",
+          "CSV dışa aktarım: günlük satış dökümü, kasa vardiyaları ve puantaj özeti tek tıkla indirilir",
         ],
       },
     ],
@@ -757,7 +757,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         },
         {
           title: "Dışa aktarın veya gün sonu alın",
-          body: "İncelediğiniz raporu Excel/CSV olarak indirin ya da kapanışta gün sonu Z-raporunu tek tıkla üretip günü net biçimde kapatın.",
+          body: "Seçtiğiniz tarih aralığının günlük satış dökümünü CSV olarak indirin ya da kapanışta gün sonu Z-raporunu tek tıkla üretip günü net biçimde kapatın.",
         },
       ],
     },
@@ -765,7 +765,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Gerçek zamanlı panel: satışlar işlendikçe rakamlar canlı güncellenir",
       "Kural ve eşik tabanlı, şeffaf hesap; kara kutu değil",
       "Çoklu şubeyi tek ekrandan karşılaştırma",
-      "Ciro, ürün, ödeme, envanter ve personel raporlarını Excel/CSV ile dışa aktarma",
+      "Günlük satış, kasa vardiyası ve puantaj dökümlerini CSV ile dışa aktarma",
       "Tek tıkla gün sonu Z-raporu",
     ],
     faq: [
@@ -783,7 +783,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Raporları dışa aktarabilir miyim?",
-        a: "Evet. Ciro, ürün, ödeme, envanter ve personel raporlarını Excel/CSV olarak indirip muhasebenize iletebilir ya da kendi analizinizde kullanabilirsiniz.",
+        a: "Kısmen. Günlük satış dökümü (seçtiğiniz tarih aralığı ve şube için), kapanmış kasa vardiyaları ve personel puantaj özeti CSV olarak indirilir; gün sonu Z-raporu PDF olarak alınır. Ürün, ödeme, envanter ve personel performansı raporları şimdilik yalnızca panelde görüntülenir, Excel çıktısı yoktur.",
       },
     ],
     ctaTitle: "İşletmenizi rakamlarla yönetmeye bugün başlayın",
@@ -987,14 +987,14 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         "İster iki şubeyle büyümeye başlayın, ister bir zincir işletin; menüden yetkilere, cihazlardan raporlara kadar her şubeyi tek hesaptan ve tek buluttan yönetin. Her şubenin kendi ekibi, kendi cihazları ve kendi rakamları tek çatı altında toplanır — hepsi görünür kalır, hiçbiri birbirine karışmaz.",
     },
     intro:
-      "Bir şube açmak zordur; ikincisini, üçüncüsünü aynı standartla yönetmek daha da zordur. Her şube için ayrı hesap, ayrı Excel ve ayrı WhatsApp grubu derken hangi şubede ne olduğunu takip etmek imkânsız hâle gelir. HummyTummy'nin Çoklu Şube modülü tam da bu dağınıklığı ortadan kaldırmak için tasarlandı: tüm şubeleriniz tek hesabın altında toplanır, her şube kendi menüsünü, ekibini, cihazlarını ve raporlarını taşır; siz ise yönetici panelinden hepsine tek bakışta hâkim olursunuz. İşletme sahibi olarak bütün şubeleri görürsünüz; sahadaki garson, mutfak ve kurye yalnızca kendi şubesini görür. Böylece büyürken standardınızı korur, verileri karıştırmaz ve yeni şube açtığınızda aynı düzeni dakikalar içinde yeniden kurarsınız.",
+      "Bir şube açmak zordur; ikincisini, üçüncüsünü aynı standartla yönetmek daha da zordur. Her şube için ayrı hesap, ayrı Excel ve ayrı WhatsApp grubu derken hangi şubede ne olduğunu takip etmek imkânsız hâle gelir. HummyTummy'nin Çoklu Şube modülü tam da bu dağınıklığı ortadan kaldırmak için tasarlandı: tüm şubeleriniz tek hesabın altında toplanır; menünüzü merkezden bir kez kurarsınız ve bütün şubeler aynı menüyle çalışır, her şube ise kendi masalarını, ekibini, stoğunu, cihazlarını ve raporlarını taşır; siz ise yönetici panelinden hepsine tek bakışta hâkim olursunuz. İşletme sahibi olarak bütün şubeleri görürsünüz; sahadaki garson, mutfak ve kurye yalnızca kendi şubesini görür. Böylece büyürken standardınızı korur, verileri karıştırmaz ve yeni şube açtığınızda aynı düzeni dakikalar içinde yeniden kurarsınız.",
     blocks: [
       {
-        title: "Tek hesap, şube bazlı yetki, menü ve raporlama",
-        body: "Bütün şubeleriniz aynı hesabın altında yaşar ama verileri birbirine karışmaz. Her şubenin kendi menüsü, kendi fiyatlandırması ve kendi ekibi vardır; yetkiler hem role hem de şubeye göre ayrılır. Sahip ve yönetici tüm şubeleri görüp aralarında tek tıkla geçerken; garson, mutfak ve kurye yalnızca bağlı olduğu şubenin ekranıyla çalışır. Şube kısıtlı bir müdür ise yalnızca kendisine atanan şubeleri görür, diğerlerinin cirosuna ya da personeline erişemez. Bu ayrım hem veriyi güvende tutar hem de her yöneticinin yalnızca kendi işine odaklanmasını sağlar. Ciroyu, sipariş adedini ve şube performansını hem tek tek hem de şubeler arası karşılaştırmalı okursunuz.",
+        title: "Tek hesap, merkezi menü, şube bazlı yetki ve raporlama",
+        body: "Bütün şubeleriniz aynı hesabın altında yaşar ama verileri birbirine karışmaz. Menü, kategoriler ve fiyatlar merkezden yönetilir ve tüm şubelerde ortaktır; her şubenin ise kendi masaları, siparişleri, stoğu ve ekibi vardır; yetkiler hem role hem de şubeye göre ayrılır. Sahip ve yönetici tüm şubeleri görüp aralarında tek tıkla geçerken; garson, mutfak ve kurye yalnızca bağlı olduğu şubenin ekranıyla çalışır. Şube kısıtlı bir müdür ise yalnızca kendisine atanan şubeleri görür, diğerlerinin cirosuna ya da personeline erişemez. Bu ayrım hem veriyi güvende tutar hem de her yöneticinin yalnızca kendi işine odaklanmasını sağlar. Ciroyu, sipariş adedini ve şube performansını hem tek tek hem de şubeler arası karşılaştırmalı okursunuz.",
         bullets: [
           "Sahip ve yönetici tüm şubeleri görür; garson, mutfak, kurye ve şube müdürü yalnızca yetkili olduğu şubeye erişir",
-          "Her şube kendi menüsünü, fiyatlandırmasını ve personel kadrosunu bağımsız taşır",
+          "Menü ve fiyatlar merkezden yönetilir, tüm şubelerde ortaktır; masalar, siparişler, stok ve personel her şubede ayrıdır",
           "Şube bazında ciro, sipariş adedi ve performans; şubeleri yan yana karşılaştıran raporlar",
           "Şubeler arası geçiş tek tık — çıkış yapıp yeniden giriş yapmaya gerek yok",
         ],
@@ -1025,7 +1025,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       steps: [
         {
           title: "Şubelerinizi tanımlayın",
-          body: "Tek hesabınızın altında her şubeyi adı, konumu ve kendi menüsüyle oluşturun. Her yeni şube, kendi cirosu ve cihazlarıyla anında panele eklenir.",
+          body: "Tek hesabınızın altında her şubeyi adı ve konumuyla oluşturun; merkezde kurduğunuz menü yeni şubede de hazır olur. Her yeni şube, kendi cirosu ve cihazlarıyla anında panele eklenir.",
         },
         {
           title: "Ekibi ve yetkileri şubeye atayın",
@@ -1068,7 +1068,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Her şubede menü aynı olmak zorunda mı?",
-        a: "Hayır. Her şube kendi menüsünü ve fiyatlandırmasını bağımsız taşıyabilir; şubeye özel ürün ve fiyat tanımlayabilir, dilerseniz şubeler arasında benzer bir menü de yürütebilirsiniz.",
+        a: "Şu an evet. Ürünler, kategoriler ve fiyatlar merkezden yönetilir ve bütün şubelerde ortak kullanılır; şubeye özel fiyat ya da bir ürünü yalnızca tek şubede kapatma henüz yok. Masalar, siparişler, stok, personel, cihazlar ve raporlar ise her şubede ayrıdır.",
       },
     ],
     ctaTitle: "Tüm şubelerinizi tek panelden yönetmeye bugün başlayın",
@@ -1078,7 +1078,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       eyebrow: "Entegrasyonlar",
       title: "Tüm sipariş kanallarınız ve sistemleriniz tek panelde birleşsin",
       subtitle:
-        "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen paket siparişler, e-Fatura entegratörünüz, partner ekranlarınız ve online tahsilat aynı çatı altında. Ayrı tabletler, elle yeniden giriş ve dağınık sistemler yerine tek, düzenli bir akış.",
+        "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek'ten gelen paket siparişler (platform onayları sürüyor, ön kayıt açık), e-Fatura entegratörünüz, partner ekranlarınız ve online tahsilat aynı çatı altında. Ayrı tabletler, elle yeniden giriş ve dağınık sistemler yerine tek, düzenli bir akış.",
     },
     intro:
       "Bir restoran artık tek bir kanaldan yönetilmiyor: paket siparişler ayrı ayrı teslimat platformlarından geliyor, muhasebe e-fatura entegratörünüz üzerinden yürüyor, online ödemeler ayrı bir kanaldan tahsil ediliyor. HummyTummy Entegrasyonlar modülü bu dağınık akışı tek yerde toplar. Her platformun kendi tabletini önünde personel koşturmak, gelen siparişi elle POS'a yeniden girmek ya da her sistem için ayrı takip tutmak yerine; siparişler otomatik olarak sisteme düşer, doğru şubeye yönlendirilir ve mutfak ekranınıza işlenir. Teslimat platformlarını, e-Fatura/e-Arşiv sağlayıcılarını, partner ekranlarını ve PayTR online ödemeyi tek panelden bağlar, açar-kapatır ve izlersiniz.",
@@ -1136,7 +1136,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       ],
     },
     advantages: [
-      "Üç teslimat platformu tek panelde, tablet karmaşasına son",
+      "Dört teslimat platformu tek panelde (platform onayları sürüyor, ön kayıt açık), tablet karmaşasına son",
       "Çok şubeli mimari: her sipariş otomatik olarak doğru şubeye",
       "Sandbox simülatörüyle canlıya geçmeden risksiz test",
       "e-Fatura / e-Arşiv için Nilvera, Paraşüt, Foriba ve Logo altyapısı",

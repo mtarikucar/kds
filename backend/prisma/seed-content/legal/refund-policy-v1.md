@@ -8,7 +8,7 @@
 
 > İlk satın alımınızdan itibaren **14 takvim günü içinde**, hiçbir gerekçe göstermeksizin aboneliğinizi iptal edebilir ve tahsil edilen tutarın **tamamının iadesini** talep edebilirsiniz.
 
-İade talebi: `destek@hummytummy.com` adresine, abonelik kayıtlı e-postanızdan "İade talebi" konusuyla yazın. 1 iş günü içinde size dönüş yapılır.
+İade talebi: `contact@hummytummy.com` adresine, abonelik kayıtlı e-postanızdan "İade talebi" konusuyla yazın. 1 iş günü içinde size dönüş yapılır.
 
 ## 2. İade Süreci
 
@@ -48,7 +48,7 @@ Abonelik panelinizden "Otomatik yenilemeyi durdur" diyerek bir sonraki yenileme 
 
 ## 7. Hizmet Sorunu Halinde
 
-Hizmet uzun süreli (24 saatten fazla) kesinti yaşarsa veya teknik bir kusur nedeniyle hizmetten yararlanamadığınızı belgelemeniz halinde, ilgili dönem için **orantılı kredi** veya **iade** sunulur. Talep için: destek@hummytummy.com.
+Hizmet uzun süreli (24 saatten fazla) kesinti yaşarsa veya teknik bir kusur nedeniyle hizmetten yararlanamadığınızı belgelemeniz halinde, ilgili dönem için **orantılı kredi** veya **iade** sunulur. Talep için: contact@hummytummy.com.
 
 ## 8. İade Edilmeyen Durumlar
 
@@ -59,7 +59,7 @@ Hizmet uzun süreli (24 saatten fazla) kesinti yaşarsa veya teknik bir kusur ne
 ## 9. İletişim
 
 Tüm iade talepleri için:
-- **E-posta**: destek@hummytummy.com
+- **E-posta**: contact@hummytummy.com
 - **Telefon**: [Destek hattı]
 - **Çalışma saatleri**: Hafta içi 09:00-18:00 (TR saatiyle)
 

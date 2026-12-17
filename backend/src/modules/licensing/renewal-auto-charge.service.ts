@@ -466,7 +466,7 @@ export class RenewalAutoChargeService {
       tenant?.name ||
       "HummyTummy Musteri";
     return {
-      email: admin?.email ?? "billing@hummytummy.com",
+      email: admin?.email ?? "contact@hummytummy.com",
       name,
       phone: admin?.phone ?? "05000000000",
       address: tenant?.name ?? "Turkiye",

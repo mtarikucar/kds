@@ -144,18 +144,18 @@ Yapay zekâ ile ürün fotoğrafı, video ve 3D model üretimi; menü OCR içe a
 
 ### API & Webhook Erişimi
 
-Kendi sistemlerinizi bağlamak için REST API anahtarları ve giden webhook'lar.
+Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir. İşletmelere REST API anahtarı verilmez; menünüzü harici ekranlarda göstermek için ayrı **Partner Ekran API** kalemi vardır.
 
 | Alan | Değer |
 | --- | --- |
 | Tür | Modül |
 | Fatura | Yıllık |
 | Fiyat | ₺2.490,00 |
-| Ne işe yarar | API anahtarı + giden webhook'ları açar |
+| Ne işe yarar | Giden webhook'ları açar |
 | Bağımlılık | Bakım, Destek ve Güncelleme |
 
 <Callout type="info">
-  API erişimi ve webhook'ların teknik kullanımı için geliştirici dokümanına bakın:
+  Webhook'ların teknik kullanımı için geliştirici dokümanına bakın:
   [Marketplace API](https://developer.hummytummy.com/tr/developer/marketplace-api).
 </Callout>
 
@@ -174,7 +174,7 @@ göstermesi için ekran bazlı API erişimi.
 
 ### Öncelikli Destek
 
-Destek taleplerinizde öncelikli sıra ve garantili yanıt süresi.
+Destek taleplerinizde öncelikli sıra.
 
 | Alan | Değer |
 | --- | --- |
@@ -200,7 +200,7 @@ Entegrasyonların tamamı **yıllık**tır ve **Bakım, Destek ve Güncelleme** 
 | Fiyat | ₺2.499,00 |
 | Lisans gerekir | Evet |
 
-Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak POS ve mutfağa düşer. Dört platform tek pakette; platform başına ayrı ücret yoktur. **Semt** entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.
+Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek pakette gelir. Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır ve siparişleri otomatik olarak POS ve mutfağa düşer. platform başına ayrı ücret yoktur. **Semt** entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.
 
 <Callout type="info">
   Dört teslimat platformunu da aynı anda kullanabilirsiniz; siparişler yan yana
@@ -235,19 +235,19 @@ Bridge üzerinden).
 
 ### Çağrı-ID Entegrasyonu
 
-Gelen telefon çağrılarında müşteriyi otomatik tanıma ve tek tıkla sipariş açma.
+Gelen telefon çağrılarında müşteriyi otomatik tanıma ve tek tıkla sipariş açma. Bulut santral (Netgsm, Verimor, 3CX vb.) gerekir; USB arayan numara cihazları desteklenmez.
 
 | Alan | Değer |
 | --- | --- |
 | Tür | Entegrasyon |
 | Fatura | Yıllık |
 | Fiyat | ₺1.490,00 |
-| Ne işe yarar | Gelen çağrıda otomatik müşteri tanıma |
+| Ne işe yarar | Bulut santralden gelen çağrıda otomatik müşteri tanıma |
 | Bağımlılık | Bakım, Destek ve Güncelleme |
 
 ### SMS Bildirimleri
 
-Sipariş, rezervasyon ve kampanya SMS'leri. Gönderimler **kontörle** harcanır.
+Sipariş ve rezervasyon SMS'leri. Gönderimler **kontörle** harcanır.
 
 | Alan | Değer |
 | --- | --- |

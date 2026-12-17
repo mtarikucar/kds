@@ -8,7 +8,7 @@ HummyTummy Yazılım A.Ş. (bundan sonra "Şirket") olarak, 6698 sayılı **Kiş
 
 **İletişim:**
 - Adres: [Şirket Adresi]
-- E-posta: kvkk@hummytummy.com
+- E-posta: contact@hummytummy.com
 - Mersis No: [10 haneli Mersis numarası]
 
 ## 2. İşlenen Kişisel Veriler
@@ -56,7 +56,7 @@ Kişisel verileriniz aşağıdaki taraflarla paylaşılabilir:
 - Verilerin düzeltilmesini, silinmesini veya yok edilmesini isteme
 - KVKK'ya aykırı işleme zarar verirse tazminat isteme
 
-Başvurularınızı `kvkk@hummytummy.com` adresine yapabilirsiniz.
+Başvurularınızı `contact@hummytummy.com` adresine yapabilirsiniz.
 
 ## 8. Otomatik Karar Verme
 

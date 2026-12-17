@@ -294,8 +294,8 @@ If tables are too wide:
 ## 📧 Contact
 
 For questions about these presentation documents:
-- **Email**: info@hummytummy.com
-- **Support**: support@hummytummy.com
+- **Email**: contact@hummytummy.com
+- **Support**: contact@hummytummy.com
 
 ## 📄 License
 

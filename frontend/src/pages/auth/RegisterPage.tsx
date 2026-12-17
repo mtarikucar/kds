@@ -29,7 +29,15 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const { mutate: registerUser, isPending } = useRegister();
   const { mutate: googleAuth, isPending: isGooglePending } = useGoogleAuth();
-  const { data: tenants, isLoading: tenantsLoading } = useGetPublicTenants();
+  // Staff join an existing restaurant by typing its address (subdomain);
+  // the backend answers with at most that one tenant.
+  const [restaurantCode, setRestaurantCode] = useState('');
+  const [debouncedCode, setDebouncedCode] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedCode(restaurantCode), 400);
+    return () => clearTimeout(id);
+  }, [restaurantCode]);
+  const { data: tenants, isFetching: tenantsLoading } = useGetPublicTenants(debouncedCode);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const registerSchema = z.object({
@@ -185,13 +193,16 @@ const RegisterPage = () => {
     { value: UserRole.COURIER, label: t('auth:register.courierRole') },
   ];
 
-  const tenantOptions = useMemo(() => {
-    if (!tenants) return [];
-    return tenants.map((tenant) => ({
-      value: tenant.id,
-      label: tenant.name,
-    }));
-  }, [tenants]);
+  const foundTenant = useMemo(() => {
+    const code = debouncedCode.trim().toLowerCase();
+    if (!tenants || code.length < 2) return null;
+    return tenants.find((tenant) => tenant.subdomain === code) ?? null;
+  }, [tenants, debouncedCode]);
+
+  const foundTenantId = foundTenant?.id ?? '';
+  useEffect(() => {
+    setValue('tenantId', foundTenantId, { shouldValidate: !!foundTenantId });
+  }, [foundTenantId, setValue]);
 
   // Google sign-up: the official Google Identity Services button hands us an
   // ID token (credential), verified by the backend. Secure flow — no access
@@ -350,14 +361,28 @@ const RegisterPage = () => {
                 {...register('restaurantName')}
               />
             ) : (
-              <FormSelect
-                label={t('auth:register.selectRestaurant')}
-                options={tenantOptions}
-                error={errors.tenantId?.message}
-                disabled={tenantsLoading || tenantOptions.length === 0}
-                placeholder={tenantsLoading ? t('common:app.loading') : t('auth:register.selectRestaurantPlaceholder')}
-                {...register('tenantId')}
-              />
+              <div>
+                <Input
+                  label={t('auth:register.selectRestaurant')}
+                  placeholder={t('auth:register.selectRestaurantPlaceholder')}
+                  value={restaurantCode}
+                  onChange={(e) => setRestaurantCode(e.target.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  error={
+                    errors.tenantId?.message ??
+                    (!tenantsLoading && debouncedCode.trim().length >= 2 && !foundTenant
+                      ? t('auth:register.restaurantNotFound')
+                      : undefined)
+                  }
+                />
+                <input type="hidden" {...register('tenantId')} />
+                {foundTenant && (
+                  <p className="mt-1 text-sm text-green-700">
+                    {t('auth:register.restaurantFound', { name: foundTenant.name })}
+                  </p>
+                )}
+              </div>
             )}
           </motion.div>
 

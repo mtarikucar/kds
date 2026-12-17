@@ -8,7 +8,7 @@
 - Adres: [Şirket Adresi]
 - Mersis: [10 haneli]
 - Vergi No: [10 haneli]
-- E-posta: destek@hummytummy.com
+- E-posta: contact@hummytummy.com
 
 **ALICI**: Bu sözleşmeyi elektronik ortamda onaylayan ve hizmete abone olan gerçek/tüzel kişi ("Alıcı").
 
@@ -42,7 +42,7 @@ Alıcı, **6502 sayılı kanunun 48. maddesi** gereğince hizmetin ifasına baş
 
 **Önemli istisna (Yönetmelik m.15/ğ)**: Elektronik ortamda anında ifa edilen ve gayrimaddi mallar (yazılım hizmetleri dahil), tüketicinin onayı ile ifasına başlanırsa cayma hakkı kullanılamaz.
 
-Buna rağmen Satıcı, **launch dönemi promosyonu** olarak ilk satın alımdan itibaren **14 gün içinde** Alıcı'ya tam iade hakkı tanır. İade için: destek@hummytummy.com. İade onaylandığında bedel kayıtlı karta 5-10 iş günü içinde iade edilir.
+Buna rağmen Satıcı, **launch dönemi promosyonu** olarak ilk satın alımdan itibaren **14 gün içinde** Alıcı'ya tam iade hakkı tanır. İade için: contact@hummytummy.com. İade onaylandığında bedel kayıtlı karta 5-10 iş günü içinde iade edilir.
 
 ## Madde 7. Yükümlülükler
 
