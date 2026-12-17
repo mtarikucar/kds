@@ -1,0 +1,105 @@
+name: Uptime Check
+
+# External "is HummyTummy up?" probe. Grafana/Alertmanager run on the same
+# server as the app, so a frozen or dead box cannot alert about itself. This
+# job runs on GitHub's infrastructure every 5 minutes and, when the public
+# health endpoints keep failing, e-mails contact@hummytummy.com through the
+# same SMTP account the app uses. The run also fails, so GitHub's own
+# "workflow failed" notification reaches the repository owner as a backup.
+#
+# Note: GitHub may delay scheduled runs by several minutes under load and
+# pauses schedules in repositories with no activity for 60 days.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Probe public endpoints
+        id: probe
+        run: |
+          set -u
+          failed=""
+          check() {
+            local name="$1" url="$2"
+            # 3 attempts, 30 s apart: one dropped packet is not an outage.
+            for i in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
+                -A 'HummyTummy-UptimeCheck/1.0' "$url" || echo 000)
+              if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
+                echo "OK   $name ($code)"; return 0
+              fi
+              echo "FAIL $name attempt $i ($code)"
+              [ "$i" -lt 3 ] && sleep 30
+            done
+            failed="$failed\n- $name: $url (son HTTP kodu $code)"
+            return 0
+          }
+          check "API" "https://hummytummy.com/api/health"
+          check "Uygulama" "https://hummytummy.com/"
+          check "Tanıtım sitesi" "https://landing.hummytummy.com/"
+          if [ -n "$failed" ]; then
+            {
+              echo "down=true"
+              echo "details<<EOF"
+              printf "%b\n" "$failed"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "down=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: E-mail alert
+        if: steps.probe.outputs.down == 'true'
+        env:
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          DETAILS: ${{ steps.probe.outputs.details }}
+        run: |
+          python3 - <<'PY'
+          import os, smtplib, ssl, datetime
+          from email.message import EmailMessage
+          host = os.environ["EMAIL_HOST"]
+          user = os.environ["EMAIL_USER"]
+          pw = os.environ["EMAIL_PASSWORD"]
+          sender = os.environ.get("EMAIL_FROM") or user
+          now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
+          msg = EmailMessage()
+          msg["Subject"] = "[HummyTummy] Site erişilemiyor"
+          msg["From"] = sender
+          msg["To"] = "contact@hummytummy.com"
+          msg.set_content(
+              f"{now:%d.%m.%Y %H:%M} (TSİ) itibarıyla dış kontrol şu adreslere ulaşamadı:\n\n"
+              f"{os.environ['DETAILS']}\n\n"
+              "Her adres 30 saniye arayla 3 kez denendi. Kontrol 5 dakikada bir tekrarlanır; "
+              "sorun sürdükçe bu e-posta yeniden gelir.\n"
+              f"Çalışma kaydı: {os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}\n"
+          )
+          ctx = ssl.create_default_context()
+          try:
+              with smtplib.SMTP_SSL(host, 465, context=ctx, timeout=30) as s:
+                  s.login(user, pw); s.send_message(msg)
+          except Exception as e:
+              print(f"SMTPS 465 failed ({e}); trying STARTTLS 587")
+              with smtplib.SMTP(host, 587, timeout=30) as s:
+                  s.starttls(context=ctx); s.login(user, pw); s.send_message(msg)
+          print("alert sent")
+          PY
+
+      - name: Fail the run when down
+        if: steps.probe.outputs.down == 'true'
+        run: exit 1
