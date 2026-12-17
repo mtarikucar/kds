@@ -44,6 +44,8 @@ const DELIVERY_ORDER_SELECT = {
   branchId: true,
   tenantId: true,
   payments: { select: { amount: true, status: true, method: true } },
+  // Virtual brand badge/filter: the brand comes from the items' categories.
+  orderItems: { select: { product: { select: { categoryId: true } } } },
 } satisfies Prisma.OrderSelect;
 
 type DeliveryRow = Prisma.OrderGetPayload<{

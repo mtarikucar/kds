@@ -299,6 +299,25 @@
     "loading": "3D yükleniyor…",
     "viewOnTable": "📱 Masanda AR ile gör"
   },
+  "brands": {
+    "open": "Markalar",
+    "title": "Sanal markalar",
+    "help": "Tek mutfaktan birden fazla paket servis markası mı işletiyorsunuz? Her markayı buraya ekleyin, sonra kategoriyi düzenlerken markasını seçin. Siparişler paket panosunda ve mutfak ekranında markasıyla görünür, satış raporu ciroyu markaya göre ayırır.",
+    "name": "Marka adı",
+    "namePlaceholder": "ör. Burger Lab",
+    "color": "Renk",
+    "add": "Marka ekle",
+    "empty": "Henüz sanal marka yok.",
+    "categoryCount_one": "{{count}} kategori",
+    "categoryCount_other": "{{count}} kategori",
+    "active": "Aktif",
+    "delete": "Markayı sil",
+    "deleteConfirm": "\"{{name}}\" silinsin mi? Kategorileri ana markaya geçer.",
+    "created": "Marka eklendi",
+    "saveFailed": "Marka kaydedilemedi",
+    "categoryBrand": "Marka",
+    "mainBrand": "Ana marka"
+  },
   "weight": {
     "soldByWeight": "Kilo ile satılır",
     "soldByWeightHint": "Fiyat 1 kilogram içindir. Kasiyer her satışta ağırlığı kasada girer ya da USB teraziden okur."

@@ -159,6 +159,11 @@ export class OrdersController {
     required: false,
     description: "Page size (default 100, max 500)",
   })
+  @ApiQuery({
+    name: "brandId",
+    required: false,
+    description: "Only orders with an item from this virtual brand",
+  })
   @ApiResponse({ status: 200, description: "Paginated list of orders" })
   findAll(
     @CurrentScope() scope: BranchScope,
@@ -171,6 +176,7 @@ export class OrdersController {
     @Query("endDate") endDate?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
+    @Query("brandId", new ParseUUIDPipe({ optional: true })) brandId?: string,
   ) {
     // Iter-87: parse + validate each query param explicitly. Pre-fix
     // status was `split(',').map(trim) as OrderStatus[]` — the cast
@@ -219,6 +225,7 @@ export class OrdersController {
       end,
       take,
       skip,
+      brandId,
     );
   }
 

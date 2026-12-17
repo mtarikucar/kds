@@ -19,6 +19,9 @@ const updateOrderStatus = vi.fn();
 const cancelOrder = vi.fn();
 const refetch = vi.fn();
 
+vi.mock('../../features/virtualBrands/virtualBrandsApi', () => ({
+  useCategoryBrandMap: () => new Map(),
+}));
 vi.mock('../../features/orders/ordersApi', () => ({
   useOrders: () => ({ data: ordersData, refetch, isLoading: false }),
   useUpdateOrderStatus: () => ({ mutate: updateOrderStatus }),

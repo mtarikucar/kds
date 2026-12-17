@@ -183,6 +183,17 @@ export default function MenuTree({
                               <span className="truncate text-sm font-semibold text-slate-800">
                                 {category.name}
                               </span>
+                              {category.virtualBrand && (
+                                <span
+                                  className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold text-white"
+                                  style={{
+                                    backgroundColor:
+                                      category.virtualBrand.color ?? "#64748b",
+                                  }}
+                                >
+                                  {category.virtualBrand.name}
+                                </span>
+                              )}
                               <span className="shrink-0 text-xs text-slate-400">
                                 ({items.length})
                               </span>

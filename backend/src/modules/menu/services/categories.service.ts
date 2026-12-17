@@ -14,13 +14,28 @@ import { sanitizePage } from "../../../common/dto/list-query.dto";
 export class CategoriesService {
   constructor(private prisma: PrismaService) {}
 
+  /** A category may only point at a brand of the same tenant. */
+  private async assertBrand(
+    tenantId: string,
+    virtualBrandId: string | null | undefined,
+  ) {
+    if (!virtualBrandId) return;
+    const brand = await this.prisma.virtualBrand.findFirst({
+      where: { id: virtualBrandId, tenantId },
+      select: { id: true },
+    });
+    if (!brand) throw new BadRequestException("Virtual brand not found");
+  }
+
   async create(createCategoryDto: CreateCategoryDto, tenantId: string) {
+    await this.assertBrand(tenantId, createCategoryDto.virtualBrandId);
     return this.prisma.category.create({
       data: {
         name: createCategoryDto.name,
         description: createCategoryDto.description,
         displayOrder: createCategoryDto.displayOrder ?? 0,
         isActive: createCategoryDto.isActive ?? true,
+        virtualBrandId: createCategoryDto.virtualBrandId ?? null,
         tenantId,
       },
     });
@@ -42,6 +57,7 @@ export class CategoriesService {
             products: true,
           },
         },
+        virtualBrand: { select: { id: true, name: true, color: true } },
       },
       orderBy: { displayOrder: "asc" },
       take,
@@ -76,6 +92,7 @@ export class CategoriesService {
   ) {
     // Check if category exists and belongs to tenant
     await this.findOne(id, tenantId);
+    await this.assertBrand(tenantId, updateCategoryDto.virtualBrandId);
 
     // Compound WHERE — IDOR guard (B41-B45 pattern).
     const claim = await this.prisma.category.updateMany({

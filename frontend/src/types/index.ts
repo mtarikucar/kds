@@ -126,6 +126,17 @@ export interface Category {
   tenantId: string;
   createdAt: string;
   updatedAt: string;
+  /** Virtual brand (cloud kitchen); null = main brand. */
+  virtualBrandId?: string | null;
+  virtualBrand?: { id: string; name: string; color: string | null } | null;
+}
+
+export interface VirtualBrand {
+  id: string;
+  name: string;
+  color: string | null;
+  isActive: boolean;
+  _count?: { categories: number };
 }
 
 export interface CreateCategoryDto {
@@ -133,6 +144,7 @@ export interface CreateCategoryDto {
   description?: string;
   displayOrder?: number;
   isActive?: boolean;
+  virtualBrandId?: string | null;
 }
 
 export interface UpdateCategoryDto extends Partial<CreateCategoryDto> {}

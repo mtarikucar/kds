@@ -26,6 +26,7 @@ export interface DeliveryOrder {
   remainingDue: number;
   notes: string | null;
   createdAt: string;
+  orderItems?: { product: { categoryId: string | null } | null }[];
 }
 
 export interface Courier {

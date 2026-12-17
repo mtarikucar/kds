@@ -76,6 +76,7 @@ describe('OrdersController.findAll query validation (iter-87 + v3 scope)', () =>
       undefined,
       100,
       0,
+      undefined,
     );
   });
 
@@ -125,6 +126,7 @@ describe('OrdersController.findAll query validation (iter-87 + v3 scope)', () =>
       undefined,
       100,
       0,
+      undefined,
     );
   });
 });
