@@ -36,6 +36,7 @@ import {
   CUSTOMER_DISPLAY_PATH,
   openCustomerDisplayWindow,
 } from '../../features/customerDisplay/customerDisplayChannel';
+import BankPaymentAlerts from '../../components/pos/BankPaymentAlerts';
 import { useAuthStore } from '../../store/authStore';
 import IncomingCallPopup from '../../components/pos/IncomingCallPopup';
 import { useIncomingCalls } from '../../features/caller/useIncomingCalls';
@@ -1139,6 +1140,9 @@ const POSPage = () => {
         onShowWaiterRequests={() => setIsWaiterRequestsPanelOpen(true)}
         onShowBillRequests={() => setIsBillRequestsPanelOpen(true)}
       />
+
+      {/* Masadan banka POS'u ile ödenip sonucu gelmeyenler */}
+      <BankPaymentAlerts />
 
       {/* ========== STEP 1: TABLE SELECTION SCREEN ========== */}
       {currentView === 'table-selection' && !isTablelessMode && (

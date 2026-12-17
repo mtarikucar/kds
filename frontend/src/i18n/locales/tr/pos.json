@@ -490,5 +490,15 @@
     "comp": "İkram",
     "compOn": "İkram edildi",
     "compToggle": "İkram et / ikramı kaldır"
+  },
+  "bankUnresolved": {
+    "text": "{{where}}: {{time}}'de bankayla {{amount}} ödeme başlatıldı, bankadan sonuç gelmedi. Banka panelinden kontrol edin.",
+    "table": "Masa {{n}}",
+    "paid": "Bankada ödendi",
+    "notPaid": "Ödenmedi",
+    "askManager": "Yöneticiye haber verin",
+    "markedPaid": "Ödeme alındı olarak işlendi",
+    "markedNotPaid": "Ödenmedi olarak kapatıldı",
+    "failed": "İşlenemedi"
   }
 }

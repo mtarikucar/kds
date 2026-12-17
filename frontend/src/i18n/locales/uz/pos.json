@@ -490,5 +490,15 @@
     "comp": "Sovgʻa",
     "compOn": "Sovgʻa qilindi",
     "compToggle": "Sovgʻa qilish / bekor qilish"
+  },
+  "bankUnresolved": {
+    "text": "{{where}}: {{time}} da bank orqali {{amount}} to'lov boshlandi, bankdan javob kelmadi. Bank panelini tekshiring.",
+    "table": "Stol {{n}}",
+    "paid": "Bankda to'langan",
+    "notPaid": "To'lanmagan",
+    "askManager": "Menejerga xabar bering",
+    "markedPaid": "To'langan deb belgilandi",
+    "markedNotPaid": "To'lanmagan deb yopildi",
+    "failed": "Saqlab bo'lmadi"
   }
 }
