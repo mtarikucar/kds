@@ -96,6 +96,14 @@ export class CreateOrderItemDto {
   modifiers?: OrderItemModifierDto[];
 
   @ApiPropertyOptional({
+    description:
+      "İkram: serve this line free. Needs ITEM_COMP permission (or a manager approval PIN) and a reason.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  complimentary?: boolean;
+
+  @ApiPropertyOptional({
     type: [ComboSelectionDto],
     description:
       "For a COMBO product: the chosen component per slot. Omit the FIELD " +

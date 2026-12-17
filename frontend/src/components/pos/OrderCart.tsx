@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal, Hourglass, Flame } from 'lucide-react';
+import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal, Hourglass, Flame, Gift } from 'lucide-react';
 import { Product, ComboSelectionInput } from '../../types';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import Button from '../ui/Button';
@@ -17,6 +17,7 @@ interface CartItem extends Product {
   lineId?: string;
   held?: boolean;
   course?: number;
+  complimentary?: boolean;
 }
 
 interface OrderCartProps {
@@ -59,6 +60,8 @@ interface OrderCartProps {
   // a held line's course (2 → 3 → … → 5 → 2). onFireHeld sends the saved
   // order's held lines to the kitchen; heldCount is how many are waiting.
   onToggleHold?: (lineId: string) => void;
+  // İkram: give the line free (server enforces permission / manager PIN).
+  onToggleComp?: (lineId: string) => void;
   onCycleCourse?: (lineId: string) => void;
   onFireHeld?: () => void;
   heldCount?: number;
@@ -96,6 +99,7 @@ const OrderCart = ({
   paymentBlockedReason = null,
   cartDirty = false,
   onToggleHold,
+  onToggleComp,
   onCycleCourse,
   onFireHeld,
   heldCount = 0,
@@ -220,11 +224,10 @@ const OrderCart = ({
               {items.map((item) => {
                 const lineId = getCartLineId(item);
                 const lineModifiers = item.modifiers ?? [];
-                const lineTotal = calculateItemTotal(
-                  Number(item.price),
-                  lineModifiers,
-                  item.quantity,
-                );
+                const lineTotal = item.complimentary
+                  ? 0
+                  : calculateItemTotal(Number(item.price), lineModifiers, item.quantity);
+                const isCombo = !!item.comboSelections && item.comboSelections.length > 0;
                 return (
                 <div
                   key={lineId}
@@ -236,6 +239,12 @@ const OrderCart = ({
                 >
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-sm text-slate-900 truncate">{item.name}</h4>
+                    {item.complimentary && (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        <Gift className="h-3 w-3" />
+                        {t('orderControls.compOn')}
+                      </span>
+                    )}
                     {item.held && (
                       <button
                         type="button"
@@ -305,6 +314,23 @@ const OrderCart = ({
                         <Plus className="h-3.5 w-3.5" />
                       </button>
                     </div>
+
+                    {onToggleComp && !isCombo && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleComp(lineId)}
+                        aria-pressed={!!item.complimentary}
+                        title={t('orderControls.compToggle')}
+                        aria-label={t('orderControls.compToggle')}
+                        className={
+                          item.complimentary
+                            ? 'p-1.5 rounded-lg text-emerald-700 bg-emerald-100 hover:bg-emerald-200 transition-all'
+                            : 'p-1.5 rounded-lg text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-all'
+                        }
+                      >
+                        <Gift className="h-4 w-4" />
+                      </button>
+                    )}
 
                     {onToggleHold && (
                       <button

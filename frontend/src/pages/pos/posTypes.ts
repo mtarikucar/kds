@@ -23,4 +23,7 @@ export interface CartItem extends Product {
   // Marş / bekletme: keep this line off the kitchen until "Marş ver".
   held?: boolean;
   course?: number;
+  // İkram: the line is given free. Priced 0 in the cart; the server re-prices
+  // and checks the waiter's ITEM_COMP permission (or a manager PIN).
+  complimentary?: boolean;
 }

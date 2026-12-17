@@ -239,6 +239,9 @@ async function bootstrap() {
       "Authorization",
       "X-Requested-With",
       "X-Branch-Id",
+      // Order controls: manager approval PIN + action reason on retry.
+      "X-Approval-Pin",
+      "X-Action-Reason",
     ],
     exposedHeaders: ["X-Total-Count", "X-Request-ID"],
   });

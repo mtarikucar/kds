@@ -23,6 +23,8 @@ export interface PosCartItem {
   price: number | string;
   quantity: number;
   modifiers?: SelectedModifier[];
+  /** İkram line: counts as 0 in every total. */
+  complimentary?: boolean;
 }
 
 /**
@@ -50,7 +52,9 @@ export function calculateItemTotal(
 export function calculateSubtotal(items: PosCartItem[]): number {
   return items.reduce(
     (sum, item) =>
-      sum + calculateItemTotal(Number(item.price), item.modifiers || [], item.quantity),
+      item.complimentary
+        ? sum
+        : sum + calculateItemTotal(Number(item.price), item.modifiers || [], item.quantity),
     0,
   );
 }
@@ -172,10 +176,11 @@ export function computeCartLineId(
  * pre-lineId cart that slipped past normalizeCartLines still targets correctly).
  */
 export function getCartLineId(
-  item: Pick<CartItem, 'id' | 'lineId' | 'modifiers' | 'comboSelections'>,
+  item: Pick<CartItem, 'id' | 'lineId' | 'modifiers' | 'comboSelections' | 'complimentary'>,
 ): string {
   return (
-    item.lineId ?? computeCartLineId(item.id, item.modifiers, item.comboSelections)
+    item.lineId ??
+    `${computeCartLineId(item.id, item.modifiers, item.comboSelections)}${item.complimentary ? '::comp' : ''}`
   );
 }
 
@@ -198,10 +203,13 @@ export function normalizeCartLines(items: CartItem[]): CartItem[] {
 }
 
 /** Carry a saved line's marş state back into the cart (absent when unset). */
-function holdOf(item: Pick<OrderItem, 'held' | 'course'>): Pick<CartItem, 'held' | 'course'> {
+function holdOf(
+  item: Pick<OrderItem, 'held' | 'course' | 'isComplimentary'>,
+): Pick<CartItem, 'held' | 'course' | 'complimentary'> {
   return {
     ...(item.held ? { held: true } : {}),
     ...(item.course ? { course: item.course } : {}),
+    ...(item.isComplimentary ? { complimentary: true } : {}),
   };
 }
 
@@ -220,6 +228,28 @@ export function setLineHold(
     const { held: _h, course: _c, ...rest } = item;
     return held ? { ...rest, held: true, ...(course ? { course } : {}) } : rest;
   });
+}
+
+/**
+ * İkram: mark a line as given free (or undo it). The line gets its own
+ * identity so a later add of the same product never merges into the free
+ * line; identities are re-normalized so toggling back can't collide.
+ */
+export function setLineComplimentary(
+  prev: CartItem[],
+  lineId: string,
+  complimentary: boolean,
+): CartItem[] {
+  return normalizeCartLines(
+    prev.map((item) => {
+      if (getCartLineId(item) !== lineId) return item;
+      const { complimentary: _c, lineId: _l, ...rest } = item;
+      const base = computeCartLineId(item.id, item.modifiers, item.comboSelections);
+      return complimentary
+        ? { ...rest, complimentary: true, lineId: `${base}::comp` }
+        : { ...rest, lineId: base };
+    }),
+  );
 }
 
 /** Set a line's quantity by lineId, leaving sibling lines of the same product intact. */
@@ -287,6 +317,7 @@ export function mergeCartItem(
   const ckey = comboKeyOf(comboSelections);
   const existingItem = prev.find(
     (item) =>
+      !item.complimentary &&
       item.id === product.id &&
       modifierKeyOf(item.modifiers || []) === key &&
       comboKeyOf(item.comboSelections) === ckey,
@@ -299,7 +330,8 @@ export function mergeCartItem(
         : item,
     );
   }
-  // Collision-free: a line sharing this identity would have merged above.
+  // Collision-free: a line sharing this identity would have merged above
+  // (comp lines carry a ::comp suffix, so they never share it).
   return [
     ...prev,
     {
@@ -471,7 +503,11 @@ export function mapOrderItemsToCart(
       // catalog price, so a campaign item reopens at what was actually charged.
       result.push({
         ...(item.product as Product),
-        price: Number(item.unitPrice ?? item.product?.price ?? 0),
+        // İkram lines were charged 0; keep their value so un-comping in the
+        // cart previews the real price (the server re-prices anyway).
+        price: item.isComplimentary
+          ? Number(item.listUnitPrice ?? item.product?.price ?? 0)
+          : Number(item.unitPrice ?? item.product?.price ?? 0),
         quantity: item.quantity,
         notes: item.notes || undefined,
         modifiers: mapModifiers(item),

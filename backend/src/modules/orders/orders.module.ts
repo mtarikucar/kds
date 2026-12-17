@@ -17,6 +17,7 @@ import { KdsModule } from "../kds/kds.module";
 import { DeliveryPlatformsModule } from "../delivery-platforms/delivery-platforms.module";
 import { StockManagementModule } from "../stock-management/stock-management.module";
 import { AnalyticsModule } from "../analytics/analytics.module";
+import { OrderControlsModule } from "../order-controls/order-controls.module";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AnalyticsModule } from "../analytics/analytics.module";
     forwardRef(() => DeliveryPlatformsModule),
     forwardRef(() => StockManagementModule),
     CustomersModule,
+    OrderControlsModule,
     SmsSettingsModule,
     AccountingModule,
     // Provides TableAnalyticsProducerService — the REAL producer of the

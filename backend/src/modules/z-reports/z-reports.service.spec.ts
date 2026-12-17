@@ -20,6 +20,7 @@ describe('ZReportsService.generateAndSendReport (iter-35)', () => {
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma as any).orderAuditEvent.groupBy.mockResolvedValue([] as any);
     email = { sendEmail: jest.fn().mockResolvedValue(true) };
     svc = new ZReportsService(prisma as any, email, { render: jest.fn() } as any, new ZReportAggregator());
   });
@@ -142,6 +143,7 @@ describe('ZReportsService.generateReport (track-1 branch scope)', () => {
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma as any).orderAuditEvent.groupBy.mockResolvedValue([] as any);
     email = { sendEmail: jest.fn().mockResolvedValue(true) };
     svc = new ZReportsService(prisma as any, email, { render: jest.fn() } as any, new ZReportAggregator());
 
@@ -345,6 +347,7 @@ describe('ZReportsService.generateReport (characterization — aggregation total
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma as any).orderAuditEvent.groupBy.mockResolvedValue([] as any);
     email = { sendEmail: jest.fn().mockResolvedValue(true) };
     svc = new ZReportsService(prisma as any, email, { render: jest.fn() } as any, new ZReportAggregator());
 
@@ -610,6 +613,7 @@ describe('ZReportsService.sendReportEmail (Task 13 — country-profile money)', 
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma as any).orderAuditEvent.groupBy.mockResolvedValue([] as any);
     email = { sendEmail: jest.fn().mockResolvedValue(true) };
     svc = new ZReportsService(
       prisma as any,

@@ -55,6 +55,7 @@ import {
   getCartLineId,
   removeLine,
   setLineHold,
+  setLineComplimentary,
   stepProductLine,
   updateLineQuantity,
   computeCartCharges,
@@ -468,6 +469,17 @@ const POSPage = () => {
     setCartItems((prev) => {
       const line = prev.find((it) => getCartLineId(it) === lineId);
       return setLineHold(prev, lineId, !line?.held, line?.held ? undefined : 2);
+    });
+    markCartDirty();
+  };
+
+  // İkram: give a line free. The server checks the ITEM_COMP permission and
+  // asks for a manager PIN + reason through the order-control dialog.
+  const handleToggleComp = (lineId: string) => {
+    setCartItems((prev) => {
+      const line = prev.find((it) => getCartLineId(it) === lineId);
+      if (!line || (line.comboSelections && line.comboSelections.length > 0)) return prev;
+      return setLineComplimentary(prev, lineId, !line.complimentary);
     });
     markCartDirty();
   };
@@ -1464,6 +1476,7 @@ const POSPage = () => {
                     paymentBlockedReason={paymentBlockedReason}
                     cartDirty={cartDirtySinceOrder}
                     onToggleHold={handleToggleHold}
+                    onToggleComp={handleToggleComp}
                     onCycleCourse={handleCycleCourse}
                     onFireHeld={handleFireHeld}
                     heldCount={heldCountToFire}
@@ -1575,6 +1588,7 @@ const POSPage = () => {
           paymentBlockedReason={paymentBlockedReason}
           cartDirty={cartDirtySinceOrder}
           onToggleHold={handleToggleHold}
+          onToggleComp={handleToggleComp}
           onCycleCourse={handleCycleCourse}
           onFireHeld={handleFireHeld}
           heldCount={heldCountToFire}
