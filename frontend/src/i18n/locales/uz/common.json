@@ -1526,5 +1526,17 @@
     "noKiosks": "Hali kiosk yo'q.",
     "thisDevice": "bu qurilma",
     "switchOff": "O'chirish"
+  },
+  "delivery": {
+    "title": "Buyurtma turi",
+    "dineIn": "Stolda / olib ketish",
+    "homeDelivery": "Uyga yetkazish",
+    "name": "Ism familiya",
+    "phone": "Telefon",
+    "address": "To'liq manzil (ko'cha, uy, xonadon)",
+    "minOrder": "Minimal buyurtma: {{amount}}",
+    "whatsapp": "WhatsApp orqali buyurtma",
+    "incomplete": "Yetkazish uchun ism, telefon va to'liq manzilni kiriting.",
+    "belowMin": "Savat summasi minimal buyurtmadan kam."
   }
 }

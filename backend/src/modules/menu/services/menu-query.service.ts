@@ -354,6 +354,11 @@ export class MenuQueryService {
       },
       enableCustomerOrdering: posSettings.enableCustomerOrdering,
       enableTablelessMode: posSettings.enableTablelessMode,
+      // Kendi online paket siparişi + WhatsApp sipariş (public, no secrets).
+      enableOnlineDelivery: !!posSettings.enableOnlineDelivery,
+      onlineDeliveryMinOrder: Number(posSettings.onlineDeliveryMinOrder ?? 0),
+      onlineDeliveryNote: posSettings.onlineDeliveryNote ?? null,
+      whatsappOrderNumber: posSettings.whatsappOrderNumber ?? null,
       // Self-pay shows only when the restaurant connected its own
       // PayTR/iyzico account (money never goes through HummyTummy).
       enableCustomerSelfPay:
