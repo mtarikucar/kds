@@ -845,6 +845,19 @@
     "copy": "Nusxalash",
     "copied": "Nusxalandi",
     "moneyNote": "Kalitlaringiz shifrlangan holda saqlanadi va qayta ko'rsatilmaydi. Saqlashda provayder orqali tekshiriladi; noto'g'ri kalitlar saqlanmaydi.",
-    "requiredForSelfPay": "Stolda to'lovni yoqish uchun avval quyida o'z PayTR yoki iyzico hisobingizni ulang."
+    "requiredForSelfPay": "Stolda to'lovni yoqish uchun avval quyida o'z PayTR yoki iyzico hisobingizni ulang.",
+    "bankPos": "Bankning virtual POS terminali",
+    "bankName": "Bank",
+    "nestpayClientId": "Do'kon raqami (Client ID)",
+    "garantiMerchantId": "Savdo nuqtasi raqami",
+    "garantiTerminalId": "Terminal raqami",
+    "garantiProvisionPassword": "PROVAUT paroli",
+    "bankStoreKey": "3D xavfsizlik kaliti (Store Key)",
+    "testModeBank": "Bank test muhiti (haqiqiy pul yechilmaydi)",
+    "bankHowTitle": "Bankdan nima so'rash kerak",
+    "bankHowNestpay": "Terminal olgan bankingizdan \"3D Pay Hosting\" virtual POS so'rang. Karta bankning o'z sahifasida kiritiladi. Do'kon raqami va 3D kaliti bankning virtual POS panelida.",
+    "bankHowGaranti": "Garanti BBVA'dan \"Umumiy to'lov sahifasi (3D_OOS_PAY)\" virtual POS so'rang. Kerakli ma'lumotlar Garanti panelida.",
+    "bankCallbackBody": "Bank ruxsat etilgan qaytish manzilini so'rasa, shuni bering:",
+    "bankVerifyNote": "Banklar kartasiz kalitni tekshirishga ruxsat bermaydi, faqat format tekshiriladi. Kalit noto'g'ri bo'lsa, birinchi to'lovda bank xato beradi va pul yechilmaydi."
   }
 }

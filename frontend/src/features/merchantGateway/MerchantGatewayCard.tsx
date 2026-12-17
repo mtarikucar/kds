@@ -12,6 +12,8 @@ import Button from "../../components/ui/Button";
 import { useAuthStore } from "../../store/authStore";
 import { UserRole } from "../../types";
 import {
+  BANK_OPTIONS,
+  type MerchantGatewayProvider,
   useMerchantGateway,
   useRemoveMerchantGateway,
   useSaveMerchantGateway,
@@ -19,8 +21,8 @@ import {
 } from "./merchantGatewayApi";
 
 /**
- * "Masadan ödeme hesabı": the restaurant connects its OWN PayTR or iyzico
- * account, so a diner's QR card payment goes straight to the restaurant.
+ * "Masadan ödeme hesabı": the restaurant connects its OWN PayTR, iyzico or
+ * bank virtual-POS account, so a diner's QR card payment goes straight to the restaurant.
  * HummyTummy never touches the money. Admin only (the endpoints are too).
  */
 const MerchantGatewayCard = () => {
@@ -36,7 +38,7 @@ const MerchantGatewayForm = () => {
   const remove = useRemoveMerchantGateway();
 
   const s = status.data;
-  const [provider, setProvider] = useState<"paytr" | "iyzico">("paytr");
+  const [provider, setProvider] = useState<MerchantGatewayProvider>("paytr");
   const [merchantId, setMerchantId] = useState("");
   const [merchantKey, setMerchantKey] = useState("");
   const [merchantSalt, setMerchantSalt] = useState("");
@@ -44,6 +46,11 @@ const MerchantGatewayForm = () => {
   const [apiKey, setApiKey] = useState("");
   const [secretKey, setSecretKey] = useState("");
   const [testMode, setTestMode] = useState(false);
+  const [bank, setBank] = useState("isbank");
+  const [bankMerchantId, setBankMerchantId] = useState("");
+  const [bankTerminalId, setBankTerminalId] = useState("");
+  const [bankProvisionPassword, setBankProvisionPassword] = useState("");
+  const [bankStoreKey, setBankStoreKey] = useState("");
 
   useEffect(() => {
     if (!s) return;
@@ -51,16 +58,30 @@ const MerchantGatewayForm = () => {
     setMerchantId(s.paytr.merchantId);
     setIntegration(s.paytr.integration);
     setTestMode(s.testMode);
+    if (s.bank?.bank) setBank(s.bank.bank);
+    setBankMerchantId(s.bank?.merchantId ?? "");
+    setBankTerminalId(s.bank?.terminalId ?? "");
   }, [s]);
 
   const same = s?.provider === provider;
+  const isGaranti =
+    BANK_OPTIONS.find((b) => b.code === bank)?.platform === "garanti";
+  // A stored bank secret only counts for the same bank.
+  const sameBank = same && s?.bank?.bank === bank;
   const canSave =
     provider === "paytr"
       ? merchantId.trim() &&
         (merchantKey.trim() || (same && s?.paytr.hasMerchantKey)) &&
         (merchantSalt.trim() || (same && s?.paytr.hasMerchantSalt))
-      : (apiKey.trim() || (same && s?.iyzico.hasApiKey)) &&
-        (secretKey.trim() || (same && s?.iyzico.hasSecretKey));
+      : provider === "bank"
+        ? bankMerchantId.trim() &&
+          (bankStoreKey.trim() || (sameBank && s?.bank?.hasStoreKey)) &&
+          (!isGaranti ||
+            (bankTerminalId.trim() &&
+              (bankProvisionPassword.trim() ||
+                (sameBank && s?.bank?.hasProvisionPassword))))
+        : (apiKey.trim() || (same && s?.iyzico.hasApiKey)) &&
+          (secretKey.trim() || (same && s?.iyzico.hasSecretKey));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,18 +96,32 @@ const MerchantGatewayForm = () => {
             integration,
             testMode,
           }
-        : {
-            provider,
-            apiKey: apiKey.trim() || undefined,
-            secretKey: secretKey.trim() || undefined,
-            testMode,
-          },
+        : provider === "bank"
+          ? {
+              provider,
+              bank,
+              bankMerchantId: bankMerchantId.trim(),
+              bankTerminalId: isGaranti ? bankTerminalId.trim() : undefined,
+              bankProvisionPassword: isGaranti
+                ? bankProvisionPassword.trim() || undefined
+                : undefined,
+              bankStoreKey: bankStoreKey.trim() || undefined,
+              testMode,
+            }
+          : {
+              provider,
+              apiKey: apiKey.trim() || undefined,
+              secretKey: secretKey.trim() || undefined,
+              testMode,
+            },
       {
         onSuccess: () => {
           setMerchantKey("");
           setMerchantSalt("");
           setApiKey("");
           setSecretKey("");
+          setBankStoreKey("");
+          setBankProvisionPassword("");
         },
       },
     );
@@ -113,7 +148,12 @@ const MerchantGatewayForm = () => {
           {s?.enabled && (
             <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
               {t("merchantGateway.connected", {
-                provider: s.provider === "iyzico" ? "iyzico" : "PayTR",
+                provider:
+                  s.provider === "iyzico"
+                    ? "iyzico"
+                    : s.provider === "bank"
+                      ? (s.bank?.bankName ?? t("merchantGateway.bankPos"))
+                      : "PayTR",
               })}
             </span>
           )}
@@ -135,12 +175,13 @@ const MerchantGatewayForm = () => {
             <select
               value={provider}
               onChange={(e) =>
-                setProvider(e.target.value as "paytr" | "iyzico")
+                setProvider(e.target.value as MerchantGatewayProvider)
               }
               className={field}
             >
               <option value="paytr">PayTR</option>
               <option value="iyzico">iyzico</option>
+              <option value="bank">{t("merchantGateway.bankPos")}</option>
             </select>
           </label>
 
@@ -203,6 +244,81 @@ const MerchantGatewayForm = () => {
                 />
               </label>
             </>
+          ) : provider === "bank" ? (
+            <>
+              <label className="flex flex-col text-xs sm:col-span-2">
+                <span className="mb-1 text-slate-600">
+                  {t("merchantGateway.bankName")}
+                </span>
+                <select
+                  value={bank}
+                  onChange={(e) => setBank(e.target.value)}
+                  className={field}
+                >
+                  {BANK_OPTIONS.map((b) => (
+                    <option key={b.code} value={b.code}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col text-xs">
+                <span className="mb-1 text-slate-600">
+                  {isGaranti
+                    ? t("merchantGateway.garantiMerchantId")
+                    : t("merchantGateway.nestpayClientId")}
+                </span>
+                <input
+                  value={bankMerchantId}
+                  inputMode="numeric"
+                  onChange={(e) => setBankMerchantId(e.target.value)}
+                  className={field}
+                />
+              </label>
+              <label className="flex flex-col text-xs">
+                <span className="mb-1 text-slate-600">
+                  {t("merchantGateway.bankStoreKey")}
+                </span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={bankStoreKey}
+                  onChange={(e) => setBankStoreKey(e.target.value)}
+                  placeholder={sameBank && s?.bank?.hasStoreKey ? kept : ""}
+                  className={field}
+                />
+              </label>
+              {isGaranti && (
+                <>
+                  <label className="flex flex-col text-xs">
+                    <span className="mb-1 text-slate-600">
+                      {t("merchantGateway.garantiTerminalId")}
+                    </span>
+                    <input
+                      value={bankTerminalId}
+                      inputMode="numeric"
+                      onChange={(e) => setBankTerminalId(e.target.value)}
+                      className={field}
+                    />
+                  </label>
+                  <label className="flex flex-col text-xs">
+                    <span className="mb-1 text-slate-600">
+                      {t("merchantGateway.garantiProvisionPassword")}
+                    </span>
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      value={bankProvisionPassword}
+                      onChange={(e) => setBankProvisionPassword(e.target.value)}
+                      placeholder={
+                        sameBank && s?.bank?.hasProvisionPassword ? kept : ""
+                      }
+                      className={field}
+                    />
+                  </label>
+                </>
+              )}
+            </>
           ) : (
             <>
               <label className="flex flex-col text-xs">
@@ -243,7 +359,9 @@ const MerchantGatewayForm = () => {
             <span className="text-slate-600">
               {provider === "paytr"
                 ? t("merchantGateway.testModePaytr")
-                : t("merchantGateway.testModeIyzico")}
+                : provider === "bank"
+                  ? t("merchantGateway.testModeBank")
+                  : t("merchantGateway.testModeIyzico")}
             </span>
           </label>
 
@@ -306,6 +424,40 @@ const MerchantGatewayForm = () => {
             </div>
             <p className="mt-2 text-slate-500">
               {t("merchantGateway.paytrNotifyWarning")}
+            </p>
+          </div>
+        )}
+
+        {provider === "bank" && (
+          <div className="rounded border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+            <p className="mb-1 font-medium">
+              {t("merchantGateway.bankHowTitle")}
+            </p>
+            <p className="mb-2">
+              {isGaranti
+                ? t("merchantGateway.bankHowGaranti")
+                : t("merchantGateway.bankHowNestpay")}
+            </p>
+            {s?.bank?.callbackUrl && (
+              <>
+                <p className="mb-1">{t("merchantGateway.bankCallbackBody")}</p>
+                <div className="flex items-center gap-2">
+                  <code className="break-all rounded bg-white px-2 py-1">
+                    {s.bank.callbackUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => copy(s.bank!.callbackUrl)}
+                    className="shrink-0 rounded p-1 hover:bg-slate-200"
+                    aria-label={t("merchantGateway.copy")}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
+            )}
+            <p className="mt-2 text-slate-500">
+              {t("merchantGateway.bankVerifyNote")}
             </p>
           </div>
         )}

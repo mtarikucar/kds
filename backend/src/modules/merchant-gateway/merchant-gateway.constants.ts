@@ -1,9 +1,10 @@
 import type { PrismaService } from "../../prisma/prisma.service";
+import type { BankPosCredentials } from "./bank-pos";
 
 /**
  * QR self-pay ("Masadan ödeme") is collected ONLY through the restaurant's
  * own virtual-POS account. HummyTummy never holds the diner's money: the
- * restaurant enters its PayTR or iyzico API keys, and every self-pay intent
+ * restaurant enters its PayTR, iyzico or bank virtual-POS keys, and every self-pay intent
  * is minted, verified and settled with those keys.
  *
  * Stored in IntegrationSettings (tenant-wide row, branchId null) with the
@@ -11,10 +12,11 @@ import type { PrismaService } from "../../prisma/prisma.service";
  */
 export const MERCHANT_GATEWAY_INTEGRATION_TYPE = "SELF_PAY_GATEWAY";
 
-export type MerchantGatewayProvider = "paytr" | "iyzico";
+export type MerchantGatewayProvider = "paytr" | "iyzico" | "bank";
 export const MERCHANT_GATEWAY_PROVIDERS: MerchantGatewayProvider[] = [
   "paytr",
   "iyzico",
+  "bank",
 ];
 
 export interface PaytrMerchantConfig {
@@ -34,7 +36,15 @@ export interface IyzicoMerchantConfig {
   sandbox: boolean;
 }
 
-export type MerchantGatewayConfig = PaytrMerchantConfig | IyzicoMerchantConfig;
+/** The restaurant's own bank virtual POS (see bank-pos.ts). */
+export interface BankMerchantConfig extends BankPosCredentials {
+  provider: "bank";
+}
+
+export type MerchantGatewayConfig =
+  | PaytrMerchantConfig
+  | IyzicoMerchantConfig
+  | BankMerchantConfig;
 
 /**
  * Cheap existence check for read paths (QR menu, payable-items) that only

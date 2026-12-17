@@ -8,7 +8,7 @@ import { getApiErrorMessage } from "../../lib/api-error";
 export interface MerchantGatewayStatus {
   configured: boolean;
   enabled: boolean;
-  provider: "paytr" | "iyzico" | null;
+  provider: MerchantGatewayProvider | null;
   testMode: boolean;
   paytr: {
     merchantId: string;
@@ -18,18 +18,54 @@ export interface MerchantGatewayStatus {
     notificationUrl: string;
   };
   iyzico: { hasApiKey: boolean; hasSecretKey: boolean };
+  bank?: {
+    bank: string | null;
+    bankName: string | null;
+    platform: "nestpay" | "garanti" | null;
+    merchantId: string;
+    terminalId: string;
+    hasStoreKey: boolean;
+    hasProvisionPassword: boolean;
+    callbackUrl: string;
+  };
   verifiedAt: string | null;
   verifyMessage: string | null;
 }
 
+export type MerchantGatewayProvider = "paytr" | "iyzico" | "bank";
+
+/**
+ * Bank virtual POS platforms we can drive in hosted-page mode (the card is
+ * typed on the bank's own page). Codes match backend bank-pos.ts.
+ */
+export const BANK_OPTIONS: Array<{
+  code: string;
+  name: string;
+  platform: "nestpay" | "garanti";
+}> = [
+  { code: "isbank", name: "Türkiye İş Bankası", platform: "nestpay" },
+  { code: "akbank", name: "Akbank", platform: "nestpay" },
+  { code: "garanti", name: "Garanti BBVA", platform: "garanti" },
+  { code: "halkbank", name: "Halkbank", platform: "nestpay" },
+  { code: "ziraat", name: "Ziraat Bankası", platform: "nestpay" },
+  { code: "teb", name: "TEB", platform: "nestpay" },
+  { code: "qnb", name: "QNB", platform: "nestpay" },
+  { code: "sekerbank", name: "Şekerbank", platform: "nestpay" },
+];
+
 export interface SaveMerchantGateway {
-  provider: "paytr" | "iyzico";
+  provider: MerchantGatewayProvider;
   merchantId?: string;
   merchantKey?: string;
   merchantSalt?: string;
   integration?: "iframe" | "direct";
   apiKey?: string;
   secretKey?: string;
+  bank?: string;
+  bankMerchantId?: string;
+  bankTerminalId?: string;
+  bankProvisionPassword?: string;
+  bankStoreKey?: string;
   testMode?: boolean;
 }
 

@@ -7,11 +7,12 @@ import {
   Length,
   Matches,
 } from "class-validator";
+import { BANK_CODES } from "../bank-pos";
 
 export class SaveMerchantGatewayDto {
-  @ApiProperty({ enum: ["paytr", "iyzico"] })
-  @IsIn(["paytr", "iyzico"])
-  provider: "paytr" | "iyzico";
+  @ApiProperty({ enum: ["paytr", "iyzico", "bank"] })
+  @IsIn(["paytr", "iyzico", "bank"])
+  provider: "paytr" | "iyzico" | "bank";
 
   // ── PayTR ──────────────────────────────────────────────────────────
   @ApiPropertyOptional({ description: "PayTR Mağaza No (merchant_id)" })
@@ -58,9 +59,50 @@ export class SaveMerchantGatewayDto {
   @Length(0, 256)
   secretKey?: string;
 
+  // ── bank virtual POS ───────────────────────────────────────────────
+  @ApiPropertyOptional({ enum: BANK_CODES })
+  @IsOptional()
+  @IsIn(BANK_CODES)
+  bank?: string;
+
+  @ApiPropertyOptional({
+    description: "Nestpay: Mağaza No (Client ID). Garanti BBVA: Üye İşyeri No.",
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{0,20}$/, {
+    message: "Mağaza / Üye İşyeri No yalnızca rakam olmalı",
+  })
+  bankMerchantId?: string;
+
+  @ApiPropertyOptional({ description: "Garanti BBVA: Terminal No" })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{0,9}$/, { message: "Terminal No yalnızca rakam olmalı" })
+  bankTerminalId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Garanti BBVA: PROVAUT şifresi. Leave empty to keep the stored one.",
+  })
+  @IsOptional()
+  @IsString()
+  @Length(0, 128)
+  bankProvisionPassword?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "3D Secure store key (Nestpay) / 3D güvenlik anahtarı (Garanti). Leave empty to keep the stored one.",
+  })
+  @IsOptional()
+  @IsString()
+  @Length(0, 128)
+  bankStoreKey?: string;
+
   // ── common ─────────────────────────────────────────────────────────
   @ApiPropertyOptional({
-    description: "PayTR test mode / iyzico sandbox. Default false (live).",
+    description:
+      "PayTR test mode / iyzico sandbox / bank test gate. Default false (live).",
   })
   @IsOptional()
   @IsBoolean()
