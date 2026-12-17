@@ -1737,6 +1737,9 @@ model PosSettings {
   coverChargePerGuest           Decimal @default(0) @db.Decimal(10, 2)
   // Servis ücreti: percent of the discounted items total on dine-in orders (0 = off).
   serviceChargePercent          Decimal @default(0) @db.Decimal(5, 2)
+  // Sadakat kuralları (puan oranı, puan değeri, kademe eşik/çarpanları,
+  // bonuslar). Null/eksik alanlar kod içindeki varsayılanlara düşer.
+  loyaltySettings               Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
 

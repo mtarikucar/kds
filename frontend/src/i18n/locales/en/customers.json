@@ -86,5 +86,32 @@
         "DIGITAL": "Digital"
       }
     }
+  },
+  "loyaltySettings": {
+    "open": "Loyalty rules",
+    "title": "Loyalty rules",
+    "help": "Set how many points customers earn and what a point is worth. Changes apply to new sales.",
+    "fields": {
+      "pointsPerCurrencyUnit": "Points per 1 unit spent",
+      "currencyPerPoint": "Value of 1 point",
+      "minRedeemPoints": "Minimum points to redeem",
+      "welcomeBonus": "Welcome points",
+      "birthdayBonus": "Birthday points"
+    },
+    "example": "Example: a 100 spend earns {{earn}} points, worth {{value}} at the till.",
+    "tiers": "Tiers",
+    "threshold": "Lifetime points needed",
+    "multiplier": "Earning multiplier",
+    "tierNames": {
+      "BRONZE": "Bronze",
+      "SILVER": "Silver",
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum"
+    },
+    "tiersHelp": "Customers move up automatically; higher tiers earn points faster.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saved": "Loyalty rules saved",
+    "saveFailed": "Could not save loyalty rules"
   }
 }

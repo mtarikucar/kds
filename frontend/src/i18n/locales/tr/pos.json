@@ -216,7 +216,9 @@
     "unknownProduct": "Bilinmeyen Ürün",
     "tablelessOrder": "Masasız Sipariş",
     "bringCardTerminal": "Kartla ödeyecek: POS cihazını götürün",
-    "payingCash": "Nakit ödeyecek"
+    "payingCash": "Nakit ödeyecek",
+    "payingPoints": "Puanıyla ödemek istiyor",
+    "pointsCustomer": "{{name}} {{phone}} · {{points}} puan. Ödeme ekranında \"Müşteri puanıyla öde\"yi kullanın."
   },
   "tableSelection": {
     "title": "Masa Seçin",
@@ -488,5 +490,15 @@
     "comp": "İkram",
     "compOn": "İkram edildi",
     "compToggle": "İkram et / ikramı kaldır"
+  },
+  "bankUnresolved": {
+    "text": "{{where}}: {{time}}'de bankayla {{amount}} ödeme başlatıldı, bankadan sonuç gelmedi. Banka panelinden kontrol edin.",
+    "table": "Masa {{n}}",
+    "paid": "Bankada ödendi",
+    "notPaid": "Ödenmedi",
+    "askManager": "Yöneticiye haber verin",
+    "markedPaid": "Ödeme alındı olarak işlendi",
+    "markedNotPaid": "Ödenmedi olarak kapatıldı",
+    "failed": "İşlenemedi"
   }
 }

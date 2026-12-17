@@ -40,7 +40,6 @@ import {
   reverseAccountCharge,
 } from "../../customers/account/customer-account.ledger";
 import {
-  pointsForAmount,
   refundLoyaltyPoints,
   spendLoyaltyPoints,
 } from "../../customers/loyalty-tender";
@@ -399,10 +398,6 @@ export class PaymentsService {
           throw new BadRequestException(
             "Select the customer whose points pay the bill",
           );
-        }
-        if (createPaymentDto.method === PaymentMethod.LOYALTY) {
-          // Fails fast on an amount that isn't a whole number of points.
-          pointsForAmount(createPaymentDto.amount);
         }
         if (createPaymentDto.method === PaymentMethod.HOUSE) {
           throw new BadRequestException(

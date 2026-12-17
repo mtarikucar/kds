@@ -86,5 +86,32 @@
         "DIGITAL": "Dijital"
       }
     }
+  },
+  "loyaltySettings": {
+    "open": "Sadakat kuralları",
+    "title": "Sadakat kuralları",
+    "help": "Müşterinin kaç puan kazanacağını ve bir puanın kaç TL ettiğini belirleyin. Değişiklik yeni satışlarda geçerli olur.",
+    "fields": {
+      "pointsPerCurrencyUnit": "1 TL harcamaya puan",
+      "currencyPerPoint": "1 puanın değeri (TL)",
+      "minRedeemPoints": "Kullanmak için en az puan",
+      "welcomeBonus": "Hoş geldin puanı",
+      "birthdayBonus": "Doğum günü puanı"
+    },
+    "example": "Örnek: 100 TL harcama {{earn}} puan kazandırır, kasada {{value}} TL değerindedir.",
+    "tiers": "Kademeler",
+    "threshold": "Gereken toplam puan",
+    "multiplier": "Kazanç çarpanı",
+    "tierNames": {
+      "BRONZE": "Bronz",
+      "SILVER": "Gümüş",
+      "GOLD": "Altın",
+      "PLATINUM": "Platin"
+    },
+    "tiersHelp": "Müşteri kademeyi kendiliğinden atlar; üst kademeler daha hızlı puan kazanır.",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "saved": "Sadakat kuralları kaydedildi",
+    "saveFailed": "Sadakat kuralları kaydedilemedi"
   }
 }

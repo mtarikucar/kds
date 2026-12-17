@@ -184,8 +184,12 @@ export class CustomerPublicController {
   @Get("loyalty/config")
   @Throttle({ default: { limit: 180, ttl: 60_000 } })
   @ApiOperation({ summary: "Get loyalty program configuration" })
-  async getLoyaltyConfig() {
-    return this.loyaltyService.getLoyaltyConfig();
+  async getLoyaltyConfig(@Query("sessionId") sessionId?: string) {
+    // With a session: that business's own rules; without: the defaults.
+    const session = sessionId
+      ? await this.sessionService.requireSession(sessionId).catch(() => null)
+      : null;
+    return this.loyaltyService.getLoyaltyConfig(session?.tenantId);
   }
 
   @Get("loyalty/tier")

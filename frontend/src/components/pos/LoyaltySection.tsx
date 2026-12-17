@@ -4,21 +4,26 @@ import { Gift, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import Button from '../ui/Button';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
-import { useCustomerSearch } from '../../features/customers/customersApi';
+import { useCustomerSearch, useLoyaltySettings } from '../../features/customers/customersApi';
 import { useCreatePayment } from '../../features/orders/ordersApi';
 import { PaymentMethod, type Customer } from '../../types';
 
-/** 10 points = 1 lira (backend LOYALTY_CONFIG.currencyPerPoint = 0.10). */
+/** Default: 10 points = 1 lira. Each business can change it in Loyalty rules. */
 export const LIRA_PER_POINT = 0.1;
 
 /**
  * Lira value of `points`, capped at what is still due and rounded DOWN to a
  * whole number of points so the server never sees a fractional point.
  */
-export function loyaltyPayable(points: number, due: number): { points: number; amount: number } {
-  const maxPointsForDue = Math.floor(Math.round(due * 100) / 10); // due / 0.10
+export function loyaltyPayable(
+  points: number,
+  due: number,
+  perPoint: number = LIRA_PER_POINT,
+): { points: number; amount: number } {
+  const centsPerPoint = Math.max(1, Math.round(perPoint * 100));
+  const maxPointsForDue = Math.floor(Math.round(due * 100) / centsPerPoint);
   const use = Math.max(0, Math.min(Math.floor(points), maxPointsForDue));
-  return { points: use, amount: Math.round(use * 10) / 100 };
+  return { points: use, amount: (use * centsPerPoint) / 100 };
 }
 
 interface Props {
@@ -40,6 +45,8 @@ const LoyaltySection = ({ orderId, total, onPaid }: Props) => {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const { data, isLoading } = useCustomerSearch(open ? search : '');
   const createPayment = useCreatePayment();
+  const { data: loyaltyRules } = useLoyaltySettings(open);
+  const perPoint = loyaltyRules?.currencyPerPoint ?? LIRA_PER_POINT;
   const customers = (data?.data ?? []).filter((c) => (c.loyaltyPoints ?? 0) > 0);
 
   if (total <= 0) return null;
@@ -58,7 +65,7 @@ const LoyaltySection = ({ orderId, total, onPaid }: Props) => {
     );
   }
 
-  const pay = customer ? loyaltyPayable(customer.loyaltyPoints ?? 0, total) : null;
+  const pay = customer ? loyaltyPayable(customer.loyaltyPoints ?? 0, total, perPoint) : null;
 
   const spend = () => {
     if (!customer || !pay || pay.points <= 0) return;
@@ -119,7 +126,7 @@ const LoyaltySection = ({ orderId, total, onPaid }: Props) => {
                 <span className="text-xs text-slate-600">
                   {t('payment.loyalty.points', {
                     points: c.loyaltyPoints,
-                    amount: formatPrice((c.loyaltyPoints ?? 0) * LIRA_PER_POINT),
+                    amount: formatPrice((c.loyaltyPoints ?? 0) * perPoint),
                   })}
                 </span>
               </button>

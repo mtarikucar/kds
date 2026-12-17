@@ -84,7 +84,9 @@ const OrderTrackingPage = () => {
   const handleRequestBill = async (paymentMethod?: BillPaymentMethod) => {
     // onClick handlers may pass an event: only a real choice goes to the API.
     const method =
-      paymentMethod === 'CARD' || paymentMethod === 'CASH' ? paymentMethod : undefined;
+      paymentMethod === 'CARD' || paymentMethod === 'CASH' || paymentMethod === 'POINTS'
+        ? paymentMethod
+        : undefined;
     if (!sessionId || !tenantId) {
       toast.error(t('messages.operationFailed'));
       return;
@@ -115,6 +117,8 @@ const OrderTrackingPage = () => {
       toast.success(
         method === 'CARD'
           ? t('bill.requestSuccessCard')
+          : method === 'POINTS'
+          ? t('bill.requestSuccessPoints')
           : t('bill.requestSuccess'),
       );
     } catch (error) {

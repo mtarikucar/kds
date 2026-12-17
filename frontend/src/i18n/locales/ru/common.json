@@ -1350,7 +1350,10 @@
     "payByCardHint": "Официант принесёт терминал",
     "payByCash": "Наличными",
     "payByCashHint": "Официант принесёт счёт",
-    "requestSuccessCard": "Счёт запрошен, официант несёт терминал"
+    "requestSuccessCard": "Счёт запрошен, официант несёт терминал",
+    "payByPoints": "Баллами",
+    "payByPointsHint": "Баллы спишутся со счёта, остаток оплатите",
+    "requestSuccessPoints": "Счёт запрошен, официант спишет ваши баллы"
   },
   "payment": {
     "errors": {
