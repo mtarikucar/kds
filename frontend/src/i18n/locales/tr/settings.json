@@ -817,7 +817,7 @@
     "title": "Masadan ödeme hesabı",
     "connected": "{{provider}} bağlı",
     "testModeBadge": "Test modu",
-    "intro": "Misafirleriniz QR menüden hesabı kendi telefonlarından kartla öder; para doğrudan sizin PayTR veya iyzico hesabınıza geçer. HummyTummy paranıza hiç dokunmaz ve komisyon almaz; sanal POS komisyonunu kendi sağlayıcınız keser.",
+    "intro": "Misafirleriniz QR menüden hesabı kendi telefonlarından kartla öder; para doğrudan sizin PayTR, iyzico ya da bankanızın sanal POS hesabına geçer. HummyTummy paranıza hiç dokunmaz ve komisyon almaz; sanal POS komisyonunu kendi sağlayıcınız keser.",
     "provider": "Sanal POS sağlayıcınız",
     "paytrMerchantId": "Mağaza No (merchant_id)",
     "paytrMerchantKey": "Mağaza Parola (merchant_key)",
@@ -845,6 +845,19 @@
     "copy": "Kopyala",
     "copied": "Kopyalandı",
     "moneyNote": "Anahtarlarınız şifrelenerek saklanır ve bir daha gösterilmez. Kaydederken sağlayıcıya doğrulatılır; hatalıysa kaydedilmez.",
-    "requiredForSelfPay": "Masadan ödemeyi açmak için önce aşağıdan kendi PayTR veya iyzico hesabınızı bağlayın."
+    "requiredForSelfPay": "Masadan ödemeyi açmak için önce aşağıdan kendi PayTR, iyzico ya da banka sanal POS hesabınızı bağlayın.",
+    "bankPos": "Banka sanal POS'u",
+    "bankName": "Banka",
+    "nestpayClientId": "Mağaza No (Client ID)",
+    "garantiMerchantId": "Üye İşyeri No",
+    "garantiTerminalId": "Terminal No",
+    "garantiProvisionPassword": "PROVAUT şifresi",
+    "bankStoreKey": "3D Güvenlik Anahtarı (Store Key)",
+    "testModeBank": "Bankanın test ortamı (gerçek para çekilmez; canlıya geçince kapatın)",
+    "bankHowTitle": "Bankanızdan ne istemelisiniz",
+    "bankHowNestpay": "POS'unuzu aldığınız bankadan \"3D Pay Hosting\" yetkili sanal POS isteyin. Kart bilgisi bankanın kendi ödeme sayfasında girilir. Mağaza No ve 3D Güvenlik Anahtarı (Store Key) bankanın size verdiği sanal POS panelinde yer alır.",
+    "bankHowGaranti": "Garanti BBVA'dan \"Ortak Ödeme Sayfası (3D_OOS_PAY)\" yetkili sanal POS isteyin. Üye İşyeri No, Terminal No, PROVAUT şifresi ve 3D Güvenlik Anahtarı Garanti sanal POS panelinizde yer alır.",
+    "bankCallbackBody": "Banka izinli dönüş adresi sorarsa bu adresi verin:",
+    "bankVerifyNote": "Bankalar kart olmadan anahtar denemeye izin vermediği için yalnızca biçim kontrol edilir. Anahtar yanlışsa ilk ödemede banka hata verir ve para çekilmez; bu yüzden ilk gün küçük bir tutarla deneyin."
   }
 }

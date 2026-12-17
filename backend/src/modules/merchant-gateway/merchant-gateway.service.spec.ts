@@ -48,6 +48,75 @@ describe("MerchantGatewayService", () => {
     );
   });
 
+  it("connects a Nestpay bank virtual POS with the store key encrypted", async () => {
+    const status = await svc.save(TENANT, {
+      provider: "bank",
+      bank: "isbank",
+      bankMerchantId: "700100000",
+      bankStoreKey: "STORE-SECRET",
+    });
+    expect(JSON.stringify(row.config)).not.toContain("STORE-SECRET");
+    expect(JSON.stringify(status)).not.toContain("STORE-SECRET");
+    expect(status).toMatchObject({
+      enabled: true,
+      provider: "bank",
+      bank: {
+        bank: "isbank",
+        platform: "nestpay",
+        merchantId: "700100000",
+        hasStoreKey: true,
+      },
+    });
+    const cfg = await svc.load(TENANT);
+    expect(cfg).toMatchObject({
+      provider: "bank",
+      bank: "isbank",
+      merchantId: "700100000",
+      storeKey: "STORE-SECRET",
+    });
+  });
+
+  it("requires terminal no and PROVAUT password for Garanti BBVA", async () => {
+    await expect(
+      svc.save(TENANT, {
+        provider: "bank",
+        bank: "garanti",
+        bankMerchantId: "7000679",
+        bankStoreKey: "12345678",
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    const status = await svc.save(TENANT, {
+      provider: "bank",
+      bank: "garanti",
+      bankMerchantId: "7000679",
+      bankTerminalId: "30691298",
+      bankProvisionPassword: "PROV-SECRET",
+      bankStoreKey: "12345678",
+    });
+    expect(status.bank).toMatchObject({
+      platform: "garanti",
+      terminalId: "30691298",
+      hasProvisionPassword: true,
+    });
+    expect(JSON.stringify(row.config)).not.toContain("PROV-SECRET");
+  });
+
+  it("does not carry one bank's store key over to another bank", async () => {
+    await svc.save(TENANT, {
+      provider: "bank",
+      bank: "isbank",
+      bankMerchantId: "700100000",
+      bankStoreKey: "STORE-SECRET",
+    });
+    await expect(
+      svc.save(TENANT, {
+        provider: "bank",
+        bank: "akbank",
+        bankMerchantId: "700100000",
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it("stores PayTR secrets encrypted and never returns them", async () => {
     const status = await svc.save(TENANT, {
       provider: "paytr",

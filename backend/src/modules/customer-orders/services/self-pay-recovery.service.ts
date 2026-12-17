@@ -149,6 +149,11 @@ export class SelfPayRecoveryService {
           where: {
             createdAt: { gte: graceFloor },
             merchantOid: { startsWith: "SP" },
+            // Bank virtual-POS intents settle only from the bank's signed
+            // callback (bank 3-D gates offer no status query with the
+            // keys we hold), so there is nothing to ask here. Written as
+            // an OR so legacy rows with gateway NULL stay included.
+            AND: [{ OR: [{ gateway: null }, { gateway: { not: "bank" } }] }],
             OR: [
               // A late/lost callback on an expired intent.
               {

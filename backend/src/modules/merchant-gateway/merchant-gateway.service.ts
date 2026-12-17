@@ -10,7 +10,9 @@ import {
   PaytrMerchantOverride,
 } from "../payments/adapters/paytr.adapter";
 import { IyzicoClient } from "./iyzico.client";
+import { checkBankCredentials, findBank } from "./bank-pos";
 import {
+  BankMerchantConfig,
   IyzicoMerchantConfig,
   MERCHANT_GATEWAY_INTEGRATION_TYPE,
   MerchantGatewayConfig,
@@ -27,6 +29,11 @@ interface StoredConfig {
   integration?: "iframe" | "direct";
   apiKeyEnc?: string;
   secretKeyEnc?: string;
+  bank?: string;
+  bankMerchantId?: string;
+  bankTerminalId?: string;
+  bankProvisionPasswordEnc?: string;
+  bankStoreKeyEnc?: string;
   testMode?: boolean;
   verifiedAt?: string | null;
   verifyMessage?: string | null;
@@ -79,6 +86,16 @@ export class MerchantGatewayService {
     return `${this.apiBaseUrl()}/api/webhooks/iyzico/self-pay/${tenantId}?oid=${merchantOid}`;
   }
 
+  /** Our page that posts the signed form to the bank's 3-D gate. */
+  bankStartUrl(tenantId: string, merchantOid: string, token: string): string {
+    return `${this.apiBaseUrl()}/api/webhooks/bank-pos/self-pay/${tenantId}/start?oid=${merchantOid}&t=${token}`;
+  }
+
+  /** Where the bank posts the signed payment result (ok and fail). */
+  bankCallbackUrl(tenantId: string, merchantOid: string): string {
+    return `${this.apiBaseUrl()}/api/webhooks/bank-pos/self-pay/${tenantId}?oid=${merchantOid}`;
+  }
+
   async getStatus(tenantId: string) {
     const row = await this.findRow(tenantId);
     const cfg = (row?.config ?? {}) as StoredConfig;
@@ -98,6 +115,17 @@ export class MerchantGatewayService {
       iyzico: {
         hasApiKey: Boolean(cfg.apiKeyEnc),
         hasSecretKey: Boolean(cfg.secretKeyEnc),
+      },
+      bank: {
+        bank: cfg.bank ?? null,
+        bankName: findBank(cfg.bank)?.name ?? null,
+        platform: findBank(cfg.bank)?.platform ?? null,
+        merchantId: cfg.bankMerchantId ?? "",
+        terminalId: cfg.bankTerminalId ?? "",
+        hasStoreKey: Boolean(cfg.bankStoreKeyEnc),
+        hasProvisionPassword: Boolean(cfg.bankProvisionPasswordEnc),
+        // Some banks ask which return address to allow on the virtual POS.
+        callbackUrl: `${this.apiBaseUrl()}/api/webhooks/bank-pos/self-pay/${tenantId}`,
       },
       verifiedAt: cfg.verifiedAt ?? null,
       verifyMessage: cfg.verifyMessage ?? null,
@@ -144,6 +172,52 @@ export class MerchantGatewayService {
           dto.integration ?? (same ? prev.integration : undefined) ?? "iframe",
         testMode: dto.testMode ?? false,
       };
+    } else if (dto.provider === "bank") {
+      const bank = findBank(dto.bank ?? (same ? prev.bank : undefined));
+      if (!bank) {
+        throw new BadRequestException("Sanal POS'unuzun bankasını seçin.");
+      }
+      // Switching bank is a different account: never reuse its secrets.
+      const sameBank = same && prev.bank === bank.code;
+      const bankMerchantId =
+        dto.bankMerchantId?.trim() || (sameBank ? prev.bankMerchantId : "");
+      const bankStoreKeyEnc = this.enc(
+        tenantId,
+        "bank-store-key",
+        dto.bankStoreKey,
+        sameBank ? prev.bankStoreKeyEnc : undefined,
+      );
+      if (!bankMerchantId || !bankStoreKeyEnc) {
+        throw new BadRequestException(
+          bank.platform === "garanti"
+            ? "Garanti BBVA için Üye İşyeri No, Terminal No, PROVAUT şifresi ve 3D Güvenlik Anahtarı gerekli."
+            : `${bank.name} için Mağaza No (Client ID) ve 3D Güvenlik Anahtarı (Store Key) gerekli.`,
+        );
+      }
+      next = {
+        provider: "bank",
+        bank: bank.code,
+        bankMerchantId,
+        bankStoreKeyEnc,
+        testMode: dto.testMode ?? false,
+      };
+      if (bank.platform === "garanti") {
+        const bankTerminalId =
+          dto.bankTerminalId?.trim() || (sameBank ? prev.bankTerminalId : "");
+        const bankProvisionPasswordEnc = this.enc(
+          tenantId,
+          "bank-provision-password",
+          dto.bankProvisionPassword,
+          sameBank ? prev.bankProvisionPasswordEnc : undefined,
+        );
+        if (!bankTerminalId || !bankProvisionPasswordEnc) {
+          throw new BadRequestException(
+            "Garanti BBVA için Terminal No ve PROVAUT şifresi gerekli.",
+          );
+        }
+        next.bankTerminalId = bankTerminalId;
+        next.bankProvisionPasswordEnc = bankProvisionPasswordEnc;
+      }
     } else {
       const apiKeyEnc = this.enc(
         tenantId,
@@ -188,7 +262,9 @@ export class MerchantGatewayService {
       name:
         next.provider === "paytr"
           ? "PayTR (masadan ödeme)"
-          : "iyzico (masadan ödeme)",
+          : next.provider === "bank"
+            ? `${findBank(next.bank)?.name ?? "Banka"} sanal POS (masadan ödeme)`
+            : "iyzico (masadan ödeme)",
       config: next as any,
       isConfigured: true,
       isEnabled: true,
@@ -263,10 +339,19 @@ export class MerchantGatewayService {
     return { ok: check.ok, message: check.message ?? null };
   }
 
-  private verifyConfig(cfg: MerchantGatewayConfig) {
-    return cfg.provider === "paytr"
-      ? this.paytr.verifyMerchantCredentials(this.toPaytrOverride(cfg))
-      : this.iyzico.verify(cfg);
+  private async verifyConfig(
+    cfg: MerchantGatewayConfig,
+  ): Promise<{ ok: boolean; message?: string }> {
+    if (cfg.provider === "paytr") {
+      return this.paytr.verifyMerchantCredentials(this.toPaytrOverride(cfg));
+    }
+    if (cfg.provider === "bank") {
+      // Bank 3-D gates have no "check my keys" call that works without a
+      // card, so only the shape is checked here. A wrong store key shows
+      // up as a bank error on the first payment (nothing is charged).
+      return checkBankCredentials(cfg);
+    }
+    return this.iyzico.verify(cfg);
   }
 
   private decrypt(
@@ -292,6 +377,28 @@ export class MerchantGatewayService {
           integration: cfg.integration === "direct" ? "direct" : "iframe",
           testMode: cfg.testMode ? "1" : "0",
         } satisfies PaytrMerchantConfig;
+      }
+      if (cfg.provider === "bank") {
+        if (!cfg.bank || !cfg.bankMerchantId || !cfg.bankStoreKeyEnc) {
+          return null;
+        }
+        return {
+          provider: "bank",
+          bank: cfg.bank,
+          merchantId: cfg.bankMerchantId,
+          terminalId: cfg.bankTerminalId,
+          provisionPassword: cfg.bankProvisionPasswordEnc
+            ? decryptString(
+                cfg.bankProvisionPasswordEnc,
+                this.context(tenantId, "bank-provision-password"),
+              )
+            : undefined,
+          storeKey: decryptString(
+            cfg.bankStoreKeyEnc,
+            this.context(tenantId, "bank-store-key"),
+          ),
+          testMode: Boolean(cfg.testMode),
+        } satisfies BankMerchantConfig;
       }
       if (cfg.provider === "iyzico") {
         if (!cfg.apiKeyEnc || !cfg.secretKeyEnc) return null;

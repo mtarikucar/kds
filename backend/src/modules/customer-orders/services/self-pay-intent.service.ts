@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import {
   BadRequestException,
   ConflictException,
@@ -625,6 +626,23 @@ export class SelfPayIntentService {
         items,
       });
       return { token: result.token, paymentLink: result.paymentPageUrl };
+    }
+
+    if (gateway.provider === "bank") {
+      // Bank virtual POS: the diner opens our start page, which posts a
+      // form signed with the restaurant's store key to the bank's hosted
+      // 3-D payment page. The token makes the start link single-purpose
+      // (only whoever created the intent has it); the bank's signed reply
+      // comes back to the bank-pos callback.
+      const token = randomBytes(24).toString("hex");
+      return {
+        token,
+        paymentLink: this.merchantGateway.bankStartUrl(
+          args.tenantId,
+          args.merchantOid,
+          token,
+        ),
+      };
     }
 
     // PayTR. Synthetic email/phone: PayTR keeps basket metadata in the

@@ -817,7 +817,7 @@
     "title": "Pay-at-table account",
     "connected": "{{provider}} connected",
     "testModeBadge": "Test mode",
-    "intro": "Guests pay the bill from their own phone via the QR menu and the money goes straight into your own PayTR or iyzico account. HummyTummy never touches it and takes no commission; your provider charges its usual virtual-POS fee.",
+    "intro": "Guests pay the bill by card from their own phone through the QR menu; the money goes straight to your own PayTR, iyzico or bank virtual POS account. HummyTummy never touches it and takes no commission; your provider charges its own POS fee.",
     "provider": "Your virtual-POS provider",
     "paytrMerchantId": "Merchant ID (merchant_id)",
     "paytrMerchantKey": "Merchant key (merchant_key)",
@@ -845,6 +845,19 @@
     "copy": "Copy",
     "copied": "Copied",
     "moneyNote": "Your keys are stored encrypted and never shown again. They are verified with the provider on save; wrong keys are not saved.",
-    "requiredForSelfPay": "To turn on pay-at-table, first connect your own PayTR or iyzico account below."
+    "requiredForSelfPay": "To turn on pay-at-table, first connect your own PayTR, iyzico or bank virtual POS account below.",
+    "bankPos": "Bank virtual POS",
+    "bankName": "Bank",
+    "nestpayClientId": "Store number (Client ID)",
+    "garantiMerchantId": "Merchant number",
+    "garantiTerminalId": "Terminal number",
+    "garantiProvisionPassword": "PROVAUT password",
+    "bankStoreKey": "3D security key (Store Key)",
+    "testModeBank": "Bank test environment (no real money; turn off when going live)",
+    "bankHowTitle": "What to ask your bank for",
+    "bankHowNestpay": "Ask the bank that gave you your card terminal for a virtual POS with \"3D Pay Hosting\". The card is typed on the bank's own payment page. The store number and 3D security key (Store Key) are in the virtual POS panel your bank gives you.",
+    "bankHowGaranti": "Ask Garanti BBVA for a virtual POS with the \"Common Payment Page (3D_OOS_PAY)\". The merchant number, terminal number, PROVAUT password and 3D security key are in your Garanti virtual POS panel.",
+    "bankCallbackBody": "If the bank asks for an allowed return address, give it this one:",
+    "bankVerifyNote": "Banks don't allow testing keys without a card, so only the format is checked. If a key is wrong the bank shows an error on the first payment and nothing is charged, so try a small amount on day one."
   }
 }
