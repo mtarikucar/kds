@@ -113,5 +113,12 @@
     "save": "Save",
     "saved": "Loyalty rules saved",
     "saveFailed": "Could not save loyalty rules"
+  },
+  "privacy": {
+    "export": "Download data (KVKK)",
+    "anonymize": "Erase personal data",
+    "confirmAnonymize": "Erase {{name}}'s name, phone, email, address and birthday for good? Orders stay, without the person. This cannot be undone.",
+    "anonymized": "Personal data erased",
+    "failed": "Could not complete. Please try again."
   }
 }

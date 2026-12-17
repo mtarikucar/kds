@@ -11,7 +11,8 @@
     "partnerKeys": "مفاتيح واجهة برمجة التطبيقات للشركاء",
     "paymentTerminals": "أجهزة البطاقات",
     "shifts": "قوالب الورديات",
-    "schedule": "الجدول"
+    "schedule": "الجدول",
+    "accountData": "الحساب والبيانات"
   },
   "paymentTerminals": {
     "title": "أجهزة البطاقات",
@@ -869,6 +870,21 @@
     "bankHowPayfor": "اطلب من QNB نقطة بيع افتراضية PayFor بنمط \"3D Host\". تجد MerchantID ورمز مستخدم API (UserCode) ومفتاح 3D في لوحة QNB.",
     "bankHowAkbankpos": "اطلب من Akbank نقطة البيع الافتراضية الجديدة بنمط \"3D Pay Hosting\". تجد merchantSafeId (رقم التاجر) وterminalSafeId (رقم الطرفية) والمفتاح السري في لوحة Akbank. إذا كانت نقطة البيع لديك من نظام Nestpay القديم فاختر \"Akbank (eski sanal POS, Nestpay)\".",
     "bankHowPayflex": "اطلب من VakıfBank نقطة بيع افتراضية بـ\"صفحة الدفع المشتركة\" (Ortak Ödeme). تجد رقم التاجر (HostMerchantId) ورقم الطرفية (HostTerminalId) وكلمة المرور في لوحة VakıfBank. يسأل خادمنا البنك عن نتيجة كل دفعة، لذلك لا حاجة لمفتاح 3D."
+  },
+  "accountData": {
+    "title": "الحساب والبيانات",
+    "description": "حقوقك وفق قانون حماية البيانات (KVKK): نزّل بياناتك أو اطلب إغلاق حسابك.",
+    "exportTitle": "تنزيل جميع بياناتك",
+    "exportDesc": "القائمة والطلبات والعملاء والحجوزات والموظفون والمصروفات في ملف JSON واحد.",
+    "exportButton": "تنزيل البيانات",
+    "closeTitle": "إغلاق الحساب",
+    "closeDesc": "يصل طلبك إلى HummyTummy ويُنجز خلال 30 يومًا. تُحفظ الفواتير والسجلات المالية للمدة القانونية. نزّل بياناتك أولًا.",
+    "password": "كلمة المرور",
+    "reason": "السبب (اختياري)",
+    "closeButton": "طلب إغلاق الحساب",
+    "closeConfirm": "هل تريد إرسال طلب إغلاق حساب هذا النشاط؟",
+    "closeRequested": "تم استلام طلبك. سنرد عبر البريد خلال 30 يومًا.",
+    "failed": "تعذّر الإكمال. حاول مرة أخرى."
   },
   "onlineOrder": {
     "title": "التوصيل عبر الإنترنت والطلب عبر واتساب",

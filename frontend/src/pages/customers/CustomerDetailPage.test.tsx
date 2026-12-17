@@ -42,6 +42,7 @@ vi.mock('../../components/customers/CustomerFormModal', () => ({
   },
 }));
 
+vi.mock('../../features/privacy/CustomerPrivacyActions', () => ({ default: () => null }));
 vi.mock('../../features/customers/CustomerAccountCard', () => ({
   default: ({ customerId }: { customerId: string }) => (
     <div data-testid="account-card">{customerId}</div>

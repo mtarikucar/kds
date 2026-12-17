@@ -11,7 +11,8 @@
     "partnerKeys": "Hamkor API kalitlari",
     "paymentTerminals": "Karta terminallari",
     "shifts": "Smena shablonlari",
-    "schedule": "Jadval"
+    "schedule": "Jadval",
+    "accountData": "Hisob va ma'lumotlar"
   },
   "paymentTerminals": {
     "title": "Karta terminallari",
@@ -869,6 +870,21 @@
     "bankHowPayfor": "QNB'dan \"3D Host\" ruxsatli PayFor virtual POS so'rang. MerchantID, API foydalanuvchi kodi (UserCode) va 3D kaliti QNB virtual POS panelingizda bor.",
     "bankHowAkbankpos": "Akbank'dan \"3D Pay Hosting\" ruxsatli yangi virtual POS so'rang. merchantSafeId (savdo nuqtasi raqami), terminalSafeId (terminal raqami) va maxfiy kalit Akbank panelingizda bor. Akbank POS'ingiz eski Nestpay bo'lsa, \"Akbank (eski sanal POS, Nestpay)\" ni tanlang.",
     "bankHowPayflex": "VakıfBank'dan \"Umumiy to'lov sahifasi\" (Ortak Ödeme) ruxsatli virtual POS so'rang. Savdo nuqtasi raqami (HostMerchantId), terminal raqami (HostTerminalId) va parol VakıfBank panelingizda bor. Har bir to'lov natijasini serverimiz bankdan so'raydi, shuning uchun 3D kaliti kerak emas."
+  },
+  "accountData": {
+    "title": "Hisob va ma'lumotlar",
+    "description": "Ma'lumotlarni himoya qilish qonuni (KVKK) bo'yicha huquqlaringiz: ma'lumotlarni yuklab oling yoki hisobni yopishni so'rang.",
+    "exportTitle": "Barcha ma'lumotlarni yuklab olish",
+    "exportDesc": "Menyu, buyurtmalar, mijozlar, bronlar, xodimlar va xarajatlar bitta JSON faylda.",
+    "exportButton": "Ma'lumotlarni yuklab olish",
+    "closeTitle": "Hisobni yopish",
+    "closeDesc": "So'rovingiz HummyTummy'ga yetib boradi va 30 kun ichida bajariladi. Hisob-fakturalar va moliyaviy yozuvlar qonuniy muddat davomida saqlanadi. Avval ma'lumotlarni yuklab oling.",
+    "password": "Parolingiz",
+    "reason": "Sabab (ixtiyoriy)",
+    "closeButton": "Hisobni yopish so'rovini yuborish",
+    "closeConfirm": "Ushbu biznes hisobini yopish so'rovi yuborilsinmi?",
+    "closeRequested": "So'rovingiz qabul qilindi. 30 kun ichida e-pochta orqali javob beramiz.",
+    "failed": "Bajarib bo'lmadi. Qayta urinib ko'ring."
   },
   "onlineOrder": {
     "title": "Onlayn yetkazish va WhatsApp buyurtma",

@@ -113,5 +113,12 @@
     "save": "Saqlash",
     "saved": "Qoidalar saqlandi",
     "saveFailed": "Qoidalarni saqlab bo'lmadi"
+  },
+  "privacy": {
+    "export": "Ma'lumotlarni yuklab olish (KVKK)",
+    "anonymize": "Shaxsiy ma'lumotlarni o'chirish",
+    "confirmAnonymize": "{{name}} uchun ism, telefon, e-pochta, manzil va tug'ilgan kun butunlay o'chirilsinmi? Buyurtmalar shaxs ma'lumotisiz qoladi. Qaytarib bo'lmaydi.",
+    "anonymized": "Shaxsiy ma'lumotlar o'chirildi",
+    "failed": "Bajarib bo'lmadi. Qayta urinib ko'ring."
   }
 }

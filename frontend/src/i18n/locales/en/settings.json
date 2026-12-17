@@ -11,7 +11,8 @@
     "partnerKeys": "Partner API Keys",
     "paymentTerminals": "Card Terminals",
     "shifts": "Shift Templates",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "accountData": "Account & data"
   },
   "paymentTerminals": {
     "title": "Card Terminals",
@@ -869,6 +870,21 @@
     "bankHowPayfor": "Ask QNB for a PayFor virtual POS with \"3D Host\". The MerchantID, API user code (UserCode) and 3D store key are in your QNB virtual POS panel.",
     "bankHowAkbankpos": "Ask Akbank for the new virtual POS with \"3D Pay Hosting\". The merchantSafeId (merchant number), terminalSafeId (terminal number) and secret key are in your Akbank virtual POS panel. If your Akbank POS is the old Nestpay one, pick \"Akbank (eski sanal POS, Nestpay)\" instead.",
     "bankHowPayflex": "Ask VakıfBank for a \"Common Payment Page (Ortak Ödeme)\" virtual POS. The merchant number (HostMerchantId), terminal number (HostTerminalId) and merchant password are in your VakıfBank virtual POS panel. Our server asks the bank for each payment's result, so no store key is needed."
+  },
+  "accountData": {
+    "title": "Account and data",
+    "description": "Your rights under data protection law (KVKK): download your data or ask us to close your account.",
+    "exportTitle": "Download all your data",
+    "exportDesc": "Menu, orders, customers, reservations, staff and expenses as one JSON file.",
+    "exportButton": "Download data",
+    "closeTitle": "Close account",
+    "closeDesc": "Your request reaches HummyTummy and is completed within 30 days. Invoices and financial records are kept for the legal period. Download your data first.",
+    "password": "Your password",
+    "reason": "Reason (optional)",
+    "closeButton": "Request account closure",
+    "closeConfirm": "Send a request to close this business's account?",
+    "closeRequested": "Your request was received. We will email you within 30 days.",
+    "failed": "Could not complete. Please try again."
   },
   "onlineOrder": {
     "title": "Online delivery and WhatsApp ordering",
