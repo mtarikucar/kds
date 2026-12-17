@@ -451,5 +451,15 @@
       "ended": "Ended",
       "missed": "Missed call"
     }
+  },
+  "bankUnresolved": {
+    "text": "{{where}}: a {{amount}} bank payment started at {{time}} and the bank sent no result. Check the bank panel.",
+    "table": "Table {{n}}",
+    "paid": "Paid at bank",
+    "notPaid": "Not paid",
+    "askManager": "Tell a manager",
+    "markedPaid": "Recorded as paid",
+    "markedNotPaid": "Closed as not paid",
+    "failed": "Could not save"
   }
 }

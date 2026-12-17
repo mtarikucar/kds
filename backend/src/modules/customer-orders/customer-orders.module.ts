@@ -11,6 +11,7 @@ import { SelfPaySweeperService } from "./services/self-pay-sweeper.service";
 import { SelfPayRecoveryService } from "./services/self-pay-recovery.service";
 import { CustomerSelfPayController } from "./controllers/customer-self-pay.controller";
 import { BankPosSelfPayController } from "./controllers/bank-pos-self-pay.controller";
+import { BankPosUnresolvedController } from "./controllers/bank-pos-unresolved.controller";
 import { IyzicoSelfPayCallbackController } from "./controllers/iyzico-self-pay-callback.controller";
 import { PrismaModule } from "../../prisma/prisma.module";
 import { PosSettingsModule } from "../pos-settings/pos-settings.module";
@@ -40,6 +41,7 @@ import { DemoGuardModule } from "../demo/demo-guard.module";
     CustomerSelfPayController,
     IyzicoSelfPayCallbackController,
     BankPosSelfPayController,
+    BankPosUnresolvedController,
   ],
   providers: [
     CustomerOrdersService,
