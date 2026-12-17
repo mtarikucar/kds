@@ -1538,5 +1538,12 @@
     "whatsapp": "Order on WhatsApp",
     "incomplete": "Enter your name, phone and full address for delivery.",
     "belowMin": "Your cart is below the minimum order amount."
+  },
+  "installApp": {
+    "title": "Install app",
+    "android": "Add HummyTummy to your home screen: it opens full screen, straight to the tables.",
+    "ios": "Add to home screen: tap Share, then \"Add to Home Screen\". It opens full screen, straight to the tables.",
+    "install": "Install",
+    "close": "Close"
   }
 }
