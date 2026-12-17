@@ -977,6 +977,14 @@ export class CustomerOrdersService {
         "One or more products are invalid or unavailable",
       );
     }
+
+    // Tartılı satış: weighed at the counter, so not orderable from the QR menu.
+    const weighed = products.find((p) => p.soldByWeight);
+    if (weighed) {
+      throw new BadRequestException(
+        `"${weighed.name}" kilo ile satılıyor; lütfen kasaya sipariş verin.`,
+      );
+    }
     // Branch price + happy hour, same as the menu the diner saw.
     const pricedProducts = this.priceRules
       ? await this.priceRules.apply(tenantId, branchId, products)

@@ -339,5 +339,9 @@
       "5": "Ju",
       "6": "Sh"
     }
+  },
+  "weight": {
+    "soldByWeight": "Vazn bo'yicha sotiladi (kg)",
+    "soldByWeightHint": "Narx 1 kilogramm uchun. Kassir har sotuvda vaznni kiritadi yoki USB tarozidan o'qiydi."
   }
 }

@@ -165,6 +165,7 @@ export default function ProductEditorPage({
     defaultValues: {
       isAvailable: true,
       stockTracked: false,
+      soldByWeight: false,
       taxRate: defaultTaxRate,
       price: 0,
       categoryId: defaultCategoryId ?? searchParams.get("categoryId") ?? "",
@@ -224,6 +225,7 @@ export default function ProductEditorPage({
       imageIds: imgs.map((img) => img.id),
       isAvailable: fetchedProduct.isAvailable ?? true,
       stockTracked: fetchedProduct.stockTracked ?? false,
+      soldByWeight: fetchedProduct.soldByWeight ?? false,
       taxRate: fetchedProduct.taxRate != null ? Number(fetchedProduct.taxRate) : defaultTaxRate,
       productType: fetchedProduct.productType ?? "STANDARD",
       campaignPrice:
@@ -639,6 +641,19 @@ export default function ProductEditorPage({
                     {...productForm.register("stockTracked")}
                   />
                   {t("menu.stockTracked")}
+                </label>
+                <label className="flex items-start gap-2 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 rounded"
+                    {...productForm.register("soldByWeight")}
+                  />
+                  <span>
+                    {t("weight.soldByWeight")}
+                    <span className="block text-xs font-normal text-slate-500">
+                      {t("weight.soldByWeightHint")}
+                    </span>
+                  </span>
                 </label>
               </div>
             </Section>

@@ -318,6 +318,7 @@ export function mergeCartItem(
   const existingItem = prev.find(
     (item) =>
       !item.complimentary &&
+      !item.weightGrams &&
       item.id === product.id &&
       modifierKeyOf(item.modifiers || []) === key &&
       comboKeyOf(item.comboSelections) === ckey,
@@ -340,6 +341,37 @@ export function mergeCartItem(
       modifiers,
       comboSelections,
       lineId: computeCartLineId(product.id, modifiers, comboSelections),
+    },
+  ];
+}
+
+/**
+ * Tartılı satış: append a weighed line. `product.price` is per kg; the line
+ * price is price x kg (rounded to kuruş, same as the server). Each weighing
+ * is its own line so two bags of cheese never merge.
+ */
+export function addWeighedLine(
+  prev: CartItem[],
+  product: Product,
+  grams: number,
+): CartItem[] {
+  const perKg = Number(product.price);
+  const listPerKg = product.listPrice != null ? Number(product.listPrice) : undefined;
+  const base = `${computeCartLineId(product.id)}::w${grams}`;
+  let lineId = base;
+  for (let n = 2; prev.some((i) => i.lineId === lineId); n++) lineId = `${base}::${n}`;
+  return [
+    ...prev,
+    {
+      ...product,
+      price: Math.round(perKg * grams / 10) / 100,
+      ...(listPerKg !== undefined
+        ? { listPrice: Math.round(listPerKg * grams / 10) / 100 }
+        : {}),
+      quantity: 1,
+      modifiers: [],
+      weightGrams: grams,
+      lineId,
     },
   ];
 }
@@ -511,6 +543,7 @@ export function mapOrderItemsToCart(
         quantity: item.quantity,
         notes: item.notes || undefined,
         modifiers: mapModifiers(item),
+        ...(item.weightGrams ? { weightGrams: item.weightGrams } : {}),
         ...holdOf(item),
       });
     }

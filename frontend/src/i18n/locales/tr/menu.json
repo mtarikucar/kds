@@ -339,5 +339,9 @@
       "5": "Cum",
       "6": "Cmt"
     }
+  },
+  "weight": {
+    "soldByWeight": "Kilo ile satılır",
+    "soldByWeightHint": "Fiyat 1 kilogram içindir. Kasiyer her satışta ağırlığı kasada girer ya da USB teraziden okur."
   }
 }

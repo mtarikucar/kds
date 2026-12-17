@@ -339,5 +339,9 @@
       "5": "Fri",
       "6": "Sat"
     }
+  },
+  "weight": {
+    "soldByWeight": "Sold by weight (kg)",
+    "soldByWeightHint": "The price is per kilogram. The cashier weighs each sale on the POS (typed or read from a USB scale)."
   }
 }
