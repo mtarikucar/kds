@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { TaxCalculationService } from "../../accounting/services/tax-calculation.service";
 import {
   resolveEffectivePrice,
@@ -32,6 +32,23 @@ export interface PricingItemInput {
   modifiers?: Array<{ modifierId: string; quantity: number }>;
   /** İkram: serve free. Priced at 0; listUnitPrice keeps the unit value. */
   complimentary?: boolean;
+  /** Tartılı satış: weighed grams for a soldByWeight product. */
+  weightGrams?: number;
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** "0,450 kg" — Turkish decimal comma, three decimals. */
+export function formatWeight(grams: number): string {
+  return `${(grams / 1000).toFixed(3).replace(".", ",")} kg`;
+}
+
+const WEIGHT_NOTE = /^\d+,\d{3} kg(?: · )?/;
+
+/** Put the weight in front of the line note (kitchen ticket, receipt, KDS). */
+export function weightNote(grams: number, notes?: string): string {
+  const rest = (notes ?? "").replace(WEIGHT_NOTE, "").trim();
+  return rest ? `${formatWeight(grams)} · ${rest}` : formatWeight(grams);
 }
 
 export interface PricedOrderItem {
@@ -54,6 +71,8 @@ export interface PricedOrderItem {
   // İkram line: unitPrice/subtotal/tax are 0 and listUnitPrice is the unit
   // value (price + modifiers) the guest would have paid.
   isComplimentary?: boolean;
+  // Tartılı satış: set only on weighed lines.
+  weightGrams?: number;
   modifiers?: {
     create: Array<{
       modifierId: string;
@@ -82,7 +101,11 @@ export class OrderPricingCalculator {
     items: ReadonlyArray<PricingItemInput>,
     productMap: Map<
       string,
-      { price: unknown; taxRate?: number | null } & Partial<CampaignPricable>
+      {
+        price: unknown;
+        taxRate?: number | null;
+        soldByWeight?: boolean | null;
+      } & Partial<CampaignPricable>
     >,
     modifierMap: Map<string, { priceAdjustment: unknown }>,
     taxCalculationService?: Pick<TaxCalculationService, "extractTax">,
@@ -95,11 +118,29 @@ export class OrderPricingCalculator {
       // Campaign-aware SINGLE source of truth: the charged price is the active
       // campaign price when its window is open, else the list price. Identical
       // to Number(product.price) for products without a campaign.
-      const serverPrice = resolveEffectivePrice(product ?? { price: 0 }, now);
-      const listUnitPrice =
+      let serverPrice = resolveEffectivePrice(product ?? { price: 0 }, now);
+      let listUnitPrice =
         product && isCampaignActive(product, now)
           ? Number(product.price)
           : undefined;
+      // Tartılı satış: the catalog price is per kg; the line's unit price is
+      // that x the weighed kg, so `subtotal = qty x unit` keeps holding.
+      const weighed = !!product?.soldByWeight;
+      let notes = item.notes;
+      if (weighed) {
+        const grams = item.weightGrams;
+        if (!grams || !Number.isInteger(grams) || grams < 1 || grams > 100000) {
+          throw new BadRequestException(
+            "Kilo ile satılan ürün için ağırlık (gram) girilmeli.",
+          );
+        }
+        serverPrice = round2((serverPrice * grams) / 1000);
+        if (listUnitPrice !== undefined) {
+          listUnitPrice = round2((listUnitPrice * grams) / 1000);
+        }
+        notes = weightNote(grams, item.notes);
+      }
+      const weightField = weighed ? { weightGrams: item.weightGrams } : {};
       const taxRate = product?.taxRate ?? 10;
 
       // Calculate modifier total for this item
@@ -124,7 +165,8 @@ export class OrderPricingCalculator {
           modifierTotal: 0,
           taxRate,
           taxAmount: 0,
-          notes: item.notes,
+          notes,
+          ...weightField,
           ...(item.held ? { held: true } : {}),
           ...(item.course ? { course: item.course } : {}),
           listUnitPrice: Math.round((serverPrice + modifierTotal) * 100) / 100,
@@ -160,7 +202,8 @@ export class OrderPricingCalculator {
         modifierTotal,
         taxRate,
         taxAmount: itemTaxAmount,
-        notes: item.notes,
+        notes,
+        ...weightField,
         ...(item.held ? { held: true } : {}),
         ...(item.course ? { course: item.course } : {}),
         listUnitPrice,

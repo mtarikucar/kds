@@ -298,5 +298,9 @@
     "loadFailed": "3D ko'rgich yuklanmadi.",
     "loading": "3D yuklanmoqda…",
     "viewOnTable": "📱 Stolingizda AR'da ko'ring"
+  },
+  "weight": {
+    "soldByWeight": "Vazn bo'yicha sotiladi (kg)",
+    "soldByWeightHint": "Narx 1 kilogramm uchun. Kassir har sotuvda vaznni kiritadi yoki USB tarozidan o'qiydi."
   }
 }

@@ -127,6 +127,7 @@ export class ProductsService {
         image: createProductDto.image,
         isAvailable: createProductDto.isAvailable ?? true,
         stockTracked: createProductDto.stockTracked ?? false,
+        soldByWeight: createProductDto.soldByWeight ?? false,
         currentStock: createProductDto.currentStock ?? 0,
         // KDV/QQS rate per product, validated at the DTO boundary against
         // the tenant's OWN country (@IsCountryTaxRate). Defaults to that

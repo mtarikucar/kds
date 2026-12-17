@@ -500,5 +500,15 @@
     "markedPaid": "Ödeme alındı olarak işlendi",
     "markedNotPaid": "Ödenmedi olarak kapatıldı",
     "failed": "İşlenemedi"
+  },
+  "weigh": {
+    "perKg": "Kilo fiyatı: {{price}}",
+    "weight": "Ağırlık",
+    "readScale": "Teraziden oku",
+    "noData": "Terazi ağırlık göndermedi. Ürünü teraziye koyup tekrar deneyin.",
+    "readFailed": "Terazi okunamadı. Kabloyu kontrol edin ya da ağırlığı elle yazın.",
+    "total": "Tutar",
+    "cancel": "Vazgeç",
+    "add": "Siparişe ekle"
   }
 }

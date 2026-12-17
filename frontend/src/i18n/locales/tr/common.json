@@ -1280,7 +1280,8 @@
     "clearFilters": "Filtreleri temizle",
     "notesPlaceholder": "Örn. soğansız, ekstra sos...",
     "arView": "3D / AR ile gör",
-    "ingredients": "İçindekiler"
+    "ingredients": "İçindekiler",
+    "soldByWeight": "Bu ürün kilo ile satılıyor. Lütfen garsona sipariş verin."
   },
   "qr": {
     "shareText": "Menümüze göz atın",

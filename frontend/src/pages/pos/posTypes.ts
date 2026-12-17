@@ -26,4 +26,7 @@ export interface CartItem extends Product {
   // İkram: the line is given free. Priced 0 in the cart; the server re-prices
   // and checks the waiter's ITEM_COMP permission (or a manager PIN).
   complimentary?: boolean;
+  // Tartılı satış: weighed grams; `price` is then the weighed line price
+  // (per-kg price x kg). Weighed lines never merge with other lines.
+  weightGrams?: number;
 }

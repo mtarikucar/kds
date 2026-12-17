@@ -1,3 +1,4 @@
+import WeighModal from '../../components/pos/WeighModal';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -51,6 +52,7 @@ import {
   resolvePaymentTarget,
   hasRemainingUnpaidOrders,
   mergeCartItem,
+  addWeighedLine,
   normalizeCartLines,
   orderRemainingDue,
   getCartLineId,
@@ -392,10 +394,23 @@ const POSPage = () => {
     dismissCall(call.callId);
   };
 
+  const [productToWeigh, setProductToWeigh] = useState<Product | null>(null);
+  const handleWeighed = (product: Product, grams: number) => {
+    setCartItems((prev) => addWeighedLine(prev, product, grams));
+    markCartDirty();
+    setProductToWeigh(null);
+  };
+
   const handleAddItem = (product: Product) => {
     // In tableless mode, table selection is optional
     if (!isTablelessMode && !selectedTable && !deliveryMode) {
   toast.error(t('selectTableFirst'));
+      return;
+    }
+
+    // Tartılı satış: weigh first, then add as its own line.
+    if (product.soldByWeight) {
+      setProductToWeigh(product);
       return;
     }
 
@@ -1641,6 +1656,12 @@ const POSPage = () => {
         onCancel={handleTerminalCancel}
         onRetry={handleTerminalRetry}
         onClose={handleTerminalClose}
+      />
+
+      <WeighModal
+        product={productToWeigh}
+        onClose={() => setProductToWeigh(null)}
+        onConfirm={handleWeighed}
       />
 
       {/* Product Options Modal */}

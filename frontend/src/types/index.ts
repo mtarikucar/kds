@@ -168,6 +168,8 @@ export interface Product {
   category?: Category;
   currentStock: number;
   stockTracked: boolean;
+  /** Tartılı satış: price is per kg; each sale is weighed. */
+  soldByWeight?: boolean;
   isAvailable: boolean;
   displayOrder: number;
   taxRate?: number; // KDV rate (0/1/10/20); backend defaults to 10
@@ -255,6 +257,7 @@ export interface CreateProductDto {
   categoryId: string;
   currentStock?: number;
   stockTracked?: boolean;
+  soldByWeight?: boolean;
   isAvailable?: boolean;
   displayOrder?: number;
   taxRate?: number;
@@ -636,6 +639,8 @@ export interface OrderItem {
   productId: string;
   product?: Product;
   quantity: number;
+  /** Tartılı satış: weighed grams of a soldByWeight product. */
+  weightGrams?: number | null;
   price: number;
   unitPrice?: number; // Product unit price (same as price for backwards compatibility)
   subtotal?: number; // Calculated: (unitPrice + modifierTotal) * quantity
