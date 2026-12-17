@@ -89,6 +89,7 @@ export class ProductsController {
       categoryId,
       { limit: query?.limit, offset: query?.offset },
       availability,
+      req.scope?.branchId ?? null,
     );
   }
 

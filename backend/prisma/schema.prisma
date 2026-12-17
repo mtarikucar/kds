@@ -182,13 +182,15 @@ model Tenant {
   userBranchAssignments UserBranchAssignment[]
 
   // À-la-carte licensing (v3.3.0).
-  creditLots       CreditLot[]
-  creditLedger     CreditLedger[]
-  renewalCycles    RenewalCycle[]
-  tenantInvoices   TenantInvoice[]
+  creditLots          CreditLot[]
+  creditLedger        CreditLedger[]
+  renewalCycles       RenewalCycle[]
+  tenantInvoices      TenantInvoice[]
   // PayTR stored card + auto-renew preference.
-  billingProfile   TenantBillingProfile?
-  orderAuditEvents OrderAuditEvent[]
+  billingProfile      TenantBillingProfile?
+  orderAuditEvents    OrderAuditEvent[]
+  productBranchPrices ProductBranchPrice[]
+  happyHourRules      HappyHourRule[]
 
   @@index([currentPlanId])
   @@index([status])
@@ -537,6 +539,7 @@ model Product {
   componentInCombos ComboGroupItem[] // combo slots that include THIS product
   collections       ProductCollection[] // classification (kategoriden bağımsız)
   print3dJobItems   Print3dJobItem[] // 3D baskı siparişlerinde bu ürünü işaret eden kalemler
+  branchPrices      ProductBranchPrice[]
 
   @@index([tenantId])
   @@index([categoryId])
@@ -5345,6 +5348,8 @@ model Branch {
   integrationSettings     IntegrationSettings[]
   primaryUsers            User[]                   @relation("UserPrimaryBranch")
   userAssignments         UserBranchAssignment[]
+  productBranchPrices     ProductBranchPrice[]
+  happyHourRules          HappyHourRule[]
 
   @@unique([tenantId, code])
   @@index([tenantId, status])
@@ -6366,4 +6371,50 @@ model PmsPosting {
   @@index([tenantId, createdAt])
   @@index([tenantId, orderId])
   @@map("pms_postings")
+}
+
+/// A branch's own list price for a product (şube bazlı fiyat). Missing row =
+/// the product's catalog price.
+model ProductBranchPrice {
+  id    String  @id @default(uuid())
+  price Decimal @db.Decimal(14, 2)
+
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  branchId  String
+  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tenantId  String
+  tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, branchId])
+  @@index([tenantId, branchId])
+  @@map("product_branch_prices")
+}
+
+/// Happy hour: a weekly time window that takes a percentage off the whole
+/// menu, some categories or some products. branchId null = every branch.
+model HappyHourRule {
+  id              String   @id @default(uuid())
+  name            String   @db.VarChar(40)
+  daysOfWeek      Int[] // 0 = Sunday … 6 = Saturday
+  startTime       String   @db.VarChar(5) // "HH:MM" local
+  endTime         String   @db.VarChar(5) // "HH:MM" local, may pass midnight
+  discountPercent Decimal  @db.Decimal(5, 2)
+  categoryIds     String[] @default([])
+  productIds      String[] @default([])
+  isActive        Boolean  @default(true)
+
+  branchId String?
+  branch   Branch? @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  tenantId String
+  tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId])
+  @@map("happy_hour_rules")
 }

@@ -43,6 +43,7 @@ describe("ProductsController", () => {
       "cat-1",
       { limit: 20, offset: 0 },
       undefined,
+      null,
     );
   });
 
@@ -53,6 +54,7 @@ describe("ProductsController", () => {
       undefined,
       { limit: undefined, offset: undefined },
       undefined,
+      null,
     );
   });
 
@@ -63,6 +65,7 @@ describe("ProductsController", () => {
       undefined,
       { limit: undefined, offset: undefined },
       true,
+      null,
     );
 
     (svc.findAll as jest.Mock).mockClear();
@@ -72,6 +75,7 @@ describe("ProductsController", () => {
       undefined,
       { limit: undefined, offset: undefined },
       false,
+      null,
     );
   });
 

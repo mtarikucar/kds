@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
+import BranchPricesSection from "../../components/priceRules/BranchPricesSection";
+import { useListBranches } from "../../features/branches/branchesApi";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -77,6 +79,25 @@ function Section({
       </h3>
       {children}
     </section>
+  );
+}
+
+/** Branch price block; renders nothing for single-branch businesses. */
+function BranchPricesSectionWrapper({
+  title,
+  productId,
+  catalogPrice,
+}: {
+  title: string;
+  productId?: string;
+  catalogPrice?: number;
+}) {
+  const { data: branches = [] } = useListBranches();
+  if (branches.length < 2) return null;
+  return (
+    <Section title={title}>
+      <BranchPricesSection productId={productId} catalogPrice={catalogPrice} />
+    </Section>
   );
 }
 
@@ -550,6 +571,13 @@ export default function ProductEditorPage({
                 hasImage={hasImage}
               />
             </Section>
+
+            {/* Şube bazlı fiyat (2+ şube) */}
+            <BranchPricesSectionWrapper
+              title={t("priceRules.branchTitle")}
+              productId={product?.id}
+              catalogPrice={product ? Number(product.price) : undefined}
+            />
 
             {/* Seçenekler */}
             <Section title={t("menu.modifierGroups", "Seçenekler")}>

@@ -41,6 +41,7 @@ import {
   isValidCoordinates,
 } from "../../../common/utils/geolocation.util";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
+import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { ErrorCode } from "../../../common/interfaces/error-response.interface";
 
 @Injectable()
@@ -61,6 +62,9 @@ export class CustomerOrdersService {
     // broadcast fires (the pre-v3 behaviour).
     @Optional()
     private outbox?: OutboxService,
+    // Branch prices + happy hours (global module); absent in bare specs.
+    @Optional()
+    private readonly priceRules?: PriceRulesService,
   ) {}
 
   /**
@@ -235,7 +239,11 @@ export class CustomerOrdersService {
       }
     }
 
-    const priced = await this.validateAndCalculateItems(dto.items, tenantId);
+    const priced = await this.validateAndCalculateItems(
+      dto.items,
+      tenantId,
+      branchId,
+    );
 
     const totalAmount = priced.totalAmount;
     const discount = new Prisma.Decimal(0);
@@ -885,6 +893,7 @@ export class CustomerOrdersService {
   private async validateAndCalculateItems(
     items: CreateCustomerOrderDto["items"],
     tenantId: string,
+    branchId?: string | null,
   ) {
     const productIds = items.map((i) => i.productId);
     const products = await this.prisma.product.findMany({
@@ -934,7 +943,11 @@ export class CustomerOrdersService {
         "One or more products are invalid or unavailable",
       );
     }
-    const productMap = new Map(products.map((p) => [p.id, p]));
+    // Branch price + happy hour, same as the menu the diner saw.
+    const pricedProducts = this.priceRules
+      ? await this.priceRules.apply(tenantId, branchId, products)
+      : products;
+    const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
 
     for (const item of items) {
       const product = productMap.get(item.productId);

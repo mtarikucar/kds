@@ -64,6 +64,7 @@ import { validateModifierSelections } from "../../../common/validators/modifier-
  */
 const RESERVATION_HOLD_WINDOW_MINUTES = 30;
 
+import { PriceRulesService } from "../../price-rules/price-rules.service";
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -101,6 +102,10 @@ export class OrdersService {
     // control is enforced (production always wires it via OrdersModule).
     @Optional()
     private readonly orderControls?: OrderControlService,
+    // Branch prices + happy hours (global PriceRulesModule). Optional so
+    // positional specs keep catalog-only pricing.
+    @Optional()
+    private readonly priceRules?: PriceRulesService,
   ) {
     this.pricingCalculator = pricingCalculator ?? new OrderPricingCalculator();
   }
@@ -845,8 +850,17 @@ export class OrdersService {
           );
         }
 
-        // Build product price map from DB (never trust client-supplied prices)
-        const productMap = new Map(products.map((p) => [p.id, p]));
+        // Build product price map from DB (never trust client-supplied prices).
+        // Branch prices + happy hours fold into the campaign fields here so
+        // the shared pricing math below charges what the menu shows.
+        const pricedProducts = this.priceRules
+          ? await this.priceRules.apply(
+              tenantId,
+              tableBranchId ?? scope.branchId,
+              products,
+            )
+          : products;
+        const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
 
         // Calculate totals with tax. STANDARD items go through the pure
         // OrderPricingCalculator (verbatim math, now campaign-aware). COMBO
@@ -1537,8 +1551,16 @@ export class OrdersService {
         );
       }
 
-      // Build product price map from DB (never trust client-supplied prices)
-      const productMap = new Map(products.map((p) => [p.id, p]));
+      // Build product price map from DB (never trust client-supplied prices);
+      // branch price + happy hour applied like on create.
+      const pricedProducts = this.priceRules
+        ? await this.priceRules.apply(
+            scope.tenantId,
+            order.branchId ?? scope.branchId,
+            products,
+          )
+        : products;
+      const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
 
       // Calculate new totals using server-side prices. STANDARD items go
       // through the pure calculator (campaign-aware); COMBO items explode into

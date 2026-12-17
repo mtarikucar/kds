@@ -27,6 +27,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("../../components/priceRules/HappyHoursModal", () => ({ default: () => null }));
 vi.mock("../../features/menu/menuApi", () => ({
   useCategories: () => ({ data: [], isLoading: false, isError: false, error: undefined, refetch: vi.fn() }),
   useProducts: () => ({ data: [], isLoading: false, isError: false, error: undefined, refetch: vi.fn() }),
