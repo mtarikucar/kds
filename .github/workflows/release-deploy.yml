@@ -710,7 +710,7 @@ jobs:
 
       - name: GitHub Release
         continue-on-error: true
-        if: github.event_name == 'push'
+        # Also on workflow_dispatch: auto-release.yml starts deploys that way.
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.VERSION }}
@@ -718,7 +718,6 @@ jobs:
           body: |
             ## Release ${{ steps.version.outputs.VERSION }}
 
-            Deployed at: ${{ github.event.head_commit.timestamp }}
             Commit: ${{ github.sha }}
             URL: https://hummytummy.com
 
