@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { PriceRulesService } from "../../price-rules/price-rules.service";
+import { applyPriceRules } from "../../price-rules/price-rules";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { hasActiveMerchantGateway } from "../../merchant-gateway/merchant-gateway.constants";
 import { PosSettingsService } from "../../pos-settings/pos-settings.service";
@@ -27,7 +29,53 @@ export class MenuQueryService {
     private prisma: PrismaService,
     private posSettingsService: PosSettingsService,
     private menuCache: MenuCacheService,
+    @Optional() private readonly priceRules?: PriceRulesService,
   ) {}
+
+  /**
+   * Branch price + happy hour on top of the (cached, tenant-level) menu.
+   * Done per request because happy hours depend on the clock and branch
+   * prices on the table's branch; the cache itself stays rule-free.
+   */
+  private async withPriceRules(
+    tenantId: string,
+    branchId: string | null,
+    menu: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    if (!this.priceRules) return menu;
+    const ctx = await this.priceRules.context(tenantId, branchId);
+    if (ctx.branchPrices.size === 0 && ctx.happyHours.length === 0) return menu;
+    const now = new Date();
+    const categories = (menu.categories as any[]) ?? [];
+    return {
+      ...menu,
+      categories: categories.map((c) => ({
+        ...c,
+        products: (c.products ?? []).map((p: any) => {
+          const list = p.listPrice ?? p.price;
+          const ruled = applyPriceRules(
+            {
+              id: p.id,
+              categoryId: c.id,
+              price: list,
+              campaignPrice: p.campaignActive ? p.price : null,
+              campaignLabel: p.campaignLabel ?? null,
+            },
+            ctx,
+            now,
+          );
+          const active = isCampaignActive(ruled, now);
+          return {
+            ...p,
+            price: resolveEffectivePrice(ruled, now),
+            listPrice: active ? Number(ruled.price) : undefined,
+            campaignActive: active,
+            campaignLabel: active ? ruled.campaignLabel : undefined,
+          };
+        }),
+      })),
+    };
+  }
 
   async getPublicMenu(tenantId: string, opts?: { tableId?: string }) {
     const tableId = opts?.tableId;
@@ -42,19 +90,27 @@ export class MenuQueryService {
       });
     }
     const tablePayload = table ? { id: table.id, number: table.number } : null;
+    const branchId =
+      (table as { branchId?: string | null } | null)?.branchId ?? null;
 
     // Serve the cached tenant-level menu when present; only the table changes
     // per request, so one cache entry serves every table + the no-table scan.
     const cached =
       await this.menuCache.getMenu<Record<string, unknown>>(tenantId);
     if (cached) {
-      return { ...cached, table: tablePayload };
+      return {
+        ...(await this.withPriceRules(tenantId, branchId, cached)),
+        table: tablePayload,
+      };
     }
 
     const base = await this.buildTenantMenu(tenantId);
     // Best-effort populate — a cache write must never fail the request.
     await this.menuCache.setMenu(tenantId, base);
-    return { ...base, table: tablePayload };
+    return {
+      ...(await this.withPriceRules(tenantId, branchId, base)),
+      table: tablePayload,
+    };
   }
 
   /**

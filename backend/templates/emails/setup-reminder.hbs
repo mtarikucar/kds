@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Kurulumu tamamlayın</title></head>
+<body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;line-height:1.6;max-width:600px;margin:0 auto;padding:20px;">
+  <h2 style="margin:0 0 12px;">Merhaba {{firstName}}, {{restaurantName}} hazır olmak üzere</h2>
+  {{#if second}}
+  <p>Birkaç gün önce HummyTummy'ye kaydoldunuz ama kurulum henüz bitmedi. Takıldığınız bir yer varsa sizi arayıp birlikte 15 dakikada bitirebiliriz.</p>
+  {{else}}
+  <p>HummyTummy'ye hoş geldiniz. İlk siparişi almak için üç adım kaldı:</p>
+  {{/if}}
+  <ol style="padding-left:20px;">
+    <li><strong>Menünüzü ekleyin:</strong> Menü sayfasından kategori ve ürünleri girin{{#if productCount}} (şu an {{productCount}} ürün var){{/if}}.</li>
+    <li><strong>Masaları ve QR kodları hazırlayın:</strong> Masalar sayfasından masaları ekleyip QR kodlarını yazdırın.</li>
+    <li><strong>İlk siparişi deneyin:</strong> POS ekranından bir masa açıp deneme siparişi verin.</li>
+  </ol>
+  <p style="margin:24px 0;"><a href="{{loginLink}}" style="background:#f97316;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Kuruluma devam et</a></p>
+  <p>Yardım: <a href="https://help.hummytummy.com/tr">help.hummytummy.com</a> · Telefon: +90 850 840 73 03 · Bu e-postayı yanıtlayabilirsiniz.</p>
+  <p style="color:#6b7280;font-size:13px;">Bu hatırlatmalardan en fazla iki tane gönderilir. HummyTummy</p>
+</body>
+</html>

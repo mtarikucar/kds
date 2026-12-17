@@ -299,6 +299,51 @@
     "loading": "Loading 3D…",
     "viewOnTable": "📱 View it in AR on your table"
   },
+  "priceRules": {
+    "happyOpen": "Happy hour",
+    "happyTitle": "Happy hour",
+    "happyHelp": "Take a percentage off the whole menu or chosen categories on chosen days and hours. The POS, QR menu and bill all use the discounted price while the window is open. A product campaign already running is not discounted twice.",
+    "happyEmpty": "No happy hours yet.",
+    "add": "Add happy hour",
+    "name": "Name",
+    "discount": "Discount %",
+    "start": "Starts",
+    "end": "Ends",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "daysLabel": "Days",
+    "scope": "Categories",
+    "scopeHelp": "Pick none for the whole menu.",
+    "wholeMenu": "whole menu",
+    "categoryCount_one": "{{count}} category",
+    "categoryCount_other": "{{count}} categories",
+    "active": "Active",
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete \"{{name}}\"?",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "branchTitle": "Branch prices",
+    "branchHelp": "Leave empty to use the catalog price in that branch.",
+    "branchPrice": "price",
+    "branchSaveFirst": "Save the product first, then set branch prices.",
+    "saveBranchPrices": "Save branch prices",
+    "days": {
+      "0": "Sun",
+      "1": "Mon",
+      "2": "Tue",
+      "3": "Wed",
+      "4": "Thu",
+      "5": "Fri",
+      "6": "Sat"
+    }
+  },
+  "weight": {
+    "soldByWeight": "Sold by weight (kg)",
+    "soldByWeightHint": "The price is per kilogram. The cashier weighs each sale on the POS (typed or read from a USB scale)."
+  },
   "brands": {
     "open": "Brands",
     "title": "Virtual brands",
@@ -317,9 +362,5 @@
     "saveFailed": "Could not save the brand",
     "categoryBrand": "Brand",
     "mainBrand": "Main brand"
-  },
-  "weight": {
-    "soldByWeight": "Sold by weight (kg)",
-    "soldByWeightHint": "The price is per kilogram. The cashier weighs each sale on the POS (typed or read from a USB scale)."
   }
 }

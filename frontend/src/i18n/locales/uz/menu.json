@@ -299,6 +299,51 @@
     "loading": "3D yuklanmoqda…",
     "viewOnTable": "📱 Stolingizda AR'da ko'ring"
   },
+  "priceRules": {
+    "happyOpen": "Soatlik chegirma",
+    "happyTitle": "Soatlik chegirma (happy hour)",
+    "happyHelp": "Tanlangan kun va soatlarda butun menyu yoki tanlangan kategoriyalarga foiz chegirma. Oyna ochiq bo'lsa POS, QR menyu va hisob chegirmali narxni ishlatadi. Aksiyadagi mahsulotga ikki marta chegirma qilinmaydi.",
+    "happyEmpty": "Hozircha happy hour yo'q.",
+    "add": "Qo'shish",
+    "name": "Nomi",
+    "discount": "Chegirma %",
+    "start": "Boshlanish",
+    "end": "Tugash",
+    "branch": "Filial",
+    "allBranches": "Barcha filiallar",
+    "daysLabel": "Kunlar",
+    "scope": "Kategoriyalar",
+    "scopeHelp": "Butun menyu uchun hech narsani tanlamang.",
+    "wholeMenu": "butun menyu",
+    "categoryCount_one": "{{count}} kategoriya",
+    "categoryCount_other": "{{count}} kategoriya",
+    "active": "Faol",
+    "cancel": "Bekor qilish",
+    "save": "Saqlash",
+    "edit": "Tahrirlash",
+    "delete": "O'chirish",
+    "deleteConfirm": "\"{{name}}\" o'chirilsinmi?",
+    "saved": "Saqlandi",
+    "saveFailed": "Saqlab bo'lmadi",
+    "branchTitle": "Filial narxlari",
+    "branchHelp": "Bo'sh qoldirsangiz menyu narxi qo'llanadi.",
+    "branchPrice": "narxi",
+    "branchSaveFirst": "Avval mahsulotni saqlang.",
+    "saveBranchPrices": "Filial narxlarini saqlash",
+    "days": {
+      "0": "Ya",
+      "1": "Du",
+      "2": "Se",
+      "3": "Ch",
+      "4": "Pa",
+      "5": "Ju",
+      "6": "Sh"
+    }
+  },
+  "weight": {
+    "soldByWeight": "Vazn bo'yicha sotiladi (kg)",
+    "soldByWeightHint": "Narx 1 kilogramm uchun. Kassir har sotuvda vaznni kiritadi yoki USB tarozidan o'qiydi."
+  },
   "brands": {
     "open": "Brendlar",
     "title": "Virtual brendlar",
@@ -317,9 +362,5 @@
     "saveFailed": "Brendni saqlab bo'lmadi",
     "categoryBrand": "Brend",
     "mainBrand": "Asosiy brend"
-  },
-  "weight": {
-    "soldByWeight": "Vazn bo'yicha sotiladi (kg)",
-    "soldByWeightHint": "Narx 1 kilogramm uchun. Kassir har sotuvda vaznni kiritadi yoki USB tarozidan o'qiydi."
   }
 }

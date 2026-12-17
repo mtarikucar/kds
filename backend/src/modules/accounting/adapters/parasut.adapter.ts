@@ -106,19 +106,42 @@ export class ParasutAdapter implements AccountingAdapter {
     return { externalId: salesInvoiceId };
   }
 
-  // GATED: gerçek void API'si sandbox erişimi gelince doldurulacak — Paraşüt
-  // sales_invoices #cancel endpoint'i entegre edilene kadar DÜRÜST stub:
-  // asla "iptal edildi" diye yalan söylemez, operatöre manuel iptali bildirir.
+  /**
+   * İptal: `DELETE /v4/{company_id}/sales_invoices/{id}/cancel` (Paraşüt
+   * DevHub, sales_invoices > Cancel). Paraşüt refuses (422) a record that is
+   * already cancelled, archived or has a return; that surfaces as
+   * `success: false` so the invoice drops to CANCEL_PENDING for a manual
+   * check instead of being reported as voided.
+   */
   async cancelInvoice(
-    _accessToken: string,
-    _companyId: string,
-    _externalInvoiceId: string,
+    accessToken: string,
+    companyId: string,
+    externalInvoiceId: string,
   ): Promise<{ success: boolean; error?: string }> {
-    return {
-      success: false,
-      error:
-        "Provider cancel API not yet integrated — cancel manually in the Parasut panel",
-    };
+    try {
+      await this.httpClient.delete(
+        `/v4/${encodeURIComponent(companyId)}/sales_invoices/${encodeURIComponent(externalInvoiceId)}/cancel`,
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            Accept: "application/vnd.api+json",
+          },
+        },
+      );
+      this.logger.log(`Parasut invoice cancelled: ${externalInvoiceId}`);
+      return { success: true };
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const detail =
+        err?.response?.data?.errors?.[0]?.detail ??
+        err?.response?.data?.errors?.[0]?.title ??
+        err?.message ??
+        "unknown error";
+      return {
+        success: false,
+        error: `Parasut cancel failed${status ? ` (${status})` : ""}: ${detail} — cancel manually in the Parasut panel`,
+      };
+    }
   }
 
   async testConnection(credentials: Record<string, string>): Promise<boolean> {

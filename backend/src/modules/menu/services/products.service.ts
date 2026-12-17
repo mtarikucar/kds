@@ -1,10 +1,12 @@
 import {
+  Optional,
   BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { CreateProductDto } from "../dto/create-product.dto";
 import { UpdateProductDto } from "../dto/update-product.dto";
@@ -46,6 +48,7 @@ export class ProductsService {
   constructor(
     private prisma: PrismaService,
     private uploadService: UploadService,
+    @Optional() private readonly priceRules?: PriceRulesService,
   ) {}
 
   // NOTE: images are a REUSABLE, tenant-scoped library (ProductImage rows are
@@ -303,6 +306,7 @@ export class ProductsService {
     categoryId?: string,
     pagination?: { limit?: number; offset?: number },
     isAvailable?: boolean,
+    branchId?: string | null,
   ) {
     const where: any = { tenantId };
     if (categoryId) {
@@ -380,7 +384,12 @@ export class ProductsService {
     // and can render combo slots. `price` becomes the effective price; the raw
     // list price is exposed as `listPrice` when a campaign is active.
     const now = new Date();
-    return products.map((product) => {
+    // Branch price + happy hour, folded into the campaign fields so the POS
+    // shows exactly what the order will charge.
+    const ruled = this.priceRules
+      ? await this.priceRules.apply(tenantId, branchId, products, now)
+      : products;
+    return ruled.map((product) => {
       const base = this.transformProductResponse(product) as any;
       const campaignActive = isCampaignActive(product as any, now);
       return {
@@ -388,6 +397,9 @@ export class ProductsService {
         price: resolveEffectivePrice(product as any, now),
         listPrice: campaignActive ? Number(product.price) : undefined,
         campaignActive,
+        campaignLabel: campaignActive
+          ? (product as any).campaignLabel
+          : undefined,
         comboGroups: shapeComboGroupsForClient((product as any).comboGroups),
       };
     });
