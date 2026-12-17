@@ -7,11 +7,13 @@ name: Auto Release
 # this workflow only decides the version number and starts it.
 #
 # Version rule (computed from the newest vX.Y.Z tag on the remote):
-#   - any commit since that tag contains "[major]"           -> X+1.0.0
+#   - a commit message line STARTING with "[major]"          -> X+1.0.0
+#     (line-anchored so docs/commit text that merely mentions the
+#     marker can't trigger a major bump, as happened with v4.0.0)
 #   - any commit subject/body starts with feat / feat(...) or
 #     comes from a feat/ branch merge, or contains "[minor]" -> X.Y+1.0
 #   - otherwise                                              -> X.Y.Z+1
-#   - "[skip release]" in the head commit message            -> no release
+#   - a line starting with "[skip release]" in the head commit -> no release
 #
 # Tags pushed with GITHUB_TOKEN do NOT fire `on: push: tags`, so the deploy
 # is started explicitly with a workflow_dispatch on the new tag (the one
@@ -57,7 +59,7 @@ jobs:
           git fetch --tags --force --quiet
           head=$(git rev-parse HEAD)
 
-          if git log -1 --format=%B "$head" | grep -qi '\[skip release\]'; then
+          if git log -1 --format=%B "$head" | grep -qiE '^\[skip release\]'; then
             echo "Head commit asks to skip release."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
 
@@ -74,9 +76,9 @@ jobs:
 
           log=$(git log --format='%s%n%b' "$last..$head")
           IFS=. read -r major minor patch <<< "${last#v}"
-          if grep -qi '\[major\]' <<< "$log"; then
+          if grep -qiE '^\[major\]' <<< "$log"; then
             major=$((major + 1)); minor=0; patch=0; bump=major
-          elif grep -qiE '^(feat(\(|:|!)|merge pull request #[0-9]+ from [^ ]+/feat/)|\[minor\]' <<< "$log"; then
+          elif grep -qiE '^(feat(\(|:|!)|merge pull request #[0-9]+ from [^ ]+/feat/|\[minor\])' <<< "$log"; then
             minor=$((minor + 1)); patch=0; bump=minor
           else
             patch=$((patch + 1)); bump=patch

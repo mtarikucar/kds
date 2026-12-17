@@ -25,8 +25,8 @@ Nobody pushes tags by hand any more:
    (pre-flight gate, quality suite, image build, `deploy.sh` with DB backup, health probe
    and automatic rollback).
 
-Version bump: `[major]` in a commit -> major; a `feat` commit / `feat/` branch or `[minor]`
--> minor; anything else -> patch. `[skip release]` in the merge commit skips the release.
+Version bump: a commit line starting `[major]` -> major; a `feat` commit / `feat/` branch or a line starting `[minor]`
+-> minor; anything else -> patch. a line starting `[skip release]` in the merge commit skips the release.
 Pushes that only touch `*.md` or `docs/` are not released. A manual tag push or a
 `workflow_dispatch` of Release Deployment still works for recovery.
 
