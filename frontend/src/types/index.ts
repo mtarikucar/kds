@@ -53,6 +53,8 @@ export interface User {
 export interface LoginRequest {
   email: string;
   password: string;
+  /** İki adımlı doğrulama code, sent on the second step only. */
+  totpCode?: string;
 }
 
 export interface RegisterRequest {

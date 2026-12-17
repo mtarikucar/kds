@@ -279,6 +279,14 @@ model User {
   // reset / suspicious-login / admin lockout.
   tokenVersion Int @default(0)
 
+  // İki adımlı doğrulama (TOTP). Secrets are encrypted at rest
+  // (encryptString); backup codes are sha256 hashes, consumed on use.
+  twoFactorEnabled       Boolean  @default(false)
+  twoFactorSecret        String?
+  twoFactorPendingSecret String?
+  twoFactorBackupCodes   String[] @default([])
+  twoFactorLastStep      BigInt?
+
   // Profile
   avatar     String?
   phone      String?

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../i18n/config';
 import api from '../../lib/api';
-import { getApiErrorMessage } from '../../lib/api-error';
+import { getApiErrorCode, getApiErrorMessage } from '../../lib/api-error';
 import { useAuthStore } from '../../store/authStore';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { LoginRequest, RegisterRequest, AuthResponse, User } from '../../types';
@@ -31,6 +31,8 @@ export const useLogin = () => {
       toast.success(i18n.t('common:notifications.loginSuccessful'));
     },
     onError: (error) => {
+      // 2FA prompt: the login page asks for the code instead of a red toast.
+      if (getApiErrorCode(error) === 'TWO_FACTOR_REQUIRED') return;
       toast.error(getApiErrorMessage(error, i18n.t('common:notifications.loginFailed')));
     },
   });
@@ -262,8 +264,11 @@ export const useGoogleAuth = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (credential: string): Promise<AuthResponse> => {
-      const response = await api.post('/auth/google', { credential });
+    mutationFn: async (
+      input: string | { credential: string; totpCode?: string },
+    ): Promise<AuthResponse> => {
+      const body = typeof input === 'string' ? { credential: input } : input;
+      const response = await api.post('/auth/google', body);
       return response.data;
     },
     onSuccess: (data) => {
@@ -279,6 +284,7 @@ export const useGoogleAuth = () => {
       toast.success(i18n.t('common:notifications.googleLoginSuccessful'));
     },
     onError: (error) => {
+      if (getApiErrorCode(error) === 'TWO_FACTOR_REQUIRED') return;
       toast.error(getApiErrorMessage(error, i18n.t('common:notifications.loginFailed')));
     },
   });

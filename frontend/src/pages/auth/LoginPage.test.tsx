@@ -18,6 +18,7 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('../../i18n/config', () => ({ default: { t: (k: string) => k, exists: () => false } }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, fallback?: any) => (typeof fallback === 'string' ? fallback : key) }),
 }));
@@ -194,5 +195,47 @@ describe('LoginPage Google sign-in', () => {
     renderLogin();
     fireEvent.click(screen.getByTestId('social-google'));
     expect(googleAuth).toHaveBeenCalledWith('fake-id-token', expect.any(Object));
+  });
+});
+
+describe('LoginPage two-step verification', () => {
+  const twoFactorError = {
+    isAxiosError: true,
+    response: { status: 401, data: { errorCode: 'TWO_FACTOR_REQUIRED' } },
+  };
+
+  it('asks for the app code and resends the same credentials with it', async () => {
+    login.mockImplementationOnce((_d: any, opts: any) => opts.onError(twoFactorError));
+    renderLogin();
+    fireEvent.click(screen.getByRole('button', { name: 'auth:login.submit' }));
+    await screen.findByLabelText('auth:login.twoFactor.code');
+    // Let react-hook-form's async submit settle before typing.
+    await new Promise((r) => setTimeout(r, 0));
+    fireEvent.change(screen.getByLabelText('auth:login.twoFactor.code'), {
+      target: { value: '123456' },
+    });
+    login.mockImplementationOnce((_d: any, opts: any) => opts.onSuccess());
+    fireEvent.click(screen.getByRole('button', { name: 'auth:login.twoFactor.submit' }));
+    await waitFor(() => expect(login).toHaveBeenCalledTimes(2));
+    expect(login.mock.calls[1][0]).toMatchObject({ totpCode: '123456' });
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true }),
+    );
+  });
+
+  it('carries the Google credential into the code step', async () => {
+    googleAuth.mockImplementationOnce((_c: any, opts: any) => opts.onError(twoFactorError));
+    renderLogin();
+    fireEvent.click(screen.getByTestId('social-google'));
+    fireEvent.change(await screen.findByLabelText('auth:login.twoFactor.code'), {
+      target: { value: 'a1b2c3d4e5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'auth:login.twoFactor.submit' }));
+    await waitFor(() =>
+      expect(googleAuth).toHaveBeenLastCalledWith(
+        { credential: 'fake-id-token', totpCode: 'a1b2c3d4e5' },
+        expect.anything(),
+      ),
+    );
   });
 });
