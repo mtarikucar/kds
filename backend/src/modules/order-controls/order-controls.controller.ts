@@ -29,6 +29,7 @@ import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../auth/guards/roles.guard";
 import { TenantGuard } from "../auth/guards/tenant.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
+import { SkipBranchScope } from "../auth/decorators/skip-branch-scope.decorator";
 import { CurrentScope } from "../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
@@ -76,6 +77,9 @@ export class OrderControlsController {
   ) {}
 
   @Get("me")
+  // Tenant-wide: the frontend treats any ".../me" path as tenant-wide and
+  // sends no X-Branch-Id, and the answer doesn't depend on a branch.
+  @SkipBranchScope()
   @ApiOperation({ summary: "The acting user's order-control permissions" })
   async me(@CurrentScope() scope: BranchScope) {
     const u = await this.prisma.user.findFirst({
