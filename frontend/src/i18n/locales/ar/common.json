@@ -1364,8 +1364,8 @@
       "SELF_PAY_DISABLED": "هذا المطعم لم يفعّل الدفع الذاتي. الرجاء استدعاء النادل.",
       "ORDER_ALREADY_PAID": "تم دفع هذا الطلب بالفعل. حدّث القائمة.",
       "SELF_PAY_DISABLED_MIXED_PAYMENT": "النادل تسلم دفعة جزئية لهذه الطاولة — الدفع الذاتي معطل هنا. الرجاء استدعاء النادل.",
-      "SELF_PAY_NO_MERCHANT_ACCOUNT": "This restaurant hasn't set up card payment from your phone yet. Please call the waiter.",
-      "SELF_PAY_UNSUPPORTED_CURRENCY": "Phone payment is available in TRY only. Please call the waiter."
+      "SELF_PAY_NO_MERCHANT_ACCOUNT": "لم يُعِدّ هذا المطعم الدفع بالبطاقة من الهاتف بعد. الرجاء استدعاء النادل.",
+      "SELF_PAY_UNSUPPORTED_CURRENCY": "الدفع من الهاتف متاح بالليرة التركية فقط. الرجاء استدعاء النادل."
     },
     "payNow": "ادفع الآن",
     "title": "الدفع الآن",

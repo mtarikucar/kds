@@ -1340,8 +1340,8 @@
       "SELF_PAY_DISABLED": "Bu restoran o'z-o'zidan to'lovni yoqmagan. Iltimos, ofitsiantni chaqiring.",
       "ORDER_ALREADY_PAID": "Bu buyurtma allaqachon to'langan. Menyuni yangilang.",
       "SELF_PAY_DISABLED_MIXED_PAYMENT": "Ofitsiant bu stol uchun qisman to'lovni qabul qildi — o'z-o'zidan to'lov o'chirilgan. Iltimos, ofitsiantni chaqiring.",
-      "SELF_PAY_NO_MERCHANT_ACCOUNT": "This restaurant hasn't set up card payment from your phone yet. Please call the waiter.",
-      "SELF_PAY_UNSUPPORTED_CURRENCY": "Phone payment is available in TRY only. Please call the waiter."
+      "SELF_PAY_NO_MERCHANT_ACCOUNT": "Bu restoran hali telefondan karta bilan to'lovni sozlamagan. Iltimos, ofitsiantni chaqiring.",
+      "SELF_PAY_UNSUPPORTED_CURRENCY": "Telefondan to'lov faqat TRY da mumkin. Iltimos, ofitsiantni chaqiring."
     },
     "payNow": "Hozir to'la",
     "title": "Hozir to'lash",
