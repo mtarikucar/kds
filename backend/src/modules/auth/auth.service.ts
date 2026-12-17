@@ -274,6 +274,7 @@ export class AuthService {
         // Post-commit: give the new tenant its free core now rather than at
         // the next nightly reconcile.
         await this.provisioning.projectNewTenant(tenantId);
+        void this.provisioning.announceNewTenant(tenantId, "e-posta");
       } catch (err) {
         if (
           err instanceof Prisma.PrismaClientKnownRequestError &&
@@ -441,12 +442,11 @@ export class AuthService {
       // submitted email out of Sentry — message body and extra fields
       // bypass beforeSend's user.email scrubber, so plaintext emails
       // would land in long-term retention.
-      Sentry.captureMessage("Failed login attempt", {
-        level: "warning",
-        tags: {
-          event: "user.login.failed",
-        },
-      });
+      // A log line, not a Sentry event: every wrong password used to open a
+      // Sentry event, so one brute-force run could burn the monthly quota
+      // and drown real errors. The failed-login counter in PasswordService
+      // still feeds metrics.
+      this.logger.warn("Failed login attempt");
 
       // Log failed login attempt if we can identify the user
       const existingUser = await this.prisma.user.findUnique({
