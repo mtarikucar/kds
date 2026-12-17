@@ -96,7 +96,8 @@ export class AuthProvisioningService {
         context: {
           restaurantName: tenant.name,
           subdomain: tenant.subdomain,
-          contactName: `${admin.firstName ?? ""} ${admin.lastName ?? ""}`.trim(),
+          contactName:
+            `${admin.firstName ?? ""} ${admin.lastName ?? ""}`.trim(),
           email: admin.email,
           phone: admin.phone ?? "-",
           via,
