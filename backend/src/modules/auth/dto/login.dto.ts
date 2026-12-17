@@ -1,5 +1,11 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsEmail, IsString, IsNotEmpty, MaxLength } from "class-validator";
+import {
+  IsEmail,
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  MaxLength,
+} from "class-validator";
 
 export class LoginDto {
   @ApiProperty({ example: "admin@restaurant.com" })
@@ -18,4 +24,11 @@ export class LoginDto {
   @IsNotEmpty()
   @MaxLength(128)
   password: string;
+
+  /** İki adımlı doğrulama: app code or backup code, when the user has 2FA on. */
+  @ApiProperty({ required: false, example: "123456" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(14)
+  totpCode?: string;
 }

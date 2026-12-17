@@ -41,7 +41,9 @@
     "LOCATION_OUT_OF_RANGE": "Sipariş vermek için restoranın konumunda olmanız gerekiyor.",
     "LOCATION_OUT_OF_RANGE_withDistance": "Sipariş vermek için restoranın konumunda olmanız gerekiyor. Yaklaşık {{distance}} m uzaktasınız; sınır {{radius}} m.",
     "COMBO_NOT_CONFIGURED": "Bu kombo menü henüz tanımlanmamış. Lütfen personele bildirin.",
-    "COMBO_ITEM_UNAVAILABLE": "Bu kombo için seçtiğiniz ürünlerden biri şu an mevcut değil."
+    "COMBO_ITEM_UNAVAILABLE": "Bu kombo için seçtiğiniz ürünlerden biri şu an mevcut değil.",
+    "TWO_FACTOR_REQUIRED": "İki adımlı doğrulama kodunu girin.",
+    "TWO_FACTOR_INVALID": "Doğrulama kodu hatalı ya da daha önce kullanıldı."
   },
   "errors": {
     "title": "Hata",

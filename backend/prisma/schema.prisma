@@ -126,6 +126,7 @@ model Tenant {
   edgeDevices        EdgeDevice[]
 
   // Delivery platform relations
+  virtualBrands           VirtualBrand[]
   deliveryPlatformConfigs DeliveryPlatformConfig[]
   deliveryPlatformLogs    DeliveryPlatformLog[]
   menuItemMappings        MenuItemMapping[]
@@ -279,6 +280,14 @@ model User {
   // invalidates every access token issued before the bump. Used on password
   // reset / suspicious-login / admin lockout.
   tokenVersion Int @default(0)
+
+  // İki adımlı doğrulama (TOTP). Secrets are encrypted at rest
+  // (encryptString); backup codes are sha256 hashes, consumed on use.
+  twoFactorEnabled       Boolean  @default(false)
+  twoFactorSecret        String?
+  twoFactorPendingSecret String?
+  twoFactorBackupCodes   String[] @default([])
+  twoFactorLastStep      BigInt?
 
   // Profile
   avatar     String?
@@ -441,11 +450,38 @@ model Category {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Virtual brand (bulut mutfak): a kitchen running several delivery brands
+  // groups each brand's menu under its categories. NULL = the main brand.
+  virtualBrandId String?
+  virtualBrand   VirtualBrand? @relation(fields: [virtualBrandId], references: [id], onDelete: SetNull)
+
   // Relations
   products Product[]
 
   @@index([tenantId])
+  @@index([virtualBrandId])
   @@map("categories")
+}
+
+/// A virtual brand run from the same kitchen (cloud kitchen). Orders and
+/// sales are attributed to a brand through the categories of their items.
+model VirtualBrand {
+  id       String  @id @default(uuid())
+  name     String
+  color    String?
+  isActive Boolean @default(true)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  categories Category[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@map("virtual_brands")
 }
 
 // STANDARD = normal satılan ürün. COMBO = bileşenlere "patlatılan" menü
@@ -1748,6 +1784,14 @@ model PosSettings {
   loyaltySettings               Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
+  // Kendi online paket siparişi: guests order to their address from the
+  // restaurant's own QR/online menu link (pay at the door).
+  enableOnlineDelivery          Boolean @default(false)
+  onlineDeliveryMinOrder        Decimal @default(0) @db.Decimal(10, 2)
+  onlineDeliveryNote            String? @db.VarChar(200)
+  // WhatsApp sipariş: the restaurant's WhatsApp number (E.164) the menu's
+  // "WhatsApp ile sipariş ver" button writes to. Null = button hidden.
+  whatsappOrderNumber           String? @db.VarChar(20)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

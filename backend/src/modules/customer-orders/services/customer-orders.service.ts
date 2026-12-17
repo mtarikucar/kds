@@ -145,7 +145,30 @@ export class CustomerOrdersService {
       );
     }
 
-    if (isValidCoordinates(tenant.latitude, tenant.longitude)) {
+    // Kendi online paket siparişi: the guest is at home, so no table and no
+    // geofence; name, phone and address are required instead.
+    const isDelivery = dto.type === OrderType.DELIVERY && !opts.kiosk;
+    if (isDelivery) {
+      if (!posSettings.enableOnlineDelivery) {
+        throw new ForbiddenException(
+          "Bu işletme şu an online paket sipariş almıyor.",
+        );
+      }
+      if (dto.tableId) {
+        throw new BadRequestException("Paket siparişte masa seçilmez.");
+      }
+      if (
+        !dto.customerPhone ||
+        (dto.customerName ?? "").trim().length < 2 ||
+        (dto.deliveryAddress ?? "").trim().length < 10
+      ) {
+        throw new BadRequestException(
+          "Paket sipariş için ad, telefon ve açık adres gerekli.",
+        );
+      }
+    }
+
+    if (!isDelivery && isValidCoordinates(tenant.latitude, tenant.longitude)) {
       if (!isValidCoordinates(dto.latitude, dto.longitude)) {
         // A guest reads this on their own phone, in their own language. The
         // object body carries the machine-readable code the SPA localizes
@@ -201,7 +224,7 @@ export class CustomerOrdersService {
       orderType = dto.type || OrderType.DINE_IN;
       branchId = table.branchId;
     } else {
-      if (!posSettings.enableTablelessMode && !opts.kiosk) {
+      if (!posSettings.enableTablelessMode && !opts.kiosk && !isDelivery) {
         throw new BadRequestException(
           "Tableless ordering is not enabled. Please scan a table QR code to place your order.",
         );
@@ -246,6 +269,16 @@ export class CustomerOrdersService {
     );
 
     const totalAmount = priced.totalAmount;
+    if (
+      isDelivery &&
+      totalAmount.lessThan(posSettings.onlineDeliveryMinOrder ?? 0)
+    ) {
+      throw new BadRequestException(
+        `Paket sipariş için en az ${new Prisma.Decimal(
+          posSettings.onlineDeliveryMinOrder,
+        ).toFixed(2)} TL'lik sipariş gerekli.`,
+      );
+    }
     const discount = new Prisma.Decimal(0);
     const finalAmount = totalAmount.sub(discount);
     // QR rail now persists per-order KDV (was 0 → Z-report undercounted QR).
@@ -294,6 +327,12 @@ export class CustomerOrdersService {
           finalAmount,
           taxAmount,
           notes: dto.notes,
+          ...(isDelivery
+            ? {
+                customerName: dto.customerName!.trim(),
+                deliveryAddress: dto.deliveryAddress!.trim(),
+              }
+            : {}),
           orderItems: { create: priced.topLevel },
         };
         if (priced.comboChildren.length === 0) {

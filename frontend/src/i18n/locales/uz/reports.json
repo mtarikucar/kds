@@ -52,6 +52,14 @@
       "sales": "Savdo",
       "financeBudget": "Moliya va byudjet",
       "operation": "Operatsiyalar"
+    },
+    "brandSales": {
+      "title": "Brendlar bo'yicha sotuv",
+      "brand": "Brend",
+      "orders": "Buyurtmalar",
+      "mainBrand": "Asosiy brend",
+      "empty": "Bu davrda to'langan sotuv yo'q.",
+      "note": "Ikki brend mahsuloti bor buyurtma ikkalasida ham hisoblanadi; tushum mahsulot bo'yicha bo'linadi."
     }
   },
   "zReports": {

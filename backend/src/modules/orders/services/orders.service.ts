@@ -1200,6 +1200,7 @@ export class OrdersService {
     endDate?: Date,
     take: number = 100,
     skip: number = 0,
+    brandId?: string,
   ) {
     // WHERE assembly (branch-scope + optional tableId/status/date window)
     // moved VERBATIM into the pure buildFindAllWhere builder — no behaviour
@@ -1211,6 +1212,14 @@ export class OrdersService {
       startDate,
       endDate,
     );
+
+    if (brandId) {
+      // Virtual brand: an order belongs to a brand when one of its lines
+      // comes from a category of that brand.
+      where.orderItems = {
+        some: { product: { category: { virtualBrandId: brandId } } },
+      };
+    }
 
     const orders = await this.prisma.order.findMany({
       where,

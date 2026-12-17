@@ -16,6 +16,7 @@ import * as appleSignin from "apple-signin-auth";
 import * as Sentry from "@sentry/node";
 import { addDays } from "date-fns";
 import { PrismaService } from "../../prisma/prisma.service";
+import { TwoFactorService } from "./two-factor/two-factor.service";
 import { RegisterDto } from "./dto/register.dto";
 import { CompleteProfileDto } from "./dto/complete-profile.dto";
 import { LoginDto } from "./dto/login.dto";
@@ -92,6 +93,8 @@ export class AuthService {
     @Optional() passwordService?: PasswordService,
     @Optional() emailVerificationService?: EmailVerificationService,
     @Optional() provisioningService?: AuthProvisioningService,
+    // @Optional so bare unit-test construction keeps working (2FA = off).
+    @Optional() private twoFactor?: TwoFactorService,
   ) {
     // Initialize Google OAuth client
     this.googleClient = new OAuth2Client(
@@ -466,6 +469,9 @@ export class AuthService {
       throw new InvalidCredentialsException();
     }
 
+    // İki adımlı doğrulama: before anything records a successful login.
+    await this.twoFactor?.assertSecondFactor(user.id, loginDto.totpCode);
+
     // Track successful login in Sentry. Email excluded — see register/login
     // failed comments above.
     Sentry.captureMessage("User logged in", {
@@ -792,6 +798,10 @@ export class AuthService {
           },
         });
 
+        await this.twoFactor?.assertSecondFactor(
+          user.id,
+          googleAuthDto.totpCode,
+        );
         return this.generateTokens(user);
       }
 
@@ -848,6 +858,10 @@ export class AuthService {
           },
         });
 
+        await this.twoFactor?.assertSecondFactor(
+          user.id,
+          googleAuthDto.totpCode,
+        );
         return this.generateTokens(user);
       }
 
@@ -937,6 +951,10 @@ export class AuthService {
           },
         });
 
+        await this.twoFactor?.assertSecondFactor(
+          user.id,
+          appleAuthDto.totpCode,
+        );
         return this.generateTokens(user);
       }
 
@@ -993,6 +1011,10 @@ export class AuthService {
           },
         });
 
+        await this.twoFactor?.assertSecondFactor(
+          user.id,
+          appleAuthDto.totpCode,
+        );
         return this.generateTokens(user);
       }
 

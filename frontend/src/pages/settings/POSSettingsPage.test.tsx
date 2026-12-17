@@ -18,6 +18,9 @@ vi.mock('../../features/pos/posApi', () => ({
 vi.mock('../../features/merchantGateway/merchantGatewayApi', () => ({
   useMerchantGateway: () => ({ data: h.gateway }),
 }));
+vi.mock('../../components/settings/OnlineOrderSettings', () => ({
+  default: () => null,
+}));
 vi.mock('../../features/merchantGateway/MerchantGatewayCard', () => ({
   default: () => <div data-testid="merchant-gateway-card" />,
 }));

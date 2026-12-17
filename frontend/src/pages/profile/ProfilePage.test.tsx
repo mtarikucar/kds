@@ -17,6 +17,7 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('../../features/twoFactor/TwoFactorCard', () => ({ default: () => null }));
 vi.mock('react-i18next', () => ({
   // `i18n` is consumed by the real <PhoneInput> (rendered for the phone
   // field) to localize its country list, so the stub must expose it.

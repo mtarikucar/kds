@@ -28,6 +28,7 @@ import HourlyOrdersChart from '../../components/reports/HourlyOrdersChart';
 import CustomerAnalyticsSection from '../../components/reports/CustomerAnalyticsSection';
 import InventorySection from '../../components/reports/InventorySection';
 import StaffPerformanceSection from '../../components/reports/StaffPerformanceSection';
+import BrandSalesSection from '../../components/reports/BrandSalesSection';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../hooks/useFormatDate';
 import {
@@ -415,6 +416,7 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
                   )}
                 </CardContent>
               </Card>
+              <BrandSalesSection dateRange={dateRange} />
             </>
           )}
         </>

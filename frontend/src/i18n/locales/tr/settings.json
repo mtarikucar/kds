@@ -869,5 +869,22 @@
     "bankHowPayfor": "QNB'den \"3D Host\" yetkili PayFor sanal POS isteyin. MerchantID, API Kullanıcı Kodu (UserCode) ve 3D Güvenlik Anahtarı QNB sanal POS panelinizde yer alır.",
     "bankHowAkbankpos": "Akbank'tan \"3D Pay Hosting\" yetkili yeni sanal POS isteyin. merchantSafeId (Üye İşyeri No), terminalSafeId (Terminal No) ve Gizli Anahtar Akbank sanal POS panelinizde yer alır. Akbank POS'unuz eski Nestpay ise \"Akbank (eski sanal POS, Nestpay)\" seçin.",
     "bankHowPayflex": "VakıfBank'tan \"Ortak Ödeme Sayfası\" yetkili sanal POS isteyin. Üye İşyeri No (HostMerchantId), Terminal No (HostTerminalId) ve üye işyeri şifresi VakıfBank sanal POS panelinizde yer alır. Her ödemenin sonucunu sunucumuz bankaya sorar, bu yüzden 3D anahtarı gerekmez."
+  },
+  "onlineOrder": {
+    "title": "Online paket sipariş ve WhatsApp",
+    "description": "Müşteriler masada olmadan, evden menü linkinizden paket sipariş verebilir. Komisyon yok; sipariş doğrudan Paket ekranına düşer.",
+    "enable": "Online paket siparişi al",
+    "enableDesc": "Menü linkini açan misafir sepette \"Paket (eve teslim)\" seçip ad, telefon ve adresle sipariş verir.",
+    "minOrder": "En az sipariş tutarı (0 = yok)",
+    "whatsapp": "WhatsApp sipariş numarası",
+    "whatsappDesc": "Numara girerseniz sepette \"WhatsApp ile sipariş ver\" düğmesi çıkar; sepet ve adres hazır mesaj olarak size gelir.",
+    "note": "Misafire not",
+    "notePlaceholder": "Örn. Sadece Çankaya'ya teslim, 30-45 dk",
+    "link": "Sipariş linkiniz:",
+    "copy": "Linki kopyala",
+    "linkCopied": "Link kopyalandı",
+    "save": "Kaydet",
+    "minInvalid": "En az sipariş tutarı geçersiz",
+    "whatsappInvalid": "WhatsApp numarası geçersiz. Örn. 0555 111 22 33"
   }
 }

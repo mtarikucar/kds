@@ -7,6 +7,8 @@ import {
   IsString,
   Max,
   Min,
+  Matches,
+  MaxLength,
 } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
@@ -88,4 +90,33 @@ export class UpdatePosSettingsDto {
   @IsIn([0, 1, 10, 20])
   @IsOptional()
   chargesTaxRate?: number;
+
+  @ApiPropertyOptional({
+    description: "Let guests order delivery to their address from the menu",
+  })
+  @IsBoolean()
+  @IsOptional()
+  enableOnlineDelivery?: boolean;
+
+  @ApiPropertyOptional({ description: "Minimum basket for online delivery" })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000)
+  @IsOptional()
+  onlineDeliveryMinOrder?: number;
+
+  @ApiPropertyOptional({
+    description: "Short note shown at delivery checkout (area, times)",
+  })
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  onlineDeliveryNote?: string | null;
+
+  @ApiPropertyOptional({
+    description: "WhatsApp number for 'order on WhatsApp' (E.164, +90...)",
+  })
+  @IsOptional()
+  @Matches(/^\+[1-9]\d{7,14}$/)
+  whatsappOrderNumber?: string | null;
 }

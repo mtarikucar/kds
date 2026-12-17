@@ -6,6 +6,8 @@ import { useOrders, useUpdateOrderStatus, useCancelKdsOrder } from '../../featur
 import { useKitchenSocket } from '../../features/kds/useKitchenSocket';
 import { useKioskMode } from '../../hooks/useKioskMode';
 import OrderQueue from '../../components/kitchen/OrderQueue';
+import { BrandMapContext } from '../../components/virtualBrands/brandMapContext';
+import { useCategoryBrandMap } from '../../features/virtualBrands/virtualBrandsApi';
 import KitchenStatsHeader from '../../components/kitchen/KitchenStatsHeader';
 import { OrderStatus } from '../../types';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/tabs';
@@ -13,6 +15,7 @@ import { countUrgentOrders, sortOrdersByAge, cn } from '../../lib/utils';
 import { kioskPage } from '../../components/kitchen/kioskTheme';
 
 const KitchenDisplayPage = () => {
+  const brandMap = useCategoryBrandMap();
   const { t } = useTranslation('kitchen');
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>(OrderStatus.PENDING);
@@ -137,6 +140,7 @@ const KitchenDisplayPage = () => {
   ];
 
   return (
+    <BrandMapContext.Provider value={brandMap}>
     <div ref={rootRef} className={cn('h-full flex flex-col', kioskPage(kiosk))}>
       {/* Stats Header */}
       <div data-tour="kitchen-stats">
@@ -282,6 +286,7 @@ const KitchenDisplayPage = () => {
       </>
       )}
     </div>
+    </BrandMapContext.Provider>
   );
 };
 

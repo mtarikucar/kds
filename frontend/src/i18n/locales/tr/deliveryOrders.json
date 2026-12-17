@@ -91,6 +91,8 @@
       "avgMinutes": "Ort. dk",
       "total": "Tutar",
       "toHandIn": "Teslim edeceği"
-    }
+    },
+    "brandFilter": "Marka",
+    "allBrands": "Tüm markalar"
   }
 }

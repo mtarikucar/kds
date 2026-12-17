@@ -11,6 +11,7 @@ import {
   Package,
   Plus,
   Sparkles,
+  Store,
   Trash2,
 } from "lucide-react";
 import {
@@ -59,6 +60,8 @@ import {
 } from "./menuManagement/menuSchemas";
 import MenuTree from "./menuManagement/MenuTree";
 import HappyHoursModal from "../../components/priceRules/HappyHoursModal";
+import VirtualBrandsModal from "../../components/virtualBrands/VirtualBrandsModal";
+import { useVirtualBrands } from "../../features/virtualBrands/virtualBrandsApi";
 import ProductEditorPage from "./ProductEditorPage";
 import MenuImportTab from "./menuManagement/MenuImportTab";
 import MenuSourceTab from "./menuManagement/MenuSourceTab";
@@ -95,6 +98,8 @@ const MenuManagementPage = () => {
   const { data: menuImportStatus } = useMenuImportStatus();
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [happyOpen, setHappyOpen] = useState(false);
+  const [brandsOpen, setBrandsOpen] = useState(false);
+  const { data: brands = [] } = useVirtualBrands();
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [allCategoriesExpanded, setAllCategoriesExpanded] = useState(true);
 
@@ -160,6 +165,7 @@ const MenuManagementPage = () => {
         name: category.name,
         description: category.description || "",
         displayOrder: category.displayOrder,
+        virtualBrandId: category.virtualBrandId ?? "",
       });
     } else {
       setEditingCategory(null);
@@ -207,7 +213,9 @@ const MenuManagementPage = () => {
     setImportDirty(false);
   };
 
-  const handleCategorySubmit = (data: CategoryFormData) => {
+  const handleCategorySubmit = (form: CategoryFormData) => {
+    // An empty brand pick means "main brand" (null), not an invalid id.
+    const data = { ...form, virtualBrandId: form.virtualBrandId || null };
     // Double-submit guard: Enter + click (or two quick clicks) while the
     // first mutation is in flight would create the category twice.
     if (isSavingCategory) return;
@@ -399,6 +407,10 @@ const MenuManagementPage = () => {
             <Clock className="mr-1.5 h-4 w-4" />
             {t("priceRules.happyOpen")}
           </Button>
+          <Button variant="outline" onClick={() => setBrandsOpen(true)}>
+            <Store className="mr-1.5 h-4 w-4" />
+            {t("brands.open")}
+          </Button>
           <Button
             onClick={() => setSelection({ type: "new" })}
             disabled={!canAddProduct}
@@ -574,6 +586,10 @@ const MenuManagementPage = () => {
 
 
       <HappyHoursModal isOpen={happyOpen} onClose={() => setHappyOpen(false)} />
+      <VirtualBrandsModal
+        isOpen={brandsOpen}
+        onClose={() => setBrandsOpen(false)}
+      />
 
       {/* Category Modal */}
       <Modal
@@ -596,6 +612,22 @@ const MenuManagementPage = () => {
             error={categoryForm.formState.errors.description?.message}
             {...categoryForm.register("description")}
           />
+          {brands.length > 0 && (
+            <label className="block text-sm font-medium text-slate-700">
+              {t("brands.categoryBrand")}
+              <select
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                {...categoryForm.register("virtualBrandId")}
+              >
+                <option value="">{t("brands.mainBrand")}</option>
+                {brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="flex gap-3">
             <Button
               type="button"

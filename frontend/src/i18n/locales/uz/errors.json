@@ -41,7 +41,9 @@
     "LOCATION_OUT_OF_RANGE": "Buyurtma berish uchun restoran hududida bo'lishingiz kerak.",
     "LOCATION_OUT_OF_RANGE_withDistance": "Buyurtma berish uchun restoran hududida bo'lishingiz kerak. Siz taxminan {{distance}} m uzoqdasiz; ruxsat etilgani {{radius}} m.",
     "COMBO_NOT_CONFIGURED": "Bu kombo menyu hali sozlanmagan. Iltimos, xodimlarga xabar bering.",
-    "COMBO_ITEM_UNAVAILABLE": "Ushbu kombo uchun tanlagan mahsulotlaringizdan biri hozir mavjud emas."
+    "COMBO_ITEM_UNAVAILABLE": "Ushbu kombo uchun tanlagan mahsulotlaringizdan biri hozir mavjud emas.",
+    "TWO_FACTOR_REQUIRED": "Ikki bosqichli tasdiqlash kodini kiriting.",
+    "TWO_FACTOR_INVALID": "Tasdiqlash kodi noto'g'ri yoki allaqachon ishlatilgan."
   },
   "errors": {
     "title": "Xatolik",

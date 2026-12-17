@@ -53,6 +53,8 @@ export interface User {
 export interface LoginRequest {
   email: string;
   password: string;
+  /** İki adımlı doğrulama code, sent on the second step only. */
+  totpCode?: string;
 }
 
 export interface RegisterRequest {
@@ -126,6 +128,17 @@ export interface Category {
   tenantId: string;
   createdAt: string;
   updatedAt: string;
+  /** Virtual brand (cloud kitchen); null = main brand. */
+  virtualBrandId?: string | null;
+  virtualBrand?: { id: string; name: string; color: string | null } | null;
+}
+
+export interface VirtualBrand {
+  id: string;
+  name: string;
+  color: string | null;
+  isActive: boolean;
+  _count?: { categories: number };
 }
 
 export interface CreateCategoryDto {
@@ -133,6 +146,7 @@ export interface CreateCategoryDto {
   description?: string;
   displayOrder?: number;
   isActive?: boolean;
+  virtualBrandId?: string | null;
 }
 
 export interface UpdateCategoryDto extends Partial<CreateCategoryDto> {}
@@ -1368,6 +1382,10 @@ export interface PosSettings {
   /** Servis ücreti percent on dine-in orders (0 = off). */
   serviceChargePercent?: number | string;
   chargesTaxRate?: number;
+  enableOnlineDelivery?: boolean;
+  onlineDeliveryMinOrder?: number | string;
+  onlineDeliveryNote?: string | null;
+  whatsappOrderNumber?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1382,6 +1400,10 @@ export interface UpdatePosSettingsDto {
   coverChargePerGuest?: number;
   serviceChargePercent?: number;
   chargesTaxRate?: number;
+  enableOnlineDelivery?: boolean;
+  onlineDeliveryMinOrder?: number;
+  onlineDeliveryNote?: string | null;
+  whatsappOrderNumber?: string | null;
 }
 
 // Modifier Types

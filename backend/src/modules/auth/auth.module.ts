@@ -1,3 +1,5 @@
+import { TwoFactorService } from "./two-factor/two-factor.service";
+import { TwoFactorController } from "./two-factor/two-factor.controller";
 import { Module, forwardRef } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
@@ -39,9 +41,10 @@ import { NotificationsModule } from "../notifications/notifications.module";
       inject: [ConfigService],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, TwoFactorController],
   providers: [
     AuthService,
+    TwoFactorService,
     // Extracted auth sub-services. TokenService + PasswordService take
     // @Optional MetricsService; EmailVerificationService is wired through
     // the same NotificationsModule forwardRef the AuthService used.

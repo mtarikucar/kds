@@ -636,7 +636,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
     why: [
       "Sadece teslimat modeline göre kurgulandı: masa-adisyon karmaşası yerine sipariş hızı ve doğruluğu önceliğiniz olur",
       "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek panelde birleşir (platform onayları sürüyor, ön kayıt açık); mutfaktaki tablet kalabalığı ve kanal karmaşası biter",
-      "Aynı mutfaktan yürüttüğünüz birden fazla sanal markayı tek ekrandan yönetir, marka bazında raporlarsınız",
+      "Aynı mutfaktan yürüttüğünüz birden fazla sanal markayı tek ekrandan yönetir, satışı marka bazında raporlarsınız",
       "Bulut tabanlı çalışır: mutfaktaki ekran, ofisteki bilgisayar ve telefon tarayıcısı hep aynı güncel veriyi gösterir",
       "Arayüz Türkçe dahil 5 dilde; farklı vardiya ve ekiplerle çalışmak kolaylaşır",
       "Hafif kurulum: yeni pahalı donanım almadan, elinizdeki cihazlarla kısa sürede başlarsınız",
@@ -652,7 +652,7 @@ export const GENERATED_SECTORS: Record<string, SectorCopy> = {
       },
       {
         q: "Aynı mutfaktan birden fazla sanal marka işletiyorum, hepsini tek yerden yönetebilir miyim?",
-        a: "Evet. İşlettiğiniz tüm sanal markaların siparişleri aynı panele düşer; marka ve platform bazında filtreleyebilir, ayrı ayrı satış ve ürün raporları alabilirsiniz.",
+        a: "Evet. Her markayı panelde tanımlar, menü kategorilerini markasına bağlarsınız. Siparişler aynı panele düşer; paket panosunda ve mutfak ekranında markasıyla görünür, marka bazında filtrelenir ve satış raporu ciroyu markaya göre ayırır. Teslimat platformlarında şu an her platform için tek mağaza hesabı bağlanabiliyor.",
       },
       {
         q: "Teslimat siparişlerinin ödemesini sizin üzerinizden mi tahsil ediyorum?",
