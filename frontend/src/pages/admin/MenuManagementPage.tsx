@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
+  Clock,
   Link2,
   ListPlus,
   Package,
@@ -58,6 +59,7 @@ import {
   type CategoryFormData,
 } from "./menuManagement/menuSchemas";
 import MenuTree from "./menuManagement/MenuTree";
+import HappyHoursModal from "../../components/priceRules/HappyHoursModal";
 import VirtualBrandsModal from "../../components/virtualBrands/VirtualBrandsModal";
 import { useVirtualBrands } from "../../features/virtualBrands/virtualBrandsApi";
 import ProductEditorPage from "./ProductEditorPage";
@@ -95,6 +97,7 @@ const MenuManagementPage = () => {
   const [importDirty, setImportDirty] = useState(false);
   const { data: menuImportStatus } = useMenuImportStatus();
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [happyOpen, setHappyOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
   const { data: brands = [] } = useVirtualBrands();
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -400,6 +403,10 @@ const MenuManagementPage = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button variant="outline" onClick={() => setHappyOpen(true)}>
+            <Clock className="mr-1.5 h-4 w-4" />
+            {t("priceRules.happyOpen")}
+          </Button>
           <Button variant="outline" onClick={() => setBrandsOpen(true)}>
             <Store className="mr-1.5 h-4 w-4" />
             {t("brands.open")}
@@ -578,6 +585,7 @@ const MenuManagementPage = () => {
       </Modal>
 
 
+      <HappyHoursModal isOpen={happyOpen} onClose={() => setHappyOpen(false)} />
       <VirtualBrandsModal
         isOpen={brandsOpen}
         onClose={() => setBrandsOpen(false)}

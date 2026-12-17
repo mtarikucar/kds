@@ -13,6 +13,10 @@ const h = vi.hoisted(() => ({
   countryProfile: { countryCode: "TR", taxRates: [0, 1, 10, 20], defaultTaxRate: 10 },
 }));
 
+vi.mock("../../components/priceRules/BranchPricesSection", () => ({ default: () => null }));
+vi.mock("../../features/branches/branchesApi", () => ({
+  useListBranches: () => ({ data: [] }),
+}));
 vi.mock("../../hooks/useCountryProfile", () => ({
   useCountryProfile: () => h.countryProfile,
 }));
