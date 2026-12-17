@@ -300,8 +300,8 @@
     "viewOnTable": "📱 Stolingizda AR'da ko'ring"
   },
   "priceRules": {
-    "happyOpen": "Happy hour",
-    "happyTitle": "Happy hour",
+    "happyOpen": "Soatlik chegirma",
+    "happyTitle": "Soatlik chegirma (happy hour)",
     "happyHelp": "Tanlangan kun va soatlarda butun menyu yoki tanlangan kategoriyalarga foiz chegirma. Oyna ochiq bo'lsa POS, QR menyu va hisob chegirmali narxni ishlatadi. Aksiyadagi mahsulotga ikki marta chegirma qilinmaydi.",
     "happyEmpty": "Hozircha happy hour yo'q.",
     "add": "Qo'shish",

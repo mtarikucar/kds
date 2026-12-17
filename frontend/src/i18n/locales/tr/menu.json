@@ -300,7 +300,7 @@
     "viewOnTable": "📱 Masanda AR ile gör"
   },
   "priceRules": {
-    "happyOpen": "Happy hour",
+    "happyOpen": "Saatli indirim",
     "happyTitle": "Happy hour (saatli indirim)",
     "happyHelp": "Seçtiğiniz gün ve saatlerde tüm menüden ya da seçtiğiniz kategorilerden yüzde indirim yapın. Saat aralığı açıkken POS, QR menü ve hesap indirimli fiyatı kullanır. Zaten kampanyada olan ürüne ikinci kez indirim yapılmaz.",
     "happyEmpty": "Henüz happy hour yok.",
