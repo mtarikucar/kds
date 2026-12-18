@@ -7,6 +7,7 @@ export enum DeviceType {
   CUSTOMER_DISPLAY = 'CUSTOMER_DISPLAY',
   KITCHEN_DISPLAY = 'KITCHEN_DISPLAY',
   SCALE_DEVICE = 'SCALE_DEVICE',
+  CALLER_ID = 'CALLER_ID',
 }
 
 export enum ConnectionType {

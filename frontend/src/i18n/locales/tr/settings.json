@@ -475,7 +475,8 @@
     "BARCODE_READER": "Barkod Okuyucu",
     "CUSTOMER_DISPLAY": "Müşteri Ekranı",
     "KITCHEN_DISPLAY": "Mutfak Ekranı",
-    "SCALE_DEVICE": "Terazi Cihazı"
+    "SCALE_DEVICE": "Terazi Cihazı",
+    "CALLER_ID": "Çağrı-ID (arayan numara) cihazı"
   },
   "integrations": {
     "enabledSuccess": "Entegrasyon başarıyla etkinleştirildi",

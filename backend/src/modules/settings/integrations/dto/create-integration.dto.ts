@@ -15,6 +15,18 @@ export enum IntegrationType {
   ACCOUNTING = "ACCOUNTING",
   CRM = "CRM",
   INVENTORY = "INVENTORY",
+  // Per-device hardware rows read by the desktop app
+  // (GET /hardware/config). Before these were listed here the settings
+  // page's "add device" save was rejected with 400, so no LAN/USB printer
+  // could ever reach the desktop app.
+  THERMAL_PRINTER = "THERMAL_PRINTER",
+  CASH_DRAWER = "CASH_DRAWER",
+  RESTAURANT_PAGER = "RESTAURANT_PAGER",
+  BARCODE_READER = "BARCODE_READER",
+  CUSTOMER_DISPLAY = "CUSTOMER_DISPLAY",
+  KITCHEN_DISPLAY = "KITCHEN_DISPLAY",
+  SCALE_DEVICE = "SCALE_DEVICE",
+  CALLER_ID = "CALLER_ID",
 }
 
 export class CreateIntegrationDto {
@@ -26,9 +38,10 @@ export class CreateIntegrationDto {
   @IsString()
   provider: string;
 
-  @ApiProperty({ example: "Stripe Payment Gateway" })
+  @ApiProperty({ example: "Stripe Payment Gateway", required: false })
   @IsString()
-  name: string;
+  @IsOptional()
+  name?: string;
 
   @ApiProperty({
     example: { apiKey: "sk_test_...", webhookSecret: "whsec_..." },

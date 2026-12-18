@@ -83,6 +83,12 @@ export function DeviceConfigModal({
       device_type: initialData?.device_type || DeviceType.THERMAL_PRINTER,
       connection_type: initialData?.connection_type || ConnectionType.SERIAL,
       auto_connect: initialData?.auto_connect !== false,
+      serial_port: initialData?.serial_port,
+      ip_address: initialData?.ip_address,
+      protocol: initialData?.protocol || 'Tcp',
+      vendor_id: initialData?.vendor_id,
+      product_id: initialData?.product_id,
+      device_address: initialData?.device_address,
       baud_rate: initialData?.baud_rate || 9600,
       port: initialData?.port || 9100,
       timeout_ms: initialData?.timeout_ms || 1000,
@@ -127,11 +133,15 @@ export function DeviceConfigModal({
           break;
       }
 
+      // Field names match the backend CreateIntegrationDto (`config`,
+      // `name`). The old `configuration` key was rejected with 400, so no
+      // device could be saved.
       const config = {
         integrationType: data.device_type,
         provider: data.name,
+        name: data.name,
         isEnabled: true,
-        configuration: {
+        config: {
           connection_type: data.connection_type,
           connection_config: connectionConfig,
           auto_connect: data.auto_connect,
@@ -208,6 +218,9 @@ export function DeviceConfigModal({
                         {t('integrationTypes.KITCHEN_DISPLAY')}
                       </SelectItem>
                       <SelectItem value={DeviceType.SCALE_DEVICE}>{t('integrationTypes.SCALE_DEVICE')}</SelectItem>
+                      <SelectItem value={DeviceType.CALLER_ID}>
+                        {t('integrationTypes.CALLER_ID', { defaultValue: 'Çağrı-ID (arayan numara) cihazı' })}
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

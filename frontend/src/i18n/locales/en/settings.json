@@ -475,7 +475,8 @@
     "BARCODE_READER": "Barcode Reader",
     "CUSTOMER_DISPLAY": "Customer Display",
     "KITCHEN_DISPLAY": "Kitchen Display",
-    "SCALE_DEVICE": "Scale Device"
+    "SCALE_DEVICE": "Scale Device",
+    "CALLER_ID": "Caller ID device"
   },
   "integrations": {
     "enabledSuccess": "Integration enabled successfully",

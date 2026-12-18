@@ -158,6 +158,12 @@ pub trait PrinterDevice: HardwareDevice {
     /// Print a customer receipt
     async fn print_receipt(&mut self, receipt: &ReceiptData) -> HardwareResult<()>;
 
+    /// Send whatever the previous calls buffered. Printers that write
+    /// straight through need not override this.
+    async fn flush(&mut self) -> HardwareResult<()> {
+        Ok(())
+    }
+
     /// Print a kitchen order ticket
     async fn print_kitchen_order(&mut self, order: &KitchenOrderData) -> HardwareResult<()>;
 

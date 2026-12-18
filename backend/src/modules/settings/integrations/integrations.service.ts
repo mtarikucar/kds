@@ -227,7 +227,7 @@ export class IntegrationsService {
         tenantId,
         integrationType: createDto.integrationType,
         provider: createDto.provider,
-        name: createDto.name,
+        name: createDto.name ?? createDto.provider,
         config: configToStore,
         isEnabled: createDto.isEnabled ?? false,
         isConfigured: true,
@@ -331,6 +331,7 @@ export class IntegrationsService {
       "CUSTOMER_DISPLAY",
       "KITCHEN_DISPLAY",
       "SCALE_DEVICE",
+      "CALLER_ID",
     ];
     const integrations = await this.prisma.integrationSettings.findMany({
       where: {
@@ -354,7 +355,12 @@ export class IntegrationsService {
           config: (integration.config as any)?.connection_config || {},
         },
         settings: (integration.config as any)?.device_settings || {},
+        priority: 0,
       })),
+      // The desktop app requires these keys; without them its config
+      // parse failed and no device was ever registered.
+      global_settings: {},
+      version: "1.0",
     };
   }
 

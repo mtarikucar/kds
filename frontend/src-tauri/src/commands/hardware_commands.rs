@@ -8,6 +8,9 @@ pub type HardwareManagerState<'a> = State<'a, Mutex<HardwareManager>>;
 #[tauri::command]
 pub async fn initialize_hardware(
     backend_url: String,
+    // The signed-in user's access token; the hardware endpoints are behind
+    // the JWT guard. Optional so an older web bundle still reaches here.
+    auth_token: Option<String>,
     manager: HardwareManagerState<'_>,
 ) -> Result<String, String> {
     let mut mgr = manager.lock().await;
@@ -19,7 +22,8 @@ pub async fn initialize_hardware(
     let _ = mgr.shutdown().await;
 
     // Set backend client
-    *mgr = HardwareManager::new(mgr.event_emitter().clone()).with_backend_client(backend_url);
+    *mgr = HardwareManager::new(mgr.event_emitter().clone())
+        .with_backend_client(backend_url, auth_token);
 
     mgr.initialize_from_backend()
         .await
@@ -116,4 +120,56 @@ pub async fn shutdown_hardware(manager: HardwareManagerState<'_>) -> Result<Stri
     mgr.shutdown().await.map_err(|e| e.to_string())?;
 
     Ok("Hardware system shutdown".to_string())
+}
+
+/// Add (or replace) a device on this computer right after it is saved in
+/// the settings page, so it works without restarting the app. Accepts the
+/// settings-page shape as well as the internal one (see config::wire).
+#[tauri::command]
+pub async fn add_device(
+    device: serde_json::Value,
+    manager: HardwareManagerState<'_>,
+) -> Result<String, String> {
+    let config = crate::hardware::config::wire::parse_device(&device).map_err(|e| e.to_string())?;
+    let mgr = manager.lock().await;
+    mgr.register_device(&config)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(format!("Device {} added", config.id))
+}
+
+/// Disconnect and forget a device.
+#[tauri::command]
+pub async fn remove_device(
+    device_id: String,
+    manager: HardwareManagerState<'_>,
+) -> Result<String, String> {
+    let mgr = manager.lock().await;
+    mgr.remove_device(&device_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(format!("Device {} removed", device_id))
+}
+
+/// Disconnect a device but keep it configured.
+#[tauri::command]
+pub async fn disconnect_device(
+    device_id: String,
+    manager: HardwareManagerState<'_>,
+) -> Result<String, String> {
+    let mgr = manager.lock().await;
+    mgr.disconnect_device(&device_id)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(format!("Device {} disconnected", device_id))
+}
+
+/// Print a test page (printers) or reconnect (other devices).
+#[tauri::command]
+pub async fn test_device(
+    device_id: String,
+    manager: HardwareManagerState<'_>,
+) -> Result<String, String> {
+    let mgr = manager.lock().await;
+    mgr.test_device(&device_id).await.map_err(|e| e.to_string())
 }

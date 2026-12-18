@@ -454,7 +454,8 @@
     "BARCODE_READER": "Shtrix kod o'quvchi",
     "CUSTOMER_DISPLAY": "Mijoz displeyi",
     "KITCHEN_DISPLAY": "Oshxona displeyi",
-    "SCALE_DEVICE": "Tarozi qurilmasi"
+    "SCALE_DEVICE": "Tarozi qurilmasi",
+    "CALLER_ID": "Qo‘ng‘iroq qiluvchi raqami qurilmasi"
   },
   "integrations": {
     "enabledSuccess": "Integratsiya muvaffaqiyatli yoqildi",

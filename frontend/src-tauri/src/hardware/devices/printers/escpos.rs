@@ -1,4 +1,4 @@
-use crate::hardware::connections::Connection;
+use crate::hardware::connections::{Connection, ConnectionType};
 use crate::hardware::errors::{HardwareError, HardwareResult};
 use crate::hardware::traits::{
     BarcodeType, ConnectionStatus, DeviceStatus, DeviceType, HardwareDevice, HealthStatus,
@@ -14,6 +14,30 @@ pub struct EscPosPrinter {
     name: String,
     connection: Arc<Mutex<Box<dyn Connection>>>,
     last_activity: Arc<Mutex<Option<chrono::DateTime<chrono::Utc>>>>,
+    /// Bytes of the job being built. Every `send_command` appends here and
+    /// `flush` ships the whole job in one write, so a job is never half
+    /// printed when a connection drops between two commands, and a dropped
+    /// connection can be retried once without duplicating output.
+    pending: Arc<Mutex<Vec<u8>>>,
+}
+
+/// ESC/POS `ESC @` (initialise) followed by `ESC t 13` (select CP-857), sent
+/// at the start of every job so Turkish letters print correctly whatever the
+/// printer's power-on code page is.
+const JOB_PREAMBLE: [u8; 5] = [0x1B, 0x40, 0x1B, 0x74, super::codepage::CP857_SELECTOR];
+
+/// Text arrives as UTF-8 (`format!`), but thermal printers read single-byte
+/// code pages. A chunk that is valid UTF-8 and holds non-ASCII characters is
+/// text, so it is transcoded to CP-857. Pure ASCII and binary command bytes
+/// (images, barcodes) pass through unchanged.
+pub(crate) fn encode_for_printer(chunk: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    if chunk.is_ascii() {
+        return std::borrow::Cow::Borrowed(chunk);
+    }
+    match std::str::from_utf8(chunk) {
+        Ok(text) => std::borrow::Cow::Owned(super::codepage::utf8_to_cp857(text)),
+        Err(_) => std::borrow::Cow::Borrowed(chunk),
+    }
 }
 
 impl EscPosPrinter {
@@ -23,12 +47,54 @@ impl EscPosPrinter {
             name,
             connection: Arc::new(Mutex::new(connection)),
             last_activity: Arc::new(Mutex::new(None)),
+            pending: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
     async fn send_command(&self, command: &[u8]) -> HardwareResult<()> {
+        self.pending
+            .lock()
+            .await
+            .extend_from_slice(&encode_for_printer(command));
+        Ok(())
+    }
+
+    /// Ship the buffered job. Connects if needed; if the write fails (a LAN
+    /// printer closed an idle socket, a USB cable was re-plugged) it
+    /// reconnects and resends once. Network printers are disconnected after
+    /// each job: most accept a single TCP client, so holding the socket open
+    /// would lock out every other till printing to the same kitchen printer.
+    async fn flush_job(&self) -> HardwareResult<()> {
+        let body = std::mem::take(&mut *self.pending.lock().await);
+        if body.is_empty() {
+            return Ok(());
+        }
+        let mut job = Vec::with_capacity(body.len() + JOB_PREAMBLE.len());
+        job.extend_from_slice(&JOB_PREAMBLE);
+        job.extend_from_slice(&body);
+
         let mut conn = self.connection.lock().await;
-        conn.send(command).await?;
+        let first = async {
+            if !conn.is_connected() {
+                conn.connect().await?;
+            }
+            conn.send(&job).await
+        }
+        .await;
+        if let Err(e) = first {
+            tracing::warn!(
+                "Printer {} write failed ({}), reconnecting once",
+                self.name,
+                e
+            );
+            let _ = conn.disconnect().await;
+            conn.connect().await?;
+            conn.send(&job).await?;
+        }
+        if conn.connection_type() == ConnectionType::Network {
+            let _ = conn.disconnect().await;
+        }
+        drop(conn);
         *self.last_activity.lock().await = Some(chrono::Utc::now());
         Ok(())
     }
@@ -138,6 +204,12 @@ impl HardwareDevice for EscPosPrinter {
         // Initialize printer
         conn.send(Self::cmd_init()).await?;
 
+        // A LAN printer is reached per job (see flush_job); this connect only
+        // proves it is reachable, so release the socket for other tills.
+        if conn.connection_type() == ConnectionType::Network {
+            let _ = conn.disconnect().await;
+        }
+
         tracing::info!("Printer {} connected", self.name);
         Ok(())
     }
@@ -150,9 +222,9 @@ impl HardwareDevice for EscPosPrinter {
     }
 
     fn is_connected(&self) -> bool {
-        // Note: This is synchronous, so we can't await the lock
-        // In a real implementation, you might want to store connection state separately
-        true // Placeholder
+        // Synchronous, so it can't await the connection lock. Jobs connect on
+        // demand in flush_job, so "usable" is the honest answer here.
+        true
     }
 
     async fn get_status(&self) -> HardwareResult<DeviceStatus> {
@@ -163,7 +235,9 @@ impl HardwareDevice for EscPosPrinter {
             id: self.id.clone(),
             name: self.name.clone(),
             device_type: DeviceType::ThermalPrinter,
-            connection_status: if conn.is_connected() {
+            connection_status: if conn.is_connected()
+                || conn.connection_type() == ConnectionType::Network
+            {
                 ConnectionStatus::Connected
             } else {
                 ConnectionStatus::Disconnected
@@ -214,6 +288,10 @@ impl HardwareDevice for EscPosPrinter {
 
 #[async_trait]
 impl PrinterDevice for EscPosPrinter {
+    async fn flush(&mut self) -> HardwareResult<()> {
+        self.flush_job().await
+    }
+
     async fn print_receipt(&mut self, receipt: &ReceiptData) -> HardwareResult<()> {
         self.send_command(Self::cmd_init()).await?;
 

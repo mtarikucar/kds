@@ -106,7 +106,8 @@ impl Connection for NetworkConnection {
                     .as_mut()
                     .ok_or_else(|| HardwareError::ConnectionError("Not connected".to_string()))?;
 
-                let written = stream.write(data).await?;
+                stream.write_all(data).await?;
+                let written = data.len();
                 stream.flush().await?;
 
                 tracing::debug!(

@@ -6,6 +6,7 @@ use reqwest::Client;
 pub struct BackendClient {
     client: Client,
     base_url: String,
+    auth_token: Option<String>,
 }
 
 impl BackendClient {
@@ -13,18 +14,44 @@ impl BackendClient {
         Self {
             client: Client::new(),
             base_url: base_url.trim_end_matches('/').to_string(),
+            auth_token: None,
+        }
+    }
+
+    /// The hardware endpoints sit behind the JWT guard; without the
+    /// signed-in user's token every call returned 401.
+    pub fn with_auth_token(mut self, token: Option<String>) -> Self {
+        self.auth_token = token.filter(|t| !t.is_empty());
+        self
+    }
+
+    /// `path` is relative to the API root ("hardware/config"). The web app
+    /// passes its API URL, which already ends in `/api`; appending another
+    /// `/api` produced `/api/api/hardware/config` (404).
+    pub(crate) fn endpoint(&self, path: &str) -> String {
+        let path = path.trim_start_matches('/');
+        if self.base_url.ends_with("/api") {
+            format!("{}/{}", self.base_url, path)
+        } else {
+            format!("{}/api/{}", self.base_url, path)
+        }
+    }
+
+    fn authed(&self, req: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.auth_token {
+            Some(t) => req.bearer_auth(t),
+            None => req,
         }
     }
 
     /// Fetch hardware configuration from backend
     pub async fn fetch_hardware_config(&self) -> HardwareResult<HardwareConfig> {
-        let url = format!("{}/api/hardware/config", self.base_url);
+        let url = self.endpoint("hardware/config");
 
         tracing::info!("Fetching hardware config from: {}", url);
 
         let response = self
-            .client
-            .get(&url)
+            .authed(self.client.get(&url))
             .send()
             .await
             .map_err(|e| HardwareError::HttpError(e))?;
@@ -35,10 +62,11 @@ impl BackendClient {
             return Err(HardwareError::Unknown(format!("HTTP {}: {}", status, text)));
         }
 
-        let config: HardwareConfig = response
+        let body: serde_json::Value = response
             .json()
             .await
             .map_err(|e| HardwareError::HttpError(e))?;
+        let config: HardwareConfig = crate::hardware::config::wire::parse_hardware_config(&body);
 
         tracing::info!(
             "Successfully fetched hardware config with {} devices",
@@ -50,13 +78,12 @@ impl BackendClient {
 
     /// Fetch configuration for a specific device
     pub async fn fetch_device_config(&self, device_id: &str) -> HardwareResult<DeviceConfig> {
-        let url = format!("{}/api/hardware/devices/{}", self.base_url, device_id);
+        let url = self.endpoint(&format!("hardware/devices/{}", device_id));
 
         tracing::info!("Fetching device config from: {}", url);
 
         let response = self
-            .client
-            .get(&url)
+            .authed(self.client.get(&url))
             .send()
             .await
             .map_err(|e| HardwareError::HttpError(e))?;
@@ -79,16 +106,12 @@ impl BackendClient {
         device_id: &str,
         status: &serde_json::Value,
     ) -> HardwareResult<()> {
-        let url = format!(
-            "{}/api/hardware/devices/{}/status",
-            self.base_url, device_id
-        );
+        let url = self.endpoint(&format!("hardware/devices/{}/status", device_id));
 
         tracing::debug!("Updating device status for {}", device_id);
 
         let response = self
-            .client
-            .post(&url)
+            .authed(self.client.post(&url))
             .json(status)
             .send()
             .await
@@ -108,10 +131,7 @@ impl BackendClient {
         event_type: &str,
         event_data: &serde_json::Value,
     ) -> HardwareResult<()> {
-        let url = format!(
-            "{}/api/hardware/devices/{}/events",
-            self.base_url, device_id
-        );
+        let url = self.endpoint(&format!("hardware/devices/{}/events", device_id));
 
         let payload = serde_json::json!({
             "event_type": event_type,
@@ -122,8 +142,7 @@ impl BackendClient {
         tracing::debug!("Reporting device event: {} for {}", event_type, device_id);
 
         let response = self
-            .client
-            .post(&url)
+            .authed(self.client.post(&url))
             .json(&payload)
             .send()
             .await
@@ -138,7 +157,7 @@ impl BackendClient {
 
     /// Health check endpoint
     pub async fn health_check(&self) -> HardwareResult<bool> {
-        let url = format!("{}/api/health", self.base_url);
+        let url = self.endpoint("health");
 
         match self.client.get(&url).send().await {
             Ok(response) => Ok(response.status().is_success()),
@@ -155,5 +174,19 @@ mod tests {
     async fn test_backend_client_creation() {
         let client = BackendClient::new("http://localhost:3000".to_string());
         assert_eq!(client.base_url, "http://localhost:3000");
+    }
+
+    #[test]
+    fn endpoint_does_not_double_the_api_prefix() {
+        let web = BackendClient::new("https://hummytummy.com/api/".to_string());
+        assert_eq!(
+            web.endpoint("hardware/config"),
+            "https://hummytummy.com/api/hardware/config"
+        );
+        let bare = BackendClient::new("http://localhost:3000".to_string());
+        assert_eq!(
+            bare.endpoint("/hardware/config"),
+            "http://localhost:3000/api/hardware/config"
+        );
     }
 }

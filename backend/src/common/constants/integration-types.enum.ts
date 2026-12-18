@@ -14,6 +14,7 @@ export enum IntegrationType {
   CUSTOMER_DISPLAY = "CUSTOMER_DISPLAY",
   KITCHEN_DISPLAY = "KITCHEN_DISPLAY",
   SCALE_DEVICE = "SCALE_DEVICE",
+  CALLER_ID = "CALLER_ID",
 }
 
 export const IntegrationTypeLabels: Record<IntegrationType, string> = {
@@ -31,4 +32,5 @@ export const IntegrationTypeLabels: Record<IntegrationType, string> = {
   [IntegrationType.CUSTOMER_DISPLAY]: "Customer Display",
   [IntegrationType.KITCHEN_DISPLAY]: "Kitchen Display",
   [IntegrationType.SCALE_DEVICE]: "Scale Device",
+  [IntegrationType.CALLER_ID]: "Caller ID",
 };

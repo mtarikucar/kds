@@ -454,7 +454,12 @@ describe('IntegrationsService', () => {
       auto_connect: false,
       connection: { connection_type: 'USB', config: { vid: '0x1' } },
       settings: { width: 80 },
+      priority: 0,
     });
+    // The desktop app's config parser needs these top-level keys.
+    expect(out.global_settings).toEqual({});
+    expect(out.version).toBe('1.0');
+    expect(where.integrationType.in).toContain('CALLER_ID');
   });
 
   // ----------------------------------------------------------------

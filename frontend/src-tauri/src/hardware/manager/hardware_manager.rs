@@ -1,10 +1,13 @@
 use crate::hardware::api::BackendClient;
-use crate::hardware::config::{DeviceRegistry, GlobalHardwareSettings, HardwareConfig};
+use crate::hardware::config::{
+    DeviceConfig, DeviceRegistry, GlobalHardwareSettings, HardwareConfig,
+};
 use crate::hardware::errors::{HardwareError, HardwareResult};
 use crate::hardware::events::HardwareEventEmitter;
 use crate::hardware::factory::DeviceFactory;
 use crate::hardware::traits::{
-    DeviceStatus, HardwareDevice, KitchenOrderData, PrinterDevice, ReceiptData,
+    DeviceStatus, DeviceType, HardwareDevice, KitchenOrderData, PrinterDevice, ReceiptData,
+    TextAlignment, TextStyle,
 };
 use std::sync::Arc;
 use tokio::sync::RwLock;
@@ -31,8 +34,10 @@ impl HardwareManager {
         }
     }
 
-    pub fn with_backend_client(mut self, base_url: String) -> Self {
-        self.backend_client = Some(Arc::new(BackendClient::new(base_url)));
+    pub fn with_backend_client(mut self, base_url: String, auth_token: Option<String>) -> Self {
+        self.backend_client = Some(Arc::new(
+            BackendClient::new(base_url).with_auth_token(auth_token),
+        ));
         self
     }
 
@@ -68,29 +73,8 @@ impl HardwareManager {
         tracing::info!("Initializing {} enabled devices", enabled_devices.len());
 
         for device_config in enabled_devices {
-            match self.factory.create_and_connect(&device_config).await {
-                Ok(device) => {
-                    if let Err(e) = self.registry.register(device).await {
-                        tracing::error!("Failed to register device {}: {}", device_config.id, e);
-                        self.event_emitter.emit_device_error(
-                            device_config.id.clone(),
-                            device_config.name.clone(),
-                            e.to_string(),
-                        );
-                    }
-                }
-                Err(e) => {
-                    tracing::error!(
-                        "Failed to create/connect device {}: {}",
-                        device_config.id,
-                        e
-                    );
-                    self.event_emitter.emit_device_error(
-                        device_config.id.clone(),
-                        device_config.name.clone(),
-                        e.to_string(),
-                    );
-                }
+            if let Err(e) = self.register_device(&device_config).await {
+                tracing::error!("Failed to set up device {}: {}", device_config.id, e);
             }
         }
 
@@ -146,6 +130,98 @@ impl HardwareManager {
         tracing::info!("Health check loop started");
     }
 
+    /// Create a device, register it, then try to connect.
+    ///
+    /// The device stays registered even when the first connect fails (the
+    /// printer is off, the cable is out): prints connect on demand, so it
+    /// starts working as soon as the device is back, without a restart.
+    /// Types the desktop app does not drive as a device (Çağrı-ID boxes are
+    /// read by the caller-ID listener instead) are skipped quietly.
+    pub async fn register_device(&self, device_config: &DeviceConfig) -> HardwareResult<()> {
+        if let DeviceType::Other(kind) = &device_config.device_type {
+            tracing::info!(
+                "Skipping {} ({}): not a driven device",
+                device_config.id,
+                kind
+            );
+            return Ok(());
+        }
+        if self.registry.has_device(&device_config.id).await {
+            let _ = self.registry.unregister(&device_config.id).await;
+        }
+        let mut device = match self.factory.create(device_config) {
+            Ok(d) => d,
+            Err(e) => {
+                self.event_emitter.emit_device_error(
+                    device_config.id.clone(),
+                    device_config.name.clone(),
+                    e.to_string(),
+                );
+                return Err(e);
+            }
+        };
+        if device_config.auto_connect {
+            match device.connect().await {
+                Ok(()) => self
+                    .event_emitter
+                    .emit_device_connected(device_config.id.clone(), device_config.name.clone()),
+                Err(e) => {
+                    tracing::warn!("Device {} not reachable yet: {}", device_config.id, e);
+                    self.event_emitter.emit_device_error(
+                        device_config.id.clone(),
+                        device_config.name.clone(),
+                        e.to_string(),
+                    );
+                }
+            }
+        }
+        self.registry.register(device).await
+    }
+
+    /// Disconnect and forget a device.
+    pub async fn remove_device(&self, device_id: &str) -> HardwareResult<()> {
+        if let Ok(device_arc) = self.registry.get_device(device_id).await {
+            let _ = device_arc.write().await.disconnect().await;
+        }
+        self.registry.unregister(device_id).await
+    }
+
+    /// Disconnect a device but keep it registered.
+    pub async fn disconnect_device(&self, device_id: &str) -> HardwareResult<()> {
+        let device_arc = self.registry.get_device(device_id).await?;
+        let mut device = device_arc.write().await;
+        device.disconnect().await?;
+        self.event_emitter.emit_device_disconnected(
+            device_id.to_string(),
+            device.name().to_string(),
+            None,
+        );
+        Ok(())
+    }
+
+    /// Exercise a device the way a user would recognise: a printer prints a
+    /// short page with every Turkish letter, anything else reconnects.
+    pub async fn test_device(&self, device_id: &str) -> HardwareResult<String> {
+        let device_arc = self.registry.get_device(device_id).await?;
+        let mut device = device_arc.write().await;
+        if let Some(printer) = device.as_printer_mut() {
+            printer
+                .print_text(
+                    "HummyTummy test fişi\nÇç Ğğ İı Öö Şş Üü\nYazıcı bağlantısı çalışıyor.\n",
+                    TextAlignment::Center,
+                    TextStyle::default(),
+                )
+                .await?;
+            printer.feed_paper(3).await?;
+            printer.cut_paper(true).await?;
+            printer.flush().await?;
+            return Ok("Test sayfası yazdırıldı".to_string());
+        }
+        let _ = device.disconnect().await;
+        device.connect().await?;
+        Ok("Cihaz bağlandı".to_string())
+    }
+
     /// Get all device statuses
     pub async fn get_all_device_statuses(&self) -> Vec<DeviceStatus> {
         self.registry.get_all_statuses().await
@@ -171,16 +247,12 @@ impl HardwareManager {
         let mut device = device_arc.write().await;
 
         // Downcast to PrinterDevice
-        let printer = device
-            .as_printer_mut()
-            .ok_or_else(|| {
-                HardwareError::UnsupportedOperation(format!(
-                    "Device {} is not a printer",
-                    device_id
-                ))
-            })?;
+        let printer = device.as_printer_mut().ok_or_else(|| {
+            HardwareError::UnsupportedOperation(format!("Device {} is not a printer", device_id))
+        })?;
 
         printer.print_receipt(receipt).await?;
+        printer.flush().await?;
 
         self.event_emitter
             .emit_print_completed(device_id.to_string(), Some(receipt.order.id.clone()));
@@ -198,16 +270,12 @@ impl HardwareManager {
         let mut device = device_arc.write().await;
 
         // Downcast to PrinterDevice
-        let printer = device
-            .as_printer_mut()
-            .ok_or_else(|| {
-                HardwareError::UnsupportedOperation(format!(
-                    "Device {} is not a printer",
-                    device_id
-                ))
-            })?;
+        let printer = device.as_printer_mut().ok_or_else(|| {
+            HardwareError::UnsupportedOperation(format!("Device {} is not a printer", device_id))
+        })?;
 
         printer.print_kitchen_order(order).await?;
+        printer.flush().await?;
 
         self.event_emitter
             .emit_print_completed(device_id.to_string(), Some(order.order.id.clone()));
@@ -226,16 +294,12 @@ impl HardwareManager {
 
         // Downcast to PrinterDevice — the drawer kicks off the printer's
         // RJ-11/RJ-12 port via the ESC/POS pulse command.
-        let printer = device
-            .as_printer_mut()
-            .ok_or_else(|| {
-                HardwareError::UnsupportedOperation(format!(
-                    "Device {} is not a printer",
-                    device_id
-                ))
-            })?;
+        let printer = device.as_printer_mut().ok_or_else(|| {
+            HardwareError::UnsupportedOperation(format!("Device {} is not a printer", device_id))
+        })?;
 
         printer.open_cash_drawer().await?;
+        printer.flush().await?;
 
         self.event_emitter.emit_drawer_opened(device_id.to_string());
 

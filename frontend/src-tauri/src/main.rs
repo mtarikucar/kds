@@ -14,6 +14,7 @@
 #![allow(clippy::type_complexity)]
 #![allow(clippy::derivable_impls)]
 
+mod callerid;
 mod commands;
 mod hardware;
 
@@ -51,6 +52,7 @@ pub fn run() {
 
             // Store hardware manager in app state
             app.manage(Mutex::new(hardware_manager));
+            app.manage(callerid::listener::CallerIdState::default());
 
             // Create tray icon
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -95,6 +97,10 @@ pub fn run() {
             commands::get_device_status,
             commands::has_device,
             commands::reconnect_device,
+            commands::add_device,
+            commands::remove_device,
+            commands::disconnect_device,
+            commands::test_device,
             commands::shutdown_hardware,
             // Printer commands
             commands::print_receipt,
@@ -113,6 +119,11 @@ pub fn run() {
             commands::stop_barcode_scanning,
             commands::get_last_barcode_scan,
             commands::trigger_barcode_scan,
+            // Caller-ID (Çağrı-ID) box on a COM port
+            commands::list_serial_ports,
+            commands::start_caller_id,
+            commands::stop_caller_id,
+            commands::caller_id_running,
             // Legacy commands (for backward compatibility)
             show_main_window,
         ])

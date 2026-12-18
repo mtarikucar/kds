@@ -14,6 +14,7 @@ import RenewalBanner from '../subscriptions/SubscriptionStatusBanner';
 import ProfileCompletionGate from '../onboarding/ProfileCompletionGate';
 import BranchSelectionGate from '../branches/BranchSelectionGate';
 import FirstOrderCoach from '../../features/onboarding/FirstOrderCoach';
+import DesktopHardwareBoot from '../../features/devices/DesktopHardwareBoot';
 
 const Layout = () => {
   const { i18n } = useTranslation();
@@ -37,6 +38,8 @@ const Layout = () => {
           100vh is taller than the visible viewport by the URL-bar height, and
           since body can't scroll, that difference used to park the bottom of
           every page permanently under the browser chrome. */}
+      {/* Desktop app: printers, cash drawer, Çağrı-ID box. Renders nothing. */}
+      <DesktopHardwareBoot />
       <div className="flex h-dvh overflow-hidden bg-slate-50">
         {/* Mobile overlay */}
         {isSidebarOpen && (
