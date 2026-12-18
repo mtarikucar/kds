@@ -23,6 +23,7 @@ import BranchNetworkSection from './BranchNetworkSection';
 import { PaymentTerminalsPanel } from '../../pages/settings/PaymentTerminalsSettingsPage';
 import { FiscalDevicesPanel } from '../fiscal/FiscalDevicesPanel';
 import HardwareDevicesSection from '../devices/HardwareDevicesSection';
+import BrowserPrintSettings from '../devices/BrowserPrintSettings';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { isTauri } from '@/lib/tauri';
@@ -214,7 +215,7 @@ export default function BranchDetailPage() {
             {t('hummytummy.branchDetail.tabs.fiscal', { defaultValue: 'Yazarkasa' })}
           </TabButton>
         )}
-        {isActiveBranch && isTauri() && (
+        {isActiveBranch && (
           <TabButton active={tab === 'hardware'} onClick={() => setTab('hardware')} icon={HardDrive}>
             {t('hummytummy.branchDetail.tabs.hardware', { defaultValue: 'Yazıcı & Çekmece' })}
           </TabButton>
@@ -237,6 +238,7 @@ export default function BranchDetailPage() {
         {tab === 'terminals' && isActiveBranch && <PaymentTerminalsPanel />}
         {tab === 'fiscal' && isActiveBranch && hasIntegration('fiscal') && <FiscalDevicesPanel />}
         {tab === 'hardware' && isActiveBranch && isTauri() && <HardwareDevicesSection />}
+        {tab === 'hardware' && isActiveBranch && !isTauri() && <BrowserPrintSettings />}
         {tab === 'network' && <BranchNetworkSection branchId={branch.id} />}
       </Card>
 

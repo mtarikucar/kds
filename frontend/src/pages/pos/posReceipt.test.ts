@@ -157,3 +157,26 @@ describe('runReceiptSideEffects — print-failure UX', () => {
     expect(openCashDrawer).toHaveBeenCalled();
   });
 });
+
+describe('runReceiptSideEffects — browser printing (web)', () => {
+  it('prints through the browser when this device has it switched on', () => {
+    const browserPrintReceipt = vi.fn().mockResolvedValue(undefined);
+    const { deps, printReceipt } = makeDeps({
+      isTauri: () => false,
+      browserPrint: { enabled: () => true, printReceipt: browserPrintReceipt },
+    });
+    runReceiptSideEffects(payment(), 'CASH', deps);
+    expect(browserPrintReceipt).toHaveBeenCalledWith(SNAPSHOT);
+    expect(printReceipt).not.toHaveBeenCalled();
+  });
+
+  it('stays silent when browser printing is off', () => {
+    const browserPrintReceipt = vi.fn().mockResolvedValue(undefined);
+    const { deps } = makeDeps({
+      isTauri: () => false,
+      browserPrint: { enabled: () => false, printReceipt: browserPrintReceipt },
+    });
+    runReceiptSideEffects(payment(), 'CARD', deps);
+    expect(browserPrintReceipt).not.toHaveBeenCalled();
+  });
+});

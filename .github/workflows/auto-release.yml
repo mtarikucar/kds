@@ -88,6 +88,7 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "tag=$next"   >> "$GITHUB_OUTPUT"
           echo "sha=$head"   >> "$GITHUB_OUTPUT"
+          echo "last=$last"  >> "$GITHUB_OUTPUT"
 
       - name: Push tag
         if: steps.ver.outputs.skip == 'false'
@@ -117,3 +118,21 @@ jobs:
             || echo "::warning::Could not start Desktop App Release for $TAG"
           echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "Release Deployment started for \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # A merge made by this workflow's token starts no push-triggered
+      # workflow, so the Android till app would never publish its APK on its
+      # own. Rebuild it when the release touches the app.
+      - name: Publish Android POS app if it changed
+        if: steps.ver.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST: ${{ steps.ver.outputs.last }}
+          SHA: ${{ steps.ver.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet "$LAST" "$SHA" -- apps/android-pos .github/workflows/android-pos.yml; then
+            echo "Android POS app unchanged."
+          else
+            gh workflow run android-pos.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              || echo "::warning::Could not start the Android POS app build"
+          fi

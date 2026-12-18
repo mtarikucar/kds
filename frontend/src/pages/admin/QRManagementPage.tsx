@@ -6,6 +6,8 @@ import Spinner from '../../components/ui/Spinner';
 import { QrCode, Download, Palette, Printer, LayoutGrid, Store, Search, X } from 'lucide-react';
 import DesignEditor from '../../components/qr/DesignEditor';
 import QrCodeDisplay from '../../components/qr/QrCodeDisplay';
+import MenuBoardLinkCard from '../../components/qr/MenuBoardLinkCard';
+import { useAuthStore } from '../../store/authStore';
 import type { QrCodeData, UpdateQrSettingsDto } from '../../types';
 
 /** prisma `QrMenuSettings.tableQRMessage` @default — never chosen by the operator. */
@@ -23,6 +25,7 @@ const escapeHtml = (value: string): string =>
 
 const QRManagementPage = () => {
   const { t } = useTranslation('common');
+  const boardTenantId = useAuthStore((s) => s.user?.tenantId ?? null);
   const [activeTab, setActiveTab] = useState<'codes' | 'design'>('codes');
   const [tableSearch, setTableSearch] = useState('');
   const { data: settingsData, isLoading: settingsLoading } = useQrSettings();
@@ -269,6 +272,8 @@ const QRManagementPage = () => {
           <p className="text-slate-500 mt-0.5">{t('admin.generateCustomizeQR')}</p>
         </div>
       </div>
+
+      {boardTenantId && <MenuBoardLinkCard tenantId={boardTenantId} />}
 
       {/* Tabs */}
       <div className="border-b border-slate-200/60">

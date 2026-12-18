@@ -43,6 +43,7 @@ const OUTSIDE_THE_SHELL = [
   'src/pages/legal/',
   'src/pages/onboarding/',
   'src/pages/qr-menu/',
+  'src/pages/menu-board/',
   'src/components/qr-menu/',
   'src/pages/superadmin/',
   'src/features/superadmin/',
