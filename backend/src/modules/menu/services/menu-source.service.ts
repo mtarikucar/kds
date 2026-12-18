@@ -9,6 +9,7 @@ import ExcelJS from "exceljs";
 import { MenuSourceFetcher } from "./menu-source-fetcher.service";
 import { MenuImportService } from "./menu-import.service";
 import { MenuAiQuotaService } from "./menu-ai-quota.service";
+import { WelcomeMenuImportService } from "./welcome-menu-import.service";
 import { sniffSourceKind } from "./menu-source-sniff";
 import { chunkMenuText, mergeDrafts } from "./menu-text-chunker";
 import {
@@ -88,6 +89,9 @@ export class MenuSourceService {
     // Optional — without it the gate still DENIES, it just cannot name the
     // product to buy (see EntitlementGuard's identical comment).
     @Optional() private readonly offers?: EntitlementOfferResolver,
+    // Optional so a module without it still works — every AI path then
+    // simply needs the entitlement, as before.
+    @Optional() private readonly welcome?: WelcomeMenuImportService,
   ) {}
 
   async parseSource(
@@ -131,8 +135,7 @@ export class MenuSourceService {
           branchId,
         );
       case "pdf":
-        await this.assertAiEntitlement(tenantId, branchId);
-        return this.metered(tenantId, 1, () =>
+        return this.aiCall(tenantId, branchId, 1, () =>
           this.importSvc.parseDocumentToDraft(source.bytes, "application/pdf"),
         );
       case "html":
@@ -151,7 +154,6 @@ export class MenuSourceService {
     text: string,
     branchId: string | null,
   ): Promise<CommitMenuImportDto> {
-    await this.assertAiEntitlement(tenantId, branchId);
     if (!text.trim()) {
       throw new BadRequestException("nothing readable at that link");
     }
@@ -163,7 +165,7 @@ export class MenuSourceService {
         "that source is too long to import in one go — try a single menu page",
       );
     }
-    return this.metered(tenantId, chunks.length, async () => {
+    return this.aiCall(tenantId, branchId, chunks.length, async () => {
       const drafts: CommitMenuImportDto[] = [];
       for (const chunk of chunks) {
         drafts.push(await this.importSvc.parseTextToDraft(chunk));
@@ -194,8 +196,7 @@ export class MenuSourceService {
     // does not actually exist in this sheet, or a mapping that ends up
     // matching zero rows — is validated INSIDE metered(), so a bad answer
     // refunds the claim instead of silently billing for an empty draft.
-    await this.assertAiEntitlement(tenantId, branchId);
-    return this.metered(tenantId, 1, async () => {
+    return this.aiCall(tenantId, branchId, 1, async () => {
       const sample = [headers, ...rows.slice(0, 5)]
         .map((r) => r.map(truncateForSample).join(" | "))
         .join("\n");
@@ -321,7 +322,26 @@ export class MenuSourceService {
    * branchId), so a hardcoded `null` here would 403 a tenant at a branch
    * the decorator-gated photo `parse` endpoint correctly allows.
    */
-  private async assertAiEntitlement(
+  /**
+   * Every model call goes through here: the business's one free onboarding
+   * import first (see WelcomeMenuImportService), otherwise the AI
+   * entitlement + a metered credit claim, exactly as before.
+   */
+  private aiCall<T>(
+    tenantId: string,
+    branchId: string | null,
+    units: number,
+    fn: () => Promise<T>,
+  ): Promise<T> {
+    const paid = async () => {
+      await this.assertAiEntitlement(tenantId, branchId);
+      return this.metered(tenantId, units, fn);
+    };
+    if (!this.welcome) return paid();
+    return this.welcome.runFreeOr(tenantId, fn, paid);
+  }
+
+  async assertAiEntitlement(
     tenantId: string,
     branchId: string | null,
   ): Promise<void> {

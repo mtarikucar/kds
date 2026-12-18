@@ -14,7 +14,10 @@ describe("MenuImportController parse (photo)", () => {
     parseMenuPhotos: jest.fn(),
     annotateConflicts: jest.fn((d) => Promise.resolve(d)),
   };
-  const menuSource = { parseSource: jest.fn() };
+  const menuSource = {
+    parseSource: jest.fn(),
+    assertAiEntitlement: jest.fn().mockResolvedValue(undefined),
+  };
   const ctrl = new MenuImportController(menuImport as any, menuSource as any);
 
   beforeEach(() => {
@@ -36,6 +39,61 @@ describe("MenuImportController parse (photo)", () => {
     ]);
     expect(menuImport.annotateConflicts).toHaveBeenCalledWith(rawDraft, "t1");
     expect(result).toBe(annotated);
+  });
+});
+
+describe("MenuImportController parse (photo) — free onboarding import", () => {
+  it("parses unmetered and skips the entitlement check while the free import is unused", async () => {
+    const menuImport = {
+      parseMenuPhotos: jest.fn().mockResolvedValue({ categories: [] }),
+      annotateConflicts: jest.fn((d) => Promise.resolve(d)),
+    };
+    const menuSource = { assertAiEntitlement: jest.fn() };
+    const welcome = {
+      runFreeOr: jest.fn((_t: string, free: () => Promise<unknown>) => free()),
+    };
+    const ctrl = new MenuImportController(
+      menuImport as any,
+      menuSource as any,
+      welcome as any,
+    );
+    const file = { buffer: Buffer.from("x"), mimetype: "image/jpeg" };
+    await ctrl.parse([file] as any, { tenantId: "t1" } as any);
+    expect(menuImport.parseMenuPhotos).toHaveBeenCalledWith(
+      "t1",
+      [{ buffer: file.buffer, mimetype: file.mimetype }],
+      { metered: false },
+    );
+    expect(menuSource.assertAiEntitlement).not.toHaveBeenCalled();
+  });
+
+  it("asserts the AI entitlement once the free import is spent", async () => {
+    const menuImport = {
+      parseMenuPhotos: jest.fn().mockResolvedValue({ categories: [] }),
+      annotateConflicts: jest.fn((d) => Promise.resolve(d)),
+    };
+    const menuSource = {
+      assertAiEntitlement: jest.fn().mockRejectedValue(new Error("403")),
+    };
+    const welcome = {
+      runFreeOr: jest.fn(
+        (_t: string, _free: unknown, paid: () => Promise<unknown>) => paid(),
+      ),
+    };
+    const ctrl = new MenuImportController(
+      menuImport as any,
+      menuSource as any,
+      welcome as any,
+    );
+    await expect(
+      ctrl.parse(
+        [{ buffer: Buffer.from("x"), mimetype: "image/jpeg" }] as any,
+        {
+          tenantId: "t1",
+        } as any,
+      ),
+    ).rejects.toThrow("403");
+    expect(menuImport.parseMenuPhotos).not.toHaveBeenCalled();
   });
 });
 

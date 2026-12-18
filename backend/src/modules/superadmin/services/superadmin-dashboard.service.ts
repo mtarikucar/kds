@@ -1,3 +1,4 @@
+import { DEMO_PLAN_NAME } from "../../demo/demo.constants";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
 
@@ -24,6 +25,107 @@ import { PrismaService } from "../../../prisma/prisma.service";
 @Injectable()
 export class SuperAdminDashboardService {
   constructor(private prisma: PrismaService) {}
+
+  /**
+   * Signup → first order funnel for businesses created in the last `days`
+   * days (demo tenant excluded). Answers "where do new signups stop?":
+   * each stage counts the businesses that got at least that far, and the
+   * rows list every business with its own numbers so the operator can call
+   * the ones that stalled.
+   */
+  async getOnboardingFunnel(days = 60) {
+    const since = new Date(Date.now() - days * 24 * 3600 * 1000);
+    const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+    const tenants = await this.prisma.tenant.findMany({
+      where: {
+        createdAt: { gte: since },
+        NOT: { currentPlan: { name: DEMO_PLAN_NAME } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 500,
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        users: {
+          where: { role: "ADMIN" },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: { email: true, phone: true, firstName: true, lastName: true },
+        },
+      },
+    });
+
+    const rows = await Promise.all(
+      tenants.map(async (t) => {
+        const [products, tables, orders, paidOrders, ordersLast7d, firstOrder] =
+          await Promise.all([
+            this.prisma.product.count({ where: { tenantId: t.id } }),
+            this.prisma.table.count({ where: { tenantId: t.id } }),
+            this.prisma.order.count({ where: { tenantId: t.id } }),
+            this.prisma.order.count({
+              where: { tenantId: t.id, status: "PAID" },
+            }),
+            this.prisma.order.count({
+              where: { tenantId: t.id, createdAt: { gte: weekAgo } },
+            }),
+            this.prisma.order.findFirst({
+              where: { tenantId: t.id },
+              orderBy: { createdAt: "asc" },
+              select: { createdAt: true },
+            }),
+          ]);
+        const admin = t.users[0];
+        return {
+          tenantId: t.id,
+          name: t.name,
+          createdAt: t.createdAt,
+          contact: admin
+            ? {
+                name: `${admin.firstName ?? ""} ${admin.lastName ?? ""}`.trim(),
+                email: admin.email,
+                phone: admin.phone,
+              }
+            : null,
+          products,
+          tables,
+          orders,
+          paidOrders,
+          ordersLast7d,
+          minutesToFirstOrder: firstOrder
+            ? Math.round(
+                (firstOrder.createdAt.getTime() - t.createdAt.getTime()) /
+                  60000,
+              )
+            : null,
+        };
+      }),
+    );
+
+    const count = (fn: (r: (typeof rows)[number]) => boolean) =>
+      rows.filter(fn).length;
+    const minutes = rows
+      .map((r) => r.minutesToFirstOrder)
+      .filter((m): m is number => m !== null)
+      .sort((a, b) => a - b);
+
+    return {
+      days,
+      stages: [
+        { key: "registered", count: rows.length },
+        { key: "firstProduct", count: count((r) => r.products >= 1) },
+        { key: "menuReady", count: count((r) => r.products >= 3) },
+        { key: "tables", count: count((r) => r.tables >= 1) },
+        { key: "firstOrder", count: count((r) => r.orders >= 1) },
+        { key: "firstPaid", count: count((r) => r.paidOrders >= 1) },
+        { key: "activeLast7d", count: count((r) => r.ordersLast7d >= 1) },
+      ],
+      medianMinutesToFirstOrder: minutes.length
+        ? minutes[Math.floor(minutes.length / 2)]
+        : null,
+      rows,
+    };
+  }
 
   async getStats() {
     const [

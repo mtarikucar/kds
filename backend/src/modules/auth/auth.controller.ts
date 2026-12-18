@@ -212,6 +212,22 @@ export class AuthController {
     };
   }
 
+  /**
+   * The same demo restaurant for a visitor who has no account yet — the
+   * marketing site's "Kayıt olmadan dene". Before this, seeing the product
+   * at work required signing up first. Identical token to the logged-in
+   * variant (demo tenant only, no refresh cookie; DemoGuardService still
+   * blocks every real-money path), rate-limited per IP because it is public.
+   */
+  @Public()
+  @Throttle({ default: { limit: 20, ttl: 60 * 60_000 } })
+  @Post("demo-session/public")
+  @ApiOperation({ summary: "Enter the demo restaurant without an account" })
+  @ApiResponse({ status: 201, description: "Demo session token issued" })
+  async publicDemoSession() {
+    return this.demoSession();
+  }
+
   // Post-social-login (and any incomplete-profile) onboarding: collects the
   // required phone + optional name/business/address/tax/timezone/language.
   // The SPA's completion gate routes here when the user has no phone yet.
