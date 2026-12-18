@@ -56,6 +56,16 @@ interface UiState {
   defaultKitchenPrinterId: string | null;
   setDefaultReceiptPrinterId: (id: string | null) => void;
   setDefaultKitchenPrinterId: (id: string | null) => void;
+
+  // Browser printing (tills without the desktop app). Per device, like the
+  // printer ids above: only the computer/tablet where it is switched on
+  // prints, not every waiter phone.
+  browserPrintReceipts: boolean;
+  browserPrintKitchen: boolean;
+  browserPaperWidth: '80mm' | '58mm';
+  setBrowserPrint: (
+    patch: Partial<Pick<UiState, 'browserPrintReceipts' | 'browserPrintKitchen' | 'browserPaperWidth'>>,
+  ) => void;
 }
 
 const initialOnboardingState: OnboardingState = {
@@ -170,6 +180,13 @@ export const useUiStore = create<UiState>()(
       setDefaultKitchenPrinterId: (id) => {
         set({ defaultKitchenPrinterId: id });
       },
+
+      browserPrintReceipts: false,
+      browserPrintKitchen: false,
+      browserPaperWidth: '80mm',
+      setBrowserPrint: (patch) => {
+        set(patch);
+      },
     }),
     {
       name: 'ui-storage',
@@ -179,6 +196,9 @@ export const useUiStore = create<UiState>()(
         onboarding: state.onboarding,
         defaultReceiptPrinterId: state.defaultReceiptPrinterId,
         defaultKitchenPrinterId: state.defaultKitchenPrinterId,
+        browserPrintReceipts: state.browserPrintReceipts,
+        browserPrintKitchen: state.browserPrintKitchen,
+        browserPaperWidth: state.browserPaperWidth,
       }),
     }
   )

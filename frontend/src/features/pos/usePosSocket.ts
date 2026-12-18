@@ -5,6 +5,7 @@ import { initializeSocket, disconnectSocket } from '../../lib/socket';
 import { toast } from 'sonner';
 import i18n from '../../i18n/config';
 import { HardwareService, isTauri } from '../../lib/tauri';
+import { BrowserPrint } from '../../lib/browserPrint';
 import { useUiStore } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
@@ -65,6 +66,20 @@ export const usePosSocket = () => {
       const printedOffline =
         typeof event.idempotencyKey === 'string' &&
         useOutboxStore.getState().printedOffline.includes(event.idempotencyKey);
+      // Web till without the desktop app: print through the browser when
+      // this device has kitchen printing switched on.
+      if (
+        !isTauri() &&
+        !event.requiresApproval &&
+        !printedOffline &&
+        event.kitchenTicketSnapshot &&
+        useUiStore.getState().browserPrintKitchen
+      ) {
+        BrowserPrint.printKitchenTicket(
+          event.kitchenTicketSnapshot,
+          useUiStore.getState().browserPaperWidth,
+        ).catch((err) => console.error('Browser kitchen print failed:', err));
+      }
       if (isTauri() && !event.requiresApproval && !printedOffline) {
         const kitchenPrinterId = useUiStore.getState().defaultKitchenPrinterId;
         if (kitchenPrinterId && event.kitchenTicketSnapshot) {

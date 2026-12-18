@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Printer } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { HardwareService, isTauri } from '../../lib/tauri';
+import { BrowserPrint } from '../../lib/browserPrint';
 import { useUiStore } from '../../store/uiStore';
 import type { Payment } from '../../types';
 
@@ -48,12 +49,12 @@ export function ReprintReceiptButton({
   // pollution: customer walks out with a paid-looking receipt for
   // a payment the restaurant has actually reversed.
   const isReprintable = payment.status === 'COMPLETED';
+  // In a browser the receipt goes through the print dialog, so no paired
+  // printer is needed there.
   const enabled =
-    inTauri && hasSnapshot && hasPrinter && isReprintable && !isPrinting;
+    (inTauri ? hasPrinter : true) && hasSnapshot && isReprintable && !isPrinting;
 
-  const tooltip = !inTauri
-    ? t('reprint.desktopOnly', 'Reprint is only available on the desktop POS app')
-    : !hasPrinter
+  const tooltip = inTauri && !hasPrinter
       ? t('reprint.noPrinter', 'No default receipt printer configured')
       : !hasSnapshot
         ? t('reprint.noSnapshot', 'This payment has no stored receipt snapshot')
@@ -65,9 +66,17 @@ export function ReprintReceiptButton({
           : undefined;
 
   const handleClick = async () => {
-    if (!enabled || !defaultPrinterId || !payment.receiptSnapshot) return;
+    if (!enabled || !payment.receiptSnapshot) return;
     setIsPrinting(true);
     try {
+      if (!inTauri) {
+        await BrowserPrint.printReceipt(
+          payment.receiptSnapshot,
+          useUiStore.getState().browserPaperWidth,
+        );
+        return;
+      }
+      if (!defaultPrinterId) return;
       await HardwareService.printReceipt(defaultPrinterId, payment.receiptSnapshot);
       toast.success(t('reprint.success', 'Receipt sent to printer'));
     } catch (err) {
