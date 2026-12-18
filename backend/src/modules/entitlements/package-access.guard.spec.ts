@@ -57,6 +57,7 @@ describe("PackageAccessGuard (no free package after the trial)", () => {
       "/api/kds/order-items/i-1/status",
       "/api/orders/sync-table-statuses",
       "/api/tables/t-9/status",
+      "/api/self-pay/bank-unresolved/SPabc/paid",
     ]) {
       await expect(g.canActivate(ctx(post(url)))).resolves.toBe(true);
     }

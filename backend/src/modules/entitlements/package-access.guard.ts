@@ -64,6 +64,8 @@ export const PACKAGE_ACCESS_SETTLE_PATTERNS: readonly RegExp[] = [
   /^\/api\/tables\/[^/]+\/status$/,
   // Recompute table occupancy after the bills are closed.
   /^\/api\/orders\/sync-table-statuses$/,
+  // Staff confirms a QR bank-POS payment the bank never reported back on.
+  /^\/api\/self-pay\/bank-unresolved\/[^/]+\/(paid|not-paid)$/,
 ];
 
 export function isSettlingWrite(path: string): boolean {
