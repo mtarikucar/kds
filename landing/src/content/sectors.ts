@@ -594,7 +594,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Kaç şube ekleyebilirim?",
-        a: "Zincirinizi aynı hesap altında büyütürsünüz. Şube paneli ücretsiz çekirdeğe dahildir ve ilk şubeniz ücretsizdir; sonraki her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar. Yeni bir şube açtığınızda ayrı bir kurulumla uğraşmaz, mevcut hesabınıza eklersiniz.",
+        a: "Zincirinizi aynı hesap altında büyütürsünüz. Şube paneli her pakette vardır ve ilk şubeniz pakete dahildir; sonraki her şubeyi yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar. Yeni bir şube açtığınızda ayrı bir kurulumla uğraşmaz, mevcut hesabınıza eklersiniz.",
       },
       {
         q: "Her şube farklı menü ve fiyat kullanabilir mi?",

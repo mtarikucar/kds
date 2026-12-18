@@ -35,7 +35,7 @@ export const FEATURE_KEYS = [
    * Granted by the licence (= Başlangıç), by the 14-day trial and by an ops
    * exemption override. Without it the PackageAccessGuard refuses every
    * write outside the store/billing/account allowlist and the SPA shows the
-   * "pick a package" screen.
+   * pick-a-package banner.
    */
   "coreAccess",
 

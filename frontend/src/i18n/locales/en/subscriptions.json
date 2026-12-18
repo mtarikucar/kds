@@ -25,7 +25,7 @@
     "downgradePending": "Module removal takes effect at the end of the current period",
     "cancelConfirm": "Are you sure you want to cancel your subscription?",
     "noActiveSubscription": "No Active Licence",
-    "noActiveSubscriptionDescription": "You don't have an active licence. The core stays free forever; an annual licence unlocks the paid modules.",
+    "noActiveSubscriptionDescription": "You have no active package. If your trial has ended, pick a package in the Store to keep going; Starter is 420 TL a month.",
     "viewPlans": "View Modules",
     "changePlan": "Manage Modules",
     "cancelSubscription": "Cancel Subscription",
@@ -103,7 +103,7 @@
     "scheduledDowngradeInfo": "The {{plan}} module will be removed on {{date}}.",
     "plansPage": {
       "title": "Choose Your Modules",
-      "subtitle": "The core is free. Pay only for the modules you need.",
+      "subtitle": "Try free for 14 days, then pick the package that fits.",
       "noPlans": "No modules available for purchase right now.",
       "saveUpTo": "One invoice, one renewal date",
       "readyToStart": "Ready to get started?",
@@ -118,9 +118,9 @@
       "faqPaymentMethods": "What payment methods do you accept?",
       "faqPaymentMethodsAnswer": "We accept all major credit and debit cards through PayTR, our secure Turkish payment provider.",
       "faqCancelAnytime": "Can I cancel anytime?",
-      "faqCancelAnytimeAnswer": "Yes. You can turn automatic renewal off from the panel at any time; if a renewal goes unpaid, only the paid modules lose access at the end of the period. The free core keeps running and no data is deleted. On monthly billing, cancelling keeps the service running to the end of the paid month.",
+      "faqCancelAnytimeAnswer": "Yes. You can switch auto-renewal off in the panel at any time; if a renewal is not paid, your package closes at the end of the period. Your data is not deleted and you can still view it; taking orders and making changes needs a package again. On monthly billing, service runs to the end of the paid month.",
       "faqFreeTrial": "Is there a free trial?",
-      "faqFreeTrialAnswer": "There is no trial period — the core is free forever. POS, kitchen display, menu, tables, QR menu and basic reports need no credit card and no licence."
+      "faqFreeTrialAnswer": "Yes. Every new account uses all Pro features free for 14 days; no card needed. When the trial ends you choose Starter (420 TL a month), Standard or Pro."
     },
     "checkout": {
       "redirecting": "Redirecting you to the secure payment page...",
@@ -268,7 +268,7 @@
       },
       "otherPlaceholder": "Briefly tell us why...",
       "immediate": "Cancel immediately (don't wait for period end)",
-      "warnImmediate": "Your subscription will be cancelled immediately and the paid modules lose access. The free core keeps running and no data is deleted.",
+      "warnImmediate": "Your subscription will be cancelled immediately and your package features will close. Your data is not deleted; you can still view it.",
       "warnPeriodEnd": "Your subscription will end on {{date}}; you'll keep full access until then.",
       "keep": "Keep my subscription",
       "confirm": "Cancel subscription"

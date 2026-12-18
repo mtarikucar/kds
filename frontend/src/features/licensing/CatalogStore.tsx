@@ -10,7 +10,7 @@ import {
   useCatalogPricing,
   useFounderOffer,
 } from './licensingApi';
-import PackageCards, { PackageKey, PRO_CODE } from './PackageCards';
+import PackageCards, { PackageKey, PRO_CODE, STANDARD_CODE } from './PackageCards';
 import { cyclePriceCents, yearlySavingCents } from '../../lib/monthlyPrice';
 import { usePurchaseAddOnViaCheckout } from '../marketplace/marketplaceApi';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
@@ -192,8 +192,8 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   for (const kind of KIND_ORDER) {
     if (kind === 'license') continue;
     for (const product of grouped.get(kind) ?? []) {
-      // Pro is sold through its package card, never as a list row.
-      if (product.code === PRO_CODE) continue;
+      // Standart and Pro are sold through their package cards, never as rows.
+      if (product.code === PRO_CODE || product.code === STANDARD_CODE) continue;
       if (isSoon(product)) soonProducts.push(product);
       else if (EXTRA_KINDS.has(kind)) extraProducts.push(product);
       else {
@@ -415,34 +415,38 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   // first licence.
   const founderBlocked =
     !needsLicence || (intervalLocked && currentInterval === 'monthly');
-  const hasPro = (snapshot?.owned ?? []).some(
-    (o) => o.code === PRO_CODE && (o.status === 'active' || o.status === 'past_due'),
-  );
-  const currentPackage: PackageKey = needsLicence ? 'free' : hasPro ? 'pro' : 'standard';
+  const ownsLive = (code: string) =>
+    (snapshot?.owned ?? []).some(
+      (o) => o.code === code && (o.status === 'active' || o.status === 'past_due'),
+    );
+  // null = nothing bought yet (on the trial, or the trial ran out).
+  const currentPackage: PackageKey | null = needsLicence
+    ? null
+    : ownsLive(PRO_CODE)
+      ? 'pro'
+      : ownsLive(STANDARD_CODE)
+        ? 'standard'
+        : 'starter';
   const trial = snapshot?.trial ?? null;
 
   const selectPackage = (key: PackageKey) => {
-    if (key === 'standard') {
-      setPicked((prev) => {
-        const next: Record<string, number> = { ...prev, [LICENCE_CODE]: 1 };
-        delete next[PRO_CODE];
-        return next;
-      });
-      if (founderOffer && coupon === founderOffer.code) {
-        setCoupon('');
-        setCouponInput('');
-      }
-    } else if (key === 'pro') {
-      setPicked((prev) => ({
-        ...prev,
-        ...(needsLicence ? { [LICENCE_CODE]: 1 } : {}),
-        [PRO_CODE]: 1,
-      }));
-      if (founderOffer && !founderBlocked && interval === 'annual') {
-        setCoupon(founderOffer.code);
-        setCouponInput(founderOffer.code);
-        setCouponOpen(true);
-      }
+    const want: string[] = [];
+    if (needsLicence) want.push(LICENCE_CODE);
+    if (key !== 'starter' && !ownsLive(STANDARD_CODE)) want.push(STANDARD_CODE);
+    if (key === 'pro') want.push(PRO_CODE);
+    setPicked((prev) => {
+      const next: Record<string, number> = { ...prev };
+      for (const code of [LICENCE_CODE, STANDARD_CODE, PRO_CODE]) delete next[code];
+      for (const code of want) next[code] = 1;
+      return next;
+    });
+    if (key === 'pro' && founderOffer && !founderBlocked && interval === 'annual') {
+      setCoupon(founderOffer.code);
+      setCouponInput(founderOffer.code);
+      setCouponOpen(true);
+    } else if (founderOffer && coupon === founderOffer.code) {
+      setCoupon('');
+      setCouponInput('');
     }
     scrollToBill();
   };
@@ -744,7 +748,15 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             {t('licensing:packages.trialRunning', { count: trial.daysLeft })}
           </p>
         )}
-        {!hasPro && (products?.length ?? 0) > 0 && (
+        {!trial && needsLicence && (
+          <p
+            data-testid="trial-ended-note"
+            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300"
+          >
+            {t('licensing:packages.trialEnded')}
+          </p>
+        )}
+        {currentPackage !== 'pro' && (products?.length ?? 0) > 0 && (
           <PackageCards
             products={products ?? []}
             interval={interval}
@@ -754,7 +766,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             ctaLabel={(key) => t(`licensing:packages.cta.${key}`)}
           />
         )}
-        {hasPro && (
+        {currentPackage === 'pro' && (
           <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
             {t('licensing:packages.activeNote')}
           </p>

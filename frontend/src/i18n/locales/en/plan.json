@@ -18,7 +18,7 @@
     "upgradeCta": "Open the store →"
   },
   "included": {
-    "title": "Included in the free core"
+    "title": "Included in every package"
   },
   "activeAddOns": {
     "title": "Modules you own",
@@ -41,7 +41,7 @@
     "moduleTitle": "{{module}} module required",
     "moduleDescription": "This screen is part of the {{module}} module (annual, licence required).",
     "freeCoreTitle": "You don't have access to this screen",
-    "freeCoreDescription": "This screen is part of the free core but appears to be switched off on your account. Please contact support.",
+    "freeCoreDescription": "This screen comes with every package, but it looks switched off for your account. If your trial has ended, pick a package in the Store; otherwise contact our support team.",
     "viewLicenceCta": "My licence & modules",
     "viewAddOnCta": "See it in the store",
     "helpHint": "Reach out to support if you have questions.",
@@ -53,12 +53,14 @@
     "limitReached": "You have reached your limit ({{current}}/{{limit}}).",
     "packageTitle": {
       "standard": "This screen is in the Standart package",
-      "pro": "This screen is in the Pro package"
+      "pro": "This screen is in the Pro package",
+      "starter": "This screen needs a package"
     },
-    "packageDescription": "It opens the moment you upgrade. Compare the Free, Standart and Pro packages side by side in the Store.",
+    "packageDescription": "This screen opens as soon as you upgrade your package. You can compare Starter, Standard and Pro side by side in the Store.",
     "packageCta": {
       "standard": "Switch to Standart",
-      "pro": "Switch to Pro"
+      "pro": "Switch to Pro",
+      "starter": "Pick a package"
     },
     "viewPackagesCta": "My package"
   },

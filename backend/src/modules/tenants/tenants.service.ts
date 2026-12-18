@@ -105,7 +105,7 @@ export class TenantsService {
       // Reachable only when ops has suppressed a free-core capability for
       // this one tenant (`override:admin`), so there is nothing to sell.
       throw new ForbiddenException(
-        "Custom subdomain is part of the free core, but it is currently disabled on this account. Please contact support.",
+        "Custom subdomain comes with every package, but it is currently disabled on this account. Please contact support.",
       );
     }
   }

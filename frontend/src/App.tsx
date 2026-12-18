@@ -563,7 +563,7 @@ function App() {
                   feature="advancedReports"
                   fallback={
                     <UpsellCard
-                      addOnCode="license_annual"
+                      addOnCode="plan_standard"
                       featureKey="advancedReports"
                     />
                   }
@@ -611,7 +611,7 @@ function App() {
                   feature="reservationSystem"
                   fallback={
                     <UpsellCard
-                      addOnCode="license_annual"
+                      addOnCode="plan_standard"
                       featureKey="reservationSystem"
                     />
                   }
@@ -754,7 +754,7 @@ function App() {
                     feature="reservationSystem"
                     fallback={
                       <UpsellCard
-                        addOnCode="license_annual"
+                        addOnCode="plan_standard"
                         featureKey="reservationSystem"
                       />
                     }
@@ -770,7 +770,7 @@ function App() {
                     feature="personnelManagement"
                     fallback={
                       <UpsellCard
-                        addOnCode="license_annual"
+                        addOnCode="plan_standard"
                         featureKey="personnelManagement"
                       />
                     }
@@ -786,7 +786,7 @@ function App() {
                     feature="personnelManagement"
                     fallback={
                       <UpsellCard
-                        addOnCode="license_annual"
+                        addOnCode="plan_standard"
                         featureKey="personnelManagement"
                       />
                     }

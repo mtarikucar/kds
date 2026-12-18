@@ -18,7 +18,7 @@
     "banner": "You're in demo mode — exploring a sample restaurant. Changes reset daily.",
     "startTour": "Start the guided tour",
     "exit": "Back to my account",
-    "signUp": "Open my restaurant for free",
+    "signUp": "Open my own restaurant: 14 days free",
     "publicFailed": "The demo could not be opened right now.",
     "retry": "Try again",
     "opening": "Opening the demo restaurant…"
@@ -796,7 +796,7 @@
     "manageStaff": "Manage restaurant staff and their roles",
     "addUser": "Add User",
     "currentUsers": "Current Users",
-    "subscriptionLimitInfo": "Users are unlimited on the free core — add as many as you need.",
+    "subscriptionLimitInfo": "Every package has unlimited users; add as many as you need.",
     "user": "User",
     "email": "Email",
     "role": "Role",
@@ -890,7 +890,7 @@
     "deleteTable": "Delete Table",
     "deleteOccupiedWarning": "This table is currently occupied. Deleting it may affect an active session.",
     "deleteReservationWarning": "This table has an upcoming reservation",
-    "tableLimitInfo": "Tables are unlimited on the free core — add as many as you need.",
+    "tableLimitInfo": "Every package has unlimited tables; add as many as you need.",
     "tableZone": "Zone",
     "zoneUnplaced": "Unplaced",
     "noZonesHint": "No zones yet — the table will appear in the floor plan editor's unplaced tables tray.",
@@ -1074,14 +1074,14 @@
   },
   "pricing": {
     "title": "Pricing",
-    "description": "Free, Standart and Pro: three packages, no hidden fees. New accounts get Pro free for 14 days.",
+    "description": "Starter, Standard and Pro: three packages, no hidden fees. Every new account tries Pro free for 14 days.",
     "monthly": "Monthly",
     "yearly": "Yearly",
     "save20": "One invoice, one renewal date",
     "getStarted": "Get Started",
     "faq": "Frequently Asked Questions",
-    "faqQ1": "How does the free core work?",
-    "faqA1": "POS, kitchen display, menu, tables and floor plan, QR menu, orders, cash desk, basic reports, team and customers are free forever. Users, tables, products and orders are unlimited; no card needed. New accounts also try Pro free for 14 days; afterwards they continue on Free and keep their data.",
+    "faqQ1": "How does the trial work?",
+    "faqA1": "When you sign up, every Pro feature is open for 14 days; no card needed. When the trial ends you pick a package to keep going: Starter starts at 420 TL a month. If you don't pick one your data is not deleted and you can still view it; taking orders and making changes needs a package.",
     "faqQ2": "Can I add modules later?",
     "faqA2": "Yes! You can add modules whenever you like. Anything added mid-year is priced pro rata to the days left until your renewal anniversary, so you keep one invoice and one renewal date.",
     "faqQ3": "What payment methods do you accept?",
@@ -1097,11 +1097,11 @@
     "save": "Save",
     "youSave": "You save",
     "endsOn": "Ends",
-    "dayFreeTrial": "Core is free forever",
-    "subtitle": "Start free; move to Standart or Pro as you grow. New accounts get Pro free for 14 days.",
+    "dayFreeTrial": "14-day free trial",
+    "subtitle": "Try Pro free for 14 days, then pick the package that fits. Starter is 420 TL a month.",
     "freeCore": {
-      "title": "Free core",
-      "subtitle": "No licence needed. Unlimited users, tables, products and orders.",
+      "title": "In every package",
+      "subtitle": "Unlimited users, tables, products and orders.",
       "items": {
         "pos": "POS",
         "kds": "Kitchen display (KDS)",
@@ -1116,15 +1116,15 @@
         "branding": "Custom branding & subdomain"
       }
     },
-    "licenceNote": "Add-ons (SMS, Caller ID, extra branch…) are bought on top of Standart or Pro and prorated to your package renewal date.",
-    "cta": "Start free",
+    "licenceNote": "Add-ons (SMS, Caller ID, extra branch, etc.) go on top of any package and are prorated to your package renewal date.",
+    "cta": "Try free for 14 days",
     "kdvNote": "All prices include VAT."
   },
   "subscriptions": {
     "plans": {
       "FREE": {
-        "displayName": "Free Core",
-        "description": "POS, kitchen display, menu, tables, QR menu and basic reports — free forever, unlimited usage"
+        "displayName": "Starter",
+        "description": "POS, kitchen display, menu, tables, QR menu and basic reports; unlimited use, 420 TL a month"
       },
       "BASIC": {
         "displayName": "Retired",
@@ -1168,7 +1168,7 @@
     "headline": "Streamline Your Restaurant",
     "headlineHighlight": "Operations",
     "subtitle": "Modern POS system designed for restaurants. Manage orders, kitchen display, tables, and payments all in one place.",
-    "startFreeTrial": "Start for Free",
+    "startFreeTrial": "Try Free for 14 Days",
     "learnMore": "Learn More",
     "activeRestaurants": "Active Restaurants",
     "ordersPerDay": "Orders Per Day",
@@ -1210,7 +1210,7 @@
     "features": "Features",
     "pricing": "Pricing",
     "contact": "Contact",
-    "freeTrial": "Free Core",
+    "freeTrial": "14-day free trial",
     "company": "Company",
     "contactUs": "Contact Us",
     "about": "About",

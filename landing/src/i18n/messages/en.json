@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "title": "Restaurant POS & Order Management — Free Core",
+    "title": "Restaurant POS and Ticketing Software — Try Free for 14 Days",
     "description": "Modern POS system for restaurants. Manage orders, kitchen display, tables, and payments all in one place.",
     "keywords": "restaurant pos, kitchen display system, restaurant management, qr menu, table management, qr code menu, digital menu, cloud kitchen, delivery software"
   },
@@ -12,7 +12,7 @@
     "store": "Shop",
     "qrMenu": "QR Menu",
     "signIn": "Sign in",
-    "startFree": "Start free",
+    "startFree": "Try free",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "modules": "Features",
@@ -23,7 +23,7 @@
     "headline": "The operating system for",
     "headlineHighlight": "modern restaurants",
     "subtitle": "Streamline orders, manage your floor, and grow your business with HummyTummy's all-in-one restaurant management platform.",
-    "cta": "Start free",
+    "cta": "Try free for 14 days",
     "ctaSecondary": "Watch demo",
     "trustBadge1": "No credit card required",
     "trustBadge2": "Setup in 5 minutes",
@@ -69,11 +69,11 @@
       "preparing": "Preparing",
       "ready": "Ready",
       "new": "New",
-      "included": "Included in the core",
-      "free": "Free",
+      "included": "Included in every package",
+      "free": "From Starter up",
       "itemsTables": "Unlimited items, categories and tables",
       "users": "Unlimited users and roles",
-      "noMonthly": "No setup or monthly fee",
+      "noMonthly": "No setup fee, 14-day free trial",
       "languages": "Interface in five languages"
     }
   },
@@ -142,7 +142,7 @@
     },
     "multiBranch": {
       "title": "Multi-Branch Control",
-      "description": "Manage your locations from one panel. Standardise menus, compare performance. The first branch is free; each additional branch is added with an annual licence.",
+      "description": "Run every location from one panel. Standardise menus and compare performance. The first branch comes with your package; each extra branch is an annual add-on.",
       "bullets": [
         "Centralized menu and pricing control",
         "Cross-location analytics and reporting",
@@ -150,7 +150,7 @@
       ],
       "metrics": {
         "branches": "First branch",
-        "unlimited": "Free",
+        "unlimited": "In your package",
         "syncTime": "Sync time",
         "realTime": "Real-time"
       }
@@ -161,29 +161,9 @@
   "pricing": {
     "badge": "Pricing",
     "title": "Three packages, no hidden fees.",
-    "subtitle": "Start free; move to Standart or Pro as you grow. New accounts get Pro free for 14 days.",
+    "subtitle": "Try Pro free for 14 days, then pick the package that fits. Starter is 420 TL a month.",
     "perYear": "/year",
     "oneTime": " one-time",
-    "free": {
-      "badge": "Unlimited and free",
-      "name": "HummyTummy Core",
-      "description": "No credit card, no licence, and no cap on users, tables or products.",
-      "cta": "Start free",
-      "features": [
-        "POS and tickets",
-        "Kitchen display (KDS)",
-        "Menu management",
-        "Tables and floor plan",
-        "QR menu",
-        "Order management",
-        "Cash drawer",
-        "Basic reports",
-        "Team and roles",
-        "Customers",
-        "Device and branch hub",
-        "Custom branding and subdomain"
-      ]
-    },
     "licence": {
       "description": "The annual licence required to buy and use any paid module. Its purchase date becomes your account's anniversary."
     },
@@ -208,9 +188,9 @@
     "standard": {
       "name": "Standart",
       "tagline": "Reports, reservations and staff tools for a growing restaurant.",
-      "cta": "Start free, upgrade later",
+      "cta": "Try free for 14 days",
       "features": [
-        "Everything in Free",
+        "Everything in Starter",
         "Advanced reports and menu engineering",
         "Reservation system",
         "Staff, shifts and timesheets",
@@ -220,7 +200,7 @@
     },
     "pro": {
       "name": "Pro",
-      "badge": "Try free for 14 days",
+      "badge": "Most popular",
       "tagline": "Full control with stock, delivery and AI.",
       "cta": "Try free for 14 days",
       "features": [
@@ -232,18 +212,49 @@
         "API and webhook access"
       ],
       "deliveryNote": "Delivery platforms switch on in your account as each platform approves us."
+    },
+    "trial": {
+      "features": [
+        "Every Pro feature open for 14 days",
+        "No card, no commitment",
+        "Upload your menu from a photo, the first import is free",
+        "When the trial ends: Starter, Standard or Pro"
+      ],
+      "badge": "14 days free",
+      "name": "Try Pro free for 14 days",
+      "description": "No credit card needed. Everything is open during the trial; when it ends you pick one of the packages below. If you don't, your data is not deleted.",
+      "cta": "Start the free trial"
+    },
+    "starter": {
+      "features": [
+        "POS and tickets",
+        "Kitchen display (KDS)",
+        "Menu management",
+        "Tables and floor plan",
+        "QR menu",
+        "Order management",
+        "Cash drawer",
+        "Basic reports",
+        "Team and roles",
+        "Customers",
+        "Device and branch hub",
+        "Custom branding and subdomain"
+      ],
+      "name": "Starter",
+      "tagline": "Core POS for a single venue: orders, kitchen and till.",
+      "cta": "Try free for 14 days"
     }
   },
   "business": {
     "badge": "Why HummyTummy",
-    "title": "The core that runs a restaurant is free",
+    "title": "Everything that runs your restaurant, free for 14 days",
     "subtitle": "No tiers, no per-user fees, no trial clock. Heavier modules are bought annually, only when you need them.",
     "values": {
       "time": {
-        "title": "No setup or monthly fee",
-        "metric": "₺0",
-        "metricLabel": "for the core system",
-        "description": "POS, kitchen display, menu management, floor plan, QR menu and team management are free indefinitely. You start without a credit card."
+        "title": "No setup fee",
+        "metric": "14 days",
+        "metricLabel": "free trial",
+        "description": "POS and tickets, kitchen display, menu management, table plan, QR menu and team management come with every package. Try it for 14 days with no credit card, then pick the package that fits."
       },
       "errors": {
         "title": "No count limits",
@@ -311,10 +322,10 @@
   "cta": {
     "title": "Ready to transform your restaurant?",
     "subtitle": "Sign up, add your menu, take your first order. No credit card required.",
-    "primaryBtn": "Start free",
+    "primaryBtn": "Try free for 14 days",
     "secondaryBtn": "Talk to sales",
     "trustBadge1": "No credit card required",
-    "trustBadge2": "Free core, forever",
+    "trustBadge2": "14-day free trial",
     "trustBadge3": "Cancel anytime"
   },
   "mascot": {
@@ -456,7 +467,7 @@
       },
       "payment": {
         "title": "Payment Terms",
-        "content": "The core features are free forever and require no credit card; you pay only for the annual licence, modules, integrations and capacity items you buy, plus any one-time credits and services. Annual items are billed in advance and prorated to the days remaining until your account's anniversary, so everything lands on one invoice that renews on a single date. Automatic renewal is optional: if you choose it on the payment page, your card is stored by PayTR and the renewal is charged to it 1 day before your licence expires, at the renewal price applicable on that date; you can turn it off from the panel at any time. Otherwise renewal is paid manually. Annual items can also be paid monthly: the monthly price is one twelfth of the yearly price plus 20%, charged to the stored card every month, cancellable from the panel at any time, with service running to the end of the paid month. If an item goes unpaid, access to those paid features stops after a 7-day grace period, while your data is retained. Payments are collected through PayTR in Turkish Lira only. All fees are non-refundable except as expressly set forth in these terms. We reserve the right to change our prices with 30 days notice."
+        "content": "New accounts start with a 14-day free trial and need no credit card; to keep using the service after the trial you buy a package (Starter, Standard or Pro). You pay for the package you buy, the annual add-ons, integrations and capacity items you add on top of it, and any one-time credits and services. Annual items are billed in advance and prorated to the days remaining until your account's anniversary, so everything lands on one invoice that renews on a single date. Automatic renewal is optional: if you choose it on the payment page, your card is stored by PayTR and the renewal is charged to it 1 day before your licence expires, at the renewal price applicable on that date; you can turn it off from the panel at any time. Otherwise renewal is paid manually. Annual items can also be paid monthly: the monthly price is one twelfth of the yearly price plus 20%, charged to the stored card every month, cancellable from the panel at any time, with service running to the end of the paid month. If an item goes unpaid, access to those features stops after a 7-day grace period; an account with no package can still view and export its data but cannot create new records, and your data is retained. Payments are collected through PayTR in Turkish Lira only. All fees are non-refundable except as expressly set forth in these terms. We reserve the right to change our prices with 30 days notice."
       },
       "intellectual": {
         "title": "Intellectual Property",
@@ -619,16 +630,16 @@
   },
   "qrMenuPage": {
     "meta": {
-      "title": "Free QR Menu for Restaurants — Unlimited",
-      "description": "Create a free QR menu for your restaurant: unlimited items and categories, instant price updates, a guest interface in five languages and order-from-table. Ready in 5 minutes, no credit card required.",
-      "keywords": "qr menu, qr code menu, digital menu, free qr menu, restaurant qr menu, contactless menu, online menu, create qr menu"
+      "title": "Create a QR Menu — Try Free for 14 Days",
+      "description": "Create a QR menu for your restaurant: unlimited items and categories, instant price updates, a guest interface in five languages and ordering from the table. Set up in 5 minutes; try free for 14 days, no credit card needed.",
+      "keywords": "qr menu, qr code menu, digital menu, restaurant qr menu, contactless menu, online menu, create qr menu"
     },
     "hero": {
-      "badge": "Free & unlimited",
+      "badge": "Unlimited items and tables",
       "title": "Your QR menu,",
       "titleHighlight": "live in 5 minutes",
-      "subtitle": "Your guest scans the code on the table and your menu opens instantly — with no app to install. A price change is live in seconds and printing costs drop to zero. The QR menu on HummyTummy is entirely free: no item, category, table or user limits.",
-      "ctaPrimary": "Create your free QR menu",
+      "subtitle": "Your guest scans the code on the table and your menu opens instantly — with no app to install. A price change is live in seconds and printing costs drop to zero. On HummyTummy the QR menu comes with every package: no item, category, table or user limits.",
+      "ctaPrimary": "Try the QR menu free for 14 days",
       "ctaSecondary": "Contact us",
       "trust1": "No credit card",
       "trust2": "No app download",
@@ -639,7 +650,7 @@
       "subtitle": "No technical knowledge needed. Add your menu, download your code, place it on the table.",
       "steps": [
         {
-          "title": "Sign up for free",
+          "title": "Open a trial account",
           "description": "Enter your business name and phone — your account is ready in minutes. We don't ask for a credit card."
         },
         {
@@ -654,7 +665,7 @@
     },
     "features": {
       "title": "Much more than a simple QR code",
-      "subtitle": "The HummyTummy QR menu is part of a free system that runs your whole restaurant.",
+      "subtitle": "The HummyTummy QR menu is part of a system that runs your whole restaurant.",
       "items": [
         {
           "title": "Instant updates",
@@ -678,14 +689,14 @@
         },
         {
           "title": "Integrated with POS & kitchen",
-          "description": "The QR menu isn't a standalone tool: POS, tabs, kitchen display, cash register and reports are free in the same system."
+          "description": "The QR menu isn't a standalone tool: POS, tabs, kitchen display, cash register and reports are in the same system."
         }
       ]
     },
     "why": {
-      "title": "Why is the QR menu free?",
-      "body1": "Everything that runs a restaurant — POS, tabs, kitchen display, menu management, floor plan and the QR menu — is free and unlimited on HummyTummy. No hidden fees, no time limits, no 'first 10 items' trap.",
-      "body2": "We earn from optional modules instead: delivery platform integrations, AI tools and hardware. You will never pay for your QR menu."
+      "title": "Why you don't pay extra for the QR menu",
+      "body1": "Everything that runs a restaurant — POS, tabs, kitchen display, menu management, floor plan and the QR menu — comes with every HummyTummy package, without limits. No hidden fees, no 'first 10 items' trap.",
+      "body2": "Your package price covers the QR menu too; you never pay for it separately. Delivery platform integrations and AI tools come with the Pro package."
     },
     "coverage": {
       "title": "In Türkiye and Uzbekistan",
@@ -700,12 +711,12 @@
           "a": "A QR menu is a digital menu that opens when guests scan a code on the table with their phone camera, replacing the printed menu. Guests see your menu in the browser without installing an app, and you update prices and items instantly."
         },
         {
-          "q": "Is the QR menu really free?",
-          "a": "Yes. The QR menu is part of HummyTummy's free core: there are no item, category, table or view limits. Only optional modules (such as delivery integrations) are paid."
+          "q": "Is there a separate fee for the QR menu?",
+          "a": "No. The QR menu comes with every package, including the smallest one, Starter; there are no limits on items, categories, tables or views. You can try it free for 14 days; extra charges apply only to optional add-ons (such as SMS or an extra branch)."
         },
         {
           "q": "How do I create a QR code menu?",
-          "a": "Sign up for free, add your menu in the panel or upload a photo of your printed menu for AI import, then download and print your table QR codes as a PDF. Most businesses finish in 5–10 minutes."
+          "a": "Open a 14-day free trial account, add your menu in the panel or upload a photo of your printed menu for AI import, then download and print your table QR codes as a PDF. Most businesses finish in 5–10 minutes."
         },
         {
           "q": "Do guests have to install an app?",
@@ -736,7 +747,7 @@
     "cta": {
       "title": "Take your menu digital today",
       "subtitle": "Your QR menu is ready in 5 minutes — and we're a phone call away if you get stuck.",
-      "primary": "Start free",
+      "primary": "Try free for 14 days",
       "secondary": "Contact us",
       "callUs": "Call us with any questions"
     }
@@ -752,7 +763,7 @@
       "title": "Three tablets, four ringers, one kitchen?",
       "titleHighlight": "Everything on one screen.",
       "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek orders merge into a single order feed on HummyTummy and land on the kitchen display tagged by platform. The platforms' integration approvals are still pending; free pre-registration is open. Built for cloud kitchens and every restaurant that delivers.",
-      "ctaPrimary": "Start free",
+      "ctaPrimary": "Try free for 14 days",
       "ctaSecondary": "Contact us",
       "trust1": "4 platforms (pre-registration open)",
       "trust2": "Kitchen display included",
@@ -787,7 +798,7 @@
           "description": "The Semt integration is coming soon — it will be enabled free of charge when ready."
         }
       ],
-      "note": "Platform integrations are optional paid modules; the core system (POS, kitchen display, menu, QR menu) is free."
+      "note": "Platform integrations come with the Pro package; POS, kitchen display, menu and QR menu come with every package."
     },
     "features": {
       "title": "Run your cloud kitchen from one system",
@@ -836,11 +847,11 @@
         },
         {
           "q": "Can I manage several brands from one kitchen?",
-          "a": "Yes. You define a separate menu and categories for each virtual brand; there is no limit on menus. If you want to run brands as separate branches, the first branch is free and each additional branch is added with an annual licence."
+          "a": "Yes. You define a separate menu and categories for each virtual brand; there is no limit on menus. If you want to run brands as separate branches, the first branch comes with your package and each additional branch is an annual add-on."
         },
         {
           "q": "How is it priced?",
-          "a": "The core system (POS, kitchen display, menu, QR menu) is free and unlimited. Platform integrations are purchased as modules with an annual licence; current prices are in the pricing section on the homepage."
+          "a": "POS, kitchen display, menu and QR menu come with every package and are unlimited; the smallest package is Starter. Platform integrations come with Pro; current prices are in the pricing section on the homepage. Every new account gets a 14-day free trial."
         },
         {
           "q": "My restaurant has a dining room and also delivers — is this for me?",
@@ -851,7 +862,7 @@
     "cta": {
       "title": "Bring your delivery orders onto one screen",
       "subtitle": "Our team helps with menu import and platform connection during setup.",
-      "primary": "Start free",
+      "primary": "Try free for 14 days",
       "secondary": "Contact us",
       "callUs": "Sales & support"
     }

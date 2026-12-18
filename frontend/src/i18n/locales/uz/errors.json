@@ -14,7 +14,7 @@
     "TABLE_OCCUPIED": "Stol band.",
     "INVALID_ORDER_STATUS": "Notoʻgʻri buyurtma holati.",
     "SUBSCRIPTION_REQUIRED": "Bu amal uchun faol yillik litsenziya talab qilinadi.",
-    "FEATURE_NOT_AVAILABLE": "Bu imkoniyat bepul yadroga kirmaydi; tegishli modulni Doʻkondan qoʻshishingiz mumkin.",
+    "FEATURE_NOT_AVAILABLE": "Bu imkoniyat paketingizga kirmaydi; Do'konda paketingizni yangilang yoki qo'shimchani oling.",
     "QUOTA_EXCEEDED": "Sigʻim chegarasiga yetdingiz. Qoʻshimcha sigʻimni Doʻkondan qoʻshishingiz mumkin.",
     "PAYMENT_FAILED": "Toʻlov amalga oshmadi.",
     "PAYMENT_PROCESSING_ERROR": "Toʻlovni qayta ishlashda xatolik yuz berdi.",
@@ -43,7 +43,8 @@
     "COMBO_NOT_CONFIGURED": "Bu kombo menyu hali sozlanmagan. Iltimos, xodimlarga xabar bering.",
     "COMBO_ITEM_UNAVAILABLE": "Ushbu kombo uchun tanlagan mahsulotlaringizdan biri hozir mavjud emas.",
     "TWO_FACTOR_REQUIRED": "Ikki bosqichli tasdiqlash kodini kiriting.",
-    "TWO_FACTOR_INVALID": "Tasdiqlash kodi noto'g'ri yoki allaqachon ishlatilgan."
+    "TWO_FACTOR_INVALID": "Tasdiqlash kodi noto'g'ri yoki allaqachon ishlatilgan.",
+    "PACKAGE_REQUIRED": "Sinov muddati tugadi. Davom etish uchun Do'kondan paket tanlang."
   },
   "errors": {
     "title": "Xatolik",

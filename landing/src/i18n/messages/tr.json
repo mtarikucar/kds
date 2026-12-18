@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "title": "Restoran POS ve Adisyon Programı — Çekirdek Ücretsiz",
+    "title": "Restoran POS ve Adisyon Programı — 14 Gün Ücretsiz Deneyin",
     "description": "Restoranlar için modern POS sistemi. Siparişleri, mutfak ekranını, masaları ve ödemeleri tek bir yerden yönetin.",
     "keywords": "restoran pos, mutfak ekran sistemi, restoran yönetimi, qr menü, masa yönetimi, karekod menü, dijital menü, qr menü oluşturma, bulut mutfak, paket servis yazılımı, adisyon programı"
   },
@@ -12,7 +12,7 @@
     "store": "Mağaza",
     "qrMenu": "QR Menü",
     "signIn": "Giriş yap",
-    "startFree": "Ücretsiz başla",
+    "startFree": "Ücretsiz dene",
     "openMenu": "Menüyü aç",
     "closeMenu": "Menüyü kapat",
     "modules": "Özellikler",
@@ -23,7 +23,7 @@
     "headline": "Modern restoranlar için",
     "headlineHighlight": "işletim sistemi",
     "subtitle": "HummyTummy'nin hepsi bir arada restoran yönetim platformuyla siparişleri kolaylaştırın, salonunuzu yönetin ve işinizi büyütün.",
-    "cta": "Ücretsiz başla",
+    "cta": "14 gün ücretsiz dene",
     "ctaSecondary": "Demo izle",
     "trustBadge1": "Kredi kartı gerekmez",
     "trustBadge2": "5 dakikada kurulum",
@@ -69,11 +69,11 @@
       "preparing": "Hazırlanıyor",
       "ready": "Hazır",
       "new": "Yeni",
-      "included": "Çekirdekte dahil",
-      "free": "Ücretsiz",
+      "included": "Her pakette dahil",
+      "free": "Başlangıç'tan itibaren",
       "itemsTables": "Sınırsız ürün, kategori ve masa",
       "users": "Sınırsız kullanıcı ve rol",
-      "noMonthly": "Kurulum ve aylık ücret yok",
+      "noMonthly": "Kurulum ücreti yok, 14 gün ücretsiz deneme",
       "languages": "Beş dilde arayüz"
     }
   },
@@ -142,7 +142,7 @@
     },
     "multiBranch": {
       "title": "Çoklu Şube Kontrolü",
-      "description": "Lokasyonlarınızı tek panelden yönetin. Menüleri standartlaştırın, performansı karşılaştırın. İlk şube ücretsiz; ek her şube yıllık lisansla eklenir.",
+      "description": "Lokasyonlarınızı tek panelden yönetin. Menüleri standartlaştırın, performansı karşılaştırın. İlk şube pakete dahil; ek her şube yıllık ek olarak alınır.",
       "bullets": [
         "Merkezi menü ve fiyatlandırma kontrolü",
         "Lokasyonlar arası analitik ve raporlama",
@@ -150,7 +150,7 @@
       ],
       "metrics": {
         "branches": "İlk şube",
-        "unlimited": "Ücretsiz",
+        "unlimited": "Pakete dahil",
         "syncTime": "Senkronizasyon",
         "realTime": "Gerçek zamanlı"
       }
@@ -161,29 +161,9 @@
   "pricing": {
     "badge": "Fiyatlandırma",
     "title": "Üç paket, gizli ücret yok.",
-    "subtitle": "Ücretsiz başlayın; büyüdükçe Standart ya da Pro'ya geçin. Yeni hesaplarda Pro 14 gün ücretsiz.",
+    "subtitle": "14 gün Pro'yu ücretsiz deneyin; sonra size uyan paketi seçin. Başlangıç aylık 420 TL.",
     "perYear": "/yıl",
     "oneTime": " tek seferlik",
-    "free": {
-      "badge": "Sınırsız ve ücretsiz",
-      "name": "HummyTummy Çekirdek",
-      "description": "Kredi kartı gerekmez, lisans gerekmez, kullanıcı/masa/ürün sınırı yoktur.",
-      "cta": "Ücretsiz başla",
-      "features": [
-        "POS ve adisyon",
-        "Mutfak ekranı (KDS)",
-        "Menü yönetimi",
-        "Masa ve kat planı",
-        "QR menü",
-        "Sipariş yönetimi",
-        "Kasa ve nakit",
-        "Temel raporlar",
-        "Ekip ve rol yönetimi",
-        "Müşteriler",
-        "Cihaz ve şube paneli",
-        "Özel marka ve alt alan adı"
-      ]
-    },
     "licence": {
       "description": "Ücretli modülleri satın alabilmek ve kullanabilmek için gereken yıllık lisans. Satın alma günü hesabınızın yıl dönümü olur."
     },
@@ -208,9 +188,9 @@
     "standard": {
       "name": "Standart",
       "tagline": "Büyüyen restoran için raporlar, rezervasyon ve personel.",
-      "cta": "Ücretsiz başla, sonra geç",
+      "cta": "14 gün ücretsiz dene",
       "features": [
-        "Ücretsiz paketteki her şey",
+        "Başlangıç'taki her şey",
         "Gelişmiş raporlar ve menü mühendisliği",
         "Rezervasyon sistemi",
         "Personel, vardiya ve puantaj",
@@ -220,7 +200,7 @@
     },
     "pro": {
       "name": "Pro",
-      "badge": "14 gün ücretsiz dene",
+      "badge": "En çok tercih edilen",
       "tagline": "Stok, paket servis ve yapay zekâ ile tam kontrol.",
       "cta": "14 gün ücretsiz dene",
       "features": [
@@ -232,18 +212,49 @@
         "API ve webhook erişimi"
       ],
       "deliveryNote": "Paket servis platformları, her platformun onayı tamamlanınca hesabınızda açılır."
+    },
+    "trial": {
+      "features": [
+        "Pro'nun bütün özellikleri 14 gün açık",
+        "Kart ya da taahhüt yok",
+        "Menünüzü fotoğraftan yükleyin, ilki ücretsiz",
+        "Deneme bitince Başlangıç, Standart ya da Pro"
+      ],
+      "badge": "14 gün ücretsiz",
+      "name": "Pro'yu 14 gün ücretsiz deneyin",
+      "description": "Kredi kartı gerekmez. Deneme boyunca her şey açık; bitince aşağıdaki paketlerden birini seçersiniz. Seçmezseniz verileriniz silinmez.",
+      "cta": "Ücretsiz denemeyi başlat"
+    },
+    "starter": {
+      "features": [
+        "POS ve adisyon",
+        "Mutfak ekranı (KDS)",
+        "Menü yönetimi",
+        "Masa ve kat planı",
+        "QR menü",
+        "Sipariş yönetimi",
+        "Kasa ve nakit",
+        "Temel raporlar",
+        "Ekip ve rol yönetimi",
+        "Müşteriler",
+        "Cihaz ve şube paneli",
+        "Özel marka ve alt alan adı"
+      ],
+      "name": "Başlangıç",
+      "tagline": "Tek işletme için temel POS; sipariş, mutfak ve kasa.",
+      "cta": "14 gün ücretsiz dene"
     }
   },
   "business": {
     "badge": "Neden HummyTummy",
-    "title": "Restoranı çalıştıran çekirdek ücretsiz",
+    "title": "Restoranı çalıştıran her şey, 14 gün ücretsiz",
     "subtitle": "Paket yok, kullanıcı başına ücret yok, deneme süresi yok. Ağır modülleri ihtiyaç duydukça yıllık alırsınız.",
     "values": {
       "time": {
-        "title": "Kurulum ve aylık ücret yok",
-        "metric": "₺0",
-        "metricLabel": "çekirdek sistem için",
-        "description": "POS/adisyon, mutfak ekranı, menü yönetimi, masa planı, QR menü ve ekip yönetimi süresiz ücretsizdir. Kredi kartı istemeden başlarsınız."
+        "title": "Kurulum ücreti yok",
+        "metric": "14 gün",
+        "metricLabel": "ücretsiz deneme",
+        "description": "POS/adisyon, mutfak ekranı, menü yönetimi, masa planı, QR menü ve ekip yönetimi her pakette var. 14 gün kredi kartı istemeden deneyin, sonra size uyan paketi seçin."
       },
       "errors": {
         "title": "Sayı sınırı yok",
@@ -311,10 +322,10 @@
   "cta": {
     "title": "Restoranınızı dönüştürmeye hazır mısınız?",
     "subtitle": "Kaydolun, menünüzü ekleyin, ilk siparişinizi alın. Kredi kartı gerekmez.",
-    "primaryBtn": "Ücretsiz başla",
+    "primaryBtn": "14 gün ücretsiz dene",
     "secondaryBtn": "Satışla konuş",
     "trustBadge1": "Kredi kartı gerekmez",
-    "trustBadge2": "Süresiz ücretsiz çekirdek",
+    "trustBadge2": "14 gün ücretsiz deneme",
     "trustBadge3": "İstediğiniz zaman iptal"
   },
   "mascot": {
@@ -456,7 +467,7 @@
       },
       "payment": {
         "title": "Ödeme Şartları",
-        "content": "Çekirdek özellikler süresiz ücretsizdir ve kredi kartı gerektirmez; ödeme yalnızca satın aldığınız yıllık lisans, modül, entegrasyon ve kapasite kalemleri ile tek seferlik kontör ve hizmetler için alınır. Yıllık kalemler peşin faturalandırılır ve hesabınızın yıl dönümüne kalan gün sayısına göre orantılanır; tüm kalemler tek faturada toplanır ve tek tarihte yenilenir. Otomatik yenileme isteğe bağlıdır: ödeme sayfasında seçerseniz kartınız PayTR'de saklanır ve yenileme bedeli lisans süreniz bitmeden 1 gün önce, o tarihte geçerli yenileme fiyatıyla bu karttan çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. Yıllık kalemler aylık da ödenebilir: aylık fiyat yıllığın on ikide birinin %20 fazlasıdır, her ay kayıtlı karttan çekilir, panelden istediğiniz zaman iptal edilebilir ve hizmet ödenen ayın sonuna kadar sürer. Ödeme yapılmazsa 7 günlük ek sürenin ardından yalnızca ilgili ücretli özelliklere erişim durur, verileriniz silinmez. Tahsilat PayTR üzerinden yalnızca Türk Lirası ile yapılır. Bu şartlarda açıkça belirtilenler dışında tüm ücretler iade edilmez. 30 gün önceden bildirimde bulunarak fiyatlarımızı değiştirme hakkını saklı tutarız."
+        "content": "Yeni hesaplar 14 gün ücretsiz deneme ile açılır ve kredi kartı gerektirmez; deneme bitince hizmete devam etmek için bir paket (Başlangıç, Standart ya da Pro) satın alınır. Ödeme, satın aldığınız paket ile bir paketin üzerine aldığınız yıllık ek, entegrasyon ve kapasite kalemleri ve tek seferlik kontör ve hizmetler için alınır. Yıllık kalemler peşin faturalandırılır ve hesabınızın yıl dönümüne kalan gün sayısına göre orantılanır; tüm kalemler tek faturada toplanır ve tek tarihte yenilenir. Otomatik yenileme isteğe bağlıdır: ödeme sayfasında seçerseniz kartınız PayTR'de saklanır ve yenileme bedeli lisans süreniz bitmeden 1 gün önce, o tarihte geçerli yenileme fiyatıyla bu karttan çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. Yıllık kalemler aylık da ödenebilir: aylık fiyat yıllığın on ikide birinin %20 fazlasıdır, her ay kayıtlı karttan çekilir, panelden istediğiniz zaman iptal edilebilir ve hizmet ödenen ayın sonuna kadar sürer. Ödeme yapılmazsa 7 günlük ek sürenin ardından ilgili özelliklere erişim durur; paketi kalmayan hesap verilerini görüntüleyip dışa aktarabilir ama yeni kayıt oluşturamaz, verileriniz silinmez. Tahsilat PayTR üzerinden yalnızca Türk Lirası ile yapılır. Bu şartlarda açıkça belirtilenler dışında tüm ücretler iade edilmez. 30 gün önceden bildirimde bulunarak fiyatlarımızı değiştirme hakkını saklı tutarız."
       },
       "intellectual": {
         "title": "Fikri Mülkiyet",
@@ -619,16 +630,16 @@
   },
   "qrMenuPage": {
     "meta": {
-      "title": "QR Menü Oluştur — Ücretsiz Karekod Menü",
-      "description": "Restoranınız için ücretsiz QR menü (karekod menü) oluşturun: sınırsız ürün ve kategori, anında fiyat güncelleme, beş dilde misafir arayüzü ve masadan sipariş. 5 dakikada kurulur, kredi kartı gerekmez.",
-      "keywords": "qr menü, karekod menü, qr kod menü, qr menü oluşturma, ücretsiz qr menü, dijital menü, temassız menü, restoran qr menü, kafe qr menü, online menü"
+      "title": "QR Menü Oluştur — Karekod Menü, 14 Gün Ücretsiz Deneyin",
+      "description": "Restoranınız için QR menü (karekod menü) oluşturun: sınırsız ürün ve kategori, anında fiyat güncelleme, beş dilde misafir arayüzü ve masadan sipariş. 5 dakikada kurulur; 14 gün ücretsiz deneyin, kredi kartı gerekmez.",
+      "keywords": "qr menü, karekod menü, qr kod menü, qr menü oluşturma, dijital menü, temassız menü, restoran qr menü, kafe qr menü, online menü"
     },
     "hero": {
-      "badge": "Ücretsiz ve sınırsız",
+      "badge": "Sınırsız ürün ve masa",
       "title": "Karekod menünüz",
       "titleHighlight": "5 dakikada yayında",
-      "subtitle": "Müşteriniz masadaki karekodu telefonuna okutur, menünüz anında açılır — uygulama indirmeden. Fiyat değişikliği saniyeler içinde yayında, baskı maliyeti sıfır. HummyTummy’de QR menü tamamen ücretsizdir: ürün, kategori, masa ve kullanıcı sınırı yoktur.",
-      "ctaPrimary": "Ücretsiz QR menü oluştur",
+      "subtitle": "Müşteriniz masadaki karekodu telefonuna okutur, menünüz anında açılır — uygulama indirmeden. Fiyat değişikliği saniyeler içinde yayında, baskı maliyeti sıfır. HummyTummy’de QR menü her pakette vardır: ürün, kategori, masa ve kullanıcı sınırı yoktur.",
+      "ctaPrimary": "QR menüyü 14 gün ücretsiz dene",
       "ctaSecondary": "Bize ulaşın",
       "trust1": "Kredi kartı gerekmez",
       "trust2": "Uygulama indirme yok",
@@ -639,7 +650,7 @@
       "subtitle": "Teknik bilgi gerekmez. Menünüzü ekleyin, karekodunuzu indirin, masaya yapıştırın.",
       "steps": [
         {
-          "title": "Ücretsiz kaydolun",
+          "title": "Deneme hesabı açın",
           "description": "İşletmenizin adını ve telefonunuzu girin — hesabınız dakikalar içinde hazır. Kredi kartı istemiyoruz."
         },
         {
@@ -654,7 +665,7 @@
     },
     "features": {
       "title": "Basit bir karekoddan çok daha fazlası",
-      "subtitle": "HummyTummy QR menü, restoranınızı uçtan uca yöneten ücretsiz sistemin bir parçasıdır.",
+      "subtitle": "HummyTummy QR menü, restoranınızı uçtan uca yöneten sistemin bir parçasıdır.",
       "items": [
         {
           "title": "Anında güncelleme",
@@ -678,14 +689,14 @@
         },
         {
           "title": "POS ve mutfakla entegre",
-          "description": "QR menü tek başına bir araç değil: aynı sistemde POS, adisyon, mutfak ekranı, kasa ve raporlar da ücretsiz."
+          "description": "QR menü tek başına bir araç değil: aynı sistemde POS, adisyon, mutfak ekranı, kasa ve raporlar da var."
         }
       ]
     },
     "why": {
-      "title": "QR menü neden ücretsiz?",
-      "body1": "Restoranı çalıştıran çekirdek — POS, adisyon, mutfak ekranı, menü yönetimi, masa planı ve QR menü — HummyTummy'de ücretsiz ve sınırsızdır. Gizli ücret, süre kısıtı ya da 'ilk 10 ürün' tuzağı yoktur.",
-      "body2": "Biz gelirimizi isteğe bağlı modüllerden kazanırız: paket servis platform entegrasyonları, yapay zekâ araçları ve donanım gibi. QR menünüz için hiçbir zaman ücret ödemezsiniz."
+      "title": "QR menü için neden ayrıca ödemezsiniz?",
+      "body1": "Restoranı çalıştıran çekirdek — POS, adisyon, mutfak ekranı, menü yönetimi, masa planı ve QR menü — HummyTummy'de her pakette vardır ve sınırsızdır. Gizli ücret ya da 'ilk 10 ürün' tuzağı yoktur.",
+      "body2": "Paketinizin ücreti QR menüyü de kapsar; QR menü için ayrıca ücret ödemezsiniz. Paket servis entegrasyonları ve yapay zekâ araçları Pro pakettedir."
     },
     "coverage": {
       "title": "Türkiye ve Özbekistan’da",
@@ -700,12 +711,12 @@
           "a": "QR menü, basılı menü yerine masadaki bir karekodun telefon kamerasıyla okutulmasıyla açılan dijital menüdür. Müşteri uygulama indirmeden, tarayıcıda menünüzü görür; siz de fiyat ve ürünleri anında güncellersiniz."
         },
         {
-          "q": "QR menü gerçekten ücretsiz mi?",
-          "a": "Evet. QR menü, HummyTummy'nin ücretsiz çekirdeğinin parçasıdır; ürün, kategori, masa ve görüntülenme sınırı yoktur. Ücretli olan yalnızca isteğe bağlı modüllerdir (örneğin paket servis entegrasyonları)."
+          "q": "QR menü için ayrıca ücret var mı?",
+          "a": "Hayır. QR menü, en küçük paket olan Başlangıç dahil her pakette vardır; ürün, kategori, masa ve görüntülenme sınırı yoktur. 14 gün ücretsiz deneyebilirsiniz; ek ücret yalnızca isteğe bağlı eklerde (örneğin SMS ya da ek şube) çıkar."
         },
         {
           "q": "QR kod menü nasıl oluşturulur?",
-          "a": "Ücretsiz kaydolun, menünüzü panelden ekleyin veya basılı menünüzün fotoğrafını yükleyerek yapay zekâya aktartın, ardından masa karekodlarınızı PDF olarak indirip bastırın. Toplam süre çoğu işletme için 5-10 dakikadır."
+          "a": "14 günlük ücretsiz deneme hesabı açın, menünüzü panelden ekleyin veya basılı menünüzün fotoğrafını yükleyerek yapay zekâya aktartın, ardından masa karekodlarınızı PDF olarak indirip bastırın. Toplam süre çoğu işletme için 5-10 dakikadır."
         },
         {
           "q": "Müşteri uygulama indirmek zorunda mı?",
@@ -736,7 +747,7 @@
     "cta": {
       "title": "Menünüzü bugün dijitale taşıyın",
       "subtitle": "5 dakikada QR menünüz hazır — takıldığınız yerde telefonla da yardımcı oluruz.",
-      "primary": "Ücretsiz başla",
+      "primary": "14 gün ücretsiz dene",
       "secondary": "Bize ulaşın",
       "callUs": "Sorularınız için arayın"
     }
@@ -752,7 +763,7 @@
       "title": "Üç tablet, dört zil, tek mutfak mı?",
       "titleHighlight": "Hepsi tek ekranda.",
       "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek ve Migros Yemek siparişleri HummyTummy'de tek sipariş akışında birleşir, mutfak ekranına platform etiketiyle otomatik düşer. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz. Bulut mutfaklar ve paket servis yapan her restoran için.",
-      "ctaPrimary": "Ücretsiz başla",
+      "ctaPrimary": "14 gün ücretsiz dene",
       "ctaSecondary": "Bize ulaşın",
       "trust1": "4 platform (ön kayıt açık)",
       "trust2": "Mutfak ekranı dahil",
@@ -787,7 +798,7 @@
           "description": "Semt entegrasyonu yakında — hazır olduğunda ücretsiz açılacak."
         }
       ],
-      "note": "Platform entegrasyonları isteğe bağlı ücretli modüllerdir; çekirdek sistem (POS, mutfak ekranı, menü, QR menü) ücretsizdir."
+      "note": "Platform entegrasyonları Pro pakete dahildir; POS, mutfak ekranı, menü ve QR menü her pakette vardır."
     },
     "features": {
       "title": "Bulut mutfağınızı tek sistemden yönetin",
@@ -836,11 +847,11 @@
         },
         {
           "q": "Tek mutfaktan birden fazla markayı yönetebilir miyim?",
-          "a": "Evet. Her sanal markanız için ayrı menü ve kategori tanımlarsınız; menü sayısında sınır yoktur. Markaları ayrı şube olarak yönetmek isterseniz ilk şube ücretsizdir, ek her şube yıllık lisansla eklenir."
+          "a": "Evet. Her sanal markanız için ayrı menü ve kategori tanımlarsınız; menü sayısında sınır yoktur. Markaları ayrı şube olarak yönetmek isterseniz ilk şube pakete dahildir, ek her şube yıllık ek olarak alınır."
         },
         {
           "q": "Fiyatlandırma nasıl?",
-          "a": "Çekirdek sistem (POS, mutfak ekranı, menü, QR menü) ücretsiz ve sınırsızdır. Platform entegrasyonları, yıllık lisansla birlikte modül olarak satın alınır; güncel fiyatlar ana sayfadaki fiyatlandırma bölümündedir."
+          "a": "POS, mutfak ekranı, menü ve QR menü her pakette vardır ve sınırsızdır; en küçük paket Başlangıç'tır. Platform entegrasyonları Pro pakete dahildir; güncel fiyatlar ana sayfadaki fiyatlandırma bölümündedir. Her yeni hesap 14 gün ücretsiz dener."
         },
         {
           "q": "Salonu olan restoranım paket servis de yapıyor — bu bana uygun mu?",
@@ -851,7 +862,7 @@
     "cta": {
       "title": "Paket servisinizi tek ekrana toplayın",
       "subtitle": "Kurulumda menü aktarımı ve platform bağlantısında ekibimiz yanınızda.",
-      "primary": "Ücretsiz başla",
+      "primary": "14 gün ücretsiz dene",
       "secondary": "Bize ulaşın",
       "callUs": "Satış ve destek"
     }

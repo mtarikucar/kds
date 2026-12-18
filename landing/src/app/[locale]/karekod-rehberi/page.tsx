@@ -220,12 +220,12 @@ export default async function KarekodGuidePage({ params }: Props) {
 
           <section className="mt-14 rounded-2xl bg-slate-900 p-8">
             <h2 className="text-xl font-semibold text-white mb-3">
-              Karekod menünüz ücretsiz
+              Karekod menünüz her pakette
             </h2>
             <p className="text-slate-300 leading-relaxed mb-6">
               Bu sayfadaki üç karekoddan yalnızca ilki bizim işimiz: HummyTummy’de
-              karekod menü çekirdeğin parçasıdır ve ücretsizdir — ürün, kategori ve
-              masa sınırı yoktur.
+              karekod menü her pakette vardır; ürün, kategori ve masa sınırı yoktur.
+              14 gün ücretsiz deneyebilirsiniz.
             </p>
             <Link
               href="/qr-menu"

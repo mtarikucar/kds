@@ -281,14 +281,14 @@ export const ROWS: PriceRow[] = [
 export const OURS: PriceRow[] = [
   {
     vendor: 'HummyTummy',
-    plan: 'Çekirdek sistem (POS/adisyon, mutfak ekranı, menü, masa planı, QR menü, kasa, ekip)',
-    priceText: '₺0',
+    plan: 'Başlangıç (POS/adisyon, mutfak ekranı, menü, masa planı, QR menü, kasa, temel raporlar, ekip)',
+    priceText: '₺4.200/yıl ya da ₺420/ay',
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
-    note: 'Ücretsiz paket, süresiz. Kullanıcı, masa, ürün ve sipariş sayısında sınır yok.',
+    note: 'Yeni hesaplarda 14 gün ücretsiz deneme. Kullanıcı, masa, ürün ve sipariş sayısında sınır yok.',
     sourceUrl: 'https://hummytummy.com/fiyatlandirma',
-    capturedAt: '2026-12-17',
+    capturedAt: '2026-12-18',
   },
   {
     vendor: 'HummyTummy',
@@ -297,7 +297,7 @@ export const OURS: PriceRow[] = [
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
-    note: 'Ücretsiz paketteki her şey dahil.',
+    note: 'Başlangıç’taki her şey dahil.',
     sourceUrl: 'https://hummytummy.com/fiyatlandirma',
     capturedAt: '2026-12-18',
   },
@@ -319,7 +319,7 @@ export const OURS: PriceRow[] = [
     currency: 'TRY',
     period: 'yearly',
     vat: 'included',
-    note: 'İlk şube ücretsizdir; bu bedel ikinci ve sonraki her şube içindir.',
+    note: 'İlk şube pakete dahildir; bu bedel ikinci ve sonraki her şube içindir.',
     sourceUrl: 'https://hummytummy.com/fiyatlandirma',
     capturedAt: '2026-12-17',
   },
@@ -328,7 +328,7 @@ export const OURS: PriceRow[] = [
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Restoran adisyon programı fiyatları ne kadar?',
-    a: '17 Aralık 2026’da satıcıların kendi sayfalarından okunan yayınlanmış fiyatlar şöyle: Adisyo yıllık ₺12.500–₺25.800 + KDV (aylık ödemede ₺1.250–₺2.580/ay + KDV), Simpra yıllık 15.500₺ + KDV ya da aylık 1.550₺ + KDV, Karekod Garson ₺750/ay KDV dahil, robotPOS terminal başına tek seferlik $1,950 lisans artı modül başına aylık dolar bedeli (KDV hariç). Menulux fiyat sayfasında artık rakam yayınlamıyor, teklif istiyor; bu yüzden tabloda yer almıyor. HummyTummy’de üç paket vardır, fiyatlar KDV dahildir: Ücretsiz (₺0, süresiz), Standart ₺5.900/yıl (aylık ₺590) ve Pro ₺9.900/yıl (aylık ₺990). Aylık ödemede kayıtlı karttan her ay çekilir; yeni hesaplar Pro’yu 14 gün ücretsiz dener.',
+    a: '17 Aralık 2026’da satıcıların kendi sayfalarından okunan yayınlanmış fiyatlar şöyle: Adisyo yıllık ₺12.500–₺25.800 + KDV (aylık ödemede ₺1.250–₺2.580/ay + KDV), Simpra yıllık 15.500₺ + KDV ya da aylık 1.550₺ + KDV, Karekod Garson ₺750/ay KDV dahil, robotPOS terminal başına tek seferlik $1,950 lisans artı modül başına aylık dolar bedeli (KDV hariç). Menulux fiyat sayfasında artık rakam yayınlamıyor, teklif istiyor; bu yüzden tabloda yer almıyor. HummyTummy’de üç paket vardır, fiyatlar KDV dahildir: Başlangıç ₺4.200/yıl (aylık ₺420), Standart ₺5.900/yıl (aylık ₺590) ve Pro ₺9.900/yıl (aylık ₺990). Aylık ödemede kayıtlı karttan her ay çekilir; yeni hesaplar Pro’yu 14 gün ücretsiz dener.',
   },
   {
     q: 'Bu fiyatlar KDV dahil mi?',
@@ -340,7 +340,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'QR menü fiyata dahil mi?',
-    a: 'Satıcıya göre değişir. Adisyo’da QR menü hiçbir pakete dahil değil, +₺546/ay ek modül olarak satılıyor (KDV belirtilmemiş). robotPOS’ta $25 şube/ay. Karekod Garson’da QR menü ₺750/ay’lık tek paketin içinde. HummyTummy’de QR menü çekirdeğin parçası ve ücretsizdir.',
+    a: 'Satıcıya göre değişir. Adisyo’da QR menü hiçbir pakete dahil değil, +₺546/ay ek modül olarak satılıyor (KDV belirtilmemiş). robotPOS’ta $25 şube/ay. Karekod Garson’da QR menü ₺750/ay’lık tek paketin içinde. HummyTummy’de QR menü her pakette vardır; en düşük paket Başlangıç aylık ₺420 (KDV dahil).',
   },
   {
     q: 'Bu liste ne sıklıkla güncelleniyor?',

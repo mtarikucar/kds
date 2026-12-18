@@ -7,15 +7,17 @@ import { formatCents } from '../../features/licensing/licensingApi';
 /**
  * The one global billing banner.
  *
- * It appears for exactly two states, both of which have a deadline: a renewal
- * coming up, and a licence that has lapsed and is taking paid modules down
- * with it. Anything else — an active licence, no licence at all — is not
- * urgent and belongs on the licence page, not above every screen.
+ * It appears only for states with a deadline: a renewal coming up, a licence
+ * that has lapsed, the 14-day trial ending in the next few days, and a
+ * restaurant whose trial ended without a package (since 18 Dec there is no
+ * free package, so the server refuses its writes with PACKAGE_REQUIRED until
+ * it buys one). An active package is not urgent and stays off this bar.
  */
 const RenewalBanner = () => {
   const { t } = useTranslation('licensing');
   const navigate = useNavigate();
-  const { license, renewal, isLoading } = useEntitlements();
+  const { license, renewal, isLoading, hasFeature, snapshot } =
+    useEntitlements();
 
   if (isLoading) return null;
 
@@ -44,6 +46,34 @@ const RenewalBanner = () => {
         })}
       </button>
     );
+  }
+
+  if (license.status === 'none' && snapshot) {
+    const trial = snapshot.trial ?? null;
+    if (!trial && !hasFeature('coreAccess')) {
+      return (
+        <button
+          data-testid="package-required-banner"
+          onClick={() => navigate('/admin/store')}
+          className="flex w-full items-center gap-2 bg-red-600 px-4 py-2 text-sm font-medium text-white"
+        >
+          <AlertTriangle size={16} />
+          {t('packages.lockedBanner')}
+        </button>
+      );
+    }
+    if (trial && trial.daysLeft <= 3) {
+      return (
+        <button
+          data-testid="trial-ending-banner"
+          onClick={() => navigate('/admin/store')}
+          className="flex w-full items-center gap-2 bg-amber-500 px-4 py-2 text-sm font-medium text-white"
+        >
+          <CalendarClock size={16} />
+          {t('packages.trialEndingBanner', { count: trial.daysLeft })}
+        </button>
+      );
+    }
   }
 
   return null;

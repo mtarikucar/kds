@@ -18,7 +18,7 @@
     "upgradeCta": "Doʻkonni ochish →"
   },
   "included": {
-    "title": "Bepul yadroga kiritilgan"
+    "title": "Har bir paketga kiritilgan"
   },
   "activeAddOns": {
     "title": "Sizdagi modullar",
@@ -41,7 +41,7 @@
     "moduleTitle": "{{module}} moduli kerak",
     "moduleDescription": "Bu ekran {{module}} moduliga kiradi (yillik, litsenziya sharti bilan).",
     "freeCoreTitle": "Bu ekranga kirishingiz yopiq",
-    "freeCoreDescription": "Bu ekran bepul yadroga kiradi, lekin hisobingizda oʻchirilgan koʻrinadi. Qoʻllab-quvvatlash xizmatiga murojaat qiling.",
+    "freeCoreDescription": "Bu ekran har bir paketga kiritilgan, lekin hisobingizda o'chirilgan ko'rinadi. Sinov muddati tugagan bo'lsa, Do'kondan paket tanlang; aks holda qo'llab-quvvatlash jamoasiga murojaat qiling.",
     "viewLicenceCta": "Litsenziyam va modullarim",
     "viewAddOnCta": "Doʻkonda koʻrish",
     "helpHint": "Savollaringiz boʻlsa, qoʻllab-quvvatlash xizmatiga murojaat qiling.",
@@ -53,12 +53,14 @@
     "limitReached": "Limitga yetdingiz ({{current}}/{{limit}}).",
     "packageTitle": {
       "standard": "Bu ekran Standart paketida bor",
-      "pro": "Bu ekran Pro paketida bor"
+      "pro": "Bu ekran Pro paketida bor",
+      "starter": "Bu ekran uchun paket kerak"
     },
-    "packageDescription": "Paketingizni yangilashingiz bilan bu ekran ochiladi. Bepul, Standart va Pro paketlarini Do'konda solishtiring.",
+    "packageDescription": "Paketingizni yangilashingiz bilan bu ekran ochiladi. Boshlang'ich, Standart va Pro paketlarini Do'konda yonma-yon ko'rishingiz mumkin.",
     "packageCta": {
       "standard": "Standart'ga o'tish",
-      "pro": "Pro'ga o'tish"
+      "pro": "Pro'ga o'tish",
+      "starter": "Paket tanlash"
     },
     "viewPackagesCta": "Mening paketim"
   },

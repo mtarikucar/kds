@@ -374,8 +374,8 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
         a: "Modülün zamanlayıcısı rezervasyon saati yaklaşınca devreye girer ve misafire e-posta, gerekirse SMS ile hatırlatma gönderir; böylece rezervasyonunu unutup gelmeyen misafir azalır. Ayrıca günün listesinden kimin onaylı, kimin beklemede olduğunu görüp masayı boşuna bekletmezsiniz.",
       },
       {
-        q: "Rezervasyon ücretsiz çekirdeğe dahil mi?",
-        a: "Hayır; bu ekran Rezervasyon Sistemi modülüne dahildir (yıllık, lisans ön koşuluyla). Modülü açtığınız anda hem personel hem müşteri tarafı, uygunluk hesaplama, hatırlatma ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi ücretsiz çekirdeğe dahildir; modülü eklemeden de masalarınızı yönetmeye devam edersiniz.",
+        q: "Rezervasyon her pakette var mı?",
+        a: "Hayır; bu ekran Standart ve Pro paketlere dahildir. Pakete geçtiğiniz anda hem personel hem müşteri tarafı, uygunluk hesaplama, hatırlatma ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi her pakette vardır; Standart'a geçmeden de masalarınızı yönetmeye devam edersiniz.",
       },
     ],
     ctaTitle:
@@ -943,8 +943,8 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
         a: "Hayır. ADMIN, MANAGER, WAITER ve COURIER rolleriyle herkese yalnızca işiyle ilgili yetkiyi verirsiniz. Kasa, raporlar ve işletme ayarları gibi hassas alanları yetkisiz personele kapatabilirsiniz.",
       },
       {
-        q: "Personel yönetimi ücretsiz çekirdeğe dahil mi?",
-        a: "Ekip ve rol yönetimi ücretsiz çekirdeğe dahildir; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Personel Yönetimi modülüne dahildir (yıllık, lisans ön koşuluyla). Modülü eklediğinizde bu ekranların tamamı açılır.",
+        q: "Personel yönetimi her pakette var mı?",
+        a: "Ekip ve rol yönetimi her pakette vardır; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Standart ve Pro paketlere dahildir. Pakete geçtiğinizde bu ekranların tamamı açılır.",
       },
     ],
     ctaTitle: "Vardiya kaosuna son verin, ekibinizi tek panelden yönetin",
@@ -1119,7 +1119,7 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Kaç şube ekleyebilirim?",
-        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli ücretsiz çekirdeğe dahildir ve ilk şubeniz ücretsizdir; sonraki her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar.",
+        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli her pakette vardır ve ilk şubeniz pakete dahildir; sonraki her şubeyi yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar.",
       },
       {
         q: "Bir şubedeki personel diğer şubelerin verilerini görebilir mi?",
@@ -1152,7 +1152,7 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
     blocks: [
       {
         title: "Dört teslimat platformu, tek paket, tek sipariş paneli",
-        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
+        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden Pro pakete dahildir. Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
         bullets: [
           "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek pakette (platform onayları sürüyor, ön kayıt açık)",
           "Bağladığınız platformların siparişi tek panelde birleşir; elle yeniden giriş yok",
@@ -1213,7 +1213,7 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Hangi teslimat platformları destekleniyor?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
+        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü de Pro pakete dahildir; platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
       },
       {
         q: "Siparişleri elle POS'a yeniden girmem gerekir mi?",
@@ -1431,10 +1431,10 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
       title:
         "İşletmenizi büyüten her özelliği tek mağazadan açın, ödediğiniz anda kullanmaya başlayın",
       subtitle:
-        "HummyTummy Marketplace, ihtiyaç duyduğunuz modülleri, entegrasyonları ve kontörleri yayınlanmış bir katalogdan seçip birkaç tıkla açmanızı sağlar. Zaten sahip olduğunuz — ücretsiz çekirdeğe dahil ya da daha önce aldığınız — bir kalemi size ikinci kez satmaz; ödemenizi PayTR ile aldığı anda kalemi hesabınıza otomatik tanımlar. İstemediğiniz kalemi aynı ekrandan iptal edersiniz.",
+        "HummyTummy Marketplace, ihtiyaç duyduğunuz modülleri, entegrasyonları ve kontörleri yayınlanmış bir katalogdan seçip birkaç tıkla açmanızı sağlar. Zaten sahip olduğunuz — paketinize dahil ya da daha önce aldığınız — bir kalemi size ikinci kez satmaz; ödemenizi PayTR ile aldığı anda kalemi hesabınıza otomatik tanımlar. İstemediğiniz kalemi aynı ekrandan iptal edersiniz.",
     },
     intro:
-      "Restoran ve kafe işiniz büyüdükçe ihtiyaçlarınız da değişir: bir dönem ücretsiz çekirdek yeterken, sonra rezervasyon, ek şube, gelişmiş raporlama ya da bir teslimat entegrasyonu gündeme gelir. HummyTummy Marketplace tam da bu noktada devreye girer. Satın alınabilir tüm kalemleri tek bir mağaza vitrininde, ne işe yaradığı ve fiyatıyla birlikte görürsünüz; hangisinin işinize yarayacağına karar verip anında satın alırsınız. Kritik fark şu: sistem, hesabınızda hâlihazırda açık olan yetkileri bilir. Ücretsiz çekirdeğe zaten dahil olan ya da daha önce satın aldığınız bir kalemi size boşuna satmaya çalışmaz; onu 'zaten sizde' olarak işaretler ve satın alma butonunu göstermez. Böylece aynı özellik için iki kez ödeme yapma riskiniz ortadan kalkar. Ödemeyi PayTR üzerinden güvenle tamamladığınız an kalem otomatik olarak hesabınıza tanımlanır, bir e-posta beklemez ya da destek ekibinden manuel açılış istemezsiniz. İhtiyaç değişirse aynı ekrandan iptal eder, mağazayı, donanımı ve siparişlerinizi tek bir merkezden yönetirsiniz.",
+      "Restoran ve kafe işiniz büyüdükçe ihtiyaçlarınız da değişir: bir dönem Başlangıç paketi yeterken, sonra rezervasyon, ek şube, gelişmiş raporlama ya da bir teslimat entegrasyonu gündeme gelir. HummyTummy Marketplace tam da bu noktada devreye girer. Satın alınabilir tüm kalemleri tek bir mağaza vitrininde, ne işe yaradığı ve fiyatıyla birlikte görürsünüz; hangisinin işinize yarayacağına karar verip anında satın alırsınız. Kritik fark şu: sistem, hesabınızda hâlihazırda açık olan yetkileri bilir. Paketinize zaten dahil olan ya da daha önce satın aldığınız bir kalemi size boşuna satmaya çalışmaz; onu 'zaten sizde' olarak işaretler ve satın alma butonunu göstermez. Böylece aynı özellik için iki kez ödeme yapma riskiniz ortadan kalkar. Ödemeyi PayTR üzerinden güvenle tamamladığınız an kalem otomatik olarak hesabınıza tanımlanır, bir e-posta beklemez ya da destek ekibinden manuel açılış istemezsiniz. İhtiyaç değişirse aynı ekrandan iptal eder, mağazayı, donanımı ve siparişlerinizi tek bir merkezden yönetirsiniz.",
     blocks: [
       {
         title: "Şeffaf katalog, tek tıkla satın alma ve dilediğinde iptal",
@@ -1448,9 +1448,9 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         title: "Zaten sizde olanı bir daha satmaz: çift ödeme riski yok",
-        body: "HummyTummy Marketplace'in en önemli özelliği, hesabınızda hâlihazırda açık olan yetkileri tanımasıdır. Bir kalem ücretsiz çekirdeğe dahilse ya da daha önce satın aldıysanız, sistem onu 'zaten sizde' olarak işaretler ve satın alma seçeneği sunmaz. Bu sayede, aslında hakkınız olan bir özelliği yanlışlıkla tekrar satın alıp iki kez ödeme yapmanızın önüne geçilir. Vitrinde neyi zaten kullandığınızı, neyin ek satın alma gerektirdiğini bir bakışta ayırt edersiniz. Bu, hem bütçenizi korur hem de hangi özelliğin gerçekten ekstra maliyet demek olduğunu net görmenizi sağlar.",
+        body: "HummyTummy Marketplace'in en önemli özelliği, hesabınızda hâlihazırda açık olan yetkileri tanımasıdır. Bir kalem paketinize dahilse ya da daha önce satın aldıysanız, sistem onu 'zaten sizde' olarak işaretler ve satın alma seçeneği sunmaz. Bu sayede, aslında hakkınız olan bir özelliği yanlışlıkla tekrar satın alıp iki kez ödeme yapmanızın önüne geçilir. Vitrinde neyi zaten kullandığınızı, neyin ek satın alma gerektirdiğini bir bakışta ayırt edersiniz. Bu, hem bütçenizi korur hem de hangi özelliğin gerçekten ekstra maliyet demek olduğunu net görmenizi sağlar.",
         bullets: [
-          "Ücretsiz çekirdeğe dahil ya da daha önce alınmış kalemler 'zaten sizde' olarak gösterilir",
+          "Paketinize dahil ya da daha önce alınmış kalemler 'zaten sizde' olarak gösterilir",
           "Zaten sahip olduğunuz özelliğin satın alma butonu gizlenir",
           "Aynı özellik için iki kez ödeme yapma riski ortadan kalkar",
           "Ek şube gibi adet bazlı kalemler istisnadır: kapasite eklemek için tekrar tekrar alınabilir",
@@ -1500,7 +1500,7 @@ export const GENERATED_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Zaten sahip olduğum bir kalemi yanlışlıkla tekrar satın alabilir miyim?",
-        a: "Hayır. Marketplace, hesabınızda hâlihazırda açık olan yetkileri bilir. Bir kalem ücretsiz çekirdeğe dahilse ya da daha önce aldıysanız onu 'zaten sizde' olarak işaretler ve satın alma seçeneğini göstermez. Böylece aynı özellik için ikinci kez ödeme yapma riski ortadan kalkar.",
+        a: "Hayır. Marketplace, hesabınızda hâlihazırda açık olan yetkileri bilir. Bir kalem paketinize dahilse ya da daha önce aldıysanız onu 'zaten sizde' olarak işaretler ve satın alma seçeneğini göstermez. Böylece aynı özellik için ikinci kez ödeme yapma riski ortadan kalkar.",
       },
       {
         q: "Eklenti satın aldıktan sonra ne zaman kullanmaya başlarım?",

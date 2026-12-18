@@ -246,8 +246,8 @@ export default async function EAdisyonPage({ params }: Props) {
               Adisyonlarınızı zaten dijital tutuyor olabilirsiniz
             </h2>
             <p className="text-slate-300 leading-relaxed mb-6">
-              HummyTummy’de POS/adisyon, mutfak ekranı ve masa yönetimi ücretsiz ve
-              sınırsızdır: siparişler masadan girilir, mutfak ekranına düşer, kasada
+              HummyTummy’de POS/adisyon, mutfak ekranı ve masa yönetimi her pakette
+              vardır ve sınırsızdır (14 gün ücretsiz deneyebilirsiniz): siparişler masadan girilir, mutfak ekranına düşer, kasada
               kapanır. Bu, e-Adisyon uygulamasına dahil olmakla aynı şey değildir —
               e-Adisyon GİB’e elektronik belge göndermeyi kapsar ve şu anda kimse için
               zorunlu değildir.
@@ -256,7 +256,7 @@ export default async function EAdisyonPage({ params }: Props) {
               href="/"
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
-              Ücretsiz başlayın
+              14 gün ücretsiz deneyin
             </Link>
           </section>
         </div>

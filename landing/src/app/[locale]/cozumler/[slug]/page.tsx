@@ -205,7 +205,7 @@ export default async function SectorPage({ params }: Props) {
               href="/"
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
-              Ücretsiz başlayın
+              14 gün ücretsiz deneyin
             </Link>
           </section>
         </div>

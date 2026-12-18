@@ -14,7 +14,7 @@
     "anniversary": "Yenileme tarihi {{date}} ({{days}} gün kaldı)",
     "buyCta": "Lisans al",
     "renewCta": "Lisansı yenile",
-    "freeCoreNote": "POS, mutfak ekranı, menü, masa & kat planı, QR menü, sipariş, kasa ve ekip yönetimi lisans gerektirmez — sınırsız ve ücretsizdir.",
+    "freeCoreNote": "POS, mutfak ekranı, menü, masa & kat planı, QR menü, sipariş, kasa ve ekip yönetimi Başlangıç paketinden itibaren her pakette var; kullanıcı, masa ve sipariş sınırsız.",
     "interval_annual": "Yıllık ödeme",
     "interval_monthly": "Aylık ödeme — her ay kayıtlı karttan çekilir"
   },
@@ -83,7 +83,7 @@
     "perYear": "/yıl",
     "oneTime": "tek seferlik",
     "untilDate": "{{date}} tarihine kadar",
-    "licenceFirst": "Ek modüller Standart paketle çalışır. Bir modül seçtiğinizde Standart paket sepete kendiliğinden eklenir.",
+    "licenceFirst": "Ekler bir paketin üzerine alınır. Bir ek seçtiğinizde Başlangıç paketi sepete kendiliğinden eklenir.",
     "empty": "Bu kategoride ürün yok.",
     "checklistHint": "İstediğiniz eki işaretleyin; toplam sağdaki sepette görünür, hepsini tek ödemeyle alırsınız. Standart paket gerekiyorsa sepete kendiliğinden eklenir.",
     "billTitle": "Sepetiniz",
@@ -233,34 +233,29 @@
     "included": "Paketinize dahil",
     "kdv": "KDV dahil",
     "activeNote": "Pro paketiniz aktif; her şey açık. Aşağıdan SMS, Çağrı-ID, ek şube gibi ekleri alabilirsiniz. Yenileme tarihinizi \"Paketim\" sekmesinde görürsünüz.",
-    "trialRunning": "Pro denemeniz sürüyor: {{count}} gün kaldı. Bitince Ücretsiz pakette devam edersiniz; verileriniz silinmez.",
+    "trialRunning": "Pro denemeniz sürüyor: {{count}} gün kaldı. Deneme bitince devam etmek için bir paket seçersiniz; verileriniz silinmez.",
     "cta": {
-      "free": "Ücretsiz kullan",
       "standard": "Standart'ı sepete ekle",
-      "pro": "Pro'yu sepete ekle"
+      "pro": "Pro'yu sepete ekle",
+      "starter": "Başlangıç'ı sepete ekle"
     },
     "publicCta": {
-      "free": "Ücretsiz başla",
       "standard": "Hesap aç, Standart'ı al",
-      "pro": "14 gün ücretsiz dene"
-    },
-    "free": {
-      "title": "Ücretsiz",
-      "tagline": "Restoranınızı hemen çalıştırın.",
-      "forever": "Süresiz, kart gerekmez",
-      "unlimited": "Sınırsız kullanıcı, masa, ürün ve sipariş"
+      "pro": "14 gün ücretsiz dene",
+      "starter": "14 gün ücretsiz dene"
     },
     "standard": {
       "title": "Standart",
       "tagline": "Büyüyen restoran için raporlar, rezervasyon ve personel.",
-      "everythingFree": "Ücretsiz paketteki her şey",
       "items": {
         "advancedReports": "Gelişmiş raporlar ve menü mühendisliği",
         "reservations": "Rezervasyon sistemi",
         "personnel": "Personel, vardiya ve puantaj",
         "efatura": "Kendi e-Fatura entegratörünüzle bağlantı",
         "support": "Öncelikli destek, güncelleme ve yedekleme"
-      }
+      },
+      "everythingStarter": "Başlangıç'taki her şey",
+      "upgradeLine": "Mevcut paketinize ek, yenileme tarihinize göre orantılı"
     },
     "pro": {
       "badge": "En çok tercih edilen",
@@ -277,10 +272,18 @@
       },
       "deliveryNote": "Her platformun onayı tamamlanınca hesabınızda açılır",
       "founderLine": "ilk yıl · ilk {{count}} işletmeye, {{date}} tarihine kadar · yıllık ödeme",
-      "upgradeLine": "Standart paketinize ek, yenileme tarihinize göre orantılı",
+      "upgradeLine": "Mevcut paketinize ek, yenileme tarihinize göre orantılı",
       "founderRenewal": "2. yıl {{amount}}.",
       "founderRemaining": "Kalan kontenjan: {{count}}.",
       "trial": "Yeni hesaplarda Pro 14 gün ücretsiz."
+    },
+    "trialEnded": "14 günlük deneme süreniz bitti. Verileriniz duruyor ve görüntüleyebilirsiniz; yeni sipariş almak ve değişiklik yapmak için aşağıdan bir paket seçin.",
+    "lockedBanner": "Deneme süreniz bitti: yeni sipariş ve değişiklik için bir paket seçin. Paketleri gör",
+    "trialEndingBanner": "Deneme sürenizin bitmesine {{count}} gün kaldı. Kesintisiz devam etmek için paketinizi seçin.",
+    "starter": {
+      "title": "Başlangıç",
+      "tagline": "Tek işletme için temel POS; sipariş, mutfak ve kasa.",
+      "unlimited": "Sınırsız kullanıcı, masa, ürün ve sipariş"
     }
   }
 }

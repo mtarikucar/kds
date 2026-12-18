@@ -67,14 +67,17 @@ export default function UpsellCard({
     return byCode ?? (featureKey ? offerFor(featureKey) : null);
   }, [addOnCode, featureKey, offerFor, snapshot]);
 
-  // Since the 18 Dec three-package model most screens are unlocked by a
-  // package (Standart = the licence, Pro = licence + plan_pro), not a module.
-  const pkg: 'standard' | 'pro' | null =
+  // Since the 18 Dec package model most screens are unlocked by a package
+  // (Başlangıç = the licence, Standart = + plan_standard, Pro = + plan_pro),
+  // not a module.
+  const pkg: 'starter' | 'standard' | 'pro' | null =
     offer?.code === 'license_annual'
-      ? 'standard'
-      : offer?.code === 'plan_pro'
-        ? 'pro'
-        : null;
+      ? 'starter'
+      : offer?.code === 'plan_standard'
+        ? 'standard'
+        : offer?.code === 'plan_pro'
+          ? 'pro'
+          : null;
 
   const focusCode = offer?.code ?? addOnCode;
   const storeHref = focusCode
@@ -126,13 +129,24 @@ export default function UpsellCard({
 
   // Lead with the prorated figure: a module bought in month ten costs a tenth
   // of the year, and quoting the list price would overstate the charge.
-  // Pro bought without a licence is licence + top-up; quote the whole.
-  const licenceOffer =
-    pkg === 'pro' && needsLicence
-      ? Object.values(snapshot?.offers ?? {}).find(
-          (o) => o.code === 'license_annual',
-        )
-      : undefined;
+  // A package top-up bought without what sits under it is quoted whole:
+  // Standart = licence + plan_standard, Pro = licence + plan_standard + plan_pro.
+  const offerOf = (code: string) =>
+    Object.values(snapshot?.offers ?? {}).find((o) => o.code === code);
+  const owns = (code: string) =>
+    (snapshot?.owned ?? []).some(
+      (o) => o.code === code && (o.status === 'active' || o.status === 'past_due'),
+    );
+  const underCodes =
+    pkg === 'pro'
+      ? ['license_annual', 'plan_standard']
+      : pkg === 'standard'
+        ? ['license_annual']
+        : [];
+  const underCents = underCodes
+    .filter((code) => (code === 'license_annual' ? needsLicence : !owns(code)))
+    .reduce((sum, code) => sum + (offerOf(code)?.annualPriceCents ?? 0), 0);
+  const licenceOffer = underCents > 0 ? { annualPriceCents: underCents } : undefined;
   const priceLine =
     !freeCore && offer && licenceOffer
       ? `${formatCents(

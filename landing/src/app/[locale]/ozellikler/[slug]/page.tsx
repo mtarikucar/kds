@@ -129,20 +129,20 @@ export default async function ModulePage({ params }: Props) {
               though the module were included; the reports one is the sharpest
               case, since every /reports/* route is @RequiresFeature-gated. */}
           <p className="mt-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
-            {meta.pricing.kind === 'free' ? (
+            {meta.pricing.kind === 'included' ? (
               <>
                 <Check className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="text-slate-700">
-                  <strong className="text-slate-900">Ücretsiz çekirdeğe dahil.</strong>{' '}
-                  Lisans gerekmez, kullanım sınırı yoktur.
+                  <strong className="text-slate-900">Her pakette var.</strong>{' '}
+                  Başlangıç paketinden itibaren, kullanım sınırı yoktur.
+                  14 gün ücretsiz deneyebilirsiniz.
                 </span>
               </>
             ) : (
               <span className="text-slate-700">
-                <strong className="text-slate-900">Yıllık modül — {meta.pricing.priceLabel}.</strong>{' '}
-                Ücretli modülleri kullanabilmek için yıllık Bakım, Destek ve
-                Güncelleme lisansı da gerekir. Çekirdek sistem bu modül olmadan
-                da tam çalışır.
+                <strong className="text-slate-900">{meta.pricing.priceLabel}.</strong>{' '}
+                Başlangıç paketi bu özellik olmadan da tam çalışır; 14 günlük
+                ücretsiz denemede her şey açıktır.
               </span>
             )}
           </p>
@@ -251,7 +251,7 @@ export default async function ModulePage({ params }: Props) {
               href="/"
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
-              Ücretsiz başlayın
+              14 gün ücretsiz deneyin
             </Link>
           </section>
         </div>

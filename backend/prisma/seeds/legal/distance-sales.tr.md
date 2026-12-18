@@ -2,7 +2,7 @@
 
 ## HummyTummy — Mesafeli Hizmet Satış Sözleşmesi
 
-**Son Güncelleme:** 16 Aralık 2026 | **Sürüm:** 3.2
+**Son Güncelleme:** 18 Aralık 2026 | **Sürüm:** 3.3
 
 İşbu sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri uyarınca düzenlenmiştir.
 
@@ -64,7 +64,7 @@ POS terminalleri, mutfak ekranları, yazıcılar, tabletler ve aksesuarlar. Her 
 
 ### 4.4 Başarısız Ödeme
 - Otomatik yenileme tahsilatı başarısız olursa, yenileme tarihinden 1 gün önce başlayarak günde bir kez olmak üzere en fazla 4 kez yeniden denenir ve her başarısız denemede Alıcıya e-posta ile bilgi verilir.
-- Yenileme, yenileme tarihinden itibaren 7 günlük ek süre içinde ödenmezse yalnızca ilgili ücretli kalemlere erişim kapanır; ücretsiz çekirdek çalışmaya devam eder ve hiçbir veri silinmez. Ödeme yapıldığında erişim aynen geri açılır.
+- Yenileme, yenileme tarihinden itibaren 7 günlük ek süre içinde ödenmezse ilgili kalemlere erişim kapanır. Hiçbir paketi kalmayan Alıcı verilerini görüntüleyebilir ve dışa aktarabilir, ancak yeni kayıt (sipariş, menü değişikliği vb.) yapamaz; hiçbir veri silinmez. Ödeme yapıldığında erişim aynen geri açılır.
 
 ---
 
@@ -85,8 +85,8 @@ Abonelikler ve yazılım eklentileri, ödemenin onaylanmasından hemen sonra etk
 
 ### 6.1 Dijital Hizmetler
 Mesafeli Sözleşmeler Yönetmeliği'nin 15. maddesi uyarınca, elektronik ortamda anında ifa edilen hizmetlerde ve tüketiciye anında teslim edilen gayrimaddi mallarda, Alıcının onayıyla ifaya başlanmışsa (hesap veya paket etkinleştirildiğinde) cayma hakkı kullanılamaz. Ancak:
-- **Ücretsiz deneme süresi** (varsa) içinde iptal edilebilir.
-- Deneme süresi içinde herhangi bir ücret alınmaz.
+- Yeni hesaplar **14 gün ücretsiz deneme** ile açılır; deneme için kart bilgisi istenmez ve herhangi bir ücret alınmaz. Deneme süresi içinde hesap her zaman kapatılabilir.
+- Deneme sona erdiğinde hizmetin kullanımına devam etmek için bir paket (Başlangıç, Standart ya da Pro) satın alınması gerekir; paket satın alınmazsa veriler silinmez, yalnızca görüntülenebilir ve dışa aktarılabilir.
 
 ### 6.2 Donanım Ürünleri
 - Teslim tarihinden itibaren **14 gün** içinde cayma hakkı kullanılabilir.

@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description:
         'Adisyo, Simpra, robotPOS ve Karekod Garson fiyatları, her satır satıcının kendi sayfasından okunmuş ve tarihlenmiş. KDV dahil mi hariç mi ayrı ayrı belirtilmiştir — bu karşılaştırmayı en çok bozan nokta odur.',
       keywords:
-        'restoran yazılımı fiyatları, adisyon programı fiyatları, adisyo fiyat, simpra fiyat, restoran pos fiyat, qr menü fiyat, adisyon programı ücretsiz',
+        'restoran yazılımı fiyatları, adisyon programı fiyatları, adisyo fiyat, simpra fiyat, restoran pos fiyat, qr menü fiyat, adisyon programı deneme',
     },
   });
 }
@@ -219,11 +219,11 @@ export default async function PricingIndexPage({ params }: Props) {
             </h2>
             <p className="mt-2 text-slate-600 leading-relaxed">
               Kendi fiyatlarımızı da aynı tabloya aynı sütunlarla koyuyoruz.
-              Fiyatlarımız <strong>KDV dahildir</strong>. Restoranı çalıştıran
-              çekirdek — POS ve adisyon, mutfak ekranı, menü yönetimi, masa planı,
-              QR menü, kasa ve ekip yönetimi — ücretsizdir ve ürün, kategori, masa,
-              kullanıcı ya da aylık sipariş sayısında sınırı yoktur. Daha fazlası
-              için iki paket var: Standart ve Pro.
+              Fiyatlarımız <strong>KDV dahildir</strong>. Üç paket var:
+              Başlangıç (POS ve adisyon, mutfak ekranı, menü yönetimi, masa planı,
+              QR menü, kasa ve ekip yönetimi), Standart ve Pro. Hiçbirinde ürün,
+              kategori, masa, kullanıcı ya da aylık sipariş sayısında sınır yoktur;
+              her yeni hesap Pro’yu 14 gün ücretsiz dener.
             </p>
             <PriceTable rows={OURS} caption="HummyTummy fiyatları" />
           </section>
@@ -301,17 +301,17 @@ export default async function PricingIndexPage({ params }: Props) {
 
           <section className="mt-14 rounded-2xl bg-slate-900 p-8">
             <h2 className="text-xl font-semibold text-white mb-3">
-              Çekirdek sistemi ücretsiz deneyin
+              HummyTummy’yi 14 gün ücretsiz deneyin
             </h2>
             <p className="text-slate-300 leading-relaxed mb-6">
-              POS ve adisyon, mutfak ekranı, menü yönetimi, masa planı ve QR menü
-              süresiz ücretsizdir. Kredi kartı istemeden başlarsınız.
+              Deneme boyunca bütün özellikler açıktır; kredi kartı istemeden
+              başlarsınız. Bitince size uyan paketi seçersiniz.
             </p>
             <Link
               href="/"
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
-              Ücretsiz başlayın
+              14 gün ücretsiz deneyin
             </Link>
           </section>
         </div>
