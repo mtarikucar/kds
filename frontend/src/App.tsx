@@ -61,6 +61,7 @@ import CustomerDetailPage from "./pages/customers/CustomerDetailPage";
 
 // QR Menu Pages (lazy-loaded - customer-facing)
 const QRMenuPage = lazyWithReload(() => import("./pages/qr-menu/QRMenuPage"));
+const MenuBoardPage = lazyWithReload(() => import("./pages/menu-board/MenuBoardPage"));
 const CartPage = lazyWithReload(() => import("./pages/qr-menu/CartPage"));
 const OrderTrackingPage = lazyWithReload(
   () => import("./pages/qr-menu/OrderTrackingPage"),
@@ -369,6 +370,8 @@ function App() {
           {/* Self-order kiosk: device-paired, no staff login. */}
           <Route path="/kiosk" element={<KioskPage />} />
           <Route path="/qr-menu/:tenantId" element={<QRMenuPage />} />
+          {/* TV menu board (dijital menü panosu): public, no login. */}
+          <Route path="/menu-board/:tenantId" element={<MenuBoardPage />} />
           <Route path="/qr-menu/:tenantId/cart" element={<CartPage />} />
           <Route
             path="/qr-menu/:tenantId/orders"
