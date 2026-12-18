@@ -15,11 +15,12 @@ alma, faturaları okuma ve yenileme döngüsünü izleme.
 rate-limit'ler) üzerine kurulur.
 
 <Callout type="info">
-  **Model:** çekirdek ürün süresiz ücretsizdir. Ücretli yetenekler yıllık
-  **lisans** (`license_annual`) ön koşuluyla, katalogdan tek tek satın alınır.
-  Tüm tutarlar **TRY** ve **KDV dahildir**; tahsilat yalnızca PayTR üzerinden,
-  yalnızca TRY olarak yapılır. Plan, tier, paket, deneme süresi ve otomatik
-  yenileme **yoktur**.
+  **Model (18 Ara 2026):** üç paket — Başlangıç (`license_annual`), Standart
+  (+ `plan_standard`) ve Pro (+ `plan_pro`) — yıllık ya da aylık ödenir, isteğe
+  bağlı PayTR kart otomatik çekimiyle. Her yeni tenant bir kez 14 günlük Pro
+  denemesi alır; sonrasında yazma istekleri `feature.coreAccess` ister (yoksa
+  `402 PACKAGE_REQUIRED`). Ekler lisansın üzerine alınır. Tüm tutarlar **TRY** ve
+  **KDV dahildir**; tahsilat yalnızca PayTR üzerinden, yalnızca TRY olarak yapılır.
 </Callout>
 
 ## Kimlik & roller
@@ -377,11 +378,11 @@ Aşağıdaki uçlar v3.3.0'da kaldırıldı; eski entegrasyonlar bunları çağ�
 | `POST /api/v1/marketplace/addons/purchase` | `POST /api/v1/checkout/intent` (comp'lar yalnız süperadmin yüzeyinde) |
 | `GET /api/subscriptions/usage/snapshot` | `GET /api/v1/me/licensing` |
 | `GET /api/subscriptions/effective-features` (hâlâ mount'lu ama plan tablosuna bağlı: `currentPlan` yoksa `404`) | `GET /api/v1/entitlements/me` |
-| `TRIAL_ENDED` kilidi / `PLAN_SELECTION_REQUIRED` zarfı | Yok — çekirdek ücretsiz olduğu için global abonelik durumu kapısı kaldırıldı; kapılar rota bazında `ENTITLEMENT_REQUIRED` döner |
+| `TRIAL_ENDED` kilidi / `PLAN_SELECTION_REQUIRED` zarfı | `PackageAccessGuard`: `feature.coreAccess` olmayan GET dışı istekler `402 PACKAGE_REQUIRED` döner (okuma, mağaza, sepet ve hesap açık kalır); özellik kapıları rota bazında `ENTITLEMENT_REQUIRED` döner |
 
 ## İlgili
 
-- [Yetki Matrisi](/tr/reference/plan-matrix) — ücretsiz taban, ürün grant'ları,
+- [Yetki Matrisi](/tr/reference/plan-matrix) — taban, deneme, ürün grant'ları,
   katlama kuralları ve `ENTITLEMENT_REQUIRED` zarfı.
 - [Marketplace API](/tr/developer/marketplace-api) — katalog listeleme, sahip
   olunanlar ve iptal.

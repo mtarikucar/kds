@@ -9,16 +9,15 @@ import { Callout } from 'nextra/components'
 
 **Menu path:** Menu & Tables → Reservations &nbsp;•&nbsp; **URL:** `/admin/reservations`
 **Access:** ADMIN, MANAGER
-**Requires:** `reservationSystem` — the **Reservation System** module (₺990/year, with the licence as a prerequisite)
+**Requires:** `reservationSystem` — the **Standard** or **Pro** package
 
 ## Purpose
 
 The reservations screen manages table bookings — taken online (via the public reservation page) or by hand: you confirm them, assign tables, seat guests, and flag no-shows.
 
 <Callout type="info">
-  The reservation system is unlocked by the **Reservation System** module (₺990/year;
-  the Maintenance, Support & Updates at ₺4,900/year is a prerequisite). Without the module,
-  Reservations is hidden from the menu and the direct URL shows a purchase card.
+  The reservation system is open in the **Standard** and **Pro** packages (Standard
+  ₺5,900/year or ₺590/month). On Starter, Reservations is hidden from the menu and the direct URL shows a purchase card.
 
   **Public (customer-facing) reservation pages:** `/reserve/:tenantId` (new reservation)
   and `/reserve/:tenantId/lookup` (look up a reservation). Customers use them without

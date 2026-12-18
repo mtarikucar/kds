@@ -15,11 +15,12 @@ builds on the conventions in [API Fundamentals](/en/developer/api-fundamentals)
 limits).
 
 <Callout type="info">
-  **The model:** the core product is free forever. Paid capabilities are bought
-  individually from the catalog, with the annual **licence**
-  (`license_annual`) as the prerequisite. All amounts are **TRY** and
-  **VAT-inclusive**; collection runs through PayTR, TRY only. There are **no**
-  plans, tiers, bundles, trials, or auto-renewals.
+  **The model (18 Dec 2026):** three packages — Starter (`license_annual`),
+  Standard (+ `plan_standard`) and Pro (+ `plan_pro`) — paid yearly or monthly,
+  with optional PayTR card auto-charge. Every new tenant gets one 14-day Pro
+  trial; afterwards writes need `feature.coreAccess` (`402 PACKAGE_REQUIRED`
+  otherwise). Add-ons are bought on top of the licence. All amounts are **TRY**
+  and **VAT-inclusive**; collection runs through PayTR, TRY only.
 </Callout>
 
 ## Auth & roles
@@ -383,11 +384,11 @@ them gets a `404`:
 | `POST /api/v1/marketplace/addons/purchase` | `POST /api/v1/checkout/intent` (comps live only on the superadmin surface) |
 | `GET /api/subscriptions/usage/snapshot` | `GET /api/v1/me/licensing` |
 | `GET /api/subscriptions/effective-features` (still mounted, but plan-table bound: `404` without a `currentPlan`) | `GET /api/v1/entitlements/me` |
-| The `TRIAL_ENDED` lock / `PLAN_SELECTION_REQUIRED` envelope | None — with a free core the global subscription-status guard is gone; gates are per-route and return `ENTITLEMENT_REQUIRED` |
+| The `TRIAL_ENDED` lock / `PLAN_SELECTION_REQUIRED` envelope | `PackageAccessGuard`: non-GET requests without `feature.coreAccess` return `402 PACKAGE_REQUIRED` (reads, store, checkout and account stay open); feature gates are per-route and return `ENTITLEMENT_REQUIRED` |
 
 ## Related
 
-- [Entitlement Matrix](/en/reference/plan-matrix) — the free core, product
+- [Entitlement Matrix](/en/reference/plan-matrix) — the baseline, the trial, product
   grants, fold rules, and the `ENTITLEMENT_REQUIRED` envelope.
 - [Marketplace API](/en/developer/marketplace-api) — catalog listing, owned
   products, and cancellation.

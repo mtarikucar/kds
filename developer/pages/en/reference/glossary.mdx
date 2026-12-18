@@ -65,7 +65,7 @@ delivery.
 
 ### Entitlement
 The effective set of features, limits, and integrations derived from a tenant's
-**free core** plus the catalog products it has bought. `feature.*` folds with
+**baseline**, its 14-day trial (while it runs) and the catalog products it has bought. `feature.*` folds with
 OR, `limit.*` with SUM, `integration.*` with UNION; the set is recomputed
 (re-projected) whenever a product is bought, cancelled, or lapses. Gates consult
 it through `@RequireEntitlement` and return `403 ENTITLEMENT_REQUIRED` when it
@@ -73,7 +73,7 @@ is missing. See the [Entitlement Matrix](/en/reference/plan-matrix).
 
 ### Catalog product (add-on)
 A module, integration, capacity unit, credit pack, or service bought
-individually on top of the free core. It is defined in the marketplace catalog,
+on top of a package. It is defined in the marketplace catalog,
 bought through the PayTR checkout rail, and its `grants` map joins the
 entitlement set once payment is confirmed. The ownership row is `TenantAddOn`.
 

@@ -8,11 +8,12 @@ import { Callout, Steps, Tabs } from 'nextra/components'
 # Marketplace API
 
 The Marketplace is the catalogue of products a tenant can buy **individually**.
-The free core gives every tenant an entitlement baseline; catalog products
-**raise** that baseline (an extra branch, an e-Fatura integration, advanced
-reports, AI credits, and so on). There are no plans, tiers, or bundles: every
-paid capability is sold with the annual **licence** (`license_annual`) as its
-prerequisite.
+Every tenant has an entitlement baseline and a one-off 14-day Pro trial; catalog
+products **raise** that baseline. There are three packages: Starter
+(`license_annual`), Standard (+ `plan_standard`) and Pro (+ `plan_pro`); add-ons
+(extra branch, Caller-ID, SMS, AI/SMS credits, and so on) are sold on top of the
+licence. After the trial a tenant without a package gets `402 PACKAGE_REQUIRED`
+on writes (see the [Entitlement Matrix](/en/reference/plan-matrix)).
 
 Buying a product writes a **`TenantAddOn`** row, and the entitlement projector
 folds that row's `grants` map into the tenant's existing entitlement set. The
@@ -31,7 +32,7 @@ combine rule depends on the key prefix:
 </Callout>
 
 All paths are under the `/api` global prefix. Prices are in **TRY** and stored
-in the catalogue as **cents** (`priceCents`): `490000` = ₺4,900.00. Amounts are
+in the catalogue as **cents** (`priceCents`): `420000` = ₺4,200.00. Amounts are
 shown KDV-inclusive (gross). For base URL, auth realms, the error envelope, and
 rate-limit tiers, see [API Fundamentals](/en/developer/api-fundamentals).
 
@@ -130,28 +131,18 @@ see the [Entitlement Matrix](/en/reference/plan-matrix).
 
 | Code | Kind | Billing | Price | Grants | Licence | Dependency |
 | --- | --- | --- | --- | --- | --- | --- |
-| `license_annual` | license | annual | ₺4,900 (`490000`) | `feature.license`, `feature.prioritySupport`, `integration.fiscal` += `efatura` | — | — |
-| `advanced_reports` | module | annual | ₺1,290 (`129000`) | `feature.advancedReports` | ✅ | — |
-| `module_inventory` | module | annual | ₺3,900 (`390000`) | `feature.inventoryTracking` | ✅ | — |
-| `module_reservations` | module | annual | ₺990 (`99000`) | `feature.reservationSystem` | ✅ | — |
-| `module_personnel` | module | annual | ₺990 (`99000`) | `feature.personnelManagement` | ✅ | — |
-| `module_personnel_card_shift` | module | **one-time** | ₺4,000 (`400000`) | `feature.cardShift` | ✅ | `module_personnel` |
-| `module_ai_studio` | module | annual | ₺1,990 (`199000`) | `feature.aiContentGeneration` | ✅ | — |
-| `api_access` | module | annual | ₺2,490 (`249000`) | `feature.apiAccess` | ✅ | — |
-| `module_external_display` | module | annual | ₺1,990 (`199000`) | `feature.externalDisplay` | ✅ | — |
-| `priority_support` | module | annual | — | `feature.prioritySupport` | **archived v3.6.7** — folded into `license_annual` | — |
-| `delivery_platforms` | integration | annual | ₺2,499 (`249900`) | `integration.delivery` += `yemeksepeti`, `getir`, `trendyol_yemek`, `migros`; `feature.deliveryIntegration` | ✅ | — |
-| `delivery_yemeksepeti` | — | — | archived in v3.6.8 — folded into `delivery_platforms` | — | — | — |
-| `delivery_getir` | — | — | archived in v3.6.8 — folded into `delivery_platforms` | — | — | — |
-| `delivery_trendyol_yemek` | — | — | archived in v3.6.8 — folded into `delivery_platforms` | — | — | — |
-| `fiscal_efatura` | integration | annual | — | `integration.fiscal` += `efatura` | **archived v3.6.7** — folded into `license_annual` | — |
-| `fiscal_hugin` | integration | annual | ₺2,990 (`299000`) | `integration.fiscal` += `hugin` | ✅ | — |
+| `license_annual` | license | annual (or monthly ₺420) | ₺4,200 (`420000`) | `feature.license`, `feature.coreAccess` (Starter) | — | — |
+| `plan_standard` | module | annual (or monthly) | ₺1,700 (`170000`) | `feature.advancedReports`, `feature.reservationSystem`, `feature.personnelManagement`, `feature.prioritySupport`, `integration.fiscal` += `efatura` (Standard top-up) | ✅ | — |
+| `plan_pro` | module | annual (or monthly) | ₺4,000 (`400000`) | `feature.inventoryTracking`, `feature.aiContentGeneration`, `feature.apiAccess`, `feature.externalDisplay`, `feature.deliveryIntegration`, `integration.delivery` += 4 platforms (Pro top-up) | ✅ | `plan_standard` |
+| `module_personnel_card_shift` | module | **one-time** | ₺4,000 (`400000`) | `feature.cardShift` | ✅ | `plan_standard` |
+| `advanced_reports`, `module_inventory`, `module_reservations`, `module_personnel`, `module_ai_studio`, `api_access`, `module_external_display`, `delivery_platforms`, `priority_support`, `fiscal_efatura` | — | — | **archived 18 Dec 2026** — folded into `plan_standard` / `plan_pro`; existing rows keep granting until they expire | — | — | — |
+| `fiscal_hugin` | integration | annual | ₺2,990 (`299000`) | `integration.fiscal` += `hugin` (pre-registration only) | ✅ | — |
 | `caller_id_integration` | integration | annual | ₺1,490 (`149000`) | `integration.caller` += `generic` | ✅ | — |
 | `sms_integration` | integration | annual | ₺990 (`99000`) | `integration.sms` += `*` | ✅ | — |
 | `extra_branch` | capacity | annual | ₺3,990 (`399000`) | `limit.maxBranches` +1, `feature.multiLocation` | ✅ | — |
-| `credit_ai_photo_100` | credit | **one-time** | ₺690 (`69000`) | — (100 `PHOTO` credits) | — | `module_ai_studio` |
-| `credit_ai_video_20` | credit | **one-time** | ₺890 (`89000`) | — (20 `VIDEO` credits) | — | `module_ai_studio` |
-| `credit_ai_3d_10` | credit | **one-time** | ₺790 (`79000`) | — (10 `MODEL3D` credits) | — | `module_ai_studio` |
+| `credit_ai_photo_100` | credit | **one-time** | ₺690 (`69000`) | — (100 `PHOTO` credits) | — | `plan_pro` |
+| `credit_ai_video_20` | credit | **one-time** | ₺890 (`89000`) | — (20 `VIDEO` credits) | — | `plan_pro` |
+| `credit_ai_3d_10` | credit | **one-time** | ₺790 (`79000`) | — (10 `MODEL3D` credits) | — | `plan_pro` |
 | `credit_sms_500` | credit | **one-time** | ₺490 (`49000`) | — (500 `SMS` credits) | — | `sms_integration` |
 | `onsite_install_full` | service | **one-time** | ₺7,500 (`750000`) | — (`grants: {}`, service line) | — | — |
 
@@ -166,7 +157,7 @@ see the [Entitlement Matrix](/en/reference/plan-matrix).
 <Callout type="info">
   `extra_branch` carries both a **limit** (SUM) and a **feature** (OR) grant in a
   single purchase: `{ "limit.maxBranches": 1, "feature.multiLocation": true }`.
-  The multi-branch UI is already free; what is paid for is the second branch
+  The multi-branch UI is in every package; what is paid for is the second branch
   itself. All three `delivery_*` products write to `integration.delivery` and are
   union-ed, and the `feature.deliveryIntegration` flag alongside them folds with
   OR.
@@ -431,7 +422,7 @@ alive with no way to revoke it.
 
 ## Related
 
-- [Entitlement Matrix](/en/reference/plan-matrix) — the free core, product
+- [Entitlement Matrix](/en/reference/plan-matrix) — the baseline, the trial, product
   grants, licence suppression, and the `ENTITLEMENT_REQUIRED` envelope.
 - [Licensing & Billing API](/en/developer/billing-api) — the checkout rail,
   proration, the anniversary, invoices, and renewals.

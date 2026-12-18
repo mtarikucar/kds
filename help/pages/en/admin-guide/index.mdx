@@ -1,6 +1,6 @@
 ---
 title: Admin Guide — Overview
-description: Every screen in the HummyTummy admin panel — POS, QR menu, kitchen, tables, stock, reports and more. What each screen is for, how to use it, and which screens are in the free core versus behind a paid module.
+description: Every screen in the HummyTummy admin panel — POS, QR menu, kitchen, tables, stock, reports and more. What each screen is for, how to use it, and which package each screen is in.
 ---
 
 import { Callout, Cards } from 'nextra/components'
@@ -14,9 +14,9 @@ Audience: the restaurant **owner (ADMIN)** and **manager (MANAGER)**. Some scree
 <Callout type="info">
   The currency is **Turkish Lira (TRY)**. The left sidebar groups screens into six
   sections: **Business**, **Menu & Tables**, **Operations**, **Multi-Branch**,
-  **Marketplace** and **Settings & Access**. Every core screen is free; only a screen
-  tied to a paid module **doesn't appear** in the menu until you own that module
-  (you never get a 403) — it shows up automatically once the module is yours.
+  **Marketplace** and **Settings & Access**. Core screens are in every package; a screen
+  tied to a higher package **doesn't appear** in the menu until you own that package
+  (you never get a 403) — it shows up automatically once the package is yours.
 </Callout>
 
 ## Screens
@@ -46,42 +46,41 @@ Audience: the restaurant **owner (ADMIN)** and **manager (MANAGER)**. Some scree
   <Cards.Card title="Settings" href="/en/admin-guide/settings" arrow />
 </Cards>
 
-## Which screens are free, and which need a module?
+## Which screen is in which package?
 
-The core screens are **free forever**: no credit card, no licence, and an unlimited number of users, tables, products, categories and monthly orders. Only the screens listed below with a module or integration are paid; every paid item is **annual** and unlocks with the **Maintenance, Support & Updates (₺4,900/year)** as a prerequisite.
+There are three packages: **Starter** (₺4,200/year or ₺420/month), **Standard** (₺5,900/year or ₺590/month) and **Pro** (₺9,900/year or ₺990/month). Each package contains everything in the one below it; every new account tries Pro free for 14 days. Users / tables / products / categories and monthly orders are **unlimited** in every package.
 
 | Screen | Feature flag | Requirement |
 | --- | --- | --- |
-| POS (Sales Screen) | `posAccess` | **Free core** |
-| Kitchen Display (KDS) | `kdsIntegration` | **Free core** |
-| QR Menu / QR Codes | — | **Free core** |
-| Menu Management | — | **Free core** (unlimited products/categories) |
-| Tables & Floor Plan | — | **Free core** (unlimited tables) |
-| Orders | — | **Free core** |
-| Customers | — | **Free core** |
-| Users & Roles | — | **Free core** (unlimited users) |
-| Devices, Bridges, System Health, branch hub | `multiLocation` | **Free core** (first branch free) |
-| Custom Branding | `customBranding` | **Free core** |
-| Stock & Inventory | `inventoryTracking` | **Inventory & Cost Management** module — ₺3,900/year |
-| Reports & Analytics | `advancedReports` | **Advanced Reports & Analytics** module — ₺1,290/year |
-| Reservations | `reservationSystem` | **Reservation System** module — ₺990/year |
-| Personnel | `personnelManagement` | **Staff Management** module — ₺990/year |
-| Integrations / Webhooks | `apiAccess` | **API & Webhook Access** module — ₺2,490/year |
-| Partner Display API keys | `externalDisplay` | **Partner Display API** module — ₺1,990/year |
-| Online Ordering (delivery platforms) | `deliveryIntegration` | Delivery Platform Integrations — **₺2,499/year** (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek — all four in one package; platform approvals pending, pre-registration open; Semt coming soon, free) |
-| Second and further branches | `limit.maxBranches` | **Extra Branch** — ₺3,990/year each (first branch free) |
+| POS (Sales Screen) | `posAccess` | **Starter** |
+| Kitchen Display (KDS) | `kdsIntegration` | **Starter** |
+| QR Menu / QR Codes | — | **Starter** |
+| Menu Management | — | **Starter** (unlimited products/categories) |
+| Tables & Floor Plan | — | **Starter** (unlimited tables) |
+| Orders | — | **Starter** |
+| Customers | — | **Starter** |
+| Users & Roles | — | **Starter** (unlimited users) |
+| Devices, Bridges, System Health, branch hub | `multiLocation` | **Starter** (first branch free) |
+| Custom Branding | `customBranding` | **Starter** |
+| Stock & Inventory | `inventoryTracking` | **Pro** |
+| Reports & Analytics | `advancedReports` | **Standard** |
+| Reservations | `reservationSystem` | **Standard** |
+| Personnel | `personnelManagement` | **Standard** |
+| Integrations / Webhooks | `apiAccess` | **Pro** |
+| Partner Display API keys | `externalDisplay` | **Pro** |
+| Online Ordering (delivery platforms) | `deliveryIntegration` | **Pro** (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek; each opens once its platform approval is complete; Semt coming soon) |
+| Second and further branches | `limit.maxBranches` | **Extra Branch** add-on — ₺3,990/year each (first branch included in your package) |
 
 <Callout type="info">
-  For the full list of paid items and their prices see **[Plans](/en/plans)**.
+  For the full list of packages, add-ons and their prices see **[Plans](/en/plans)**.
   For step-by-step setup of external connections such as delivery (Yemeksepeti/Getir),
-  SMS, e-Invoice and Caller ID see **[Integrations](https://developer.hummytummy.com/en/integrations)**; for the
-  purchasable modules and integrations see **[Marketplace](/en/marketplace)**.
+  SMS, e-Invoice and Caller ID see **[Integrations](https://developer.hummytummy.com/en/integrations)**; for
+  packages, add-ons and credits see **[Marketplace](/en/marketplace)**.
 </Callout>
 
 <Callout type="warning">
   The module gate (FeatureGate) is a **presentation-only** guard — the real authorization
   check always lives on the server. Even if you unhide a screen with a browser trick,
-  the backend rejects the unauthorized request. So "forcing open" a module you don't own
-  won't work; the right path is to buy that module. Free-core screens have no such gate
-  in the first place.
+  the backend rejects the unauthorized request. So "forcing open" a screen from a package you
+  don't own won't work; the right path is to buy that package.
 </Callout>

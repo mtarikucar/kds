@@ -62,7 +62,7 @@ biçimde yayımlanan olay kaydı deseni. Yan etkilerin (olay yayını) ana veriy
 atomik olmasını ve "en az bir kez" teslimi sağlar.
 
 ### Entitlement (Hak)
-Bir tenant'ın **ücretsiz çekirdeğinden** ve satın aldığı katalog ürünlerinden
+Bir tenant'ın **tabanından**, (sürerken) 14 günlük denemesinden ve satın aldığı katalog ürünlerinden
 türetilen efektif özellik, limit ve entegrasyon kümesi. `feature.*` OR,
 `limit.*` SUM, `integration.*` UNION ile katlanır; bir ürün alındığında,
 iptal edildiğinde veya süresi dolduğunda yeniden hesaplanır (re-projeksiyon).
@@ -71,7 +71,7 @@ Kapılar `@RequireEntitlement` üzerinden bu kümeye bakar; eksikse
 [Yetki Matrisi](/tr/reference/plan-matrix).
 
 ### Katalog ürünü (Add-on)
-Ücretsiz çekirdeğin üzerine ayrı satın alınan modül, entegrasyon, kapasite,
+Bir paketin üzerine ayrı satın alınan paket farkı, ek, kapasite,
 kontör paketi veya hizmet. Marketplace kataloğunda tanımlıdır, PayTR checkout
 rayı ile satın alınır ve ödeme onaylandıktan sonra `grants` haritası
 entitlement'a katılır. Veritabanı tarafındaki sahiplik satırı `TenantAddOn`'dur.

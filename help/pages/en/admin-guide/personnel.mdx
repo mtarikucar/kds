@@ -9,15 +9,15 @@ import { Callout } from 'nextra/components'
 
 **Menu path:** Back Office → Personnel &nbsp;•&nbsp; **URL:** `/admin/personnel`
 **Access:** ADMIN, MANAGER
-**Requires:** `personnelManagement` — the **Staff Management** module (₺990/year, with the licence as a prerequisite)
+**Requires:** `personnelManagement` — the **Standard** or **Pro** package
 
 ## Purpose
 
 The personnel module manages your team's **working time**: who clocked in/out and when (attendance), shift templates, the weekly schedule, and performance. It updates in real time (over WebSocket) — when a staff member clocks in, the screen reflects it instantly.
 
 <Callout type="info">
-  Personnel is unlocked by the **Staff Management** module (₺990/year; the HummyTummy
-  Licence at ₺4,900/year is a prerequisite). Without the module, Personnel is hidden
+  Staff management is open in the **Standard** and **Pro** packages (Standard
+  ₺5,900/year or ₺590/month). On Starter, Personnel is hidden
   from the menu and the direct URL shows a purchase card.
 
   **Personnel ≠ Users:** this module is for **working time/shifts**. To open a system
@@ -51,7 +51,7 @@ The personnel module manages your team's **working time**: who clocked in/out an
 ## Clocking in with a card
 
 Requires the **Card Shift** module (`cardShift`, ₺4,000 one-time, with the
-licence as a prerequisite) **in addition to** `personnelManagement`.
+Standard or Pro package) **in addition to** `personnelManagement`.
 
 1. **Enrol the cards.** Team → Card Shift → "Assign card", then tap the card
    into the focused field. Only the last four digits are ever displayed.
@@ -71,5 +71,5 @@ was stamped with a card.
 
 ## Related screens
 
-- **Users** (`/admin/users`) — system accounts, role and status management (included in the free core).
+- **Users** (`/admin/users`) — system accounts, role and status management (in every package).
 - **[Reports & Analytics](/en/admin-guide/reports)** — Staff performance report tab.

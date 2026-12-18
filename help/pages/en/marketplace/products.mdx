@@ -1,6 +1,6 @@
 ---
 title: Products (Catalogue)
-description: A short card per item — what it does, price, annual vs one-time, dependency.
+description: A short card per item — what it does, price, annual or one-time, and dependency.
 ---
 
 import { Callout } from 'nextra/components'
@@ -8,256 +8,127 @@ import { Callout } from 'nextra/components'
 # Products (Catalogue)
 
 **Menu path:** Side menu → Marketplace &nbsp;•&nbsp; **URL:** `/admin/marketplace`
-**Access:** ADMIN, MANAGER • **Module required:** None — the Marketplace is part of the free core
+**Access:** ADMIN, MANAGER • **Package required:** None — the Marketplace is open during the trial, in every package and on a read-only account
 
-Every item you can buy in the Marketplace is documented below, one by one. Each
-card lists: **what it does**, **price**, **annual vs one-time**, and any
-**dependency**. The core (POS, KDS, menu, tables, QR menu, cash, basic reports,
-team management) is already free forever and is not sold here.
+Every item you can buy in the Marketplace is described one by one below. Each
+card covers **what it does**, the **price**, whether it is **annual or one-time**,
+and any **dependency**. There is no free package: every new account tries Pro
+free for 14 days, then picks one of the three packages below.
 
 <Callout type="info">
   The purchase path is the same for every item: add it to the cart in the
-  Marketplace → pay via PayTR → the entitlement activates automatically. For the
+  Marketplace → pay with PayTR → the entitlement activates automatically. For a
   step-by-step walkthrough see [Purchase Flow](/en/marketplace/purchase-flow).
-  Prices are TRY, KDV-inclusive; annual items cover one licence cycle (a year)
-  and are priced pro rata for the days left until your anniversary when bought
-  mid-year.
+  Prices are in TRY, KDV-inclusive; packages are paid yearly or monthly, add-ons
+  yearly; annual items bought mid-year are priced pro rata for the days left until
+  your anniversary.
 </Callout>
 
 ---
 
-## Licence
+## Packages
 
-### Maintenance, Support & Updates
+Each package contains everything in the one below it. A package can be paid
+yearly or monthly; the day you buy it becomes your account's anniversary.
 
-The annual licence required to **buy and use** any paid module. The day you buy
-it becomes your account's fixed **anniversary**; every annual item bought later
-is priced pro rata against that date.
+### Starter
+
+Core POS for one venue: POS and tabs, kitchen display (KDS), menu management,
+tables and floor plan, QR menu, cash drawer, basic reports, team and role
+management, customers, the device and branch panel, custom branding. All updates
+and daily backups are included. Users, tables, products and orders are unlimited.
 
 | Field | Value |
 | --- | --- |
-| Kind | Licence |
-| Billing | Annual |
-| Price | ₺4,900.00 |
-| What it does | The prerequisite for every paid module, integration and capacity item |
+| Billing | Yearly or monthly |
+| Price | ₺4,200.00/yr · ₺420.00/mo |
 | Dependency | — |
 
-<Callout type="warning">
-  The licence is not just a purchase gate: when the licence term lapses, the
-  grants of the modules that depend on it are suppressed too. The free core is
-  unaffected and your data is never deleted.
+### Standard
+
+Everything in Starter + advanced reports and menu engineering, the reservation
+system and online booking page, staff/shifts/attendance, connection to your own
+e-Invoice integrator (Nilvera, Paraşüt, Foriba, Logo; credits are bought from
+your integrator), priority support.
+
+| Field | Value |
+| --- | --- |
+| Billing | Yearly or monthly |
+| Price | ₺5,900.00/yr · ₺590.00/mo |
+| Upgrading from Starter | Only the difference (₺1,700/yr), pro rata to your anniversary |
+
+### Pro
+
+Everything in Standard + inventory, recipes and cost tracking; Yemeksepeti,
+Getir, Trendyol Yemek and Migros Yemek orders on one screen (each platform opens
+once its approval is complete); AI Menu Studio (image, video, 3D, menu OCR;
+generations use credits); customer / partner display API; API and webhook access.
+
+| Field | Value |
+| --- | --- |
+| Billing | Yearly or monthly |
+| Price | ₺9,900.00/yr · ₺990.00/mo |
+| Upgrading from Standard | Only the difference (₺4,000/yr), pro rata to your anniversary |
+
+<Callout type="info">
+  **Founder price:** for the first 10 businesses, until 31 January 2027, the first
+  year of Pro is **₺4,990** (yearly only; second year ₺6,950). Enter the
+  **KURUCU** code in the store.
 </Callout>
 
 ---
 
-## Modules
+## Add-ons
 
-Every module below is **annual** and requires the **Maintenance, Support & Updates**.
-
-### Advanced Reports & Analytics
-
-Detailed sales, product, staff and customer analytics, plus the accounting
-back-office and e-document settings.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺1,290.00 |
-| What it does | Enables the advanced report set and the accounting back-office |
-| Dependency | Maintenance, Support & Updates |
-
-### Inventory & Cost Management
-
-Recipes, stock counts, purchase orders, waste tracking, supplier management and
-inter-branch transfers.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺3,900.00 |
-| What it does | Enables inventory and cost tracking |
-| Dependency | Maintenance, Support & Updates |
-
-### Reservation System
-
-Booking calendar, availability engine, a public online reservation page, and
-staff-side reservation entry.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺990.00 |
-| What it does | Enables the reservation system |
-| Dependency | Maintenance, Support & Updates |
-
-### Staff Management
-
-Attendance, shift planning, shift swaps and staff performance tracking.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺990.00 |
-| What it does | Enables the staff-management module |
-| Dependency | Maintenance, Support & Updates |
-
-### Card Shift (one-time)
-
-Clocks staff in and out by tapping an RFID card. Works with inexpensive USB
-card readers; attendance, breaks and overtime are calculated on top of the
-records the Staff Management module already keeps.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | **One-time** |
-| Price | ₺4,000.00 |
-| What it does | Clock in/out by tapping an RFID card |
-| Dependency | **Staff Management** + an active licence |
-
-<Callout type="warning">
-  There is no renewal fee, but **access closes if your licence lapses**. Your
-  ownership record and card assignments are never deleted — the module
-  reopens the moment the licence is renewed.
-</Callout>
-
-### AI Menu Studio
-
-AI-generated product photos, video and 3D models, plus OCR menu import.
-Generations are paid for with **credits**.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺1,990.00 |
-| What it does | Enables AI content generation and OCR menu import |
-| Dependency | Maintenance, Support & Updates |
-
-<Callout type="info">
-  The module itself does not include generations; every generation is deducted
-  from your credit balance. Credit packs are listed in the **Credits** section
-  below.
-</Callout>
-
-### API & Webhook Access
-
-Orders and events are pushed to your own system in real time via outbound webhooks. No REST API keys are issued to restaurants; showing your menu on external screens is the separate **Partner Display API** item.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺2,490.00 |
-| What it does | Enables outbound webhooks |
-| Dependency | Maintenance, Support & Updates |
-
-<Callout type="info">
-  For the technical use of webhooks, see the developer docs:
-  [Marketplace API](https://developer.hummytummy.com/en/developer/marketplace-api).
-</Callout>
-
-### Partner Display API
-
-Per-screen API access so third-party displays (table tablets, external menu
-screens) can show your menu.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | ₺1,990.00 |
-| What it does | Enables the external-display API |
-| Dependency | Maintenance, Support & Updates |
-
-### Priority Support
-
-Front-of-queue support.
-
-| Field | Value |
-| --- | --- |
-| Kind | Module |
-| Billing | Annual |
-| Price | **included in Maintenance, Support & Updates** |
-| What it does | Enables priority support |
-| Dependency | Maintenance, Support & Updates |
-
----
-
-## Integrations
-
-Every integration is **annual** and requires the **Maintenance, Support & Updates**.
-
-### Delivery Platform Integrations
-
-| Field | Value |
-|---|---|
-| Code | `delivery_platforms` |
-| Kind | Integration |
-| Billing | Annual |
-| Price | ₺2,499.00 |
-| Requires licence | Yes |
-
-Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek all come in one package. The platforms' integration approvals are still pending; until then the package can only be taken as a free pre-registration and inside the Founding Business package, and each platform switches on in your account by itself once it is approved, after which its orders flow automatically into the POS and the kitchen. there is no separate charge per platform. The **Semt** integration is coming soon and will be included in the package free of charge.
-
-<Callout type="info">
-  You can use all four delivery platforms at the same time; the orders are
-  collected side by side into a single flow.
-</Callout>
-
-### e-Invoice (Nilvera)
-
-Your sales invoices are filed with the tax authority as e-Fatura / e-Arşiv
-through Nilvera.
-
-| Field | Value |
-| --- | --- |
-| Kind | Integration |
-| Billing | Annual |
-| Price | **included in Maintenance, Support & Updates** |
-| What it does | Enables e-Fatura / e-Arşiv filing |
-| Dependency | Maintenance, Support & Updates |
-
-### Fiscal Printer (Hugin)
-
-Integrated receipt printing and fiscal report sync with a Hugin device, driven
-over the Local Bridge.
-
-| Field | Value |
-| --- | --- |
-| Kind | Integration |
-| Billing | Annual |
-| Price | ₺2,990.00 |
-| What it does | Enables the Hugin fiscal-device integration |
-| Dependency | Maintenance, Support & Updates |
+Bought on top of any package.
 
 ### Caller-ID Integration
 
-Recognise the customer on an incoming call and open an order in one click. Requires a cloud PBX (Netgsm, Verimor, 3CX etc.); USB caller-ID boxes are not supported.
+Recognises the customer automatically on an incoming call and opens an order in one click. Requires a cloud PBX (Netgsm, Verimor, 3CX, etc.); USB caller-ID boxes are not supported.
 
 | Field | Value |
 | --- | --- |
-| Kind | Integration |
 | Billing | Annual |
 | Price | ₺1,490.00 |
-| What it does | Auto-recognises the customer on calls reported by your cloud PBX |
-| Dependency | Maintenance, Support & Updates |
+| Dependency | Any package |
 
 ### SMS Notifications
 
-Order and reservation SMS. Each send is paid for with **credits**.
+Order and reservation SMS. Sends are paid with **credits**.
 
 | Field | Value |
 | --- | --- |
-| Kind | Integration |
 | Billing | Annual |
 | Price | ₺990.00 |
-| What it does | Enables SMS sending (credits bought separately) |
-| Dependency | Maintenance, Support & Updates |
+| Dependency | Any package (credits bought separately) |
+
+### Card Shift (one-time)
+
+Stamps staff clock-in/out with an RFID card tap. Works with inexpensive USB card
+readers; attendance, breaks and overtime are calculated on top of the staff
+management records.
+
+| Field | Value |
+| --- | --- |
+| Billing | **One-time** |
+| Price | ₺4,000.00 |
+| Dependency | The **Standard** or **Pro** package |
+
+<Callout type="warning">
+  There is no renewal fee, but **access closes if your package lapses**. Your card
+  assignments are not deleted; they open again when the package comes back.
+</Callout>
+
+### Fiscal Printer (Hugin) — coming soon
+
+Integrated receipt printing and fiscal report sync with a Hugin device. Not on
+sale yet; you can leave a free pre-registration.
+
+| Field | Value |
+| --- | --- |
+| Billing | Annual |
+| Price | ₺2,990.00 |
+| Status | Pre-registration |
 
 ---
 
@@ -265,9 +136,9 @@ Order and reservation SMS. Each send is paid for with **credits**.
 
 ### Extra Branch
 
-Adds one more branch to your account. **The first branch is free**; from the
-second branch on, you buy one unit per branch. You can buy several units in the
-same cart.
+Adds one more branch to your account. **The first branch is included in your
+package**; from the second branch on, buy one unit per branch. You can buy
+several units in the same cart.
 
 | Field | Value |
 | --- | --- |
@@ -275,21 +146,21 @@ same cart.
 | Billing | Annual / unit |
 | Price | ₺3,990.00 |
 | What it does | Raises your branch limit by **one** |
-| Dependency | Maintenance, Support & Updates |
+| Dependency | Any package |
 
 <Callout type="info">
-  Up to **100** branches per account. The branch hub, the branch picker and the
-  multi-location UI are free — what is paid for is **the second and subsequent
-  branches themselves**.
+  An account can have at most **100** branches. The branch panel, branch picker
+  and multi-location UI are in every package — what is paid for is **the second
+  and subsequent branches themselves**.
 </Callout>
 
 ---
 
 ## Credits
 
-Credit packs are bought **once**, **never expire**, and stay valid until
-consumed. A pack itself needs no licence, but the item it depends on (AI Menu
-Studio / SMS Notifications) does.
+Credits are bought **once**, **never expire**, and stay valid until consumed. AI
+credits need the Pro package (AI Menu Studio); SMS credits need the SMS
+Notifications add-on.
 
 ### 100 AI Image Credits
 
@@ -299,7 +170,7 @@ Studio / SMS Notifications) does.
 | Billing | **One-time** |
 | Price | ₺690.00 |
 | What it does | 100 AI image generations |
-| Dependency | AI Menu Studio |
+| Dependency | Pro package (AI Menu Studio) |
 
 ### 20 AI Video Credits
 
@@ -309,7 +180,7 @@ Studio / SMS Notifications) does.
 | Billing | **One-time** |
 | Price | ₺890.00 |
 | What it does | 20 AI video generations |
-| Dependency | AI Menu Studio |
+| Dependency | Pro package (AI Menu Studio) |
 
 ### 10 AI 3D Model Credits
 
@@ -319,7 +190,7 @@ Studio / SMS Notifications) does.
 | Billing | **One-time** |
 | Price | ₺790.00 |
 | What it does | 10 AI 3D model generations |
-| Dependency | AI Menu Studio |
+| Dependency | Pro package (AI Menu Studio) |
 
 ### 500 SMS Credits
 
@@ -332,53 +203,52 @@ Studio / SMS Notifications) does.
 | Dependency | SMS Notifications |
 
 <Callout type="info">
-  Buy another pack whenever one runs out; the second pack adds to whatever is
-  left of the first. You can also put a pack in the same cart as the item it
-  depends on.
+  Buy a new credit pack as you run low; a second pack adds to what is left of the
+  first. You can also put it in the same cart as the item it depends on.
 </Callout>
 
 ---
 
-## Service
+## Services
 
-### On-site Installation & Training (one-time)
+### On-site Installation & Training (one-time) — coming soon
 
-A HummyTummy technician comes to your venue for a full day of installation and
-device commissioning, and trains your staff.
+A HummyTummy technician visits your venue, does a full day of installation and
+device commissioning, and trains your staff. Not on sale yet; you can leave a
+free pre-registration.
 
 | Field | Value |
 | --- | --- |
 | Kind | Service |
 | Billing | **One-time** |
 | Price | ₺7,500.00 |
-| What it does | **Grants nothing** — it's an installation/training service |
+| What it does | **Grants no entitlement** — it is an installation/training service |
 | Dependency | — |
 
 <Callout type="warning">
-  This item does not add a limit or feature to your account; it is paid and
-  invoiced but does not change your entitlement set. It is one-time, **not**
-  annual, and needs no licence.
+  This item adds no limit or feature to your account; it is paid and invoiced but
+  does not change your entitlement set. It is **one-time**, not annual.
 </Callout>
 
 ### 3D Print Figurine (one-time)
 
-One 3D printed figurine is produced for each product you pick from your menu.
-The production partner is **Figurunica**; the product photo is used as the
-reference when there is one, otherwise only the product name. Orders are placed
-from the **Store → 3D printed figurine** wizard.
+Produces a 3D printed figurine for each product you pick from your menu. The
+production partner is **Figurunica**; if the product has a photo it is used as the
+reference, otherwise only the product name. Order it from the **Store → 3D print
+figurine** wizard.
 
 | Field | Value |
 | --- | --- |
 | Kind | Service |
 | Billing | **One-time** |
-| Price | ₺1,500.00 + ₺50.00 per product (VAT and shipping included) |
-| What it does | **Grants nothing** — it is a production order |
+| Price | ₺1,500.00 + ₺50.00 per product (KDV and shipping included) |
+| What it does | **Grants no entitlement** — it is a production order |
 | Dependency | — |
 
 <Callout type="info">
-  This item is **repeatable**: unlike the one-time add-ons in the à-la-carte
-  catalog, every order mints a new production job. You can pick between 1 and 50
-  products.
+  This item **can be bought again**: unlike the one-time add-ons in the à-la-carte
+  catalogue, every order creates a new production job. Pick at least 1 and at
+  most 50 products.
 </Callout>
 
 ---
