@@ -236,10 +236,13 @@ describe('uiStore', () => {
       expect('posTourPreview' in persisted).toBe(false);
     });
 
-    it('persists exactly the five whitelisted keys and nothing else (no actions leak)', () => {
+    it('persists exactly the whitelisted keys and nothing else (no actions leak)', () => {
       useUiStore.getState().setSidebarCollapsed(true);
       const persisted = readPersisted();
       expect(Object.keys(persisted).sort()).toEqual([
+        'browserPaperWidth',
+        'browserPrintKitchen',
+        'browserPrintReceipts',
         'collapsedSections',
         'defaultKitchenPrinterId',
         'defaultReceiptPrinterId',

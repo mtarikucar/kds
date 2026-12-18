@@ -50,6 +50,15 @@ export interface RunReceiptSideEffectsDeps {
    * i18n parity guard to follow — resolves against that namespace on sight.
    */
   t: (key: string, fallback: string) => string;
+  /**
+   * Web (no desktop app): print through the browser when this device has
+   * "print receipts from the browser" switched on. Optional so existing
+   * callers keep the old behaviour.
+   */
+  browserPrint?: {
+    enabled: () => boolean;
+    printReceipt: (receipt: ReceiptSnapshot) => Promise<unknown>;
+  };
 }
 
 /**
@@ -63,7 +72,16 @@ export function runReceiptSideEffects(
 ): void {
   const { isTauri, getPrinterId, hardware, toast, t } = deps;
 
-  if (!isTauri()) return;
+  if (!isTauri()) {
+    const bp = deps.browserPrint;
+    if (bp && bp.enabled() && payment.receiptSnapshot) {
+      bp.printReceipt(payment.receiptSnapshot).catch((err) => {
+        console.error('Browser receipt print failed:', err);
+        toast.error(t('pos:payment.receiptPrintFailed', 'Receipt print failed — payment recorded.'));
+      });
+    }
+    return;
+  }
 
   const printerId = getPrinterId();
 
