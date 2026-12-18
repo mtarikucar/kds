@@ -657,10 +657,15 @@
       "CANCELLED": "Bekor qilingan"
     },
     "syncLabel": {
+      "CANCEL_PENDING": "Provayder panelida bekor qiling",
+      "CANCELLED": "Provayderda bekor qilingan",
       "SYNCED": "Sinxronlangan",
       "FAILED": "Xato",
       "notSynced": "Kutilmoqda"
     },
+    "cancelDone": "Hisob-faktura bekor qilindi.",
+    "cancelManualNeeded": "Hisob-faktura HummyTummy'da bekor qilindi, lekin {{provider}} uni avtomatik bekor qila olmadi. Amalda qolmasligi uchun {{provider}} panelida ham bekor qiling (e-Faktura bo'lsa, qaytarish hisob-fakturasini yozing).",
+    "cancelManualHint": "Bu hisob-faktura {{provider}}da hali amalda. Uni {{provider}} panelida bekor qiling; xaridor e-Faktura to'lovchisi bo'lsa, bekor qilish o'rniga qaytarish hisob-fakturasini yozing.",
     "syncAction": "Sinxronlash",
     "cancelAction": "Bekor qilish",
     "noInvoices": "Hisob-fakturalar topilmadi.",

@@ -657,10 +657,15 @@
       "CANCELLED": "Cancelled"
     },
     "syncLabel": {
+      "CANCEL_PENDING": "Cancel in provider panel",
+      "CANCELLED": "Cancelled at provider",
       "SYNCED": "Synced",
       "FAILED": "Failed",
       "notSynced": "Pending"
     },
+    "cancelDone": "Invoice cancelled.",
+    "cancelManualNeeded": "The invoice was cancelled in HummyTummy, but {{provider}} could not cancel it automatically. Cancel it in the {{provider}} panel too so it doesn't stay valid (for an e-Invoice, issue a return invoice).",
+    "cancelManualHint": "This invoice is still valid at {{provider}}. Cancel it in the {{provider}} panel; if the buyer is an e-Invoice taxpayer, issue a return invoice instead of cancelling.",
     "syncAction": "Sync",
     "cancelAction": "Cancel",
     "noInvoices": "No invoices found.",

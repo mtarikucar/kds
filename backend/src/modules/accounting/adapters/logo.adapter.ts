@@ -90,7 +90,7 @@ export class LogoAdapter implements AccountingAdapter {
     return {
       success: false,
       error:
-        "Provider cancel API not yet integrated — cancel manually in the Logo panel",
+        "Logo için otomatik iptal yok (cancel API not yet integrated) — faturayı Logo panelinden iptal edin",
     };
   }
 

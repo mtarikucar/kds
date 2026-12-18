@@ -119,7 +119,7 @@ export class ForibaEfaturaAdapter implements AccountingAdapter {
     return {
       success: false,
       error:
-        "Provider cancel API not yet integrated — cancel manually in the Foriba panel",
+        "Foriba (Sovos) için otomatik iptal yok (cancel API not yet integrated) — faturayı Foriba panelinden iptal edin",
     };
   }
 
