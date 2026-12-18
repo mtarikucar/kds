@@ -112,8 +112,19 @@ export const InvoicesPanel = () => {
 
   const handleCancel = async (id: string) => {
     try {
-      await cancelInvoice(id);
-      toast.success(t('accounting.cancelAction'));
+      const updated = await cancelInvoice(id);
+      // The local cancel always lands; the provider-side void may not (Logo
+      // and Foriba have no cancel API wired, a Nilvera/Paraşüt refusal, auth
+      // failure). Then the document is still live there and the operator
+      // must void it in the provider's own panel.
+      if (updated?.externalStatus === 'CANCEL_PENDING') {
+        toast.warning(
+          t('accounting.cancelManualNeeded', { provider: updated.externalProvider ?? '' }),
+          { duration: Infinity },
+        );
+      } else {
+        toast.success(t('accounting.cancelDone'));
+      }
     } catch {
       toast.error(t('settingsFailed'));
     }
@@ -303,7 +314,18 @@ export const InvoicesPanel = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      {inv.syncedAt ? (
+                      {inv.externalStatus === 'CANCEL_PENDING' ? (
+                        <span
+                          className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800"
+                          title={t('accounting.cancelManualHint', { provider: inv.externalProvider ?? '' })}
+                        >
+                          {t('accounting.syncLabel.CANCEL_PENDING')}
+                        </span>
+                      ) : inv.externalStatus === 'CANCELLED' ? (
+                        <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                          {t('accounting.syncLabel.CANCELLED')}
+                        </span>
+                      ) : inv.syncedAt ? (
                         <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${syncColors.SYNCED}`}>
                           {t('accounting.syncLabel.SYNCED')}
                         </span>

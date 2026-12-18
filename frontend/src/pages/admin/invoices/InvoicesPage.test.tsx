@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
+  toastWarning: vi.fn(),
 }));
 
 vi.mock('../../../features/accounting/accountingApi', () => ({
@@ -60,6 +61,7 @@ vi.mock('sonner', () => ({
     success: (m: string) => h.toastSuccess(m),
     error: (m: string) => h.toastError(m),
     info: (m: string) => h.toastInfo(m),
+    warning: (m: string) => h.toastWarning(m),
   },
 }));
 
@@ -115,6 +117,8 @@ beforeEach(() => {
   h.toastSuccess.mockReset();
   h.toastError.mockReset();
   h.toastInfo.mockReset();
+  h.toastWarning.mockReset();
+  h.cancelAsync.mockReset();
 });
 
 describe('InvoicesPanel — create invoice from order (D1)', () => {
@@ -213,6 +217,52 @@ describe('InvoicesPanel — sync toast honesty (A6-FE)', () => {
     await waitFor(() =>
       expect(h.toastSuccess).toHaveBeenCalledWith('Invoice sent to the provider'),
     );
+  });
+});
+
+describe('InvoicesPanel — cancel feedback', () => {
+  it('warns that the provider still holds the invoice when its cancel did not land', async () => {
+    h.cancelAsync.mockResolvedValue({
+      ...invoice,
+      status: 'CANCELLED',
+      externalProvider: 'logo',
+      externalStatus: 'CANCEL_PENDING',
+    });
+    renderPanel();
+
+    await userEvent.click(screen.getByTitle('Cancel'));
+
+    await waitFor(() =>
+      expect(h.toastWarning).toHaveBeenCalledWith(
+        expect.stringContaining('logo could not cancel it automatically'),
+      ),
+    );
+    expect(h.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('confirms the cancel when the provider voided it too', async () => {
+    h.cancelAsync.mockResolvedValue({
+      ...invoice,
+      status: 'CANCELLED',
+      externalProvider: 'parasut',
+      externalStatus: 'CANCELLED',
+    });
+    renderPanel();
+
+    await userEvent.click(screen.getByTitle('Cancel'));
+
+    await waitFor(() => expect(h.toastSuccess).toHaveBeenCalledWith('Invoice cancelled.'));
+    expect(h.toastWarning).not.toHaveBeenCalled();
+  });
+
+  it('marks a provider-pending cancel in the list', () => {
+    h.invoicesResult.data = {
+      data: [{ ...invoice, status: 'CANCELLED', externalProvider: 'foriba', externalStatus: 'CANCEL_PENDING' }],
+      meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+    };
+    renderPanel();
+
+    expect(screen.getByText('Cancel in provider panel')).toBeInTheDocument();
   });
 });
 

@@ -245,7 +245,15 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                 <div className="border border-slate-200 rounded-lg px-3 py-2">
                   <div className="flex justify-between gap-3 py-1 text-sm">
                     <span className="text-slate-500">{t('accounting.drawer.status')}</span>
-                    {invoice.syncedAt ? (
+                    {invoice.externalStatus === 'CANCEL_PENDING' ? (
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
+                        {t('accounting.syncLabel.CANCEL_PENDING')}
+                      </span>
+                    ) : invoice.externalStatus === 'CANCELLED' ? (
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                        {t('accounting.syncLabel.CANCELLED')}
+                      </span>
+                    ) : invoice.syncedAt ? (
                       <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">
                         {t('accounting.syncLabel.SYNCED')}
                       </span>
@@ -272,6 +280,11 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                   />
                   <Field label={t('accounting.provider')} value={invoice.externalProvider} />
                   <Field label={t('accounting.drawer.externalId')} value={invoice.externalId} />
+                  {invoice.externalStatus === 'CANCEL_PENDING' && (
+                    <p className="py-1 text-sm font-medium text-amber-800">
+                      {t('accounting.cancelManualHint', { provider: invoice.externalProvider ?? '' })}
+                    </p>
+                  )}
                   {invoice.syncError && (
                     <p className="py-1 text-sm text-red-600 break-words">{invoice.syncError}</p>
                   )}

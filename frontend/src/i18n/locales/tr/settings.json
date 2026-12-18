@@ -657,10 +657,15 @@
       "CANCELLED": "İptal"
     },
     "syncLabel": {
+      "CANCEL_PENDING": "Panelden iptal edin",
+      "CANCELLED": "Sağlayıcıda iptal",
       "SYNCED": "Senkronize",
       "FAILED": "Başarısız",
       "notSynced": "Bekliyor"
     },
+    "cancelDone": "Fatura iptal edildi.",
+    "cancelManualNeeded": "Fatura HummyTummy'de iptal edildi, ama {{provider}} tarafında otomatik iptal edilemedi. Faturanın geçerli kalmaması için {{provider}} panelinden de iptal edin (e-Fatura ise iade faturası kesin).",
+    "cancelManualHint": "Bu fatura {{provider}} tarafında hâlâ geçerli. {{provider}} panelinden iptal edin; alıcısı e-Fatura mükellefiyse iptal yerine iade faturası kesilmelidir.",
     "syncAction": "Senkronize Et",
     "cancelAction": "İptal Et",
     "noInvoices": "Henüz fatura bulunmuyor.",
