@@ -104,7 +104,12 @@
     "selectDifferentCategory": "Select a different category or add new products",
     "clearSearch": "Clear Search",
     "decrease": "Decrease",
-    "increase": "Increase"
+    "increase": "Increase",
+    "emptyMenuTitle": "Your menu is empty",
+    "emptyMenuOwner": "Add a few items (or start with a sample menu) to take your first order.",
+    "emptyMenuStaff": "Ask your manager to add the menu.",
+    "emptyMenuQuickSetup": "Quick setup",
+    "emptyMenuAdd": "Add items"
   },
   "payment": {
     "title": "Payment",

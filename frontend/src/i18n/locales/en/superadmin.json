@@ -463,11 +463,61 @@
   "print3d": {
     "title": "3D Production",
     "subtitle": "Figurunica production queue",
-    "tabs": { "queued": "Queued", "in_production": "In production", "produced": "Produced", "cancelled": "Cancelled" },
-    "col": { "tenant": "Tenant", "items": "Items", "total": "Amount", "date": "Date", "status": "Status" },
-    "manifest": { "title": "Figurunica manifest", "product": "Product", "model": "3D model", "address": "Delivery address", "itemStatus": "Item status" },
-    "actions": { "advance": "Advance", "cancel": "Cancel", "partnerRef": "Partner job no", "save": "Save", "exportCsv": "Download CSV", "createShipment": "Create shipment", "markDelivered": "Mark delivered" },
-    "itemStatus": { "pending": "Pending", "printed": "Printed", "rejected": "Rejected" },
+    "tabs": {
+      "queued": "Queued",
+      "in_production": "In production",
+      "produced": "Produced",
+      "cancelled": "Cancelled"
+    },
+    "col": {
+      "tenant": "Tenant",
+      "items": "Items",
+      "total": "Amount",
+      "date": "Date",
+      "status": "Status"
+    },
+    "manifest": {
+      "title": "Figurunica manifest",
+      "product": "Product",
+      "model": "3D model",
+      "address": "Delivery address",
+      "itemStatus": "Item status"
+    },
+    "actions": {
+      "advance": "Advance",
+      "cancel": "Cancel",
+      "partnerRef": "Partner job no",
+      "save": "Save",
+      "exportCsv": "Download CSV",
+      "createShipment": "Create shipment",
+      "markDelivered": "Mark delivered"
+    },
+    "itemStatus": {
+      "pending": "Pending",
+      "printed": "Printed",
+      "rejected": "Rejected"
+    },
     "empty": "No jobs in this state."
+  },
+  "funnel": {
+    "title": "New restaurant activation",
+    "period": "Period",
+    "lastDays": "Last {{count}} days",
+    "empty": "No sign-ups in this period.",
+    "registered": "Signed up",
+    "firstProduct": "Added an item",
+    "menuReady": "Menu ready (3+ items)",
+    "tables": "Added tables",
+    "firstOrder": "First order",
+    "firstPaid": "First paid order",
+    "activeLast7d": "Ordered in last 7 days",
+    "median": "Median time from sign-up to first order",
+    "minutes": "{{count}} min",
+    "colRestaurant": "Restaurant",
+    "colContact": "Contact",
+    "colItems": "Items",
+    "colTables": "Tables",
+    "colOrders": "Orders",
+    "colSignedUp": "Signed up"
   }
 }

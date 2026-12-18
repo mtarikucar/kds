@@ -59,6 +59,14 @@ export class SuperAdminDashboardController {
     return this.dashboardService.getRecentActivity(limit);
   }
 
+  @Get("onboarding-funnel")
+  @ApiOperation({ summary: "Signup → first order funnel of recent signups" })
+  @ApiQuery({ name: "days", required: false })
+  async getOnboardingFunnel(@Query("days") days?: string) {
+    const n = Math.min(Math.max(parseInt(days ?? "60", 10) || 60, 1), 365);
+    return this.dashboardService.getOnboardingFunnel(n);
+  }
+
   @Get("alerts")
   @ApiOperation({ summary: "Get system alerts" })
   async getAlerts() {

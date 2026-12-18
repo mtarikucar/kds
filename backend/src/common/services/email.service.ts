@@ -276,12 +276,13 @@ export class EmailService {
   ): Promise<boolean> {
     return this.sendEmail({
       to: email,
-      subject: "Welcome to HummyTummy!",
+      subject: "HummyTummy'ye hoş geldiniz",
       template: "welcome",
       context: {
         userName,
-        restaurantName: restaurantName || "our platform",
-        loginLink: `${this.configService.get<string>("FRONTEND_URL", "http://localhost:5173")}/login`,
+        restaurantName: restaurantName || "HummyTummy",
+        setupLink: `${this.configService.get<string>("FRONTEND_URL", "http://localhost:5173")}/setup`,
+        currentYear: new Date().getFullYear(),
       },
     });
   }

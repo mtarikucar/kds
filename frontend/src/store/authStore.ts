@@ -82,13 +82,18 @@ export const useAuthStore = create<AuthState>()(
       },
 
       exitDemo: () => {
-        set((state) => ({
-          user: state.realSession?.user ?? state.user,
-          accessToken: state.realSession?.accessToken ?? null,
-          isAuthenticated: true,
-          demoMode: false,
-          realSession: null,
-        }));
+        set((state) => {
+          // A visitor who opened the demo without an account has no real
+          // session to return to: leaving the demo signs them out.
+          const realUser = state.realSession ? state.realSession.user : state.user;
+          return {
+            user: realUser,
+            accessToken: state.realSession?.accessToken ?? null,
+            isAuthenticated: !!realUser,
+            demoMode: false,
+            realSession: null,
+          };
+        });
       },
 
       logout: () => {
@@ -124,7 +129,9 @@ export const useAuthStore = create<AuthState>()(
       // the demo user, so the boot shell shows the right identity after reload.
       partialize: (state) => ({
         user: state.demoMode ? (state.realSession?.user ?? null) : state.user,
-        isAuthenticated: state.isAuthenticated,
+        // An anonymous demo visitor has no real account behind the demo;
+        // a reload must land them signed out, not "authenticated as nobody".
+        isAuthenticated: state.demoMode ? !!state.realSession?.user : state.isAuthenticated,
       }),
     },
   ),

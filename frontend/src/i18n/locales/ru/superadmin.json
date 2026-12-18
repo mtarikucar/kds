@@ -463,11 +463,61 @@
   "print3d": {
     "title": "3D-производство",
     "subtitle": "Очередь производства Figurunica",
-    "tabs": { "queued": "В очереди", "in_production": "В производстве", "produced": "Произведено", "cancelled": "Отменено" },
-    "col": { "tenant": "Арендатор", "items": "Позиции", "total": "Сумма", "date": "Дата", "status": "Статус" },
-    "manifest": { "title": "Манифест Figurunica", "product": "Позиция", "model": "3D-модель", "address": "Адрес доставки", "itemStatus": "Статус позиции" },
-    "actions": { "advance": "Продвинуть", "cancel": "Отменить", "partnerRef": "Номер у партнёра", "save": "Сохранить", "exportCsv": "Скачать CSV", "createShipment": "Создать отправление", "markDelivered": "Отметить доставленным" },
-    "itemStatus": { "pending": "Ожидает", "printed": "Напечатано", "rejected": "Отклонено" },
+    "tabs": {
+      "queued": "В очереди",
+      "in_production": "В производстве",
+      "produced": "Произведено",
+      "cancelled": "Отменено"
+    },
+    "col": {
+      "tenant": "Арендатор",
+      "items": "Позиции",
+      "total": "Сумма",
+      "date": "Дата",
+      "status": "Статус"
+    },
+    "manifest": {
+      "title": "Манифест Figurunica",
+      "product": "Позиция",
+      "model": "3D-модель",
+      "address": "Адрес доставки",
+      "itemStatus": "Статус позиции"
+    },
+    "actions": {
+      "advance": "Продвинуть",
+      "cancel": "Отменить",
+      "partnerRef": "Номер у партнёра",
+      "save": "Сохранить",
+      "exportCsv": "Скачать CSV",
+      "createShipment": "Создать отправление",
+      "markDelivered": "Отметить доставленным"
+    },
+    "itemStatus": {
+      "pending": "Ожидает",
+      "printed": "Напечатано",
+      "rejected": "Отклонено"
+    },
     "empty": "В этом статусе задач нет."
+  },
+  "funnel": {
+    "title": "Активация новых ресторанов",
+    "period": "Период",
+    "lastDays": "Последние {{count}} дн.",
+    "empty": "За этот период регистраций нет.",
+    "registered": "Зарегистрировались",
+    "firstProduct": "Добавили позицию",
+    "menuReady": "Меню готово (3+ позиции)",
+    "tables": "Добавили столы",
+    "firstOrder": "Первый заказ",
+    "firstPaid": "Первый оплаченный заказ",
+    "activeLast7d": "Заказы за последние 7 дней",
+    "median": "Медианное время от регистрации до первого заказа",
+    "minutes": "{{count}} мин",
+    "colRestaurant": "Ресторан",
+    "colContact": "Контакт",
+    "colItems": "Позиции",
+    "colTables": "Столы",
+    "colOrders": "Заказы",
+    "colSignedUp": "Регистрация"
   }
 }

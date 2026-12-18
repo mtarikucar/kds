@@ -7,6 +7,7 @@ import Button from '../ui/Button';
 import NotificationCenter from '../NotificationCenter';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { MascotButton } from '../../features/onboarding';
+import HeaderSupportButton from '../../features/support/HeaderSupportButton';
 import BranchPicker from './BranchPicker';
 import { useUiStore } from '../../store/uiStore';
 
@@ -73,6 +74,9 @@ const Header = ({ onMenuClick }: HeaderProps) => {
               <Store className="h-5 w-5" />
             </Link>
           )}
+
+          {/* Talk to a person: phone, call-back, help center */}
+          <HeaderSupportButton />
 
           {/* Notification Center */}
           <div data-tour="notifications">

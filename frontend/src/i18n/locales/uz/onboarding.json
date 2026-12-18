@@ -117,5 +117,47 @@
       "title": "Hammasi tayyor!",
       "content": "Tabriklaymiz! Sayohatni tugatdingiz. Endi restoraningizni boshqarishga tayyorsiz. Yordam kerak bo'lsa, hujjatlarga murojaat qiling yoki qo'llab-quvvatlash xizmati bilan bog'laning."
     }
+  },
+  "quickSetup": {
+    "skip": "Hozircha o'tkazib yuborish",
+    "stepOf": "{{total}} dan {{current}}-qadam",
+    "typeTitle": "Xush kelibsiz! Qanday korxonangiz bor?",
+    "typeHint": "Sizga sinab ko'rishga tayyor sozlama tayyorlaymiz. Hammasini keyin o'zgartirish mumkin.",
+    "types": {
+      "cafe": "Kafe",
+      "restaurant": "Restoran",
+      "fastfood": "Fast-fud / Burger",
+      "kebab": "Kabob / Pide",
+      "bakery": "Novvoyxona / Qandolatxona",
+      "bar": "Bar / Pab"
+    },
+    "menuTitle": "Menyungizni qanday qo'shamiz?",
+    "menuExists": "Menyungizda allaqachon {{count}} ta mahsulot bor.",
+    "menuPhoto": "Menyumning rasmi yoki PDF'ini yuklayman",
+    "menuPhotoHint": "Sun'iy intellekt o'qiydi; saqlashdan oldin ro'yxatni o'zingiz tekshirasiz.",
+    "firstFree": "Birinchisi bepul",
+    "menuSample": "Namuna menyu bilan boshlayman",
+    "menuSampleHint": "Buyurtmani sinash uchun {{count}} ta odatiy {{type}} mahsuloti; narxlarni keyin tahrirlaysiz.",
+    "menuManual": "O'zim yozaman",
+    "back": "Orqaga",
+    "next": "Davom etish",
+    "tablesTitle": "Nechta stolingiz bor?",
+    "tablesExist": "Sizda allaqachon {{count}} ta stol bor.",
+    "tablesHint": "Har bir stolga o'z QR menyu kodi tayyorlanadi. Faqat olib ketish yoki yetkazib berish bo'lsa, 0 ni tanlang.",
+    "fewer": "Kamaytirish",
+    "more": "Ko'paytirish",
+    "create": "Restoranimni sozlash",
+    "failed": "Nimadir xato ketdi. Qaytadan urinib ko'ring.",
+    "doneTitle": "Restoraningiz tayyor",
+    "doneProducts": "{{count}} ta menyu mahsuloti qo'shildi",
+    "doneTables": "{{count}} ta stol va QR kodlar tayyor",
+    "doneKitchen": "Oshxona ekrani tayyor",
+    "nextPhoto": "Keyingi qadam: menyu rasmini yuklang. So'ng sinov buyurtmasini bering.",
+    "nextManual": "Keyingi qadam: menyuga bir nechta mahsulot qo'shing. So'ng sinov buyurtmasini bering.",
+    "nextOrder": "Keyingi qadam: sinov buyurtmasini bering va uning oshxonaga yetib borishini ko'ring.",
+    "ctaPhoto": "Menyu rasmini yuklash",
+    "ctaManual": "Menyuga mahsulot qo'shish",
+    "ctaOrder": "Sinov buyurtmasini berish",
+    "toDashboard": "Boshqaruv paneliga o'tish"
   }
 }

@@ -275,6 +275,38 @@ export const useDashboardAlerts = () => {
   });
 };
 
+export interface OnboardingFunnelRow {
+  tenantId: string;
+  name: string;
+  createdAt: string;
+  contact: { name: string; email: string; phone: string | null } | null;
+  products: number;
+  tables: number;
+  orders: number;
+  paidOrders: number;
+  ordersLast7d: number;
+  minutesToFirstOrder: number | null;
+}
+export interface OnboardingFunnel {
+  days: number;
+  stages: { key: string; count: number }[];
+  medianMinutesToFirstOrder: number | null;
+  rows: OnboardingFunnelRow[];
+}
+
+/** New-restaurant activation funnel (sign-up → menu → tables → first order). */
+export const useOnboardingFunnel = (days = 60) => {
+  return useQuery({
+    queryKey: ['superadmin', 'dashboard', 'onboarding-funnel', days],
+    queryFn: async (): Promise<OnboardingFunnel> => {
+      const response = await superAdminApi.get('/superadmin/dashboard/onboarding-funnel', {
+        params: { days },
+      });
+      return response.data;
+    },
+  });
+};
+
 export const usePlanDistribution = () => {
   return useQuery({
     queryKey: ['superadmin', 'dashboard', 'plans'],

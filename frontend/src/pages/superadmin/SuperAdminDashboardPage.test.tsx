@@ -12,6 +12,7 @@ vi.mock('../../features/superadmin/api/superAdminApi', () => ({
   useGrowthMetrics: () => h.growth,
   useDashboardAlerts: () => h.alerts,
   usePlanDistribution: () => h.plans,
+  useOnboardingFunnel: () => ({ data: undefined, isLoading: true }),
 }));
 
 import SuperAdminDashboardPage from './SuperAdminDashboardPage';

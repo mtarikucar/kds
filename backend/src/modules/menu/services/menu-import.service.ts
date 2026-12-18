@@ -93,7 +93,10 @@ export class MenuImportService {
   async parseMenuPhotos(
     tenantId: string,
     images: { buffer: Buffer; mimetype: string }[],
+    // false only for the free onboarding import, which spends no credit.
+    opts: { metered?: boolean } = {},
   ): Promise<CommitMenuImportDto> {
+    const metered = opts.metered !== false;
     const apiKey = this.config.get<string>("ANTHROPIC_API_KEY");
     if (!apiKey) {
       // Feature ships INERT until a key is configured — a clear, actionable
@@ -105,10 +108,14 @@ export class MenuImportService {
     if (!images.length) {
       throw new BadRequestException("At least one menu photo is required");
     }
-    const usageId = await this.quota.claim(tenantId, "PHOTO", 1);
-    await this.quota
-      .attachJob(usageId, `menu-import:${usageId}`)
-      .catch(() => undefined);
+    const usageId = metered
+      ? await this.quota.claim(tenantId, "PHOTO", 1)
+      : null;
+    if (usageId) {
+      await this.quota
+        .attachJob(usageId, `menu-import:${usageId}`)
+        .catch(() => undefined);
+    }
 
     const imageBlocks = images.map((img) => {
       const mediaType = SUPPORTED_IMAGE_TYPES.includes(img.mimetype)
@@ -129,7 +136,7 @@ export class MenuImportService {
       text = await this.askClaude(imageBlocks, EXTRACTION_PROMPT);
     } catch (err) {
       // Failed vision call — refund the claim.
-      await this.quota.voidUsage(usageId).catch(() => undefined);
+      if (usageId) await this.quota.voidUsage(usageId).catch(() => undefined);
       throw err;
     }
 
@@ -138,7 +145,7 @@ export class MenuImportService {
     } catch (err) {
       // The model answered but with an unusable draft — the user got
       // nothing, so give the unit back.
-      await this.quota.voidUsage(usageId).catch(() => undefined);
+      if (usageId) await this.quota.voidUsage(usageId).catch(() => undefined);
       throw err;
     }
   }

@@ -16,10 +16,11 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string, fallback?: any) => (typeof fallback === 'string' ? fallback : key) }),
+  Trans: ({ defaults }: any) => <span>{defaults}</span>,
 }));
 
-// Bypass field validation — the role-conditional refine is exercised via the
-// payload-shaping branches in onSubmit, which we drive directly.
+// Bypass field validation (RegisterPage.validation.test.tsx runs the real
+// schema) — these specs drive onSubmit's payload shaping and navigation.
 vi.mock('@hookform/resolvers/zod', () => ({
   zodResolver: () => async (values: any) => ({ values, errors: {} }),
 }));
@@ -96,181 +97,101 @@ function renderRegister() {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('RegisterPage submit gating', () => {
-  it('does not submit while terms are unchecked (button disabled, no mutation)', async () => {
+function fillOwner(phone = '+905551234567') {
+  fireEvent.change(screen.getByLabelText('Business name'), { target: { value: 'Kebapçı Ali' } });
+  fireEvent.change(screen.getByLabelText('auth:register.firstName'), { target: { value: 'Ali' } });
+  fireEvent.change(screen.getByLabelText('auth:register.lastName'), { target: { value: 'Veli' } });
+  fireEvent.change(screen.getByLabelText('Mobile phone'), { target: { value: phone } });
+  fireEvent.change(screen.getByLabelText('auth:register.email'), { target: { value: ' ali@x.com ' } });
+  fireEvent.change(screen.getByLabelText('auth:register.password'), { target: { value: 'Password1' } });
+}
+
+async function submitOwner() {
+  fireEvent.click(screen.getByRole('button', { name: 'Open my free account' }));
+  await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
+  return registerUser.mock.calls[0];
+}
+
+describe('RegisterPage — owner sign-up form', () => {
+  it('asks no role and no country (owner is the default; country comes from the phone)', () => {
     renderRegister();
-    const submit = screen.getByRole('button', { name: 'auth:register.submit' });
-    expect(submit).toBeDisabled();
-    fireEvent.click(submit);
-    await new Promise((r) => setTimeout(r, 0));
-    expect(registerUser).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('auth:register.role')).toBeNull();
+    expect(screen.queryByLabelText('auth:register.country')).toBeNull();
+    expect(screen.queryByLabelText('terms')).toBeNull();
+    // Acceptance is stated next to the button instead of a blocking checkbox.
+    expect(screen.getByText(/By creating an account you accept/)).toBeInTheDocument();
   });
-});
 
-describe('RegisterPage payload shaping by role', () => {
-  it('sends restaurantName (not tenantId) for the ADMIN role', async () => {
+  it('sends an ADMIN payload with the business name and a trimmed e-mail', async () => {
     renderRegister();
-    // Default role is ADMIN — fill restaurant name, accept terms, submit.
-    fireEvent.change(screen.getByLabelText('auth:register.email'), {
-      target: { value: 'owner@x.com' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.password'), {
-      target: { value: 'password1' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.firstName'), {
-      target: { value: 'Ann' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.lastName'), {
-      target: { value: 'Owner' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.restaurantName'), {
-      target: { value: 'My Diner' },
-    });
-    fireEvent.click(screen.getByLabelText('terms'));
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
-
-    await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
-    const payload = registerUser.mock.calls[0][0];
-    expect(payload.restaurantName).toBe('My Diner');
-    expect(payload.tenantId).toBeUndefined();
+    fillOwner();
+    const [payload] = await submitOwner();
     expect(payload.role).toBe(UserRole.ADMIN);
-  });
-
-  it('sends tenantId (not restaurantName) for a non-admin role', async () => {
-    renderRegister();
-    // Switch role to WAITER → restaurant select replaces the name input.
-    fireEvent.change(screen.getByLabelText('auth:register.role'), {
-      target: { value: UserRole.WAITER },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.email'), {
-      target: { value: 'staff@x.com' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.password'), {
-      target: { value: 'password1' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.firstName'), {
-      target: { value: 'Sam' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.lastName'), {
-      target: { value: 'Staff' },
-    });
-    // Staff type the restaurant's address; the lookup is debounced.
-    fireEvent.change(screen.getByLabelText('auth:register.selectRestaurant'), {
-      target: { value: 'burger-joint' },
-    });
-    await waitFor(() =>
-      expect(screen.getByText('auth:register.restaurantFound')).toBeInTheDocument(),
-    );
-    fireEvent.click(screen.getByLabelText('terms'));
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
-
-    await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
-    const payload = registerUser.mock.calls[0][0];
-    expect(payload.tenantId).toBe('t2');
-    expect(payload.restaurantName).toBeUndefined();
-    expect(payload.role).toBe(UserRole.WAITER);
-  });
-});
-
-describe('RegisterPage country selector', () => {
-  async function fillRequiredFieldsExceptPhoneAndCountry() {
-    fireEvent.change(screen.getByLabelText('auth:register.email'), {
-      target: { value: 'owner@x.com' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.password'), {
-      target: { value: 'password1' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.firstName'), {
-      target: { value: 'Ann' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.lastName'), {
-      target: { value: 'Owner' },
-    });
-    fireEvent.change(screen.getByLabelText('auth:register.restaurantName'), {
-      target: { value: 'My Diner' },
-    });
-  }
-
-  async function submit() {
-    fireEvent.click(screen.getByLabelText('terms'));
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
-    await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
-    return registerUser.mock.calls[0][0];
-  }
-
-  it('offers ONLY the platform-supported countries (TR, UZ) — never a full ISO list', () => {
-    renderRegister();
-    const select = screen.getByLabelText('auth:register.country') as HTMLSelectElement;
-    const values = Array.from(select.options).map((o) => o.value);
-    expect(values).toEqual(['TR', 'UZ']);
-  });
-
-  it('defaults to TR before any phone/country interaction', async () => {
-    renderRegister();
-    await fillRequiredFieldsExceptPhoneAndCountry();
-    const payload = await submit();
+    expect(payload.restaurantName).toBe('Kebapçı Ali');
+    expect(payload.tenantId).toBeUndefined();
+    expect(payload.email).toBe('ali@x.com');
     expect(payload.countryCode).toBe('TR');
   });
 
-  it("pre-fills the country from the phone's E.164 region (a +998 number suggests UZ)", async () => {
+  it("derives the country from the phone's E.164 region (+998 → UZ)", async () => {
     renderRegister();
-    await fillRequiredFieldsExceptPhoneAndCountry();
-    // "Telefon" is PhoneInput's label fallback (auth:register.phone, 'Telefon').
-    fireEvent.change(screen.getByLabelText('Telefon'), {
-      target: { value: '+998901234567' },
-    });
-    const payload = await submit();
+    fillOwner('+998901234567');
+    const [payload] = await submitOwner();
     expect(payload.countryCode).toBe('UZ');
     expect(payload.phone).toBe('+998901234567');
   });
+});
 
-  it("the operator's own country choice wins and is NOT silently overwritten by a later phone edit", async () => {
+describe('RegisterPage — after sign-up', () => {
+  it('goes straight into quick setup when the API signed the owner in', async () => {
     renderRegister();
-    await fillRequiredFieldsExceptPhoneAndCountry();
+    fillOwner();
+    const [, opts] = await submitOwner();
+    opts.onSuccess({ accessToken: 'tok', user: { id: 'u1' } });
+    expect(navigate).toHaveBeenCalledWith('/setup', { replace: true });
+  });
 
-    // Operator manually picks UZ first.
-    fireEvent.change(screen.getByLabelText('auth:register.country'), {
-      target: { value: 'UZ' },
+  it('routes to /login with pendingApproval state when the API flags approval', async () => {
+    renderRegister();
+    fillOwner();
+    const [, opts] = await submitOwner();
+    opts.onSuccess({ pendingApproval: true, message: 'wait' });
+    expect(navigate).toHaveBeenCalledWith('/login', {
+      state: { pendingApproval: true, message: 'wait' },
     });
+  });
 
-    // Then types a Turkish phone number — must NOT silently flip the
-    // country back to TR. Pre-fill is a suggestion; the operator's
-    // explicit choice wins once made.
-    fireEvent.change(screen.getByLabelText('Telefon'), {
-      target: { value: '+905551234567' },
-    });
-
-    const payload = await submit();
-    expect(payload.countryCode).toBe('UZ');
-    expect(payload.phone).toBe('+905551234567');
+  it('falls back to /login when no session came back', async () => {
+    renderRegister();
+    fillOwner();
+    const [, opts] = await submitOwner();
+    opts.onSuccess({});
+    expect(navigate).toHaveBeenCalledWith('/login');
   });
 });
 
-describe('RegisterPage post-register navigation', () => {
-  async function submitAdmin() {
-    fireEvent.change(screen.getByLabelText('auth:register.restaurantName'), {
-      target: { value: 'My Diner' },
-    });
-    fireEvent.click(screen.getByLabelText('terms'));
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
-    await waitFor(() => expect(registerUser).toHaveBeenCalled());
-  }
-
-  it('routes to /login with pendingApproval state when the API flags approval', async () => {
-    registerUser.mockImplementation((_p: any, opts: any) =>
-      opts.onSuccess({ pendingApproval: true, message: 'Wait for admin' }),
-    );
+describe('RegisterPage — staff join path', () => {
+  it('is behind a link and sends the found tenant with the chosen job', async () => {
     renderRegister();
-    await submitAdmin();
-    expect(navigate).toHaveBeenCalledWith('/login', {
-      state: { pendingApproval: true, message: 'Wait for admin' },
+    fireEvent.click(screen.getByRole('button', { name: 'Join as staff' }));
+    expect(screen.queryByLabelText('Business name')).toBeNull();
+    fireEvent.change(screen.getByLabelText('auth:register.selectRestaurant'), {
+      target: { value: 'pizza-place' },
     });
-  });
-
-  it('routes to plain /login when no approval is pending', async () => {
-    registerUser.mockImplementation((_p: any, opts: any) => opts.onSuccess({}));
-    renderRegister();
-    await submitAdmin();
-    expect(navigate).toHaveBeenCalledWith('/login');
+    await waitFor(() => expect(screen.getByText('auth:register.restaurantFound')).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('Your job'), { target: { value: UserRole.WAITER } });
+    fireEvent.change(screen.getByLabelText('auth:register.firstName'), { target: { value: 'Ayşe' } });
+    fireEvent.change(screen.getByLabelText('auth:register.lastName'), { target: { value: 'Y' } });
+    fireEvent.change(screen.getByLabelText('Mobile phone'), { target: { value: '+905551234567' } });
+    fireEvent.change(screen.getByLabelText('auth:register.email'), { target: { value: 'a@x.com' } });
+    fireEvent.change(screen.getByLabelText('auth:register.password'), { target: { value: 'Password1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send join request' }));
+    await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
+    const [payload, opts] = registerUser.mock.calls[0];
+    expect(payload.tenantId).toBe('t1');
+    expect(payload.role).toBe(UserRole.WAITER);
+    expect(payload.restaurantName).toBeUndefined();
+    opts.onSuccess({ accessToken: 'tok', user: { id: 'u2' } });
+    expect(navigate).toHaveBeenCalledWith('/dashboard', { replace: true });
   });
 });

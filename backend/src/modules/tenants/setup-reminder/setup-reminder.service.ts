@@ -105,7 +105,7 @@ export class SetupReminderService {
             restaurantName: t.name,
             productCount,
             second: t.setupRemindersSent > 0,
-            loginLink: `${this.config?.get<string>("FRONTEND_URL") || "https://hummytummy.com"}/login`,
+            loginLink: `${this.config?.get<string>("FRONTEND_URL") || "https://hummytummy.com"}/setup`,
           },
         })
         .catch(() => false);

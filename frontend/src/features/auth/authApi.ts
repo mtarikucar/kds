@@ -44,6 +44,9 @@ interface RegisterResponse extends AuthResponse {
 }
 
 export const useRegister = () => {
+  const login = useAuthStore((state) => state.login);
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (data: RegisterRequest): Promise<RegisterResponse> => {
       const response = await api.post('/auth/register', data);
@@ -52,9 +55,16 @@ export const useRegister = () => {
     onSuccess: (data) => {
       if (data.pendingApproval) {
         toast.success(data.message || i18n.t('common:notifications.registrationPendingApproval'));
-      } else {
-        toast.success(i18n.t('common:notifications.registrationSuccessful'));
+        return;
       }
+      // The backend already issued a session (access token + refresh
+      // cookie): sign the new owner straight in instead of sending them
+      // to the login form to type the password they just chose.
+      if (data.accessToken && data.user) {
+        queryClient.clear();
+        login(data.user, data.accessToken);
+      }
+      toast.success(i18n.t('common:notifications.registrationSuccessful'));
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, i18n.t('common:notifications.registrationFailed')));

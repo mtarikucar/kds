@@ -13,6 +13,7 @@ import { RTL_LANGUAGES } from '../../i18n/config';
 import RenewalBanner from '../subscriptions/SubscriptionStatusBanner';
 import ProfileCompletionGate from '../onboarding/ProfileCompletionGate';
 import BranchSelectionGate from '../branches/BranchSelectionGate';
+import FirstOrderCoach from '../../features/onboarding/FirstOrderCoach';
 
 const Layout = () => {
   const { i18n } = useTranslation();
@@ -102,6 +103,7 @@ const Layout = () => {
           </main>
         </div>
       </div>
+      <FirstOrderCoach />
       </OnboardingProvider>
     </SubscriptionProvider>
   );

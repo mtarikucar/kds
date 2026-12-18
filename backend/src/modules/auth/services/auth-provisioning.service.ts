@@ -111,6 +111,47 @@ export class AuthProvisioningService {
         `New-signup notification failed for tenant=${tenantId}: ${(err as Error).message}`,
       );
     }
+    await this.sendWelcome(tenantId);
+  }
+
+  /**
+   * Welcome e-mail to the business owner, right at signup: the three steps
+   * to a first order (the same three the app's setup checklist and the
+   * day-1/day-4 setup reminders use) and a human to call. The template
+   * existed for a long time but nothing ever sent it.
+   */
+  private async sendWelcome(tenantId: string): Promise<void> {
+    if (!this.email) return;
+    try {
+      const tenant = await this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true },
+      });
+      const admin = await this.prisma.user.findFirst({
+        where: { tenantId, role: UserRole.ADMIN },
+        orderBy: { createdAt: "asc" },
+        select: { firstName: true, email: true },
+      });
+      if (!tenant || !admin) return;
+      const appUrl = (
+        process.env.FRONTEND_URL || "https://hummytummy.com"
+      ).replace(/\/+$/, "");
+      await this.email.sendEmail({
+        to: admin.email,
+        subject: `${tenant.name} HummyTummy'de hazır — ilk siparişe 3 adım`,
+        template: "welcome",
+        context: {
+          userName: admin.firstName || "",
+          restaurantName: tenant.name,
+          setupLink: `${appUrl}/setup`,
+          currentYear: new Date().getFullYear(),
+        },
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Welcome e-mail failed for tenant=${tenantId}: ${(err as Error).message}`,
+      );
+    }
   }
 
   /**

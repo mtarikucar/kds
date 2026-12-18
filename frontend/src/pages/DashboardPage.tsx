@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../types';
 import SetupChecklist from '../features/onboarding/SetupChecklist';
+import FirstStepsChecklist from '../features/onboarding/FirstStepsChecklist';
+import { useSetupProgress } from '../features/onboarding/setupApi';
 import {
   useSalesReport,
   useSalesComparison,
@@ -41,6 +43,7 @@ interface QuickAction {
 const DashboardPage = () => {
   const { t } = useTranslation('common');
   const user = useAuthStore((state) => state.user);
+  const { data: setupProgress } = useSetupProgress();
   const userRole = user?.role as UserRole;
 
   // Define quick actions with role-based access
@@ -131,8 +134,12 @@ const DashboardPage = () => {
           component renders nothing once every item is checked, so mature
           tenants never see it. */}
       {user?.role && [UserRole.ADMIN, UserRole.MANAGER].includes(user.role as UserRole) && (
-        <div className="mb-4 flex-shrink-0">
-          <SetupChecklist />
+        <div className="mb-4 flex-shrink-0 space-y-4">
+          {/* First steps to a working restaurant (menu, tables, test order,
+              QR, team). The hardware/add-on list only appears after the
+              restaurant has taken its first order — it isn't needed before. */}
+          <FirstStepsChecklist />
+          {setupProgress?.ready && <SetupChecklist />}
         </div>
       )}
 

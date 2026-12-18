@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '../../store/authStore';
 import { useCategories } from '../../features/menu/menuApi';
 import { useProducts } from '../../features/menu/menuApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
@@ -61,6 +63,12 @@ const MenuPanel = ({
   });
   const { data: posSettings } = useGetPosSettings();
   const formatPrice = useFormatCurrency();
+  const role = useAuthStore((st) => st.user?.role);
+  const canEditMenu = role === 'ADMIN' || role === 'MANAGER';
+  // The whole menu is empty (not just this category/search): a brand-new
+  // restaurant. Say so and point at the fix instead of "pick another category".
+  const menuEmpty =
+    !productsLoading && !searchQuery && !selectedCategoryId && (products?.length ?? 0) === 0;
 
   const showImages = posSettings?.showProductImages ?? true;
 
@@ -170,6 +178,36 @@ const MenuPanel = ({
         {productsLoading ? (
           <div className="flex items-center justify-center h-64">
             <Spinner />
+          </div>
+        ) : menuEmpty ? (
+          <div className="flex flex-col items-center justify-center h-64 text-center px-4">
+            <div className="w-16 h-16 rounded-2xl bg-primary-50 flex items-center justify-center mb-4">
+              <Sparkles className="h-8 w-8 text-primary-500" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">
+              {t('menu.emptyMenuTitle', 'Your menu is empty')}
+            </h3>
+            <p className="text-slate-500 text-sm max-w-sm">
+              {canEditMenu
+                ? t('menu.emptyMenuOwner', 'Add a few items (or start with a sample menu) to take your first order.')
+                : t('menu.emptyMenuStaff', 'Ask your manager to add the menu.')}
+            </p>
+            {canEditMenu && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Link
+                  to="/setup"
+                  className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors shadow-sm"
+                >
+                  {t('menu.emptyMenuQuickSetup', 'Quick setup')}
+                </Link>
+                <Link
+                  to="/admin/menu"
+                  className="px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
+                >
+                  {t('menu.emptyMenuAdd', 'Add items')}
+                </Link>
+              </div>
+            )}
           </div>
         ) : filteredProducts.length === 0 ? (
           /* Empty State */

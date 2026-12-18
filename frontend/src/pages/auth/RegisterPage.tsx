@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useNavigate } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useRegister, useGoogleAuth } from '../../features/auth/authApi';
 import { useGetPublicTenants } from '../../api/tenantsApi';
@@ -13,22 +13,29 @@ import PasswordInput from '../../components/ui/PasswordInput';
 import PasswordStrength from '../../components/ui/PasswordStrength';
 import PhoneInput from '../../components/ui/PhoneInput';
 import { splitE164 } from '../../components/ui/phoneInputLogic';
-import Checkbox from '../../components/ui/Checkbox';
 import FormSelect from '../../components/ui/FormSelect';
 import SocialLoginButtons from '../../components/ui/SocialLoginButtons';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { UserRole, RegisterRequest } from '../../types';
-import {
-  SUPPORTED_COUNTRY_CODES,
-  DEFAULT_COUNTRY_CODE,
-  isSupportedCountryCode,
-} from '../../lib/countries';
+import { DEFAULT_COUNTRY_CODE, isSupportedCountryCode } from '../../lib/countries';
 
+/**
+ * Sign-up, shaped for a restaurant owner who has never seen the product:
+ * business name first, only the fields we really need, Google on top, and
+ * straight into quick setup afterwards (no second trip through /login).
+ *
+ * Staff who join an existing restaurant are a different, rarer path; it
+ * sits behind a link instead of a "role" select every owner had to read.
+ * The country is taken from the phone number (Türkiye by default) instead
+ * of asking — the operator can still change it later in settings.
+ */
 const RegisterPage = () => {
   const { t } = useTranslation(['auth', 'validation']);
   const navigate = useNavigate();
   const { mutate: registerUser, isPending } = useRegister();
   const { mutate: googleAuth, isPending: isGooglePending } = useGoogleAuth();
+  const [joinMode, setJoinMode] = useState(false);
+
   // Staff join an existing restaurant by typing its address (subdomain);
   // the backend answers with at most that one tenant.
   const [restaurantCode, setRestaurantCode] = useState('');
@@ -37,66 +44,55 @@ const RegisterPage = () => {
     const id = setTimeout(() => setDebouncedCode(restaurantCode), 400);
     return () => clearTimeout(id);
   }, [restaurantCode]);
-  const { data: tenants, isFetching: tenantsLoading } = useGetPublicTenants(debouncedCode);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const { data: tenants, isFetching: tenantsLoading } = useGetPublicTenants(
+    joinMode ? debouncedCode : '',
+  );
 
-  const registerSchema = z.object({
-    email: z.string().email(t('validation:validation.email', 'Please enter a valid email address')),
-    password: z
-      .string()
-      .min(8, t('validation:validation.minLength', { count: 8, defaultValue: 'Must be at least {{count}} characters' }))
-      // Mirrors the backend RegisterDto complexity rule — without it the API
-      // rejected the form with an untranslated English class-validator
-      // message after a "valid" client-side pass.
-      .regex(
-        /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        t(
-          'validation:validation.passwordRequirements',
-          'Password must contain at least 8 characters, including uppercase, lowercase, and numbers',
+  const required = t('validation:validation.required', 'This field is required');
+  const registerSchema = z
+    .object({
+      email: z
+        .string()
+        .email(t('validation:validation.email', 'Please enter a valid email address')),
+      password: z
+        .string()
+        .min(
+          8,
+          t('validation:validation.minLength', {
+            count: 8,
+            defaultValue: 'Must be at least {{count}} characters',
+          }),
+        )
+        // Mirrors the backend RegisterDto complexity rule.
+        .regex(
+          /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+          t(
+            'validation:validation.passwordRequirements',
+            'Password must contain at least 8 characters, including uppercase, lowercase, and numbers',
+          ),
         ),
-      ),
-    firstName: z.string().min(1, t('validation:validation.required', 'This field is required')),
-    lastName: z.string().min(1, t('validation:validation.required', 'This field is required')),
-    // Required: PayTR checkout needs a phone. PhoneInput emits E.164 ("+90…")
-    // or '' — so we require a non-empty E.164 value.
-    phone: z
-      .string()
-      .regex(/^\+[1-9]\d{6,14}$/, t('auth:profile.phoneInvalid', 'Lütfen geçerli bir telefon numarası girin.')),
-    role: z.nativeEnum(UserRole),
-    restaurantName: z.string().optional(),
-    tenantId: z.string().optional(),
-    // Required — the country the restaurant operates in. Only the
-    // platform's supported countries are ever valid input (see
-    // lib/countries.ts); a full ISO list would let the operator pick a
-    // country with no backend profile, which silently resolves to the
-    // default and misleads them into thinking their choice took effect.
-    countryCode: z.enum(SUPPORTED_COUNTRY_CODES, {
-      errorMap: () => ({
-        message: t('validation:validation.required', 'This field is required'),
-      }),
-    }),
-  }).superRefine((data, ctx) => {
-    // Attach the error to the field the CURRENT role actually renders:
-    // admins see the restaurant-name input, staff see the tenant select.
-    // Pre-fix the error always landed on ['restaurantName'], which is not
-    // rendered for staff roles — a staff submit without a restaurant
-    // silently did nothing.
-    if (data.role === UserRole.ADMIN) {
-      if (!data.restaurantName) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: t('auth:register.roleRequired'),
-          path: ['restaurantName'],
-        });
+      firstName: z.string().trim().min(1, required),
+      lastName: z.string().trim().min(1, required),
+      // Required: PayTR checkout needs a phone. PhoneInput emits E.164 or ''.
+      phone: z
+        .string()
+        .regex(
+          /^\+[1-9]\d{6,14}$/,
+          t('auth:profile.phoneInvalid', 'Lütfen geçerli bir telefon numarası girin.'),
+        ),
+      role: z.nativeEnum(UserRole),
+      restaurantName: z.string().optional(),
+      tenantId: z.string().optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (data.role === UserRole.ADMIN) {
+        if (!data.restaurantName?.trim()) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: required, path: ['restaurantName'] });
+        }
+      } else if (!data.tenantId) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: required, path: ['tenantId'] });
       }
-    } else if (!data.tenantId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: t('auth:register.roleRequired'),
-        path: ['tenantId'],
-      });
-    }
-  });
+    });
 
   type RegisterFormData = z.infer<typeof registerSchema>;
 
@@ -109,75 +105,47 @@ const RegisterPage = () => {
     formState: { errors },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      role: UserRole.ADMIN,
-      countryCode: DEFAULT_COUNTRY_CODE,
-    },
+    defaultValues: { role: UserRole.ADMIN },
   });
 
-  const selectedRole = watch('role');
   const password = watch('password') || '';
-  const isAdmin = selectedRole === UserRole.ADMIN;
 
-  // Pre-fill countryCode from the phone's E.164 region — a SUGGESTION only.
-  // Once the operator picks a country themselves, countryPinned flips and
-  // this effect stops touching the field: a later phone edit must never
-  // silently overwrite an explicit choice. Mirrors PhoneInput's own
-  // countryPinned pattern (see PhoneInput.tsx) for the identical reason.
-  const countryPinned = useRef(false);
-  const phoneValue = watch('phone');
+  const switchMode = (staff: boolean) => {
+    setJoinMode(staff);
+    setValue('role', staff ? UserRole.WAITER : UserRole.ADMIN);
+  };
+
+  const foundTenant = useMemo(() => {
+    const code = debouncedCode.trim().toLowerCase();
+    if (!joinMode || !tenants || code.length < 2) return null;
+    return tenants.find((tenant) => tenant.subdomain === code) ?? null;
+  }, [tenants, debouncedCode, joinMode]);
+
+  const foundTenantId = foundTenant?.id ?? '';
   useEffect(() => {
-    if (countryPinned.current) return;
-    const parsed = splitE164(phoneValue || '');
-    const guessed = parsed?.country as string | undefined;
-    if (isSupportedCountryCode(guessed)) {
-      setValue('countryCode', guessed, { shouldValidate: true });
-    }
-    // An unsupported or absent region (incomplete phone, or a country the
-    // platform doesn't support) leaves the current selection untouched
-    // rather than flickering back to the default.
-  }, [phoneValue, setValue]);
-
-  const countryOptions = useMemo(
-    () =>
-      SUPPORTED_COUNTRY_CODES.map((code) => ({
-        value: code,
-        label: t(`auth:register.countryNames.${code}`, code),
-      })),
-    [t],
-  );
+    setValue('tenantId', foundTenantId, { shouldValidate: !!foundTenantId });
+  }, [foundTenantId, setValue]);
 
   const onSubmit = (data: RegisterFormData) => {
-    if (!acceptedTerms) {
-      return;
-    }
-
+    const region = splitE164(data.phone)?.country as string | undefined;
     const payload: RegisterRequest = {
-      email: data.email,
+      email: data.email.trim(),
       password: data.password,
-      firstName: data.firstName,
-      lastName: data.lastName,
+      firstName: data.firstName.trim(),
+      lastName: data.lastName.trim(),
       phone: data.phone,
       role: data.role,
-      countryCode: data.countryCode,
+      countryCode: isSupportedCountryCode(region) ? region : DEFAULT_COUNTRY_CODE,
     };
-
-    if (isAdmin && data.restaurantName) {
-      payload.restaurantName = data.restaurantName;
-    } else if (data.tenantId) {
-      payload.tenantId = data.tenantId;
-    }
+    if (!joinMode) payload.restaurantName = data.restaurantName?.trim();
+    else payload.tenantId = data.tenantId;
 
     registerUser(payload, {
       onSuccess: (response) => {
         if (response.pendingApproval) {
-          // User needs admin approval - navigate to login with message
-          navigate('/login', {
-            state: {
-              pendingApproval: true,
-              message: response.message
-            }
-          });
+          navigate('/login', { state: { pendingApproval: true, message: response.message } });
+        } else if (response.accessToken) {
+          navigate(joinMode ? '/dashboard' : '/setup', { replace: true });
         } else {
           navigate('/login');
         }
@@ -185,129 +153,123 @@ const RegisterPage = () => {
     });
   };
 
-  const roleOptions = [
-    { value: UserRole.ADMIN, label: t('auth:register.adminRole') },
-    { value: UserRole.MANAGER, label: t('auth:register.managerRole') },
+  const staffRoleOptions = [
     { value: UserRole.WAITER, label: t('auth:register.waiterRole') },
     { value: UserRole.KITCHEN, label: t('auth:register.kitchenRole') },
     { value: UserRole.COURIER, label: t('auth:register.courierRole') },
+    { value: UserRole.MANAGER, label: t('auth:register.managerRole') },
   ];
 
-  const foundTenant = useMemo(() => {
-    const code = debouncedCode.trim().toLowerCase();
-    if (!tenants || code.length < 2) return null;
-    return tenants.find((tenant) => tenant.subdomain === code) ?? null;
-  }, [tenants, debouncedCode]);
-
-  const foundTenantId = foundTenant?.id ?? '';
-  useEffect(() => {
-    setValue('tenantId', foundTenantId, { shouldValidate: !!foundTenantId });
-  }, [foundTenantId, setValue]);
-
-  // Google sign-up: the official Google Identity Services button hands us an
-  // ID token (credential), verified by the backend. Secure flow — no access
-  // token in the browser.
+  // Google sign-up: a new Google account without a restaurant is sent to
+  // /welcome by the profile gate, which then continues to quick setup.
   const handleGoogleSuccess = (credential: string) => {
-    googleAuth(credential, {
-      onSuccess: () => {
-        navigate('/dashboard');
-      },
-    });
+    googleAuth(credential, { onSuccess: () => navigate('/dashboard') });
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-      },
-    },
+  const item = {
+    hidden: { opacity: 0, y: 12 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
 
   return (
     <AuthLayout variant="register">
       <motion.div
-        variants={containerVariants}
         initial="hidden"
         animate="visible"
+        variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
         className="w-full"
       >
-        {/* Header */}
-        <motion.div variants={itemVariants} className="text-center mb-6">
+        <motion.div variants={item} className="text-center mb-6">
           <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1c1917] mb-2">
-            {t('auth:register.createAccount', 'Create Account')}
+            {joinMode
+              ? t('auth:register.staffTitle', 'Join your team')
+              : t('auth:register.ownerTitle', 'Open your free account')}
           </h1>
           <p className="text-slate-600">
-            {t('auth:register.subtitle', 'Start managing your restaurant smarter')}
+            {joinMode
+              ? t('auth:register.staffSubtitle', 'Enter the restaurant address your manager gave you.')
+              : t('auth:register.ownerSubtitle', 'No credit card needed. The core system is free.')}
           </p>
         </motion.div>
 
-        {/* Form */}
-        <motion.form
-          variants={containerVariants}
-          onSubmit={handleSubmit(onSubmit)}
-          className="space-y-4"
-        >
-          <motion.div variants={itemVariants}>
-            <Input
-              label={t('auth:register.email')}
-              type="email"
-              placeholder="you@example.com"
-              error={errors.email?.message}
-              autoComplete="email"
-              {...register('email')}
+        {!joinMode && (
+          <motion.div variants={item} className="mb-4">
+            <SocialLoginButtons
+              variant="register"
+              placement="before"
+              onGoogleSuccess={handleGoogleSuccess}
+              disabled={isPending || isGooglePending}
             />
           </motion.div>
+        )}
 
-          <motion.div variants={itemVariants}>
-            <PasswordInput
-              label={t('auth:register.password')}
-              placeholder="••••••••"
-              error={errors.password?.message}
-              autoComplete="new-password"
-              {...register('password')}
-            />
-            <PasswordStrength password={password} showRequirements={true} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <motion.div variants={item}>
+            {joinMode ? (
+              <div className="space-y-4">
+                <div>
+                  <Input
+                    label={t('auth:register.selectRestaurant')}
+                    placeholder={t('auth:register.selectRestaurantPlaceholder')}
+                    value={restaurantCode}
+                    onChange={(e) => setRestaurantCode(e.target.value)}
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    error={
+                      errors.tenantId?.message ??
+                      (!tenantsLoading && debouncedCode.trim().length >= 2 && !foundTenant
+                        ? t('auth:register.restaurantNotFound')
+                        : undefined)
+                    }
+                  />
+                  <input type="hidden" {...register('tenantId')} />
+                  {foundTenant && (
+                    <p className="mt-1 text-sm text-green-700">
+                      {t('auth:register.restaurantFound', { name: foundTenant.name })}
+                    </p>
+                  )}
+                </div>
+                <FormSelect
+                  label={t('auth:register.staffRole', 'Your job')}
+                  options={staffRoleOptions}
+                  error={errors.role?.message}
+                  {...register('role')}
+                />
+              </div>
+            ) : (
+              <Input
+                label={t('auth:register.businessName', 'Business name')}
+                placeholder={t('auth:register.restaurantNamePlaceholder', 'My Restaurant')}
+                error={errors.restaurantName?.message}
+                autoComplete="organization"
+                {...register('restaurantName')}
+              />
+            )}
           </motion.div>
 
-          <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3">
+          <motion.div variants={item} className="grid grid-cols-2 gap-3">
             <Input
               label={t('auth:register.firstName')}
-              placeholder={t('auth:profile.firstNamePlaceholder', 'John')}
               error={errors.firstName?.message}
               autoComplete="given-name"
               {...register('firstName')}
             />
-
             <Input
               label={t('auth:register.lastName')}
-              placeholder={t('auth:profile.lastNamePlaceholder', 'Doe')}
               error={errors.lastName?.message}
               autoComplete="family-name"
               {...register('lastName')}
             />
           </motion.div>
 
-          <motion.div variants={itemVariants}>
+          <motion.div variants={item}>
             <Controller
               name="phone"
               control={control}
               defaultValue=""
               render={({ field }) => (
                 <PhoneInput
-                  label={t('auth:register.phone', 'Telefon')}
+                  label={t('auth:register.phoneMobile', 'Mobile phone')}
                   value={field.value || ''}
                   onChange={field.onChange}
                   error={errors.phone?.message}
@@ -316,135 +278,92 @@ const RegisterPage = () => {
             />
           </motion.div>
 
-          <motion.div variants={itemVariants}>
-            <Controller
-              name="countryCode"
-              control={control}
-              render={({ field }) => (
-                <FormSelect
-                  label={t('auth:register.country')}
-                  hint={t(
-                    'auth:register.countryHint',
-                    "We suggest a country from your phone number — change it if it's wrong.",
-                  )}
-                  options={countryOptions}
-                  error={errors.countryCode?.message}
-                  value={field.value}
-                  name={field.name}
-                  onChange={(e) => {
-                    // A manual pick is the operator's own choice — the
-                    // phone-derived pre-fill effect above must never
-                    // silently overwrite it again after this.
-                    countryPinned.current = true;
-                    field.onChange(e);
-                  }}
-                />
-              )}
+          <motion.div variants={item}>
+            <Input
+              label={t('auth:register.email')}
+              type="email"
+              inputMode="email"
+              placeholder="ornek@isletme.com"
+              error={errors.email?.message}
+              autoComplete="email"
+              autoCapitalize="none"
+              {...register('email')}
             />
           </motion.div>
 
-          <motion.div variants={itemVariants}>
-            <FormSelect
-              label={t('auth:register.role')}
-              options={roleOptions}
-              error={errors.role?.message}
-              {...register('role')}
+          <motion.div variants={item}>
+            <PasswordInput
+              label={t('auth:register.password')}
+              error={errors.password?.message}
+              autoComplete="new-password"
+              {...register('password')}
             />
+            {password.length > 0 && <PasswordStrength password={password} showRequirements />}
           </motion.div>
 
-          <motion.div variants={itemVariants}>
-            {isAdmin ? (
-              <Input
-                label={t('auth:register.restaurantName')}
-                placeholder={t('auth:register.restaurantNamePlaceholder', 'My Restaurant')}
-                error={errors.restaurantName?.message}
-                {...register('restaurantName')}
-              />
-            ) : (
-              <div>
-                <Input
-                  label={t('auth:register.selectRestaurant')}
-                  placeholder={t('auth:register.selectRestaurantPlaceholder')}
-                  value={restaurantCode}
-                  onChange={(e) => setRestaurantCode(e.target.value)}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  error={
-                    errors.tenantId?.message ??
-                    (!tenantsLoading && debouncedCode.trim().length >= 2 && !foundTenant
-                      ? t('auth:register.restaurantNotFound')
-                      : undefined)
-                  }
-                />
-                <input type="hidden" {...register('tenantId')} />
-                {foundTenant && (
-                  <p className="mt-1 text-sm text-green-700">
-                    {t('auth:register.restaurantFound', { name: foundTenant.name })}
-                  </p>
-                )}
-              </div>
-            )}
-          </motion.div>
-
-          <motion.div variants={itemVariants}>
-            <Checkbox
-              label={
-                <span>
-                  {t('auth:register.termsAgree', 'I agree to the')}{' '}
-                  <Link
-                    to="/terms"
-                    className="text-primary-600 hover:text-primary-700 font-medium"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {t('auth:register.termsOfService', 'Terms of Service')}
-                  </Link>{' '}
-                  {t('auth:register.and', 'and')}{' '}
-                  <Link
-                    to="/privacy"
-                    className="text-primary-600 hover:text-primary-700 font-medium"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {t('auth:register.privacyPolicy', 'Privacy Policy')}
-                  </Link>
-                </span>
-              }
-              checked={acceptedTerms}
-              onChange={(e) => setAcceptedTerms(e.target.checked)}
-            />
-          </motion.div>
-
-          <motion.div variants={itemVariants}>
+          <motion.div variants={item}>
             <Button
               type="submit"
-              className="w-full py-2.5"
+              className="w-full py-3 text-base"
               isLoading={isPending}
-              disabled={!acceptedTerms || isGooglePending}
+              disabled={isGooglePending}
             >
-              {t('auth:register.submit')}
+              {joinMode
+                ? t('auth:register.submitStaff', 'Send join request')
+                : t('auth:register.submitOwner', 'Open my free account')}
             </Button>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500 text-center">
+              <Trans
+                t={t}
+                i18nKey="auth:register.clickwrap"
+                defaults="By creating an account you accept the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>."
+                components={{
+                  terms: <Link to="/terms" className="underline hover:text-slate-700" />,
+                  privacy: <Link to="/privacy" className="underline hover:text-slate-700" />,
+                }}
+              />
+            </p>
           </motion.div>
+        </form>
 
-          <motion.div variants={itemVariants}>
-            <SocialLoginButtons
-              variant="register"
-              onGoogleSuccess={handleGoogleSuccess}
-              disabled={isPending || isGooglePending}
-            />
-          </motion.div>
-
-          <motion.div
-            variants={itemVariants}
-            className="text-center text-sm text-slate-600 pt-2"
-          >
+        <motion.div variants={item} className="mt-6 space-y-2 text-center text-sm text-slate-600">
+          <p>
             {t('auth:register.haveAccount')}{' '}
-            <Link
-              to="/login"
-              className="text-primary-600 hover:text-primary-700 font-semibold transition-colors"
-            >
+            <Link to="/login" className="text-primary-600 hover:text-primary-700 font-semibold">
               {t('auth:register.login')}
             </Link>
-          </motion.div>
-        </motion.form>
+          </p>
+          {joinMode ? (
+            <p>
+              {t('auth:register.ownerQuestion', 'Opening your own business?')}{' '}
+              <button
+                type="button"
+                onClick={() => switchMode(false)}
+                className="text-primary-600 hover:text-primary-700 font-semibold"
+              >
+                {t('auth:register.ownerLink', 'Open a business account')}
+              </button>
+            </p>
+          ) : (
+            <>
+              <p>
+                {t('auth:register.staffQuestion', 'Joining a restaurant you work at?')}{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode(true)}
+                  className="text-primary-600 hover:text-primary-700 font-semibold"
+                >
+                  {t('auth:register.staffLink', 'Join as staff')}
+                </button>
+              </p>
+              <p>
+                <Link to="/demo" className="text-slate-500 underline hover:text-slate-700">
+                  {t('auth:register.tryDemo', 'Try the demo first, no sign-up')}
+                </Link>
+              </p>
+            </>
+          )}
+        </motion.div>
       </motion.div>
     </AuthLayout>
   );

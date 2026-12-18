@@ -88,6 +88,8 @@ model Tenant {
 
   /// Kurulum hatırlatma e-postaları (business signed up but never set up).
   setupRemindersSent  Int       @default(0)
+  /// Set when the tenant spent its one free onboarding menu import (photo/PDF/link → AI draft).
+  welcomeMenuImportUsedAt DateTime?
   lastSetupReminderAt DateTime?
 
   createdAt DateTime @default(now())
