@@ -142,7 +142,10 @@ export const useCreateCollection = () => {
     },
     onError: (error: any) => {
       toast.error(
-        getApiErrorMessage(error, i18n.t("common:notifications.operationFailed")),
+        getApiErrorMessage(
+          error,
+          i18n.t("common:notifications.operationFailed"),
+        ),
       );
     },
   });
@@ -167,7 +170,10 @@ export const useUpdateCollection = () => {
     },
     onError: (error: any) => {
       toast.error(
-        getApiErrorMessage(error, i18n.t("common:notifications.operationFailed")),
+        getApiErrorMessage(
+          error,
+          i18n.t("common:notifications.operationFailed"),
+        ),
       );
     },
   });
@@ -185,7 +191,10 @@ export const useDeleteCollection = () => {
     },
     onError: (error: any) => {
       toast.error(
-        getApiErrorMessage(error, i18n.t("common:notifications.operationFailed")),
+        getApiErrorMessage(
+          error,
+          i18n.t("common:notifications.operationFailed"),
+        ),
       );
     },
   });
@@ -431,17 +440,19 @@ export const useMenuImportStatus = () =>
   useQuery({
     queryKey: ["menu-import-status"],
     queryFn: async () => {
-      const response = await api.get<{ configured: boolean; welcomeAvailable?: boolean }>(
-        "/menu/import/status",
-      );
+      const response = await api.get<{
+        configured: boolean;
+        welcomeAvailable?: boolean;
+      }>("/menu/import/status");
       return response.data;
     },
     staleTime: 5 * 60 * 1000,
   });
 
 /** Send menu photo(s) → editable draft. Persists nothing. */
-export const useParseMenuPhotos = () =>
-  useMutation({
+export const useParseMenuPhotos = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: async (files: File[]) => {
       const formData = new FormData();
       files.forEach((f) => formData.append("photos", f));
@@ -462,11 +473,17 @@ export const useParseMenuPhotos = () =>
         ),
       );
     },
+    // The free first import may have just been spent.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["menu-import-status"] });
+    },
   });
+};
 
 /** Import a menu from a link or an uploaded PDF/CSV/XLSX → editable draft. */
-export const useParseMenuSource = () =>
-  useMutation({
+export const useParseMenuSource = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: async (input: { url?: string; file?: File }) => {
       const formData = new FormData();
       if (input.url) formData.append("url", input.url);
@@ -480,10 +497,18 @@ export const useParseMenuSource = () =>
     },
     onError: (error: any) => {
       toast.error(
-        getApiErrorMessage(error, i18n.t("common:notifications.operationFailed")),
+        getApiErrorMessage(
+          error,
+          i18n.t("common:notifications.operationFailed"),
+        ),
       );
     },
+    // The free first import may have just been spent.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["menu-import-status"] });
+    },
   });
+};
 
 /** Commit the reviewed draft → creates categories + products. */
 export const useCommitMenuImport = () => {

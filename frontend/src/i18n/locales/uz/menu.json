@@ -282,7 +282,9 @@
       "willCreate": "Baribir qo‘shiladi ✓",
       "was": "hozir {{p}}",
       "priceOnlyHint": "Bu qatorda faqat narx yangilanadi — tavsif va QQS o‘zgarmaydi"
-    }
+    },
+    "chooseFilesOrPdf": "Rasm yoki PDF tanlash",
+    "digitizePdf": "PDF ni raqamlashtirish"
   },
   "source": {
     "hint": "Menyungiz joylashgan sahifa manzilini joylashtiring yoki PDF / Excel / CSV faylingizni yuklang (10 MB gacha). Barcha mahsulotlar chiqarib olinib, ko‘rib chiqishingiz uchun taqdim etiladi.",
