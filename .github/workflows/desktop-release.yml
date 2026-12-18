@@ -14,6 +14,13 @@ on:
 permissions:
   contents: write  # Required for creating releases and uploading assets
 
+# Every automatic release now starts a desktop build. Run one at a time; a
+# newer queued tag replaces an older pending one, so a burst of merges ends
+# in one build of the newest version instead of a pile of parallel ones.
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
 env:
   NODE_VERSION: '18.x'
   RUST_VERSION: 'stable'

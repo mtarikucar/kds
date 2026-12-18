@@ -38,6 +38,21 @@ describe("CreateIntegrationDto", () => {
     expect((await errs(dto)).some((m) => /integrationType/.test(m))).toBe(true);
   });
 
+  it("accepts the hardware device rows the settings page saves (no name)", async () => {
+    for (const integrationType of ["THERMAL_PRINTER", "CASH_DRAWER", "CALLER_ID"]) {
+      const dto = plainToInstance(CreateIntegrationDto, {
+        integrationType,
+        provider: "Mutfak yazıcısı",
+        config: {
+          connection_type: "Network",
+          connection_config: { ip_address: "192.168.1.50", port: 9100 },
+        },
+        isEnabled: true,
+      });
+      expect(await errs(dto)).toEqual([]);
+    }
+  });
+
   it("rejects a non-object config", async () => {
     const dto = plainToInstance(CreateIntegrationDto, {
       ...base,

@@ -29,14 +29,18 @@ export class HardwareService {
   /**
    * Initialize hardware manager with backend URL
    */
-  static async initialize(backendUrl: string): Promise<string> {
+  static async initialize(backendUrl: string, authToken?: string | null): Promise<string> {
     if (!isTauri()) {
       console.warn('Hardware service only available in desktop mode');
       return 'Hardware service not available in web mode';
     }
 
     try {
-      return await invoke<string>('initialize_hardware', { backendUrl });
+      // The hardware endpoints need the signed-in user's token.
+      return await invoke<string>('initialize_hardware', {
+        backendUrl,
+        authToken: authToken ?? null,
+      });
     } catch (error) {
       console.error('Failed to initialize hardware:', error);
       throw error;
@@ -253,6 +257,35 @@ export class HardwareService {
 
 // Printer types
 // @deprecated - Use HardwareService instead
+/**
+ * Çağrı-ID box on a COM port of this computer (desktop app only). The Rust
+ * side emits a `caller-id` event per call; see useDesktopHardware.
+ */
+export class CallerIdService {
+  static async listSerialPorts(): Promise<string[]> {
+    if (!isTauri()) return [];
+    return invoke<string[]>('list_serial_ports');
+  }
+
+  static async start(port: string, baudRate?: number): Promise<string> {
+    return invoke<string>('start_caller_id', { port, baudRate: baudRate ?? null });
+  }
+
+  static async stop(): Promise<void> {
+    if (!isTauri()) return;
+    await invoke('stop_caller_id');
+  }
+
+  static async onCall(
+    callback: (call: { phone: string; raw: string; port: string }) => void,
+  ): Promise<() => void> {
+    if (!isTauri()) return () => {};
+    return listen<{ phone: string; raw: string; port: string }>('caller-id', (e) =>
+      callback(e.payload),
+    );
+  }
+}
+
 export interface PrinterInfo {
   name: string;
   port: string;

@@ -454,7 +454,8 @@
     "BARCODE_READER": "قارئ الباركود",
     "CUSTOMER_DISPLAY": "شاشة العميل",
     "KITCHEN_DISPLAY": "شاشة المطبخ",
-    "SCALE_DEVICE": "جهاز الميزان"
+    "SCALE_DEVICE": "جهاز الميزان",
+    "CALLER_ID": "جهاز معرّف المتصل"
   },
   "integrations": {
     "enabledSuccess": "تم تفعيل التكامل بنجاح",

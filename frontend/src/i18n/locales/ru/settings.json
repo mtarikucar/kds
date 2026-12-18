@@ -454,7 +454,8 @@
     "BARCODE_READER": "Сканер штрих-кодов",
     "CUSTOMER_DISPLAY": "Дисплей клиента",
     "KITCHEN_DISPLAY": "Кухонный дисплей",
-    "SCALE_DEVICE": "Весы"
+    "SCALE_DEVICE": "Весы",
+    "CALLER_ID": "Определитель номера"
   },
   "integrations": {
     "enabledSuccess": "Интеграция успешно включена",

@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HardwareDeviceCard } from '@/components/hardware/HardwareDeviceCard';
 import { DeviceConfigModal } from '@/components/hardware/DeviceConfigModal';
 import { HardwareService, isTauri } from '@/lib/tauri';
+import { useAuthStore } from '@/store/authStore';
 import {
   useGetIntegrations,
   useCreateIntegration,
@@ -45,7 +46,7 @@ export default function HardwareDevicesSection() {
   useEffect(() => {
     if (isTauri() && !hardwareInitialized) {
       const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-      HardwareService.initialize(backendUrl)
+      HardwareService.initialize(backendUrl, useAuthStore.getState().accessToken)
         .then(() => {
           setHardwareInitialized(true);
           loadHardwareDevices();
@@ -145,7 +146,7 @@ export default function HardwareDevicesSection() {
       // and the user can retry by re-saving.
       if (isTauri() && savedRow) {
         try {
-          const cfg = config.configuration || {};
+          const cfg = config.config || {};
           await HardwareService.addDevice({
             id: savedRow.id ?? editingDevice?.id,
             name: config.provider,
@@ -363,9 +364,34 @@ export default function HardwareDevicesSection() {
           setEditingDevice(null);
         }}
         onSave={handleSaveDevice}
-        initialData={editingDevice?.configuration}
+        initialData={editingDevice ? toModalInitialData(editingDevice) : undefined}
         mode={editingDevice ? 'edit' : 'create'}
       />
     </>
   );
+}
+
+/**
+ * Flatten a saved integration row ({ provider, integrationType, config:
+ * { connection_type, connection_config, auto_connect } }) into the flat
+ * field set DeviceConfigModal's form uses, so "edit" opens pre-filled.
+ */
+export function toModalInitialData(row: any) {
+  const cfg = row?.config ?? {};
+  const conn = cfg.connection_config ?? {};
+  return {
+    name: row?.name ?? row?.provider,
+    device_type: row?.integrationType,
+    connection_type: cfg.connection_type,
+    auto_connect: cfg.auto_connect,
+    serial_port: conn.port && typeof conn.port === 'string' ? conn.port : undefined,
+    baud_rate: conn.baud_rate,
+    ip_address: conn.ip_address ?? conn.host,
+    port: typeof conn.port === 'number' ? conn.port : undefined,
+    protocol: conn.protocol,
+    vendor_id: conn.vendor_id,
+    product_id: conn.product_id,
+    device_address: conn.device_address,
+    timeout_ms: conn.timeout_ms,
+  };
 }

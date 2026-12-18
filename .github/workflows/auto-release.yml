@@ -110,6 +110,12 @@ jobs:
         run: |
           set -euo pipefail
           gh workflow run release-deploy.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG"
+          # A tag pushed with GITHUB_TOKEN triggers no other workflow, so the
+          # desktop installers (Windows .msi, macOS, Linux) stopped being built
+          # when releases became automatic: the last downloadable desktop app
+          # was v3.22.5. Start that build explicitly too.
+          gh workflow run desktop-release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG" -f tag="$TAG" \
+            || echo "::warning::Could not start Desktop App Release for $TAG"
           echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
           echo "Release Deployment started for \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
 

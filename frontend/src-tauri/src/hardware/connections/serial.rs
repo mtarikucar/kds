@@ -71,7 +71,8 @@ impl Connection for SerialConnection {
             .ok_or_else(|| HardwareError::ConnectionError("Not connected".to_string()))?;
 
         let mut stream = stream_arc.lock().await;
-        let written = stream.write(data).await?;
+        stream.write_all(data).await?;
+        let written = data.len();
         stream.flush().await?;
 
         tracing::debug!("Sent {} bytes to serial port {}", written, self.port_name);
