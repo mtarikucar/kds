@@ -20,7 +20,8 @@ export const setupProgressKey = ['onboarding', 'progress'] as const;
 
 export const useSetupProgress = (opts: { enabled?: boolean; poll?: boolean } = {}) => {
   const role = useAuthStore((s) => s.user?.role);
-  const isDemo = useAuthStore((s) => !!s.user?.isDemo);
+  // demoMode, not user.isDemo: a profile refetch can drop the flag.
+  const isDemo = useAuthStore((s) => s.demoMode || !!s.user?.isDemo);
   const allowed = (role === 'ADMIN' || role === 'MANAGER') && !isDemo;
   return useQuery({
     queryKey: setupProgressKey,

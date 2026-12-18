@@ -107,7 +107,7 @@ export default function QuickSetupPage() {
   );
 
   if (!user) return <Navigate to="/login" replace />;
-  if (!isOwner || user.isDemo) return <Navigate to="/dashboard" replace />;
+  if (!isOwner || user.isDemo || useAuthStore.getState().demoMode) return <Navigate to="/dashboard" replace />;
 
   const markWelcomeSeen = () => {
     useUiStore.getState().setHasSeenWelcome(true);
