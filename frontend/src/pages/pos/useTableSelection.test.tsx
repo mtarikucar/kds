@@ -183,6 +183,37 @@ describe('useTableSelection — occupied-load effect', () => {
   });
 });
 
+describe('useTableSelection — after the last bill is paid', () => {
+  it('does NOT warn "occupied, no orders" when the orders it showed were just paid', () => {
+    const served = [{ id: 'o-s', status: OrderStatus.SERVED } as Order];
+    const none: Order[] = [];
+    const occupied = table({ status: TableStatus.OCCUPIED });
+    const noop = () => {};
+    const order = {
+      setCartItems: noop,
+      setDiscount: noop,
+      setCustomerName: noop,
+      setOrderNotes: noop,
+      setCurrentOrderId: noop,
+      setCurrentOrderAmount: noop,
+    } as unknown as OrderStateActions;
+    const { rerender } = renderHook(
+      ({ orders }: { orders: Order[] }) =>
+        useTableSelection({
+          selectedTable: occupied,
+          setSelectedTable: noop as any,
+          tableOrders: orders,
+          setCurrentView: noop as any,
+          order,
+          t,
+        }),
+      { initialProps: { orders: served } },
+    );
+    rerender({ orders: none });
+    expect(toast.warning).not.toHaveBeenCalledWith('tableOccupiedNoOrders');
+  });
+});
+
 describe('useTableSelection — reservation seat & manual lock', () => {
   it('handleReservationSeated flips to OCCUPIED, prefills customer, suppresses the no-orders warning', () => {
     // tableOrders empty: without the skip-ref the load effect would warn.
