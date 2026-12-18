@@ -44,7 +44,7 @@
     "COMBO_ITEM_UNAVAILABLE": "Bu kombo için seçtiğiniz ürünlerden biri şu an mevcut değil.",
     "TWO_FACTOR_REQUIRED": "İki adımlı doğrulama kodunu girin.",
     "TWO_FACTOR_INVALID": "Doğrulama kodu hatalı ya da daha önce kullanıldı.",
-    "PACKAGE_REQUIRED": "Deneme süreniz bitti. Devam etmek için Mağaza'dan bir paket seçin."
+    "PACKAGE_REQUIRED": "Aktif paketiniz yok. Yeni sipariş ve değişiklik için Mağaza'dan bir paket seçin; açık hesapları yine kapatabilirsiniz."
   },
   "errors": {
     "title": "Hata",

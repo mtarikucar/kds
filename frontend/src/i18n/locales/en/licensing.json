@@ -107,7 +107,7 @@
     },
     "semt": {
       "title": "Semt (coming soon)",
-      "description": "The independent delivery platform. When the integration is ready it will be included in the delivery package free of charge.",
+      "description": "The independent delivery platform. When the integration is ready it will be included in the Pro package at no extra cost.",
       "badge": "Coming soon · Free"
     },
     "coupon": {
@@ -278,7 +278,7 @@
       "trial": "New accounts get Pro free for 14 days."
     },
     "trialEnded": "Your 14-day trial has ended. Your data is safe and you can still view it; pick a package below to take orders and make changes again.",
-    "lockedBanner": "Your trial has ended: pick a package to take orders and make changes. See packages",
+    "lockedBanner": "Your trial has ended: pick a package to take new orders and make changes; you can still close open bills. See packages",
     "trialEndingBanner": "{{count}} days left in your trial. Pick your package to keep going without interruption.",
     "starter": {
       "title": "Starter",

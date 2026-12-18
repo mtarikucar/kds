@@ -44,7 +44,7 @@
     "COMBO_ITEM_UNAVAILABLE": "One of the items you chose for this combo is currently unavailable.",
     "TWO_FACTOR_REQUIRED": "Enter your two-step verification code.",
     "TWO_FACTOR_INVALID": "The verification code is wrong or already used.",
-    "PACKAGE_REQUIRED": "Your trial has ended. Pick a package in the Store to keep going."
+    "PACKAGE_REQUIRED": "You have no active package. Pick one in the Store to take new orders and make changes; you can still close open bills."
   },
   "errors": {
     "title": "Error",

@@ -1,5 +1,9 @@
 import { HttpException } from "@nestjs/common";
-import { PackageAccessGuard, isAllowlistedWrite } from "./package-access.guard";
+import {
+  PackageAccessGuard,
+  isAllowlistedWrite,
+  isSettlingWrite,
+} from "./package-access.guard";
 
 function ctx(req: any) {
   return {
@@ -41,6 +45,40 @@ describe("PackageAccessGuard (no free package after the trial)", () => {
     expect((err as HttpException).getResponse()).toMatchObject({
       code: "PACKAGE_REQUIRED",
     });
+  });
+
+  it("lets a lapsed tenant close bills that were already open", async () => {
+    const g = new PackageAccessGuard(reflector as any, features({}) as any);
+    for (const url of [
+      "/api/orders/o-1/payments",
+      "/api/orders/o-1/payments/split",
+      "/api/orders/o-1/payments/items",
+      "/api/kds/orders/o-1/status",
+      "/api/kds/order-items/i-1/status",
+      "/api/orders/sync-table-statuses",
+      "/api/tables/t-9/status",
+      "/api/self-pay/bank-unresolved/SPabc/paid",
+    ]) {
+      await expect(g.canActivate(ctx(post(url)))).resolves.toBe(true);
+    }
+    await expect(
+      g.canActivate(
+        ctx({
+          method: "PATCH",
+          originalUrl: "/api/orders/o-1/status",
+          user: { tenantId: "t-1" },
+        }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it("still refuses new orders, edits and write-offs after the lock", () => {
+    expect(isSettlingWrite("/api/orders")).toBe(false);
+    expect(isSettlingWrite("/api/orders/o-1")).toBe(false);
+    expect(isSettlingWrite("/api/orders/o-1/payments/write-off")).toBe(false);
+    expect(isSettlingWrite("/api/orders/o-1/payments/deposit")).toBe(false);
+    expect(isSettlingWrite("/api/menu/products")).toBe(false);
+    expect(isSettlingWrite("/api/orders/o-1/payments?x=1")).toBe(true);
   });
 
   it("keeps reads open so a lapsed tenant still sees its data", async () => {

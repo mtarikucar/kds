@@ -327,16 +327,16 @@ describe("the shipped à-la-carte catalog", () => {
   });
 
   it("keeps every description's licence sentence — a one-time price is not forever", () => {
-    // K21/§8 Risk 3: paying ₺4.000 once and then letting the licence lapse
+    // K21/§8 Risk 3: paying once and then letting the Standart/Pro package lapse
     // DARKENS the module (plan-projector.service.ts:282). The five locale
     // descriptions are the only place the customer is told before they pay.
     const card = ALACARTE_CATALOG_BY_CODE.get("module_personnel_card_shift")!;
     const promises: Record<string, RegExp> = {
-      tr: /lisansınız aktif olduğu sürece geçerlidir/i,
-      en: /as long as your licence is active/i,
-      ru: /пока действует ваша лицензия/i,
-      ar: /ما دام ترخيصك ساريًا/,
-      uz: /litsenziyangiz faol bo'lgunicha amal qiladi/i,
+      tr: /Standart ya da Pro paketiniz aktif olduğu sürece geçerlidir/i,
+      en: /as long as your Standard or Pro package is active/i,
+      ru: /пока действует ваш пакет Standart или Pro/i,
+      ar: /ما دامت باقة Standart أو Pro سارية/,
+      uz: /Standart yoki Pro paketingiz faol bo'lgunicha amal qiladi/i,
     };
     for (const [locale, pattern] of Object.entries(promises)) {
       expect(card.i18n[locale].description).toMatch(pattern);

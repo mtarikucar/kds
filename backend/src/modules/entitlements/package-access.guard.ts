@@ -44,6 +44,35 @@ export const PACKAGE_ACCESS_WRITE_ALLOWLIST: readonly string[] = [
   "/api/v1/webhooks",
 ];
 
+/**
+ * Settling what is already open stays allowed after the lock. A trial can
+ * end mid-service with guests still at their tables: refusing their payment
+ * would leave food served and unpaid, cash in the drawer with no record, and
+ * the table stuck "occupied". So a lapsed tenant may still take payment on an
+ * existing order, move existing orders through the kitchen and free tables;
+ * it cannot open a new order, edit the menu or change anything else.
+ */
+export const PACKAGE_ACCESS_SETTLE_PATTERNS: readonly RegExp[] = [
+  // POST /api/orders/:id/payments, /split, /items
+  /^\/api\/orders\/[^/]+\/payments(\/(split|items))?$/,
+  // PATCH /api/orders/:id/status (served / paid / completed)
+  /^\/api\/orders\/[^/]+\/status$/,
+  // Kitchen display moves on existing orders and items.
+  /^\/api\/kds\/orders\/[^/]+\/status$/,
+  /^\/api\/kds\/order-items\/[^/]+\/status$/,
+  // Free the table once its bill is closed (POS does this right after payment).
+  /^\/api\/tables\/[^/]+\/status$/,
+  // Recompute table occupancy after the bills are closed.
+  /^\/api\/orders\/sync-table-statuses$/,
+  // Staff confirms a QR bank-POS payment the bank never reported back on.
+  /^\/api\/self-pay\/bank-unresolved\/[^/]+\/(paid|not-paid)$/,
+];
+
+export function isSettlingWrite(path: string): boolean {
+  const p = (path ?? "").split("?")[0].replace(/\/+$/, "");
+  return PACKAGE_ACCESS_SETTLE_PATTERNS.some((re) => re.test(p));
+}
+
 export const PACKAGE_REQUIRED_CODE = "PACKAGE_REQUIRED";
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -77,7 +106,8 @@ export class PackageAccessGuard implements CanActivate {
     if (READ_METHODS.has(String(req.method ?? "GET").toUpperCase())) {
       return true;
     }
-    if (isAllowlistedWrite(req.originalUrl ?? req.url ?? "")) return true;
+    const path = req.originalUrl ?? req.url ?? "";
+    if (isAllowlistedWrite(path) || isSettlingWrite(path)) return true;
 
     const set = await this.entitlements.getForTenant(tenantId, null);
     const features = set.features ?? {};
@@ -92,7 +122,7 @@ export class PackageAccessGuard implements CanActivate {
         statusCode: HttpStatus.PAYMENT_REQUIRED,
         code: PACKAGE_REQUIRED_CODE,
         message:
-          "Deneme süreniz bitti. Devam etmek için Mağaza'dan bir paket seçin.",
+          "Aktif paketiniz yok. Yeni sipariş ve değişiklik için Mağaza'dan bir paket seçin; açık hesapları kapatabilir, verilerinizi görebilirsiniz.",
       },
       HttpStatus.PAYMENT_REQUIRED,
     );
