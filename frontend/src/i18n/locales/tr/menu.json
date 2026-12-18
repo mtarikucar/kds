@@ -282,7 +282,9 @@
       "willCreate": "Yine de eklenecek ✓",
       "was": "şu an {{p}}",
       "priceOnlyHint": "Bu satırda yalnızca fiyat güncellenecek — açıklama ve KDV değişmeyecek"
-    }
+    },
+    "chooseFilesOrPdf": "Fotoğraf veya PDF seç",
+    "digitizePdf": "PDF'i dijitalleştir"
   },
   "source": {
     "hint": "Menünüzün bulunduğu sayfanın adresini yapıştırın ya da PDF / Excel / CSV dosyanızı yükleyin (en fazla 10 MB). Tüm ürünler çıkarılıp önünüze gelir.",

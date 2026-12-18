@@ -282,7 +282,9 @@
       "willCreate": "Will be added ✓",
       "was": "currently {{p}}",
       "priceOnlyHint": "Only the price will be updated on this row — description and VAT stay unchanged"
-    }
+    },
+    "chooseFilesOrPdf": "Choose photos or a PDF",
+    "digitizePdf": "Digitise the PDF"
   },
   "source": {
     "hint": "Paste the address of the page your menu is on, or upload your PDF / Excel / CSV file (up to 10 MB). Every product is extracted and lands in front of you for review.",

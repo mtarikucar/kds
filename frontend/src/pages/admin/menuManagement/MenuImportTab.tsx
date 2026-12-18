@@ -9,11 +9,14 @@ import {
   X,
   CheckCircle2,
   AlertTriangle,
+  FileText,
 } from "lucide-react";
 import { Button } from "../../../components/ui/Button";
 import FeatureGate from "../../../components/subscriptions/FeatureGate";
 import {
   useParseMenuPhotos,
+  useParseMenuSource,
+  useMenuImportStatus,
   useCommitMenuImport,
   type MenuImportDraft,
   type MenuImportCommitSummary,
@@ -41,18 +44,30 @@ export default function MenuImportTab({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation(["menu", "common"]);
-  const parse = useParseMenuPhotos();
+  const parsePhotos = useParseMenuPhotos();
+  const parseSource = useParseMenuSource();
+  const parse = { isPending: parsePhotos.isPending || parseSource.isPending };
+  // The business's one free AI import: while it is unused the capture step
+  // must NOT sit behind the paid-feature gate, or a brand-new restaurant
+  // is shown a purchase screen on the very step that gets it started.
+  const { data: importStatus } = useMenuImportStatus();
+  const freeImport = !!importStatus?.welcomeAvailable;
   const commit = useCommitMenuImport();
   const controls = useMenuDraft();
   const { draft, setDraft } = controls;
 
   const [photos, setPhotos] = useState<File[]>([]);
+  // A PDF menu goes through the source parser (one document, not photos).
+  const [pdf, setPdf] = useState<File | null>(null);
   const [summary, setSummary] = useState<MenuImportCommitSummary | null>(null);
   // Snapshotted from controls.withheldCounts at the moment of commit — the
   // server's own productsSkipped is structurally always 0 (SKIP rows never
   // leave the browser), so it can't be used to tell the operator what
   // didn't happen. This is computed client-side instead.
-  const [withheld, setWithheld] = useState<{ skipped: number; ambiguous: number } | null>(null);
+  const [withheld, setWithheld] = useState<{
+    skipped: number;
+    ambiguous: number;
+  } | null>(null);
 
   // One object URL per File, revoked when the photo set changes/unmounts —
   // creating them inline in render leaked a blob URL on every render.
@@ -72,15 +87,28 @@ export default function MenuImportTab({
 
   const addPhotos = (files: FileList | null) => {
     if (!files) return;
-    const imgs = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const all = Array.from(files);
+    const pdfFile = all.find(
+      (f) =>
+        f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
+    );
+    if (pdfFile) {
+      setPdf(pdfFile);
+      setPhotos([]);
+      return;
+    }
+    const imgs = all.filter((f) => f.type.startsWith("image/"));
+    setPdf(null);
     setPhotos((prev) => [...prev, ...imgs].slice(0, 10));
   };
 
   const handleParse = async () => {
-    if (!photos.length) return;
+    if (!photos.length && !pdf) return;
     setSummary(null);
     try {
-      const result: MenuImportDraft = await parse.mutateAsync(photos);
+      const result: MenuImportDraft = pdf
+        ? await parseSource.mutateAsync({ file: pdf })
+        : await parsePhotos.mutateAsync(photos);
       setDraft(result);
     } catch {
       /* toast handled in the hook */
@@ -121,7 +149,10 @@ export default function MenuImportTab({
       // deliberate, completed choice.
       const remaining = controls.draftAfterCommit(result.failures);
       setDraft(remaining);
-      if (!remaining) setPhotos([]);
+      if (!remaining) {
+        setPhotos([]);
+        setPdf(null);
+      }
       if (result.failures.length === 0) {
         toast.success(
           t("menu:import.done", "{{count}} ürün oluşturuldu", {
@@ -144,9 +175,110 @@ export default function MenuImportTab({
   const reset = () => {
     setDraft(null);
     setPhotos([]);
+    setPdf(null);
     setSummary(null);
     setWithheld(null);
   };
+
+  const capture = (
+    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6">
+      <div className="flex flex-wrap gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
+          <Camera className="h-4 w-4" />
+          {t("menu:import.takePhoto", "Fotoğraf çek")}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            multiple
+            className="hidden"
+            onChange={(e) => addPhotos(e.target.files)}
+          />
+        </label>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
+          <Upload className="h-4 w-4" />
+          {t("menu:import.chooseFilesOrPdf", "Fotoğraf veya PDF seç")}
+          <input
+            type="file"
+            accept="image/*,application/pdf,.pdf"
+            multiple
+            className="hidden"
+            onChange={(e) => addPhotos(e.target.files)}
+          />
+        </label>
+      </div>
+
+      {pdf && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200">
+            <FileText className="h-4 w-4 text-primary-600" />
+            {pdf.name}
+            <button
+              type="button"
+              onClick={() => setPdf(null)}
+              className="text-gray-400 hover:text-red-600"
+              aria-label={t("common:buttons.remove", "Kaldır")}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </span>
+          <Button onClick={handleParse} disabled={parse.isPending}>
+            {parse.isPending ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {t("menu:import.reading", "Menü okunuyor…")}
+              </>
+            ) : (
+              <>
+                <Sparkles className="mr-2 h-4 w-4" />
+                {t("menu:import.digitizePdf", "PDF'i dijitalleştir")}
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {photos.length > 0 && (
+        <>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {photos.map((_f, i) => (
+              <div key={i} className="relative">
+                <img
+                  src={photoUrls[i]}
+                  alt=""
+                  className="h-24 w-24 rounded-md object-cover ring-1 ring-gray-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
+                  className="absolute -right-2 -top-2 rounded-full bg-white p-0.5 text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Button onClick={handleParse} disabled={parse.isPending}>
+              {parse.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("menu:import.reading", "Menü okunuyor…")}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  {t("menu:import.digitize", "Dijitalleştir ({{n}} foto)", {
+                    n: photos.length,
+                  })}
+                </>
+              )}
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -164,79 +296,15 @@ export default function MenuImportTab({
       </div>
 
       {/* ── Step 1: capture (PRO+ gated — the /parse endpoint 403s below this plan) ── */}
-      {!draft && !summary && (
-        <FeatureGate feature="aiContentGeneration" showUpgradePrompt>
-          <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6">
-            <div className="flex flex-wrap gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
-                <Camera className="h-4 w-4" />
-                {t("menu:import.takePhoto", "Fotoğraf çek")}
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => addPhotos(e.target.files)}
-                />
-              </label>
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50">
-                <Upload className="h-4 w-4" />
-                {t("menu:import.chooseFiles", "Dosya seç")}
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => addPhotos(e.target.files)}
-                />
-              </label>
-            </div>
-
-            {photos.length > 0 && (
-              <>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {photos.map((_f, i) => (
-                    <div key={i} className="relative">
-                      <img
-                        src={photoUrls[i]}
-                        alt=""
-                        className="h-24 w-24 rounded-md object-cover ring-1 ring-gray-200"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPhotos((p) => p.filter((_, j) => j !== i))
-                        }
-                        className="absolute -right-2 -top-2 rounded-full bg-white p-0.5 text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-4">
-                  <Button onClick={handleParse} disabled={parse.isPending}>
-                    {parse.isPending ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t("menu:import.reading", "Menü okunuyor…")}
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        {t("menu:import.digitize", "Dijitalleştir ({{n}} foto)", {
-                          n: photos.length,
-                        })}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        </FeatureGate>
-      )}
+      {!draft &&
+        !summary &&
+        (freeImport ? (
+          capture
+        ) : (
+          <FeatureGate feature="aiContentGeneration" showUpgradePrompt>
+            {capture}
+          </FeatureGate>
+        ))}
 
       {/* ── Step 2: review grid (ungated — commit itself never checks the plan) ── */}
       {draft && (
