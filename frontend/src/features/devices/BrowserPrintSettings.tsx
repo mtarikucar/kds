@@ -3,7 +3,8 @@ import { toast } from 'sonner';
 import { Printer } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/Button';
-import { BrowserPrint } from '@/lib/browserPrint';
+import { BrowserPrint, isAndroidShell } from '@/lib/browserPrint';
+import { useState } from 'react';
 import { useUiStore } from '@/store/uiStore';
 import type { ReceiptSnapshot } from '@/types/hardware';
 
@@ -24,6 +25,56 @@ const SAMPLE: ReceiptSnapshot = {
  * Web tills (no desktop app): print receipts and kitchen tickets through
  * the browser's print dialog. Stored per device.
  */
+export const ANDROID_APK_URL =
+  'https://github.com/mtarikucar/kds/releases/download/android-pos-latest/hummytummy-pos.apk';
+
+interface AndroidPrinterApi {
+  printerName?: () => string;
+  listPrinters?: () => string;
+  setPrinter?: (address: string) => void;
+}
+
+function AndroidPrinterPicker() {
+  const api = (window as unknown as { HummyAndroid?: AndroidPrinterApi }).HummyAndroid;
+  const [current, setCurrent] = useState(() => api?.printerName?.() ?? '');
+  let paired: { name: string; address: string }[] = [];
+  try {
+    paired = JSON.parse(api?.listPrinters?.() ?? '[]');
+  } catch {
+    paired = [];
+  }
+  return (
+    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm">
+      <p className="font-medium text-emerald-900">
+        Android uygulaması: fişler yazdırma penceresi olmadan basılır.
+      </p>
+      <p className="mt-1 text-emerald-800">
+        Yazıcı: {current || 'bulunamadı'}
+        {current ? '' : ' (dahili yazıcı yoksa aşağıdan eşleşmiş bir Bluetooth yazıcı seçin)'}
+      </p>
+      {paired.length > 0 && (
+        <select
+          className="mt-2 w-full rounded border border-emerald-300 bg-white p-2"
+          defaultValue=""
+          onChange={(e) => {
+            api?.setPrinter?.(e.target.value);
+            setCurrent(api?.printerName?.() ?? '');
+          }}
+        >
+          <option value="" disabled>
+            Bluetooth yazıcı seç…
+          </option>
+          {paired.map((d) => (
+            <option key={d.address} value={d.address}>
+              {d.name} ({d.address})
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
 export default function BrowserPrintSettings() {
   const receipts = useUiStore((s) => s.browserPrintReceipts);
   const kitchen = useUiStore((s) => s.browserPrintKitchen);
@@ -42,6 +93,8 @@ export default function BrowserPrintSettings() {
           yalnızca bu cihaz için geçerlidir.
         </p>
       </div>
+
+      {isAndroidShell() && <AndroidPrinterPicker />}
 
       <label className="flex items-center justify-between gap-4">
         <span>
@@ -101,6 +154,15 @@ export default function BrowserPrintSettings() {
           </Link>{' '}
           kurun: yazdırma penceresi olmadan, sessizce basar.
         </p>
+        {!isAndroidShell() && (
+          <p className="mt-1">
+            Sunmi, iMin gibi yazıcılı Android el terminali ya da Android tablet için{' '}
+            <a href={ANDROID_APK_URL} className="font-medium text-primary-600 underline">
+              HummyTummy Android uygulamasını
+            </a>{' '}
+            cihaza indirip kurun: dahili yazıcıya (veya eşleşmiş Bluetooth fiş yazıcısına) doğrudan basar.
+          </p>
+        )}
       </div>
     </div>
   );

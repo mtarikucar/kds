@@ -1,4 +1,5 @@
 import type { KitchenTicketSnapshot, ReceiptSnapshot } from '../types/hardware';
+import { encodeKitchenTicket, encodeReceipt, toBase64 } from './escposEncoder';
 
 /**
  * Printing from the browser, for tills that don't run the desktop app.
@@ -174,8 +175,58 @@ export function printHtml(html: string): Promise<void> {
   });
 }
 
+/**
+ * The HummyTummy Android app (apps/android-pos) exposes the till's built-in
+ * printer (Sunmi "InnerPrinter" virtual Bluetooth, or a paired Bluetooth
+ * receipt printer) as `window.HummyAndroid`. When present, print raw ESC/POS
+ * there: silent, no dialog.
+ */
+interface HummyAndroidBridge {
+  printEscPos(base64: string, callbackId: string): void;
+  printerName?(): string;
+}
+
+function androidBridge(): HummyAndroidBridge | null {
+  const w = window as unknown as { HummyAndroid?: HummyAndroidBridge };
+  return w.HummyAndroid && typeof w.HummyAndroid.printEscPos === 'function' ? w.HummyAndroid : null;
+}
+
+export const isAndroidShell = (): boolean => androidBridge() !== null;
+
+let nextCallback = 0;
+export function printViaAndroid(bytes: Uint8Array): Promise<void> {
+  const bridge = androidBridge();
+  if (!bridge) return Promise.reject(new Error('Android app not present'));
+  const w = window as unknown as {
+    __hummyPrintResult?: (id: string, ok: boolean, message: string) => void;
+    __hummyPrintPending?: Record<string, { resolve: () => void; reject: (e: Error) => void }>;
+  };
+  w.__hummyPrintPending ??= {};
+  w.__hummyPrintResult ??= (id, ok, message) => {
+    const p = w.__hummyPrintPending?.[id];
+    if (!p) return;
+    delete w.__hummyPrintPending![id];
+    if (ok) p.resolve();
+    else p.reject(new Error(message || 'Yazdırılamadı'));
+  };
+  const id = `p${Date.now()}_${nextCallback++}`;
+  return new Promise<void>((resolve, reject) => {
+    w.__hummyPrintPending![id] = { resolve, reject };
+    setTimeout(() => {
+      if (w.__hummyPrintPending?.[id]) {
+        delete w.__hummyPrintPending[id];
+        reject(new Error('Yazıcı yanıt vermedi'));
+      }
+    }, 20_000);
+    bridge.printEscPos(toBase64(bytes), id);
+  });
+}
+
 export const BrowserPrint = {
-  printReceipt: (r: ReceiptSnapshot, width?: PaperWidth) => printHtml(renderReceiptHtml(r, width)),
+  printReceipt: (r: ReceiptSnapshot, width?: PaperWidth) =>
+    isAndroidShell() ? printViaAndroid(encodeReceipt(r, width)) : printHtml(renderReceiptHtml(r, width)),
   printKitchenTicket: (k: KitchenTicketSnapshot, width?: PaperWidth) =>
-    printHtml(renderKitchenTicketHtml(k, width)),
+    isAndroidShell()
+      ? printViaAndroid(encodeKitchenTicket(k, width))
+      : printHtml(renderKitchenTicketHtml(k, width)),
 };
