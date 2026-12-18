@@ -8,230 +8,77 @@ import { Callout } from 'nextra/components'
 # Ürünler (Katalog)
 
 **Menü yolu:** Sol menü → Marketplace &nbsp;•&nbsp; **URL:** `/admin/marketplace`
-**Erişim:** ADMIN, MANAGER • **Gerekli modül:** Yok — Marketplace ücretsiz çekirdekte açıktır
+**Erişim:** ADMIN, MANAGER • **Gerekli paket:** Yok — Marketplace denemede, her pakette ve salt okunur hesapta açıktır
 
 Marketplace'te satın alabileceğiniz her kalem aşağıda tek tek anlatılmıştır. Her
 kartta: **ne işe yarar**, **fiyat**, **yıllık mı tek seferlik mi** ve varsa
-**bağımlılık**. Çekirdek (POS, KDS, menü, masa, QR menü, kasa, temel raporlar,
-ekip yönetimi) zaten süresiz ücretsizdir ve burada satılmaz.
+**bağımlılık**. Ücretsiz paket yoktur; her yeni hesap 14 gün Pro'yu ücretsiz
+dener, sonra aşağıdaki üç paketten birini seçer.
 
 <Callout type="info">
   Satın alma yolu her kalem için aynıdır: Marketplace'te sepete ekleyin →
   PayTR ile ödeyin → hak otomatik etkinleşir. Adım adım anlatım için
   [Satın Alma Akışı](/tr/marketplace/purchase-flow). Fiyatlar TRY, KDV dahil;
-  yıllık kalemler bir lisans dönemi (yıl) içindir ve yıl içinde alındığında yıl
+  paketler yıllık ya da aylık, ekler yıllık ödenir; yıllık kalemler ve yıl içinde alındığında yıl
   dönümünüze kalan gün kadar orantılı fiyatlanır.
 </Callout>
 
 ---
 
-## Lisans
+## Paketler
 
-### Bakım, Destek ve Güncelleme
+Her paket bir alttakinin her şeyini içerir. Paket yıllık ya da aylık
+ödenebilir; satın aldığınız gün hesabınızın yıl dönümü olur.
 
-Ücretli modülleri **satın alabilmek ve kullanabilmek** için gereken yıllık
-lisans. Satın aldığınız gün hesabınızın değişmez **yıl dönümü** olur; sonradan
-aldığınız her yıllık kalem bu tarihe orantılı fiyatlanır.
+### Başlangıç
+
+Tek işletme için temel POS: POS ve adisyon, mutfak ekranı (KDS), menü
+yönetimi, masa ve kat planı, QR menü, kasa ve nakit, temel raporlar, ekip ve
+rol yönetimi, müşteriler, cihaz ve şube paneli, özel marka. Tüm güncellemeler ve
+günlük yedekleme dahildir. Kullanıcı, masa, ürün ve sipariş sınırsızdır.
 
 | Alan | Değer |
 | --- | --- |
-| Tür | Lisans |
-| Fatura | Yıllık |
-| Fiyat | ₺4.900,00 |
-| Ne işe yarar | Ücretli modül, entegrasyon ve kapasite kalemlerinin ön koşulu |
+| Fatura | Yıllık ya da aylık |
+| Fiyat | ₺4.200,00/yıl · ₺420,00/ay |
 | Bağımlılık | — |
 
-<Callout type="warning">
-  Lisans yalnızca bir satın alma kapısı değildir: lisans dönemi bittiğinde
-  lisansa bağlı modüllerin hakları da bastırılır. Ücretsiz çekirdek bundan
-  etkilenmez, verileriniz silinmez.
+### Standart
+
+Başlangıç'taki her şey + gelişmiş raporlar ve menü mühendisliği, rezervasyon
+sistemi ve online rezervasyon sayfası, personel/vardiya/puantaj, kendi e-Fatura
+entegratörünüzle bağlantı (Nilvera, Paraşüt, Foriba, Logo; kontör
+entegratörünüzden alınır), öncelikli destek.
+
+| Alan | Değer |
+| --- | --- |
+| Fatura | Yıllık ya da aylık |
+| Fiyat | ₺5.900,00/yıl · ₺590,00/ay |
+| Başlangıç'tan geçişte | Yalnız fark (₺1.700/yıl), yıl dönümüne kalan gün kadar |
+
+### Pro
+
+Standart'taki her şey + stok, reçete ve maliyet takibi; Yemeksepeti, Getir,
+Trendyol Yemek ve Migros Yemek siparişleri tek ekranda (her platformun onayı
+tamamlanınca açılır); AI Menü Stüdyosu (görsel, video, 3D, menü OCR; üretimler
+kontörle); müşteri / partner ekranı API'si; API ve webhook erişimi.
+
+| Alan | Değer |
+| --- | --- |
+| Fatura | Yıllık ya da aylık |
+| Fiyat | ₺9.900,00/yıl · ₺990,00/ay |
+| Standart'tan geçişte | Yalnız fark (₺4.000/yıl), yıl dönümüne kalan gün kadar |
+
+<Callout type="info">
+  **Kurucu fiyatı:** ilk 10 işletmeye, 31 Ocak 2027'ye kadar, Pro'nun ilk yılı
+  **₺4.990** (yalnız yıllık; ikinci yıl ₺6.950). Mağazada **KURUCU** kodunu girin.
 </Callout>
 
 ---
 
-## Modüller
+## Ekler
 
-Aşağıdaki modüllerin tamamı **yıllık**tır ve **Bakım, Destek ve Güncelleme** gerektirir.
-
-### Gelişmiş Rapor & Analitik
-
-Detaylı satış, ürün, personel ve müşteri analitiği; muhasebe back-office ve
-e-belge ayarları.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺1.290,00 |
-| Ne işe yarar | Gelişmiş rapor setini ve muhasebe back-office'i açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### Stok & Maliyet Yönetimi
-
-Reçete, stok sayımı, satın alma siparişi, fire takibi, tedarikçi yönetimi ve
-şubeler arası transfer.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺3.900,00 |
-| Ne işe yarar | Stok ve maliyet takibini açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### Rezervasyon Sistemi
-
-Rezervasyon takvimi, müsaitlik hesabı, halka açık online rezervasyon sayfası ve
-personel rezervasyon girişi.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺990,00 |
-| Ne işe yarar | Rezervasyon sistemini açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### Personel Yönetimi
-
-Puantaj, vardiya planlama, vardiya değişimi ve personel performans takibi.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺990,00 |
-| Ne işe yarar | Personel yönetimi modülünü açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### Kartlı Vardiya (tek seferlik)
-
-Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart
-okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı Personel Yönetimi
-modülündeki kayıtların üstüne yazılır.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | **Tek seferlik** |
-| Fiyat | ₺4.000,00 |
-| Ne işe yarar | RFID kart okutarak giriş-çıkış damgalama |
-| Bağımlılık | **Personel Yönetimi** + aktif lisans |
-
-<Callout type="warning">
-  Yenileme ücreti yoktur, ancak **lisansınız sönerse erişim kapanır**. Sahiplik
-  kaydınız ve kart atamalarınız silinmez; lisans geri geldiğinde modül yeniden
-  açılır.
-</Callout>
-
-### AI Menü Stüdyosu
-
-Yapay zekâ ile ürün fotoğrafı, video ve 3D model üretimi; menü OCR içe aktarma.
-Üretimler **kontörle** harcanır.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺1.990,00 |
-| Ne işe yarar | AI içerik üretimini ve menü OCR'ını açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-<Callout type="info">
-  Modülün kendisi üretim hakkı vermez; her üretim kontörden düşer. Kontör
-  paketleri aşağıdaki **Kontörler** bölümünde listelenir.
-</Callout>
-
-### API & Webhook Erişimi
-
-Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir. İşletmelere REST API anahtarı verilmez; menünüzü harici ekranlarda göstermek için ayrı **Partner Ekran API** kalemi vardır.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺2.490,00 |
-| Ne işe yarar | Giden webhook'ları açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-<Callout type="info">
-  Webhook'ların teknik kullanımı için geliştirici dokümanına bakın:
-  [Marketplace API](https://developer.hummytummy.com/tr/developer/marketplace-api).
-</Callout>
-
-### Partner Ekran API
-
-Üçüncü taraf ekranların (masa tabletleri, harici menü ekranları) menünüzü
-göstermesi için ekran bazlı API erişimi.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | ₺1.990,00 |
-| Ne işe yarar | Harici ekran API'sini açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### Öncelikli Destek
-
-Destek taleplerinizde öncelikli sıra.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Modül |
-| Fatura | Yıllık |
-| Fiyat | **Bakım, Destek ve Güncelleme kalemine dahil** |
-| Ne işe yarar | Öncelikli destek sırasını açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
----
-
-## Entegrasyonlar
-
-Entegrasyonların tamamı **yıllık**tır ve **Bakım, Destek ve Güncelleme** gerektirir.
-
-### Paket Servis Entegrasyonları
-
-| Alan | Değer |
-|---|---|
-| Kod | `delivery_platforms` |
-| Tür | Entegrasyon |
-| Faturalama | Yıllık |
-| Fiyat | ₺2.499,00 |
-| Lisans gerekir | Evet |
-
-Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek pakette gelir. Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır ve siparişleri otomatik olarak POS ve mutfağa düşer. platform başına ayrı ücret yoktur. **Semt** entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.
-
-<Callout type="info">
-  Dört teslimat platformunu da aynı anda kullanabilirsiniz; siparişler yan yana
-  tek bir akışta toplanır.
-</Callout>
-
-### e-Fatura (Nilvera)
-
-Satış faturalarınızın Nilvera üzerinden e-Fatura / e-Arşiv olarak GİB'e
-gönderilmesi.
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Entegrasyon |
-| Fatura | Yıllık |
-| Fiyat | **Bakım, Destek ve Güncelleme kalemine dahil** |
-| Ne işe yarar | e-Fatura / e-Arşiv gönderimini açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
-
-### ÖKC / Yazarkasa (Hugin)
-
-Hugin yazarkasa ile entegre fiş kesimi ve mali rapor senkronizasyonu (Local
-Bridge üzerinden).
-
-| Alan | Değer |
-| --- | --- |
-| Tür | Entegrasyon |
-| Fatura | Yıllık |
-| Fiyat | ₺2.990,00 |
-| Ne işe yarar | Hugin yazarkasa entegrasyonunu açar |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
+Herhangi bir paketin üzerine alınır.
 
 ### Çağrı-ID Entegrasyonu
 
@@ -239,11 +86,9 @@ Gelen telefon çağrılarında müşteriyi otomatik tanıma ve tek tıkla sipari
 
 | Alan | Değer |
 | --- | --- |
-| Tür | Entegrasyon |
 | Fatura | Yıllık |
 | Fiyat | ₺1.490,00 |
-| Ne işe yarar | Bulut santralden gelen çağrıda otomatik müşteri tanıma |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
+| Bağımlılık | Herhangi bir paket |
 
 ### SMS Bildirimleri
 
@@ -251,11 +96,37 @@ Sipariş ve rezervasyon SMS'leri. Gönderimler **kontörle** harcanır.
 
 | Alan | Değer |
 | --- | --- |
-| Tür | Entegrasyon |
 | Fatura | Yıllık |
 | Fiyat | ₺990,00 |
-| Ne işe yarar | SMS gönderimini açar (kontör ayrıca alınır) |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
+| Bağımlılık | Herhangi bir paket (kontör ayrıca alınır) |
+
+### Kartlı Vardiya (tek seferlik)
+
+Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart
+okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı personel yönetimindeki
+kayıtların üstüne yazılır.
+
+| Alan | Değer |
+| --- | --- |
+| Fatura | **Tek seferlik** |
+| Fiyat | ₺4.000,00 |
+| Bağımlılık | **Standart** ya da **Pro** paket |
+
+<Callout type="warning">
+  Yenileme ücreti yoktur, ancak **paketiniz sönerse erişim kapanır**. Kart
+  atamalarınız silinmez; paket geri geldiğinde yeniden açılır.
+</Callout>
+
+### ÖKC / Yazarkasa (Hugin) — yakında
+
+Hugin yazarkasa ile entegre fiş kesimi ve mali rapor senkronizasyonu. Henüz
+satışta değildir; ücretsiz ön kayıt bırakabilirsiniz.
+
+| Alan | Değer |
+| --- | --- |
+| Fatura | Yıllık |
+| Fiyat | ₺2.990,00 |
+| Durum | Ön kayıt |
 
 ---
 
@@ -263,7 +134,7 @@ Sipariş ve rezervasyon SMS'leri. Gönderimler **kontörle** harcanır.
 
 ### Ek Şube
 
-Hesabınıza bir şube daha ekler. **İlk şube ücretsizdir**; ikinci şubeden
+Hesabınıza bir şube daha ekler. **İlk şube pakete dahildir**; ikinci şubeden
 itibaren her şube için bir adet alınır. Aynı sepette birden fazla adet
 alabilirsiniz.
 
@@ -273,11 +144,11 @@ alabilirsiniz.
 | Fatura | Yıllık / adet |
 | Fiyat | ₺3.990,00 |
 | Ne işe yarar | Şube limitinizi **bir** artırır |
-| Bağımlılık | Bakım, Destek ve Güncelleme |
+| Bağımlılık | Herhangi bir paket |
 
 <Callout type="info">
-  Hesap başına en fazla **100** şube alınabilir. Şube panelini, şube seçiciyi ve
-  çoklu-lokasyon arayüzünü kullanmak ücretsizdir — ücretli olan **ikinci ve
+  Hesap başına en fazla **100** şube alınabilir. Şube paneli, şube seçici ve
+  çoklu-lokasyon arayüzü her pakette vardır — ayrıca ücretli olan **ikinci ve
   sonraki şubelerin kendisidir**.
 </Callout>
 
@@ -286,8 +157,8 @@ alabilirsiniz.
 ## Kontörler
 
 Kontörler **tek seferlik** alınır, **süresi yoktur** ve tükenene kadar
-geçerlidir. Kontörün kendisi lisans istemez, ancak bağlı olduğu kalem
-(AI Menü Stüdyosu / SMS Bildirimleri) lisans gerektirir.
+geçerlidir. AI kontörleri Pro paket (AI Menü Stüdyosu), SMS kontörü SMS
+Bildirimleri eki ister.
 
 ### 100 AI Görsel Kontörü
 
@@ -297,7 +168,7 @@ geçerlidir. Kontörün kendisi lisans istemez, ancak bağlı olduğu kalem
 | Fatura | **Tek seferlik** |
 | Fiyat | ₺690,00 |
 | Ne işe yarar | 100 adet AI görsel üretimi |
-| Bağımlılık | AI Menü Stüdyosu |
+| Bağımlılık | Pro paket (AI Menü Stüdyosu) |
 
 ### 20 AI Video Kontörü
 
@@ -307,7 +178,7 @@ geçerlidir. Kontörün kendisi lisans istemez, ancak bağlı olduğu kalem
 | Fatura | **Tek seferlik** |
 | Fiyat | ₺890,00 |
 | Ne işe yarar | 20 adet AI video üretimi |
-| Bağımlılık | AI Menü Stüdyosu |
+| Bağımlılık | Pro paket (AI Menü Stüdyosu) |
 
 ### 10 AI 3D Model Kontörü
 
@@ -317,7 +188,7 @@ geçerlidir. Kontörün kendisi lisans istemez, ancak bağlı olduğu kalem
 | Fatura | **Tek seferlik** |
 | Fiyat | ₺790,00 |
 | Ne işe yarar | 10 adet AI 3D model üretimi |
-| Bağımlılık | AI Menü Stüdyosu |
+| Bağımlılık | Pro paket (AI Menü Stüdyosu) |
 
 ### 500 SMS Kontörü
 
@@ -338,10 +209,11 @@ geçerlidir. Kontörün kendisi lisans istemez, ancak bağlı olduğu kalem
 
 ## Hizmet
 
-### Yerinde Kurulum & Eğitim (tek seferlik)
+### Yerinde Kurulum & Eğitim (tek seferlik) — yakında
 
 Bir HummyTummy teknisyeni mekânınıza gelir, tam gün kurulum ve cihaz devreye
-alma yapar, personelinizi eğitir.
+alma yapar, personelinizi eğitir. Henüz satışta değildir; ücretsiz ön kayıt
+bırakabilirsiniz.
 
 | Alan | Değer |
 | --- | --- |
@@ -353,8 +225,7 @@ alma yapar, personelinizi eğitir.
 
 <Callout type="warning">
   Bu kalem hesabınıza bir limit veya özellik eklemez; ödenir ve faturalanır ama
-  hak setinizi değiştirmez. Yıllık değil, **tek seferliktir** ve lisans
-  gerektirmez.
+  hak setinizi değiştirmez. Yıllık değil, **tek seferliktir**.
 </Callout>
 
 ### 3D Baskı Figür (tek seferlik)

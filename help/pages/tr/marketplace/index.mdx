@@ -1,6 +1,6 @@
 ---
 title: Marketplace
-description: HummyTummy Marketplace kataloğu — lisans, modüller, entegrasyonlar, kapasite, kontör ve hizmetler.
+description: HummyTummy Marketplace kataloğu — Başlangıç, Standart ve Pro paketleri, ekler, kontörler ve hizmetler.
 ---
 
 import { Callout, Cards } from 'nextra/components'
@@ -8,13 +8,12 @@ import { Callout, Cards } from 'nextra/components'
 # Marketplace
 
 **Menü yolu:** Sol menü → Marketplace &nbsp;•&nbsp; **URL:** `/admin/marketplace`
-**Erişim:** ADMIN, MANAGER (satın alma onayı yalnızca ADMIN) • **Gerekli modül:** Yok — Marketplace ücretsiz çekirdekte açıktır
+**Erişim:** ADMIN, MANAGER (satın alma onayı yalnızca ADMIN) • **Gerekli paket:** Yok — Marketplace denemede, her pakette ve salt okunur hesapta açıktır
 
-Marketplace, ücretsiz çekirdeğin üzerine **tek tek satın alabileceğiniz**
-kalemlerin kataloğudur. Çekirdek (POS, KDS, menü, masa, QR menü, kasa, temel
-raporlar, ekip yönetimi) süresiz ücretsizdir; buradan yalnızca ihtiyacınız olan
-**modülü**, **entegrasyonu**, **kapasiteyi**, **kontörü** veya **hizmeti**
-alırsınız.
+Marketplace, **paketinizi** (Başlangıç, Standart ya da Pro) ve onun üzerine
+**ekleri**, **kontörleri** ve **hizmetleri** satın aldığınız katalogdur. Ücretsiz
+paket yoktur; her yeni hesap 14 gün Pro'yu ücretsiz dener, sonra buradan paket
+seçer.
 
 Kart üzerinde kalemin ne işe yaradığını, fiyatını (₺) ve yıllık mı yoksa tek
 seferlik mi olduğunu görürsünüz. Satın aldığınızda verdiği hak (örneğin bir ek
@@ -22,17 +21,15 @@ seferlik mi olduğunu görürsünüz. Satın aldığınızda verdiği hak (örne
 özellik anında kullanılabilir hâle gelir.
 
 <Callout type="warning">
-  **Bakım, Destek ve Güncelleme** ücretli modüllerin ön koşuludur: hem satın almak hem
-  kullanmak için gerekir. Lisansınız yokken bir modülü sepete koyarsanız ekran
-  önce lisansı eklemenizi ister (`LICENSE_REQUIRED`). Kontör paketleri ve yerinde
-  kurulum hizmeti lisans istemez; ancak AI kontörleri **AI Menü Stüdyosu**,
-  SMS kontörü **SMS Bildirimleri** kalemine bağlıdır.
+  Ekler bir paketin üzerine alınır: paketiniz yokken bir eki sepete koyarsanız
+  ekran önce paket eklemenizi ister (`LICENSE_REQUIRED`). AI kontörleri **Pro**
+  paketi, SMS kontörü **SMS Bildirimleri** ekini ister.
 </Callout>
 
 <Callout type="info">
   Tüm fiyatlar **TRY** cinsindendir ve **KDV dahil** gösterilir. Ödemeler PayTR
-  üzerinden alınır. Yıllık kalemler yıl dönümünüze kalan gün kadar orantılı
-  fiyatlanır; ayrıntı için [Satın Alma Akışı](/tr/marketplace/purchase-flow).
+  üzerinden alınır. Paketler yıllık ya da aylık ödenir. Yıllık kalemler yıl dönümünüze kalan gün
+  kadar orantılı fiyatlanır; ayrıntı için [Satın Alma Akışı](/tr/marketplace/purchase-flow).
 </Callout>
 
 ## Katalogda gezin
@@ -44,41 +41,33 @@ seferlik mi olduğunu görürsünüz. Satın aldığınızda verdiği hak (örne
   <Cards.Card title="Ürünler (Katalog Detayları)" href="/tr/marketplace/products" arrow>
     Her kalem için ne işe yaradığı, fiyatı, neyi açtığı, yıllık/tek seferlik ve bağımlılık.
   </Cards.Card>
-  <Cards.Card title="Lisans ve Fiyatlandırma" href="/tr/plans" arrow>
-    Ücretsiz çekirdeğin kapsamı, lisans ve faturalama kuralları.
+  <Cards.Card title="Paketler ve Fiyatlar" href="/tr/plans" arrow>
+    Paketlerin kapsamı, 14 günlük deneme ve faturalama kuralları.
   </Cards.Card>
 </Cards>
 
 ## Katalog özeti
 
 Satın alabileceğiniz tüm kalemler tek bakışta. Fiyatlar **TRY, KDV dahil**;
-yıllık kalemler bir lisans dönemi (yıl) içindir. Her kalemin ayrıntısı, neyi
+yıllık kalemler bir yıl içindir. Her kalemin ayrıntısı, neyi
 açtığı ve nasıl satın alınacağı için [Ürünler](/tr/marketplace/products)
 sayfasına bakın.
 
 | Ad | Tür | Fatura | Fiyat | Ne işe yarar |
 | --- | --- | --- | --- | --- |
-| Bakım, Destek ve Güncelleme | Lisans | Yıllık | ₺4.900,00 | Ücretli modülleri açmanın ön koşulu; yıl dönümünüzü belirler |
-| Gelişmiş Rapor & Analitik | Modül | Yıllık | ₺1.290,00 | Detaylı satış/ürün/personel/müşteri analitiği ve muhasebe back-office |
-| Stok & Maliyet Yönetimi | Modül | Yıllık | ₺3.900,00 | Reçete, sayım, satın alma siparişi, fire, tedarikçi, şubeler arası transfer |
-| Rezervasyon Sistemi | Modül | Yıllık | ₺990,00 | Rezervasyon takvimi, müsaitlik ve online rezervasyon sayfası |
-| Personel Yönetimi | Modül | Yıllık | ₺990,00 | Puantaj, vardiya planlama ve performans takibi |
-| Kartlı Vardiya | Modül | **Tek seferlik** | ₺4.000,00 | RFID kart okutarak personel giriş-çıkışı (Personel Yönetimi ön koşuldur) |
-| AI Menü Stüdyosu | Modül | Yıllık | ₺1.990,00 | AI görsel/video/3D üretimi ve menü OCR içe aktarma (üretimler kontörle) |
-| API & Webhook Erişimi | Modül | Yıllık | ₺2.490,00 | Siparişler ve olaylar giden webhook'larla kendi sisteminize |
-| Partner Ekran API | Modül | Yıllık | ₺1.990,00 | Üçüncü taraf ekranların menünüzü göstermesi için ekran bazlı API |
-| Öncelikli Destek | Modül | Yıllık | **Bakım, Destek ve Güncelleme kalemine dahil** | Destek taleplerinde öncelikli sıra |
-| Paket Servis Entegrasyonları | Entegrasyon | Yıllık | ₺2.499,00 | Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri POS ve mutfağa (platform onayları sürüyor, ön kayıt açık) |
-| e-Fatura (Nilvera) | Entegrasyon | Yıllık | **Bakım, Destek ve Güncelleme kalemine dahil** | Satış faturalarının Nilvera üzerinden e-Fatura / e-Arşiv olarak gönderimi |
-| ÖKC / Yazarkasa (Hugin) | Entegrasyon | Yıllık | ₺2.990,00 | Hugin yazarkasa ile entegre fiş kesimi ve mali rapor senkronu |
-| Çağrı-ID Entegrasyonu | Entegrasyon | Yıllık | ₺1.490,00 | Gelen çağrıda müşteriyi tanıma, tek tıkla sipariş (bulut santral gerekir; USB cihaz desteklenmez) |
-| SMS Bildirimleri | Entegrasyon | Yıllık | ₺990,00 | Sipariş/rezervasyon SMS'i (gönderimler kontörle) |
-| Ek Şube | Kapasite | Yıllık / adet | ₺3.990,00 | Bir ek şube (ilk şube ücretsiz, en fazla 100 şube) |
+| Başlangıç | Paket | Yıllık / aylık | ₺4.200,00/yıl · ₺420,00/ay | POS, mutfak ekranı, menü, masa, QR menü, kasa, temel rapor, ekip |
+| Standart | Paket | Yıllık / aylık | ₺5.900,00/yıl · ₺590,00/ay | Başlangıç + gelişmiş rapor, rezervasyon, personel, kendi e-Fatura entegratörünüzle bağlantı, öncelikli destek |
+| Pro | Paket | Yıllık / aylık | ₺9.900,00/yıl · ₺990,00/ay | Standart + stok ve maliyet, paket servis (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek), AI Menü Stüdyosu, API ve webhook, partner ekranı |
+| Çağrı-ID Entegrasyonu | Ek | Yıllık | ₺1.490,00 | Gelen çağrıda müşteriyi tanıma, tek tıkla sipariş (bulut santral gerekir; USB cihaz desteklenmez) |
+| SMS Bildirimleri | Ek | Yıllık | ₺990,00 | Sipariş/rezervasyon SMS'i (gönderimler kontörle) |
+| Ek Şube | Ek | Yıllık / adet | ₺3.990,00 | Bir ek şube (ilk şube pakete dahil, en fazla 100 şube) |
+| Kartlı Vardiya | Ek | **Tek seferlik** | ₺4.000,00 | RFID kart okutarak personel giriş-çıkışı (Standart ya da Pro gerekir) |
+| ÖKC / Yazarkasa (Hugin) | Ek | Yıllık | ₺2.990,00 | Yakında, ön kayıt |
 | 100 AI Görsel Kontörü | Kontör | **Tek seferlik** | ₺690,00 | 100 AI görsel üretimi — süresiz, tükenene kadar |
 | 20 AI Video Kontörü | Kontör | **Tek seferlik** | ₺890,00 | 20 AI video üretimi — süresiz, tükenene kadar |
 | 10 AI 3D Model Kontörü | Kontör | **Tek seferlik** | ₺790,00 | 10 AI 3D model üretimi — süresiz, tükenene kadar |
 | 500 SMS Kontörü | Kontör | **Tek seferlik** | ₺490,00 | 500 SMS gönderimi — süresiz, tükenene kadar |
-| Yerinde Kurulum & Eğitim | Hizmet | **Tek seferlik** | ₺7.500,00 | Bir teknisyen mekânınıza gelir, kurar ve personeli eğitir |
+| Yerinde Kurulum & Eğitim | Hizmet | **Tek seferlik** | ₺7.500,00 | Yakında, ön kayıt: bir teknisyen mekânınıza gelir, kurar ve personeli eğitir |
 | 3D Baskı Figür | Hizmet | **Tek seferlik** | ₺1.500,00 + ₺50,00/ürün | Menüden seçtiğiniz her ürün için bir 3D baskı figür üretilir; üretim ortağı Figurunica |
 
 <Callout type="warning">
@@ -88,8 +77,8 @@ sayfasına bakın.
 
 <Callout type="info">
   **Kontörler** tek seferlik alınır, süresi yoktur ve tükenene kadar geçerlidir.
-  AI kontörleri **AI Menü Stüdyosu**, SMS kontörü **SMS Bildirimleri** kalemine
-  bağlıdır — önce ilgili kalemi almanız (ya da aynı sepete koymanız) gerekir.
+  AI kontörleri **Pro** paketi, SMS kontörü **SMS Bildirimleri** ekini
+  ister — önce ilgili kalemi almanız (ya da aynı sepete koymanız) gerekir.
 </Callout>
 
 ---

@@ -1,6 +1,6 @@
 export default {
-  "index": "Genel Bakış",
+  "index": "Paketler ve Fiyatlar",
   "feature-matrix": "Özellik matrisi",
-  "choosing-and-upgrading": "Hangi modüller size uygun",
-  "trial-and-billing": "Faturalama ve yenileme",
+  "choosing-and-upgrading": "Hangi paket size uygun",
+  "trial-and-billing": "Deneme, faturalama ve yenileme",
 };

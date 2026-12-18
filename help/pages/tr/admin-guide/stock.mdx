@@ -9,15 +9,15 @@ import { Callout } from 'nextra/components'
 
 **Menü yolu:** Operasyon → Stok &nbsp;•&nbsp; **URL:** `/admin/stock`
 **Erişim:** ADMIN, MANAGER
-**Gereksinim:** `inventoryTracking` — **Stok & Maliyet Yönetimi** modülü (3.900 ₺/yıl, lisans ön koşuluyla)
+**Gereksinim:** `inventoryTracking` — **Pro** paket
 
 ## Amacı
 
 Stok modülü, tedarikten mutfağa kadar tüm döngüyü tek ekranda toplar: ne alınmalı ve nereden (Tedarik Rehberi), malzeme envanteri, satın alma siparişleri, tedarikçi ilişkileri, reçete/maliyet ve günlük operasyon (hareket, fire, sayım, şube transferi). Reçeteler sayesinde bir ürün satıldığında içindeki malzemeler stoktan otomatik düşülebilir.
 
 <Callout type="info">
-  Stok takibi, **Stok & Maliyet Yönetimi** modülüyle (3.900 ₺/yıl; Bakım, Destek ve Güncelleme
-  4.900 ₺/yıl ön koşuldur) açılır. Modül sizde yoksa sol menüde Stok görünmez ve
+  Stok takibi **Pro** paketinde açıktır (9.900 ₺/yıl ya da 990 ₺/ay). Paketiniz
+  Başlangıç ya da Standart ise sol menüde Stok görünmez ve
   `/admin/stock` adresi satın alma kartı gösterir.
 </Callout>
 
@@ -61,7 +61,7 @@ Rehber sekmesi iki bölümden oluşur:
 
 - **Kritik eşik belirleyin:** Her malzemeye kritik seviye girin; Rehber ve Malzemeler sekmeleri düşük stokları öne çıkarır, sipariş zamanını kaçırmazsınız.
 - **Reçeteler otomatik düşüşün anahtarı:** Reçete tanımlamazsanız satış stoğu otomatik düşmez — manuel hareket girmeniz gerekir. Çok satan ürünler için reçeteyi mutlaka tanımlayın.
-- **Menü mühendisliği ayrı bir modül ister:** Reçete & Maliyet sekmesindeki menü mühendisliği bloğu `advancedReports` ile kapılıdır; **Gelişmiş Rapor & Analitik** modülü (1.290 ₺/yıl) sizde yoksa satın alma mesajı görürsünüz — bu, Stok'un kendi `inventoryTracking` kapısından ayrı bir kalemdir.
+- **Menü mühendisliği:** Reçete & Maliyet sekmesindeki menü mühendisliği bloğu `advancedReports` ile kapılıdır; Pro paket bunu da içerdiği için Stok'u kullanan her hesapta açıktır.
 - **İptal stok iade eder:** Mutfakta `PENDING` bir sipariş iptal edilirse stok geri yazılır. Sayımda "neden eksik/fazla" sorusunu yanıtlarken iptalleri de göz önünde bulundurun.
 - **Derin bağlantı verin:** Belirli bir sekmeye doğrudan bağlantı vermek için `?tab=` parametresini kullanın (ör. `/admin/stock?tab=suppliers`); parametresiz adres her zaman Tedarik Rehberi'ni açar.
 

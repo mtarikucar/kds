@@ -2,7 +2,7 @@ export default {
   "index": "Ana Sayfa",
   "getting-started": "Başlangıç",
   "admin-guide": "Yönetici Rehberi",
-  "plans": "Lisans ve Modüller",
+  "plans": "Paketler ve Fiyatlar",
   "marketplace": "Marketplace",
   "desktop": "Desktop Uygulaması",
   "developer-portal": {
