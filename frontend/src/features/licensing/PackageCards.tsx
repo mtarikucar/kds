@@ -187,9 +187,11 @@ const PackageCards = ({
   };
 
   const price = (cents: number, currency?: string) => (
-    <div className="mt-4 text-3xl font-bold text-gray-900 dark:text-gray-100">
-      {formatCents(cents, currency)}
-      <span className="ms-1 text-base font-medium text-gray-500">
+    // Wraps the "/yıl" suffix under the amount on narrow cards instead of
+    // letting it run past the card edge.
+    <div className="mt-4 flex flex-wrap items-baseline gap-x-1 text-2xl font-bold text-gray-900 xl:text-3xl dark:text-gray-100">
+      <span className="whitespace-nowrap">{formatCents(cents, currency)}</span>
+      <span className="whitespace-nowrap text-base font-medium text-gray-500">
         {perLabel}
       </span>
     </div>

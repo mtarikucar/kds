@@ -99,6 +99,11 @@ export function useTableSelection({
   // warning that would otherwise fire for a just-seated reservation.
   const skipPostSeatOrderEffectRef = useRef(false);
 
+  // Id of the selected table once its orders have been seen. Paying the last
+  // bill empties the list a moment before the table flips to AVAILABLE; that
+  // is a settled table, not an "occupied with no orders" anomaly.
+  const sawOrdersForTableRef = useRef<string | null>(null);
+
   const {
     setCartItems,
     setDiscount,
@@ -118,6 +123,7 @@ export function useTableSelection({
       return;
     }
     if (selectedTable?.status === TableStatus.OCCUPIED && tableOrders) {
+      if (tableOrders.length > 0) sawOrdersForTableRef.current = selectedTable.id;
       // Find the most recent editable order (only PENDING or PREPARING).
       // READY/SERVED orders should not be continued — a new order is created.
       const activeOrder = tableOrders.find(
@@ -142,7 +148,10 @@ export function useTableSelection({
             count: existingItems.length,
           }),
         );
-      } else if (tableOrders.length === 0) {
+      } else if (
+        tableOrders.length === 0 &&
+        sawOrdersForTableRef.current !== selectedTable.id
+      ) {
         // Marked occupied but no orders at all — unusual.
         toast.warning(t('tableOccupiedNoOrders'));
       }
