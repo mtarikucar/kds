@@ -21,7 +21,7 @@ export const FAQ: QA[] = [
   },
   {
     q: "Sistemi dolu haliyle, örnek verilerle görebilir miyim?",
-    a: "Evet. Ücretsiz hesabınızı açtıktan sonra tek tıkla, örnek menü, masalar ve canlı siparişlerle dolu bir demo restorana geçip POS’u, mutfak ekranını ve raporları gerçek akışıyla deneyebilirsiniz. Ayrıca kurulumda rol bazlı rehberli turlar (yönetici, mutfak, garson) ve adım adım kurulum listesi size eşlik eder.",
+    a: "Evet. Kayıt olmadan ana sayfadaki “Kayıt olmadan demoyu dene” ile, ya da ücretsiz hesabınızı açtıktan sonra tek tıkla, örnek menü, masalar ve canlı siparişlerle dolu bir demo restorana geçip POS’u, mutfak ekranını ve raporları gerçek akışıyla deneyebilirsiniz. Kendi hesabınızda ise üç soruluk hızlı kurulum menünüzü ve masalarınızı hazırlar; takılırsanız telefonla birlikte kurarız.",
   },
   {
     q: "Hangi cihazlarda çalışır?",
