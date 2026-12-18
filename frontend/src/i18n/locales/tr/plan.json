@@ -50,7 +50,17 @@
     "perYear": "/yıl",
     "proratedPrice": "Bugün alırsanız {{prorated}} (yıllık {{annual}})",
     "licenceRequired": "Ücretli modülleri açabilmek için önce yıllık lisans gerekir.",
-    "limitReached": "Limitinize ulaştınız ({{current}}/{{limit}})."
+    "limitReached": "Limitinize ulaştınız ({{current}}/{{limit}}).",
+    "packageTitle": {
+      "standard": "Bu ekran Standart pakette var",
+      "pro": "Bu ekran Pro pakette var"
+    },
+    "packageDescription": "Paketinizi yükselttiğiniz anda bu ekran açılır. Ücretsiz, Standart ve Pro paketlerini Mağaza'da yan yana görebilirsiniz.",
+    "packageCta": {
+      "standard": "Standart'a geç",
+      "pro": "Pro'ya geç"
+    },
+    "viewPackagesCta": "Paketim"
   },
   "branchPicker": {
     "activeBranch": "Aktif şube seçin",

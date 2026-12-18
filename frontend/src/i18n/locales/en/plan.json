@@ -50,7 +50,17 @@
     "perYear": "/yr",
     "proratedPrice": "{{prorated}} if you buy today ({{annual}}/yr)",
     "licenceRequired": "An active annual licence is required before any paid module.",
-    "limitReached": "You have reached your limit ({{current}}/{{limit}})."
+    "limitReached": "You have reached your limit ({{current}}/{{limit}}).",
+    "packageTitle": {
+      "standard": "This screen is in the Standart package",
+      "pro": "This screen is in the Pro package"
+    },
+    "packageDescription": "It opens the moment you upgrade. Compare the Free, Standart and Pro packages side by side in the Store.",
+    "packageCta": {
+      "standard": "Switch to Standart",
+      "pro": "Switch to Pro"
+    },
+    "viewPackagesCta": "My package"
   },
   "branchPicker": {
     "activeBranch": "Select active branch",

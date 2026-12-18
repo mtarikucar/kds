@@ -4,6 +4,8 @@ import { addDays } from "date-fns";
 import * as Sentry from "@sentry/node";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { PlanProjectorService } from "../../entitlements/plan-projector.service";
+import { EntitlementService } from "../../entitlements/entitlement.service";
+import { PRO_TRIAL_SOURCE, proTrialGrants } from "../../entitlements/pro-trial";
 import { EmailService } from "../../../common/services/email.service";
 import {
   HARD_RESTRICTED_ROLES,
@@ -63,6 +65,7 @@ export class AuthProvisioningService {
     // AuthService's in-place fallback wiring.
     @Optional() private readonly projector?: PlanProjectorService,
     @Optional() private readonly email?: EmailService,
+    @Optional() private readonly entitlements?: EntitlementService,
   ) {}
 
   /**
@@ -169,12 +172,35 @@ export class AuthProvisioningService {
    * reconcile still covers it.
    */
   async projectNewTenant(tenantId: string): Promise<void> {
-    if (!this.projector) return;
+    if (this.projector) {
+      try {
+        await this.projector.projectTenant(tenantId);
+      } catch (err) {
+        this.logger.warn(
+          `Free-core projection failed for new tenant=${tenantId}: ${(err as Error).message}`,
+        );
+      }
+    }
+    await this.startProTrial(tenantId);
+  }
+
+  /**
+   * Every new restaurant tries the Pro package free for 14 days (see
+   * entitlements/pro-trial.ts). Only called for a tenant created a moment
+   * ago, so it can never extend or restart someone's trial. Best-effort,
+   * like the projection above.
+   */
+  async startProTrial(tenantId: string, now = new Date()): Promise<void> {
+    if (!this.entitlements) return;
     try {
-      await this.projector.projectTenant(tenantId);
+      await this.entitlements.setGrantsForSource(
+        tenantId,
+        PRO_TRIAL_SOURCE,
+        proTrialGrants(now),
+      );
     } catch (err) {
       this.logger.warn(
-        `Free-core projection failed for new tenant=${tenantId}: ${(err as Error).message}`,
+        `Pro trial grant failed for new tenant=${tenantId}: ${(err as Error).message}`,
       );
     }
   }

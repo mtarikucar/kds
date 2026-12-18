@@ -7,7 +7,7 @@ import { Check, ArrowRight, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import { type CatalogProduct } from '@/lib/api';
-import { type BillingInterval, cyclePriceCents, yearlySavingCents } from '@/lib/monthlyPrice';
+import { type BillingInterval, cyclePriceCents } from '@/lib/monthlyPrice';
 
 interface PricingProps {
   products?: CatalogProduct[];
@@ -29,6 +29,7 @@ interface PricingProps {
  * remembered price — a missing price is recoverable, a wrong one is not.
  */
 const KIND_ORDER = ['license', 'module', 'integration', 'capacity', 'credit'] as const;
+const PRO_CODE = 'plan_pro';
 
 function formatTry(cents: number): string {
   return new Intl.NumberFormat('tr-TR', {
@@ -42,8 +43,12 @@ export default function Pricing({ products }: PricingProps) {
   const t = useTranslations('pricing');
   const sectionRef = useScrollReveal<HTMLElement>();
 
+  // Ücretsiz / Standart / Pro (18 Dec three-package model). Standart is the
+  // licence product; Pro is the licence plus the `plan_pro` top-up, so both
+  // prices still come from the catalog.
   const licence = products?.find((p) => p.kind === 'license');
-  const paid = (products ?? []).filter((p) => p.kind !== 'license');
+  const pro = products?.find((p) => p.code === PRO_CODE);
+  const paid = (products ?? []).filter((p) => p.kind !== 'license' && p.code !== PRO_CODE);
 
   const grouped = KIND_ORDER.filter((k) => k !== 'license')
     .map((kind) => ({ kind, items: paid.filter((p) => p.kind === kind) }))
@@ -167,31 +172,65 @@ export default function Pricing({ products }: PricingProps) {
           </div>
         )}
 
-        {/* Licence — the prerequisite for anything paid. */}
+        {/* Standart and Pro, side by side. */}
         {licence && (
-          <div
-            data-animate="slide-up"
-            className="max-w-6xl mx-auto mb-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50"
-          >
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div>
-                <h3 className="text-xl font-bold text-slate-900">{licence.name}</h3>
-                <p className="mt-1 max-w-xl text-sm text-slate-500">
-                  {licence.description ?? t('licence.description')}
-                </p>
-              </div>
-              <div className="text-right">
-                <span className="text-4xl font-bold text-orange-500">
+          <div data-animate="slide-up" className="mx-auto mb-12 grid max-w-6xl gap-6 md:grid-cols-2">
+            <div className="flex flex-col rounded-3xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50">
+              <h3 className="text-2xl font-bold text-slate-900">{t('standard.name')}</h3>
+              <p className="mt-1 text-sm text-slate-500">{t('standard.tagline')}</p>
+              <div className="mt-4">
+                <span className="text-4xl font-bold text-slate-900">
                   {formatTry(priceOf(licence))}
                 </span>
                 <span className="text-slate-500">{per(licence)}</span>
-                {!monthly && yearlySavingCents(licence) > 0 && (
-                  <p className="text-sm text-green-600">
-                    {t('yearlySaving', { amount: formatTry(yearlySavingCents(licence)) })}
-                  </p>
-                )}
               </div>
+              <ul className="mt-6 flex-1 space-y-3">
+                {(t.raw('standard.features') as string[]).map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm">
+                    <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-500" />
+                    <span className="text-slate-600">{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <a
+                href={appHref('/register')}
+                className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-6 py-3 font-semibold text-slate-900 hover:bg-slate-50"
+              >
+                {t('standard.cta')}
+              </a>
             </div>
+            {pro && (
+              <div className="relative flex flex-col rounded-3xl border-2 border-orange-500 bg-white p-8 shadow-xl shadow-orange-500/10">
+                <span className="absolute -top-3 left-8 inline-flex items-center gap-1 rounded-full bg-orange-500 px-3 py-1 text-xs font-semibold text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t('pro.badge')}
+                </span>
+                <h3 className="text-2xl font-bold text-slate-900">{t('pro.name')}</h3>
+                <p className="mt-1 text-sm text-slate-500">{t('pro.tagline')}</p>
+                <div className="mt-4">
+                  <span className="text-4xl font-bold text-orange-500">
+                    {formatTry(priceOf(licence) + priceOf(pro))}
+                  </span>
+                  <span className="text-slate-500">{per(licence)}</span>
+                </div>
+                <ul className="mt-6 flex-1 space-y-3">
+                  {(t.raw('pro.features') as string[]).map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-sm">
+                      <Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-500" />
+                      <span className="text-slate-600">{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-xs text-amber-700">{t('pro.deliveryNote')}</p>
+                <a
+                  href={appHref('/register')}
+                  className="hover-lift mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-3 font-semibold text-white shadow-lg shadow-orange-500/25"
+                >
+                  {t('pro.cta')}
+                  <ArrowRight className="h-4 w-4" />
+                </a>
+              </div>
+            )}
           </div>
         )}
 

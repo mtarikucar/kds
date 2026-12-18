@@ -563,7 +563,7 @@ function App() {
                   feature="advancedReports"
                   fallback={
                     <UpsellCard
-                      addOnCode="advanced_reports"
+                      addOnCode="license_annual"
                       featureKey="advancedReports"
                     />
                   }
@@ -611,7 +611,7 @@ function App() {
                   feature="reservationSystem"
                   fallback={
                     <UpsellCard
-                      addOnCode="module_reservations"
+                      addOnCode="license_annual"
                       featureKey="reservationSystem"
                     />
                   }
@@ -631,7 +631,7 @@ function App() {
                   feature="inventoryTracking"
                   fallback={
                     <UpsellCard
-                      addOnCode="module_inventory"
+                      addOnCode="plan_pro"
                       featureKey="inventoryTracking"
                     />
                   }
@@ -699,7 +699,7 @@ function App() {
                     feature="apiAccess"
                     fallback={
                       <UpsellCard
-                        addOnCode="api_access"
+                        addOnCode="plan_pro"
                         featureKey="apiAccess"
                       />
                     }
@@ -717,7 +717,7 @@ function App() {
                     feature="apiAccess"
                     fallback={
                       <UpsellCard
-                        addOnCode="api_access"
+                        addOnCode="plan_pro"
                         featureKey="apiAccess"
                       />
                     }
@@ -738,7 +738,7 @@ function App() {
                     feature="externalDisplay"
                     fallback={
                       <UpsellCard
-                        addOnCode="module_external_display"
+                        addOnCode="plan_pro"
                         featureKey="externalDisplay"
                       />
                     }
@@ -754,7 +754,7 @@ function App() {
                     feature="reservationSystem"
                     fallback={
                       <UpsellCard
-                        addOnCode="module_reservations"
+                        addOnCode="license_annual"
                         featureKey="reservationSystem"
                       />
                     }
@@ -770,7 +770,7 @@ function App() {
                     feature="personnelManagement"
                     fallback={
                       <UpsellCard
-                        addOnCode="module_personnel"
+                        addOnCode="license_annual"
                         featureKey="personnelManagement"
                       />
                     }
@@ -786,7 +786,7 @@ function App() {
                     feature="personnelManagement"
                     fallback={
                       <UpsellCard
-                        addOnCode="module_personnel"
+                        addOnCode="license_annual"
                         featureKey="personnelManagement"
                       />
                     }
@@ -819,7 +819,7 @@ function App() {
                     integration={{ domain: "delivery" }}
                     mode="any"
                     fallback={
-                      /* Tek `delivery_platforms` paketi bu ekranı açar;
+                      /* Paket servis entegrasyonları Pro pakete dahil;
                          fiyat/isim tek satırdan çözülür. */
                       <UpsellCard featureKey="deliveryIntegration" />
                     }

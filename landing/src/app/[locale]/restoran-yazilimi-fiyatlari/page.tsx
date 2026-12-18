@@ -222,8 +222,8 @@ export default async function PricingIndexPage({ params }: Props) {
               Fiyatlarımız <strong>KDV dahildir</strong>. Restoranı çalıştıran
               çekirdek — POS ve adisyon, mutfak ekranı, menü yönetimi, masa planı,
               QR menü, kasa ve ekip yönetimi — ücretsizdir ve ürün, kategori, masa,
-              kullanıcı ya da aylık sipariş sayısında sınırı yoktur. Ücret yalnızca
-              isteğe bağlı modüllerde başlar.
+              kullanıcı ya da aylık sipariş sayısında sınırı yoktur. Daha fazlası
+              için iki paket var: Standart ve Pro.
             </p>
             <PriceTable rows={OURS} caption="HummyTummy fiyatları" />
           </section>

@@ -50,7 +50,17 @@
     "perYear": "/год",
     "proratedPrice": "{{prorated}} при покупке сегодня ({{annual}}/год)",
     "licenceRequired": "Для любого платного модуля нужна активная годовая лицензия.",
-    "limitReached": "Достигнут лимит ({{current}}/{{limit}})."
+    "limitReached": "Достигнут лимит ({{current}}/{{limit}}).",
+    "packageTitle": {
+      "standard": "Этот экран входит в пакет Standart",
+      "pro": "Этот экран входит в пакет Pro"
+    },
+    "packageDescription": "Экран откроется сразу после перехода на пакет. Сравните пакеты Бесплатный, Standart и Pro в Магазине.",
+    "packageCta": {
+      "standard": "Перейти на Standart",
+      "pro": "Перейти на Pro"
+    },
+    "viewPackagesCta": "Мой пакет"
   },
   "branchPicker": {
     "activeBranch": "Выберите активный филиал",

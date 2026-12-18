@@ -14,9 +14,9 @@ import { AVAILABLE_DELIVERY_PLATFORMS } from "../delivery-platforms/constants/pl
  * a tenant who bought "all four" and cannot use one of them. This spec is that
  * join, written down.
  */
-describe("delivery bundle <-> platform dictionary", () => {
+describe("Pro package delivery grant <-> platform dictionary", () => {
   it("the bundle's vendor ids cover exactly the available platforms", () => {
-    const bundle = ALACARTE_CATALOG_BY_CODE.get("delivery_platforms")!;
+    const bundle = ALACARTE_CATALOG_BY_CODE.get("plan_pro")!;
     const vendors = bundle.grants["integration.delivery"] as string[];
     expect(vendors.length).toBe(AVAILABLE_DELIVERY_PLATFORMS.length);
     // The pairing is pinned EXPLICITLY because it cannot be derived: vendor
@@ -33,7 +33,7 @@ describe("delivery bundle <-> platform dictionary", () => {
     // Semt is free and not built. A published zero-price catalog row would
     // punch straight through purchase()'s payment gate, so there is no row at
     // all — and the bundle must not smuggle it in as a fifth vendor.
-    const bundle = ALACARTE_CATALOG_BY_CODE.get("delivery_platforms")!;
+    const bundle = ALACARTE_CATALOG_BY_CODE.get("plan_pro")!;
     expect(bundle.grants["integration.delivery"]).not.toContain("semt");
     expect(ALACARTE_CATALOG.some((p) => p.code.includes("semt"))).toBe(false);
   });

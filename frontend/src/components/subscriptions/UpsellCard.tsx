@@ -67,6 +67,15 @@ export default function UpsellCard({
     return byCode ?? (featureKey ? offerFor(featureKey) : null);
   }, [addOnCode, featureKey, offerFor, snapshot]);
 
+  // Since the 18 Dec three-package model most screens are unlocked by a
+  // package (Standart = the licence, Pro = licence + plan_pro), not a module.
+  const pkg: 'standard' | 'pro' | null =
+    offer?.code === 'license_annual'
+      ? 'standard'
+      : offer?.code === 'plan_pro'
+        ? 'pro'
+        : null;
+
   const focusCode = offer?.code ?? addOnCode;
   const storeHref = focusCode
     ? `/admin/store?tab=catalog&focus=${encodeURIComponent(focusCode)}`
@@ -80,7 +89,9 @@ export default function UpsellCard({
 
   const heading =
     title ??
-    (freeCore
+    (pkg && !freeCore
+      ? t(`upsell.packageTitle.${pkg}`)
+      : freeCore
       ? t('upsell.freeCoreTitle', {
           defaultValue: 'Bu ekrana erişiminiz kapalı',
         })
@@ -95,7 +106,9 @@ export default function UpsellCard({
 
   const body =
     description ??
-    (freeCore
+    (pkg && !freeCore
+      ? t('upsell.packageDescription')
+      : freeCore
       ? t('upsell.freeCoreDescription', {
           defaultValue:
             'Bu ekran ücretsiz çekirdeğe dahildir, ancak hesabınızda kapatılmış görünüyor. Destek ekibimizle iletişime geçin.',
@@ -113,8 +126,20 @@ export default function UpsellCard({
 
   // Lead with the prorated figure: a module bought in month ten costs a tenth
   // of the year, and quoting the list price would overstate the charge.
+  // Pro bought without a licence is licence + top-up; quote the whole.
+  const licenceOffer =
+    pkg === 'pro' && needsLicence
+      ? Object.values(snapshot?.offers ?? {}).find(
+          (o) => o.code === 'license_annual',
+        )
+      : undefined;
   const priceLine =
-    !freeCore && offer
+    !freeCore && offer && licenceOffer
+      ? `${formatCents(
+          offer.annualPriceCents + licenceOffer.annualPriceCents,
+          offer.currency,
+        )} ${t('upsell.perYear', { defaultValue: '/yıl' })}`
+      : !freeCore && offer
       ? offer.proratedCents === offer.annualPriceCents
         ? `${formatCents(offer.annualPriceCents, offer.currency)} ${t(
             'upsell.perYear',
@@ -127,7 +152,9 @@ export default function UpsellCard({
           })
       : null;
 
-  const storeCtaLabel = offer
+  const storeCtaLabel = pkg && !isRenewal
+    ? t(`upsell.packageCta.${pkg}`)
+    : offer
     ? isRenewal
       ? t('upsell.renewCta', { defaultValue: 'Yenile' })
       : t('upsell.buyCta', { defaultValue: 'Satın al' })
@@ -150,7 +177,7 @@ export default function UpsellCard({
               </p>
             )}
 
-            {!freeCore && needsLicence && (
+            {!freeCore && needsLicence && !pkg && (
               <p className="mt-2 text-sm text-amber-700">
                 {t('upsell.licenceRequired', {
                   defaultValue:

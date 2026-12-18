@@ -237,7 +237,7 @@
     "tabVariance": "Usage Variance",
     "tabRecipes": "Recipe Costs",
     "menuTitle": "Menu profitability",
-    "upgradeRequired": "Menu engineering requires the Advanced Reports & Analytics module (1,290 TRY/year, licence required).",
+    "upgradeRequired": "Menu engineering is included in the Standart and Pro packages.",
     "uncosted": "{{count}} sold product(s) have no cost defined — they can't be classified and are hidden from the table. Enter a recipe/cost.",
     "headProduct": "Product",
     "headUnits": "Units",

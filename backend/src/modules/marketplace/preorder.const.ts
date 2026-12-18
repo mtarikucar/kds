@@ -7,17 +7,19 @@ import { FOUNDER_COUPON } from "../checkout/coupons";
  * - `fiscal_hugin`: Hugin's GMP-3 SDK and an authorised-service integration
  *   approval; the local-bridge Hugin driver is a scaffold and real mode fails
  *   closed.
- * - `delivery_platforms`: POS-partner approval and test accounts from
- *   Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek; none of the adapters
- *   has ever run against a real account.
  * - `onsite_install_full`: nobody is contracted to travel to the business.
  *
  * Until then the store takes a free pre-order (an interest record) instead of
  * money. Remove a code from this set in the same change that makes it work.
+ *
+ * The delivery platforms (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek)
+ * still wait on POS-partner approval, but since 18 Dec they are no longer a
+ * separate product: they ship inside the Pro package, whose other parts
+ * (stock, AI studio, API, customer display) work today. The store tells the
+ * buyer the platforms switch on when each one approves us.
  */
 export const PREORDER_ADDON_CODES: ReadonlySet<string> = new Set([
   "fiscal_hugin",
-  "delivery_platforms",
   "onsite_install_full",
 ]);
 
@@ -26,10 +28,10 @@ export function isPreorderOnly(code: string): boolean {
 }
 
 /**
- * A pre-order product may still be sold as part of the founder bundle: the
- * bundle's other lines (licence + advanced reports, 6.190 TL at list) are
- * worth more than its 4.990 TL price on their own, and the buyer is told that
- * the delivery integrations switch on when the platforms approve us.
+ * A pre-order product may still be sold as part of the founder bundle when
+ * the bundle names it. Today's bundle (Standart licence + plan_pro) names
+ * none, so this returns null for every code; it stays so a future bundle can
+ * carry an unfinished product without a new code path.
  * Returns the coupon code that lets this product into a cart, if any.
  */
 export function preorderExemptCoupon(code: string): string | null {

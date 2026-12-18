@@ -160,8 +160,8 @@
   },
   "pricing": {
     "badge": "Fiyatlandırma",
-    "title": "Çekirdek ücretsiz. Sadece kullandığınızı ödeyin.",
-    "subtitle": "Paket yok, kademe yok. Restoranı çalıştıran her şey ücretsiz ve sınırsız; ağır modülleri tek tek, yıllık alırsınız.",
+    "title": "Üç paket, gizli ücret yok.",
+    "subtitle": "Ücretsiz başlayın; büyüdükçe Standart ya da Pro'ya geçin. Yeni hesaplarda Pro 14 gün ücretsiz.",
     "perYear": "/yıl",
     "oneTime": " tek seferlik",
     "free": {
@@ -188,13 +188,13 @@
       "description": "Ücretli modülleri satın alabilmek ve kullanabilmek için gereken yıllık lisans. Satın alma günü hesabınızın yıl dönümü olur."
     },
     "kind": {
-      "module": "Modüller",
+      "module": "Ekler",
       "integration": "Entegrasyonlar",
       "capacity": "Kapasite",
       "credit": "Kontör"
     },
     "catalogUnavailable": "Fiyat listesi şu anda yüklenemedi. Güncel fiyatlar için bizimle iletişime geçin.",
-    "prorationNote": "Yıl içinde aldığınız her modül, hesabınızın yıl dönümüne kadar gün bazlı orantılı ücretlendirilir — hepsi tek faturada, tek tarihte yenilenir.",
+    "prorationNote": "Ekler, paketinizin yenileme tarihine kadar gün bazlı orantılı ücretlendirilir; hepsi tek faturada, tek tarihte yenilenir.",
     "perMonth": "/ay",
     "monthlyNote": "Aylık ödemede kartınız PayTR'de saklanır ve her ay otomatik çekilir; panelden istediğiniz zaman iptal edebilirsiniz, hizmet ödenen ayın sonuna kadar sürer. Aylık fiyat, yıllığın on ikide birinin %20 fazlasıdır.",
     "yearlySaving": "Yıllık ödemede {amount} tasarruf",
@@ -204,7 +204,35 @@
       "monthly": "Aylık",
       "savingGeneric": "%17 tasarruf"
     },
-    "preorder": "Ön kayıt"
+    "preorder": "Ön kayıt",
+    "standard": {
+      "name": "Standart",
+      "tagline": "Büyüyen restoran için raporlar, rezervasyon ve personel.",
+      "cta": "Ücretsiz başla, sonra geç",
+      "features": [
+        "Ücretsiz paketteki her şey",
+        "Gelişmiş raporlar ve menü mühendisliği",
+        "Rezervasyon sistemi",
+        "Personel, vardiya ve puantaj",
+        "Kendi e-Fatura entegratörünüzle bağlantı",
+        "Öncelikli destek, güncelleme ve yedekleme"
+      ]
+    },
+    "pro": {
+      "name": "Pro",
+      "badge": "14 gün ücretsiz dene",
+      "tagline": "Stok, paket servis ve yapay zekâ ile tam kontrol.",
+      "cta": "14 gün ücretsiz dene",
+      "features": [
+        "Standart'taki her şey",
+        "Stok, reçete ve maliyet takibi",
+        "Yemeksepeti, Getir, Trendyol Yemek, Migros siparişleri tek ekranda",
+        "AI menü stüdyosu (görsel ve açıklama)",
+        "Müşteri / partner ekranı",
+        "API ve webhook erişimi"
+      ],
+      "deliveryNote": "Paket servis platformları, her platformun onayı tamamlanınca hesabınızda açılır."
+    }
   },
   "business": {
     "badge": "Neden HummyTummy",

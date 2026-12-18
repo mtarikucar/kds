@@ -237,7 +237,7 @@
     "tabVariance": "Kullanım Varyansı",
     "tabRecipes": "Reçete Maliyetleri",
     "menuTitle": "Menü kârlılığı",
-    "upgradeRequired": "Menü mühendisliği için Gelişmiş Rapor & Analitik modülü gerekir (yıllık 1.290 ₺, lisans ön koşuluyla).",
+    "upgradeRequired": "Menü mühendisliği Standart ve Pro paketlerde var.",
     "uncosted": "{{count}} satılan ürünün maliyeti tanımlı değil — sınıflandırılamadıkları için tabloda görünmüyorlar. Reçete/maliyet girin.",
     "headProduct": "Ürün",
     "headUnits": "Adet",

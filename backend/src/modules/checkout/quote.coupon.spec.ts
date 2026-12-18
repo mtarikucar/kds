@@ -4,20 +4,20 @@ import { prorate } from "../licensing/anniversary";
 import { FOUNDER_COUPON } from "./coupons";
 
 /**
- * Founder ("KURUCU") launch offer: licence + delivery integrations + advanced
- * reports for 4.990 TL a year instead of 8.689 TL, inventory module 1.990 TL,
- * first 10 businesses, until 31 January 2027 (Istanbul).
+ * Founder ("KURUCU") launch offer: the Pro package (Standart licence +
+ * plan_pro) for 4.990 TL the first year instead of 9.900 TL, first 10
+ * businesses, until 31 January 2027 (Istanbul).
  */
 describe("QuoteService coupons", () => {
   const TENANT = "tenant-1";
   const CATALOG: Record<string, { priceCents: number; kind: string }> = {
-    license_annual: { priceCents: 490_000, kind: "license" },
-    delivery_platforms: { priceCents: 249_900, kind: "integration" },
-    advanced_reports: { priceCents: 129_000, kind: "module" },
-    module_inventory: { priceCents: 390_000, kind: "module" },
-    module_reservations: { priceCents: 99_000, kind: "module" },
+    license_annual: { priceCents: 590_000, kind: "license" },
+    plan_pro: { priceCents: 400_000, kind: "module" },
+    sms_integration: { priceCents: 49_000, kind: "integration" },
   };
-  const BUNDLE = ["license_annual", "delivery_platforms", "advanced_reports"];
+  const BUNDLE = ["license_annual", "plan_pro"];
+  const LIST = 990_000;
+  const SMS = 49_000;
 
   let prisma: any;
   let licensing: any;
@@ -71,7 +71,7 @@ describe("QuoteService coupons", () => {
     expect(q.couponCode).toBe("KURUCU");
     expect(q.warnings).toEqual([]);
     expect(q.lines.map((l) => l.meta?.listSubtotalCents)).toEqual([
-      490_000, 249_900, 129_000,
+      590_000, 400_000,
     ]);
     expect(q.lines.every((l) => l.unitCents === l.subtotalCents)).toBe(true);
     expect(q.lines.every((l) => l.meta?.couponCode === "KURUCU")).toBe(true);
@@ -79,24 +79,24 @@ describe("QuoteService coupons", () => {
     expect(q.subtotalCents + q.taxCents).toBe(q.totalCents);
   });
 
-  it("adds the inventory module at 1.990 TL and leaves other lines at list", async () => {
+  it("leaves lines outside the bundle at list", async () => {
     const q = await svc.quote(
-      cart([...BUNDLE, "module_inventory", "module_reservations"], "KURUCU"),
+      cart([...BUNDLE, "sms_integration"], "KURUCU"),
       TENANT,
       { now },
     );
-    expect(q.totalCents).toBe(499_000 + 199_000 + 99_000);
-    const res = q.lines.find((l) => l.code === "module_reservations")!;
-    expect(res.meta?.couponCode).toBeUndefined();
+    expect(q.totalCents).toBe(499_000 + SMS);
+    const sms = q.lines.find((l) => l.code === "sms_integration")!;
+    expect(sms.meta?.couponCode).toBeUndefined();
   });
 
   it("prices at list with a warning when a bundle line is missing", async () => {
     const q = await svc.quote(
-      cart(["license_annual", "advanced_reports"], "KURUCU"),
+      cart(["license_annual"], "KURUCU"),
       TENANT,
       { now },
     );
-    expect(q.totalCents).toBe(490_000 + 129_000);
+    expect(q.totalCents).toBe(590_000);
     expect(q.warnings).toEqual([
       { code: "coupon_not_applicable", ref: "KURUCU" },
     ]);
@@ -105,7 +105,7 @@ describe("QuoteService coupons", () => {
 
   it("rejects an unknown code without touching prices", async () => {
     const q = await svc.quote(cart(BUNDLE, "BEDAVA"), TENANT, { now });
-    expect(q.totalCents).toBe(868_900);
+    expect(q.totalCents).toBe(LIST);
     expect(q.warnings).toEqual([{ code: "coupon_unknown", ref: "BEDAVA" }]);
   });
 
@@ -117,7 +117,7 @@ describe("QuoteService coupons", () => {
         .totalCents,
     ).toBe(499_000);
     const q = await svc.quote(cart(BUNDLE, "KURUCU"), TENANT, { now: after });
-    expect(q.totalCents).toBe(868_900);
+    expect(q.totalCents).toBe(LIST);
     expect(q.warnings).toEqual([{ code: "coupon_expired", ref: "KURUCU" }]);
   });
 
@@ -128,7 +128,7 @@ describe("QuoteService coupons", () => {
       })),
     );
     const q = await svc.quote(cart(BUNDLE, "KURUCU"), TENANT, { now });
-    expect(q.totalCents).toBe(868_900);
+    expect(q.totalCents).toBe(LIST);
     expect(q.warnings).toEqual([{ code: "coupon_exhausted", ref: "KURUCU" }]);
   });
 
@@ -162,7 +162,7 @@ describe("QuoteService coupons", () => {
     }));
     const q = await svc.quote(cart(BUNDLE, "KURUCU"), TENANT, { now });
     const list = q.lines.reduce((a, l) => a + l.meta!.listSubtotalCents!, 0);
-    expect(q.totalCents).toBe(Math.round((499_000 * list) / 868_900));
+    expect(q.totalCents).toBe(Math.round((499_000 * list) / LIST));
     expect(q.totalCents).toBeLessThan(499_000);
   });
 
@@ -172,18 +172,18 @@ describe("QuoteService coupons", () => {
       expect(q.renewalCents).toBe(695_000);
     });
 
-    it("renews the inventory extra at list", async () => {
+    it("renews lines outside the bundle at list", async () => {
       const q = await svc.quote(
-        cart([...BUNDLE, "module_inventory"], "KURUCU"),
+        cart([...BUNDLE, "sms_integration"], "KURUCU"),
         TENANT,
         { now },
       );
-      expect(q.renewalCents).toBe(695_000 + 390_000);
+      expect(q.renewalCents).toBe(695_000 + SMS);
     });
 
     it("quotes list renewal without the coupon", async () => {
       const q = await svc.quote(cart(BUNDLE), TENANT, { now });
-      expect(q.renewalCents).toBe(868_900);
+      expect(q.renewalCents).toBe(LIST);
     });
 
     it("prices a generated renewal cart at 6.950 TL, even after the coupon window closed", async () => {
@@ -198,31 +198,31 @@ describe("QuoteService coupons", () => {
       prisma.$queryRaw.mockResolvedValue([{ tenantId: TENANT }]);
       const q = await svc.quote(
         {
-          ...cart([...BUNDLE, "module_inventory"], "KURUCU"),
+          ...cart([...BUNDLE, "sms_integration"], "KURUCU"),
           couponRenewal: true,
         },
         TENANT,
         { now: anniversary },
       );
-      expect(q.totalCents).toBe(695_000 + 390_000);
+      expect(q.totalCents).toBe(695_000 + SMS);
       expect(q.couponRenewal).toBe(true);
       expect(q.warnings).toEqual([]);
       // Redemption limits are a purchase rule; a renewal never consults them.
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
       // The year after renews at list.
-      expect(q.renewalCents).toBe(868_900 + 390_000);
+      expect(q.renewalCents).toBe(LIST + SMS);
     });
 
     it("renews at list when the tenant dropped part of the bundle", async () => {
       const q = await svc.quote(
         {
-          ...cart(["license_annual", "advanced_reports"], "KURUCU"),
+          ...cart(["license_annual"], "KURUCU"),
           couponRenewal: true,
         },
         TENANT,
         { now },
       );
-      expect(q.totalCents).toBe(490_000 + 129_000);
+      expect(q.totalCents).toBe(590_000);
       expect(q.warnings).toEqual([
         { code: "coupon_not_applicable", ref: "KURUCU" },
       ]);

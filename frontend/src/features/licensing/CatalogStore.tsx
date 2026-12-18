@@ -10,7 +10,7 @@ import {
   useCatalogPricing,
   useFounderOffer,
 } from './licensingApi';
-import PackageCards, { PackageKey } from './PackageCards';
+import PackageCards, { PackageKey, PRO_CODE } from './PackageCards';
 import { cyclePriceCents, yearlySavingCents } from '../../lib/monthlyPrice';
 import { usePurchaseAddOnViaCheckout } from '../marketplace/marketplaceApi';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
@@ -192,6 +192,8 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   for (const kind of KIND_ORDER) {
     if (kind === 'license') continue;
     for (const product of grouped.get(kind) ?? []) {
+      // Pro is sold through its package card, never as a list row.
+      if (product.code === PRO_CODE) continue;
       if (isSoon(product)) soonProducts.push(product);
       else if (EXTRA_KINDS.has(kind)) extraProducts.push(product);
       else {
@@ -409,22 +411,38 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
       .getElementById('catalog-bill')
       ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 
+  // Founder price = Pro's first year, yearly only, for a business buying its
+  // first licence.
   const founderBlocked =
     !needsLicence || (intervalLocked && currentInterval === 'monthly');
+  const hasPro = (snapshot?.owned ?? []).some(
+    (o) => o.code === PRO_CODE && (o.status === 'active' || o.status === 'past_due'),
+  );
+  const currentPackage: PackageKey = needsLicence ? 'free' : hasPro ? 'pro' : 'standard';
+  const trial = snapshot?.trial ?? null;
 
   const selectPackage = (key: PackageKey) => {
-    if (key === 'licence') {
-      setPicked((prev) => ({ ...prev, [LICENCE_CODE]: 1 }));
-    } else if (key === 'founder' && founderOffer) {
-      setPickedInterval('annual');
+    if (key === 'standard') {
       setPicked((prev) => {
-        const next = { ...prev };
-        for (const code of founderOffer.bundleCodes) next[code] = 1;
+        const next: Record<string, number> = { ...prev, [LICENCE_CODE]: 1 };
+        delete next[PRO_CODE];
         return next;
       });
-      setCoupon(founderOffer.code);
-      setCouponInput(founderOffer.code);
-      setCouponOpen(true);
+      if (founderOffer && coupon === founderOffer.code) {
+        setCoupon('');
+        setCouponInput('');
+      }
+    } else if (key === 'pro') {
+      setPicked((prev) => ({
+        ...prev,
+        ...(needsLicence ? { [LICENCE_CODE]: 1 } : {}),
+        [PRO_CODE]: 1,
+      }));
+      if (founderOffer && !founderBlocked && interval === 'annual') {
+        setCoupon(founderOffer.code);
+        setCouponInput(founderOffer.code);
+        setCouponOpen(true);
+      }
     }
     scrollToBill();
   };
@@ -718,18 +736,25 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
           )}
         </div>
 
-        {needsLicence && (products?.length ?? 0) > 0 && (
+        {trial && (
+          <p
+            data-testid="pro-trial-note"
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+          >
+            {t('licensing:packages.trialRunning', { count: trial.daysLeft })}
+          </p>
+        )}
+        {!hasPro && (products?.length ?? 0) > 0 && (
           <PackageCards
             products={products ?? []}
             interval={interval}
-            founder={founderOffer}
-            current="free"
-            founderDisabled={founderBlocked}
+            founder={founderBlocked ? null : founderOffer}
+            current={currentPackage}
             onSelect={selectPackage}
             ctaLabel={(key) => t(`licensing:packages.cta.${key}`)}
           />
         )}
-        {!needsLicence && (
+        {hasPro && (
           <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
             {t('licensing:packages.activeNote')}
           </p>

@@ -160,8 +160,8 @@
   },
   "pricing": {
     "badge": "Narxlar",
-    "title": "Yadro bepul. Faqat ishlatganingiz uchun to‘lang.",
-    "subtitle": "Paketlar ham, darajalar ham yo‘q. Restoranni ishlatadigan hamma narsa bepul va cheksiz; og‘ir modullar esa bittalab, yillik sotib olinadi.",
+    "title": "Uchta paket, yashirin to'lovlarsiz.",
+    "subtitle": "Bepul boshlang; o'sgan sari Standart yoki Pro'ga o'ting. Yangi hisoblarga Pro 14 kun bepul.",
     "perYear": "/yil",
     "oneTime": " bir martalik",
     "free": {
@@ -188,13 +188,13 @@
       "description": "Pullik modullarni sotib olish va ishlatish uchun zarur yillik litsenziya. Sotib olingan kun hisobingizning yillik sanasiga aylanadi."
     },
     "kind": {
-      "module": "Modullar",
+      "module": "Qo'shimchalar",
       "integration": "Integratsiyalar",
-      "capacity": "Sig‘im",
+      "capacity": "Sig'im",
       "credit": "Kreditlar"
     },
     "catalogUnavailable": "Narxlar ro‘yxatini yuklab bo‘lmadi. Joriy narxlar uchun biz bilan bog‘laning.",
-    "prorationNote": "Yil davomida sotib olingan har bir narsa yillik sanaga qadar kunlab hisoblanadi — bitta hisob-faktura, bitta yangilash sanasi.",
+    "prorationNote": "Qo'shimchalar paket yangilash sanasigacha kunlik mutanosib hisoblanadi; hammasi bitta hisob-fakturada, bitta sanada yangilanadi.",
     "perMonth": "/oy",
     "monthlyNote": "Oylik to'lovda kartangiz PayTR'da saqlanadi va har oy yechiladi; istalgan vaqtda paneldan bekor qilishingiz mumkin, xizmat to'langan oy oxirigacha ishlaydi. Oylik narx yillik narxning o'n ikkidan biri plyus 20%.",
     "yearlySaving": "Yillik to'lovda {amount} tejaysiz",
@@ -204,7 +204,35 @@
       "monthly": "Oylik",
       "savingGeneric": "17% tejash"
     },
-    "preorder": "Oldindan buyurtma"
+    "preorder": "Oldindan buyurtma",
+    "standard": {
+      "name": "Standart",
+      "tagline": "O'sayotgan restoran uchun hisobotlar, bron va xodimlar.",
+      "cta": "Bepul boshlang, keyin o'ting",
+      "features": [
+        "Bepul paketdagi hamma narsa",
+        "Kengaytirilgan hisobotlar va menyu muhandisligi",
+        "Bron tizimi",
+        "Xodimlar, smenalar va tabel",
+        "O'z e-Fatura provayderingizga ulanish",
+        "Ustuvor yordam, yangilanishlar va zaxira nusxa"
+      ]
+    },
+    "pro": {
+      "name": "Pro",
+      "badge": "14 kun bepul sinab ko'ring",
+      "tagline": "Ombor, yetkazib berish va sun'iy intellekt bilan to'liq nazorat.",
+      "cta": "14 kun bepul sinab ko'ring",
+      "features": [
+        "Standart'dagi hamma narsa",
+        "Ombor, retsept va tannarx hisobi",
+        "Yemeksepeti, Getir, Trendyol Yemek, Migros buyurtmalari bitta ekranda",
+        "AI menyu studiyasi (rasm va tavsif)",
+        "Mijoz / hamkor ekrani",
+        "API va webhook kirishi"
+      ],
+      "deliveryNote": "Yetkazib berish platformalari har biri tasdiqlagach hisobingizda ochiladi."
+    }
   },
   "business": {
     "badge": "Nega HummyTummy",

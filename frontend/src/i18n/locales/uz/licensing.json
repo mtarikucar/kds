@@ -83,9 +83,9 @@
     "perYear": "/yil",
     "oneTime": "bir martalik",
     "untilDate": "{{date}} sanasigacha",
-    "licenceFirst": "Qo'shimcha modullar litsenziya bilan ishlaydi. Modul tanlaganingizda litsenziya savatga avtomatik qo'shiladi.",
+    "licenceFirst": "Qo'shimchalar Standart paket bilan ishlaydi. Qo'shimcha tanlasangiz, Standart savatga avtomatik qo'shiladi.",
     "empty": "Bu toifada mahsulot yo'q.",
-    "checklistHint": "Kerakli modullarni belgilang; jami savatda ko'rinadi va bir marta to'laysiz. Litsenziya kerak bo'lsa, avtomatik qo'shiladi.",
+    "checklistHint": "Kerakli qo'shimchalarni belgilang; jami savatda ko'rinadi va bir marta to'laysiz. Standart kerak bo'lsa, avtomatik qo'shiladi.",
     "billTitle": "Savatingiz",
     "billEmpty": "Savatingiz bo'sh. Yuqoridan paket tanlang yoki modulni belgilang.",
     "total": "Jami",
@@ -230,17 +230,19 @@
   },
   "packages": {
     "current": "Joriy paketingiz",
-    "kdv": "QQS kiritilgan",
-    "activeNote": "Litsenziyangiz faol. Quyidan istalgan modulni qo'shing; narx yangilanish sanangizgacha mutanosib hisoblanadi. Nimalarga egaligingiz va yangilanish sanasi «Mening paketim» bo'limida.",
+    "included": "Paketingizga kiritilgan",
+    "kdv": "QQS bilan",
+    "activeNote": "Pro paketingiz faol, hammasi ochiq. Quyida SMS, Caller ID yoki qo'shimcha filial kabi qo'shimchalarni olishingiz mumkin. Yangilash sanasi \"Mening paketim\" bo'limida.",
+    "trialRunning": "Pro sinov davri davom etmoqda: {{count}} kun qoldi. Keyin Bepul paketda davom etasiz, ma'lumotlaringiz saqlanadi.",
     "cta": {
       "free": "Bepul foydalanish",
-      "licence": "Litsenziyani savatga qo'shish",
-      "founder": "Asoschilar paketini savatga qo'shish"
+      "standard": "Standart'ni savatga qo'shish",
+      "pro": "Pro'ni savatga qo'shish"
     },
     "publicCta": {
       "free": "Bepul boshlash",
-      "licence": "Ro'yxatdan o'tib litsenziya olish",
-      "founder": "Ro'yxatdan o'tib asoschilar paketini olish"
+      "standard": "Ro'yxatdan o'tib Standart olish",
+      "pro": "14 kun bepul sinab ko'ring"
     },
     "free": {
       "title": "Bepul",
@@ -248,25 +250,37 @@
       "forever": "Muddatsiz, karta kerak emas",
       "unlimited": "Cheksiz foydalanuvchi, stol, mahsulot va buyurtma"
     },
-    "licence": {
-      "title": "Litsenziya",
-      "tagline": "Qo'llab-quvvatlash, yangilanishlar va qo'shimcha modullar.",
+    "standard": {
+      "title": "Standart",
+      "tagline": "O'sayotgan restoran uchun hisobotlar, bron va xodimlar.",
       "everythingFree": "Bepul paketdagi hamma narsa",
-      "support": "Ustuvor qo'llab-quvvatlash",
-      "efatura": "O'z e-Faktura provayderingizga ulanish",
-      "updates": "Barcha yangilanishlar va kunlik zaxira nusxa",
-      "unlocks": "Ombor, rezervatsiya, xodimlar, integratsiyalar kabi qo'shimcha modullarni ochadi"
+      "items": {
+        "advancedReports": "Kengaytirilgan hisobotlar va menyu muhandisligi",
+        "reservations": "Bron tizimi",
+        "personnel": "Xodimlar, smenalar va tabel",
+        "efatura": "O'z e-Fatura provayderingizga ulanish",
+        "support": "Ustuvor yordam, yangilanishlar va zaxira nusxa"
+      }
     },
-    "founder": {
-      "badge": "Eng foydali",
-      "title": "Asoschilar paketi",
-      "tagline": "Dastlabki {{count}} ta korxona uchun, {{date}} gacha.",
-      "yearlyOnly": "ro'yxat narxi · faqat yillik to'lov",
-      "licence": "Litsenziyadagi hamma narsa",
-      "preorderPart": "Platforma tasdiqlari tugagach avtomatik yoqiladi",
-      "extra": "Ixtiyoriy: {{name}} {{price}} (ro'yxat narxi {{list}})",
-      "renewal": "2-yil yangilanishi {{amount}}.",
-      "remaining": "Qolgan joylar: {{count}}."
+    "pro": {
+      "badge": "Eng ko'p tanlanadigan",
+      "founderBadge": "Asoschilar narxi",
+      "title": "Pro",
+      "tagline": "Ombor, yetkazib berish va sun'iy intellekt bilan to'liq nazorat.",
+      "everythingStandard": "Standart'dagi hamma narsa",
+      "items": {
+        "inventory": "Ombor, retsept va tannarx hisobi",
+        "delivery": "Yemeksepeti, Getir, Trendyol Yemek, Migros buyurtmalari bitta ekranda",
+        "aiStudio": "AI menyu studiyasi (rasm va tavsif)",
+        "display": "Mijoz / hamkor ekrani",
+        "api": "API va webhook kirishi"
+      },
+      "deliveryNote": "Har bir platforma tasdiqlagach hisobingizda ochiladi",
+      "founderLine": "birinchi yil · dastlabki {{count}} korxonaga, {{date}} gacha · yillik to'lov",
+      "upgradeLine": "Standart paketingizga qo'shimcha, yangilash sanasigacha mutanosib",
+      "founderRenewal": "2-yil: {{amount}}.",
+      "founderRemaining": "Qolgan joylar: {{count}}.",
+      "trial": "Yangi hisoblarga Pro 14 kun bepul."
     }
   }
 }

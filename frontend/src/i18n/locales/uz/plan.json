@@ -50,7 +50,17 @@
     "perYear": "/yil",
     "proratedPrice": "Bugun olsangiz {{prorated}} ({{annual}}/yil)",
     "licenceRequired": "Har qanday pullik moduldan oldin faol yillik litsenziya kerak.",
-    "limitReached": "Limitga yetdingiz ({{current}}/{{limit}})."
+    "limitReached": "Limitga yetdingiz ({{current}}/{{limit}}).",
+    "packageTitle": {
+      "standard": "Bu ekran Standart paketida bor",
+      "pro": "Bu ekran Pro paketida bor"
+    },
+    "packageDescription": "Paketingizni yangilashingiz bilan bu ekran ochiladi. Bepul, Standart va Pro paketlarini Do'konda solishtiring.",
+    "packageCta": {
+      "standard": "Standart'ga o'tish",
+      "pro": "Pro'ga o'tish"
+    },
+    "viewPackagesCta": "Mening paketim"
   },
   "branchPicker": {
     "activeBranch": "Faol filialni tanlang",

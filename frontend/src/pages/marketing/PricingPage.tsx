@@ -7,7 +7,7 @@ import {
   useCatalogPricing,
   useFounderOffer,
 } from '../../features/licensing/licensingApi';
-import PackageCards from '../../features/licensing/PackageCards';
+import PackageCards, { PRO_CODE } from '../../features/licensing/PackageCards';
 import {
   BillingInterval,
   cyclePriceCents,
@@ -88,7 +88,10 @@ const PricingPage = () => {
     const list = products ?? [];
     return {
       addons: list.filter(
-        (p) => (ADDON_KINDS as readonly string[]).includes(p.kind) && !p.preorder,
+        (p) =>
+          (ADDON_KINDS as readonly string[]).includes(p.kind) &&
+          !p.preorder &&
+          p.code !== PRO_CODE,
       ),
       soon: list.filter((p) => p.kind !== 'license' && p.preorder),
       extras: list.filter(
@@ -148,8 +151,8 @@ const PricingPage = () => {
               </p>
             )}
           </div>
-          {/* Packages first, the way Adisyo and Menulux lead: a buyer picks
-              one of three, single modules come after. */}
+          {/* Ücretsiz / Standart / Pro, the way Adisyo (Lite / Standart / Pro)
+              leads; add-ons such as SMS or Caller ID come after. */}
           <PackageCards
             products={products ?? []}
             interval={interval}

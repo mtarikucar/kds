@@ -16,8 +16,8 @@
  * and backend/src/modules/marketplace/alacarte-catalog.const.ts. Deep-dive
  * pages sold several paid modules without saying so — the reports page is the
  * clearest case: every /reports/* route carries
- * `@RequiresFeature(ADVANCED_REPORTS)`, and that entitlement costs ₺1.290/yr on
- * top of the ₺4.900 licence.
+ * `@RequiresFeature(ADVANCED_REPORTS)`, which since 18 Dec 2026 comes with the
+ * Standart package (₺5.900/yr); stock, delivery and AI come with Pro (₺9.900/yr).
  *
  * Keep this in step with the catalogue. A module that becomes free should be
  * changed here in the same commit.
@@ -63,7 +63,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'rezervasyon',
-    pricing: { kind: 'paid', priceLabel: '₺990/yıl (aylık ₺100)' },
+    pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Rezervasyon',
     tagline: 'Boş masa kalmasın, çifte rezervasyon olmasın.',
     hasDeepDive: true,
@@ -84,14 +84,14 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'stok-envanter',
-    pricing: { kind: 'paid', priceLabel: '₺3.900/yıl (aylık ₺390)' },
+    pricing: { kind: 'paid', priceLabel: 'Pro pakette · ₺9.900/yıl (aylık ₺990)' },
     title: 'Stok & Envanter',
     tagline: 'Reçeteyle otomatik stok düşümü.',
     hasDeepDive: true,
   },
   {
     slug: 'raporlar',
-    pricing: { kind: 'paid', priceLabel: '₺1.290/yıl (aylık ₺130)' },
+    pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Raporlar & Analiz',
     tagline: 'Rakamları gör, kararı hızlı ver.',
     hasDeepDive: true,
@@ -108,7 +108,7 @@ export const MODULES: ModuleMeta[] = [
   // flag — never earlier to fill a gap on the index page.
   {
     slug: 'personel',
-    pricing: { kind: 'paid', priceLabel: '₺990/yıl (aylık ₺100)' },
+    pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Personel Yönetimi',
     tagline: 'Vardiya, mesai ve performans tek yerde.',
     hasDeepDive: true,
@@ -129,7 +129,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'entegrasyonlar',
-    pricing: { kind: 'paid', priceLabel: '₺2.499/yıl (aylık ₺250)' },
+    pricing: { kind: 'paid', priceLabel: 'Pro pakette · ₺9.900/yıl (aylık ₺990)' },
     title: 'Entegrasyonlar',
     tagline: 'Tüm sipariş kanalları tek panelde.',
     hasDeepDive: true,

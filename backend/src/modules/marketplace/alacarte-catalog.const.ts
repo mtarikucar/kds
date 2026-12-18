@@ -1,5 +1,8 @@
 import { LICENSE_ADDON_CODE } from "./catalog-validation";
 
+/** The Pro top-up sold on the licence (= Standart). Immutable like every code. */
+export const PRO_ADDON_CODE = "plan_pro";
+
 /**
  * The à-la-carte product catalog — the single source of truth shared by the
  * seed (`prisma/seeds/seed-marketplace.ts`), the catalog data migration, and
@@ -61,303 +64,105 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
   // ---------------------------------------------------------------- LICENSE
   {
     code: LICENSE_ADDON_CODE,
-    name: "Bakım, Destek ve Güncelleme",
+    name: "Standart Paket",
     description:
-      "Ücretli modülleri satın alabilmek ve kullanabilmek için gereken yıllık paket. Öncelikli destek, kendi e-Fatura entegratörünüzle (Nilvera, Paraşüt, Foriba, Logo) bağlantı, tüm sürüm güncellemeleri ve günlük yedekleme dahildir. e-Fatura kontörü entegratörünüzden alınır. Satın alma tarihi hesabınızın yıl dönümü olur; sonradan aldığınız her modül bu tarihe orantılı fiyatlanır.",
+      "Yıllık Standart paket: gelişmiş rapor ve analitik, rezervasyon sistemi, personel yönetimi, öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme. Ek şube, Çağrı-ID, SMS gibi eklentileri açar. Satın alma tarihi hesabınızın yıl dönümü olur.",
     kind: "license",
     billing: "annual",
-    // v3.6.7 repricing: was ₺2.990 and granted nothing but the right to buy.
-    // A mandatory fee that unlocks no capability is the single highest-friction
-    // line in a quote — the field guide needed a dedicated objection script for
-    // it. Folding the two products customers most often bought alongside it
-    // (priority_support ₺1.990, fiscal_efatura ₺1.990) turns it into something
-    // with contents: ₺6.970 of separate SKUs for ₺4.900.
-    priceCents: 490_000,
+    // v4.19: three-package model (Ücretsiz / Standart / Pro), chosen by the
+    // owner on 18 Dec 2026 after comparing Adisyo's Lite/Standart/Pro. The
+    // licence row IS the Standart package: it keeps its immutable code so the
+    // anniversary, renewal and auto-charge machinery keep working unchanged,
+    // and it now carries the three cheap modules (reports, reservations,
+    // staff) that used to be sold one by one on top of it.
+    priceCents: 590_000,
     grants: {
       "feature.license": true,
       "feature.prioritySupport": true,
-      // Folds with UNION against fiscal_hugin's ["hugin"], so a tenant holding
-      // both ends up with ["efatura","hugin"] rather than one clobbering the
-      // other.
+      // Folds with UNION against fiscal_hugin's ["hugin"].
       "integration.fiscal": ["efatura"],
+      "feature.advancedReports": true,
+      "feature.reservationSystem": true,
+      "feature.personnelManagement": true,
     },
     deps: [],
     requiresLicense: false,
     sortOrder: 0,
     i18n: t(
       [
-        "Bakım, Destek ve Güncelleme",
-        "Ücretli modülleri açan yıllık paket. Öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme dahil; e-Fatura kontörü entegratörünüzden alınır. Satın alma tarihi hesabınızın yıl dönümü olur.",
+        "Standart Paket",
+        "Gelişmiş rapor ve analitik, rezervasyon, personel yönetimi, öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme. Satın alma tarihi hesabınızın yıl dönümü olur.",
       ],
       [
-        "Maintenance, Support & Updates",
-        "The annual package that unlocks every paid module. Includes priority support, the connection to your own e-invoice provider, all version updates and daily backups; e-invoice credits are bought from your provider. Its purchase date becomes your account anniversary.",
+        "Standard Package",
+        "Advanced reports and analytics, reservations, staff management, priority support, connection to your own e-invoice provider, all updates and daily backups. Its purchase date becomes your account anniversary.",
       ],
       [
-        "Обслуживание, поддержка и обновления",
-        "Годовой пакет, открывающий все платные модули. Включает приоритетную поддержку, подключение к вашему провайдеру электронных счетов, все обновления и ежедневное резервное копирование; кредиты на электронные счета покупаются у провайдера. Дата покупки становится годовщиной аккаунта.",
+        "Пакет Стандарт",
+        "Расширенные отчёты и аналитика, бронирование, управление персоналом, приоритетная поддержка, подключение к вашему провайдеру электронных счетов, все обновления и ежедневное резервное копирование. Дата покупки становится годовщиной аккаунта.",
       ],
       [
-        "الصيانة والدعم والتحديثات",
-        "الباقة السنوية التي تفتح كل وحدة مدفوعة. تشمل الدعم ذا الأولوية والربط بمزوّد الفاتورة الإلكترونية الخاص بك وجميع التحديثات والنسخ الاحتياطي اليومي؛ تُشترى أرصدة الفواتير الإلكترونية من مزوّدك. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
+        "الباقة القياسية",
+        "تقارير وتحليلات متقدمة، الحجوزات، إدارة الموظفين، دعم ذو أولوية، الربط بمزوّد الفاتورة الإلكترونية الخاص بك، جميع التحديثات والنسخ الاحتياطي اليومي. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
       ],
       [
-        "Texnik xizmat, qo'llab-quvvatlash va yangilanishlar",
-        "Barcha pullik modullarni ochadigan yillik paket. Ustuvor qo'llab-quvvatlash, o'z e-Faktura provayderingizga ulanish, barcha yangilanishlar va kunlik zaxira nusxa kiradi; e-Faktura kreditlari provayderingizdan olinadi. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
+        "Standart paket",
+        "Kengaytirilgan hisobot va tahlil, rezervatsiya, xodimlarni boshqarish, ustuvor qo'llab-quvvatlash, o'z e-Faktura provayderingizga ulanish, barcha yangilanishlar va kunlik zaxira nusxa. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
+      ],
+    ),
+  },
+  {
+    code: PRO_ADDON_CODE,
+    name: "Pro yükseltmesi",
+    description:
+      "Standart paketin üzerine: stok ve maliyet yönetimi, paket servis entegrasyonları (Yemeksepeti, Getir, Trendyol Yemek, Migros), AI menü stüdyosu, webhook erişimi ve partner ekran API. Standart paketle birlikte alınır.",
+    kind: "module",
+    billing: "annual",
+    // Standart (5.900) + this (4.000) = Pro 9.900 TL/yr. Sold as a top-up on
+    // the licence rather than as a second licence so an upgrade mid-year is
+    // just one prorated line, and a downgrade is just not renewing it.
+    priceCents: 400_000,
+    grants: {
+      "feature.inventoryTracking": true,
+      "feature.aiContentGeneration": true,
+      "feature.apiAccess": true,
+      "feature.externalDisplay": true,
+      "integration.delivery": [
+        "yemeksepeti",
+        "getir",
+        "trendyol_yemek",
+        "migros",
+      ],
+      "feature.deliveryIntegration": true,
+    },
+    deps: [],
+    requiresLicense: true,
+    sortOrder: 1,
+    i18n: t(
+      [
+        "Pro yükseltmesi",
+        "Standart paketin üzerine stok ve maliyet yönetimi, paket servis entegrasyonları, AI menü stüdyosu, webhook erişimi ve partner ekran API.",
+      ],
+      [
+        "Pro upgrade",
+        "On top of Standard: inventory and cost management, delivery platform integrations, AI menu studio, webhook access and partner display API.",
+      ],
+      [
+        "Переход на Pro",
+        "Сверх Стандарта: управление запасами и себестоимостью, интеграции служб доставки, AI-студия меню, доступ к вебхукам и API партнёрских экранов.",
+      ],
+      [
+        "الترقية إلى Pro",
+        "فوق الباقة القياسية: إدارة المخزون والتكاليف، تكاملات منصات التوصيل، استوديو القائمة بالذكاء الاصطناعي، الوصول إلى الويب هوك وواجهة شاشات الشركاء.",
+      ],
+      [
+        "Pro'ga yangilash",
+        "Standart ustiga: ombor va tannarx boshqaruvi, yetkazib berish platformalari integratsiyasi, AI menyu studiyasi, webhook kirishi va hamkor ekran API.",
       ],
     ),
   },
 
   // ---------------------------------------------------------------- MODULES
-  {
-    code: "advanced_reports",
-    name: "Gelişmiş Rapor & Analitik",
-    description:
-      "Detaylı satış, ürün, personel ve müşteri analitiği; muhasebe back-office ve e-belge ayarları.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 129_000,
-    grants: { "feature.advancedReports": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 10,
-    i18n: t(
-      [
-        "Gelişmiş Rapor & Analitik",
-        "Detaylı satış, ürün, personel ve müşteri analitiği ile muhasebe back-office.",
-      ],
-      [
-        "Advanced Reports & Analytics",
-        "Detailed sales, product, staff and customer analytics plus the accounting back-office.",
-      ],
-      [
-        "Расширенные отчёты и аналитика",
-        "Подробная аналитика продаж, товаров, персонала и клиентов, а также бухгалтерский бэк-офис.",
-      ],
-      [
-        "التقارير والتحليلات المتقدمة",
-        "تحليلات مفصلة للمبيعات والمنتجات والموظفين والعملاء بالإضافة إلى مكتب المحاسبة الخلفي.",
-      ],
-      [
-        "Kengaytirilgan hisobot va tahlil",
-        "Savdo, mahsulot, xodimlar va mijozlar bo'yicha batafsil tahlil hamda buxgalteriya back-office.",
-      ],
-    ),
-  },
-  {
-    code: "module_inventory",
-    name: "Stok & Maliyet Yönetimi",
-    description:
-      "Reçete, stok sayımı, satın alma siparişi, fire takibi, tedarikçi yönetimi ve şubeler arası transfer.",
-    kind: "module",
-    billing: "annual",
-    // v3.6.7 repricing: was ₺1.490. This module makes waste measurable, which
-    // is the highest-ROI thing in the catalog for a kitchen — pricing it below
-    // the reservation module told buyers it was a minor add-on. Competing
-    // suites bundle the same capability into packages several times this.
-    priceCents: 390_000,
-    grants: { "feature.inventoryTracking": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 11,
-    i18n: t(
-      [
-        "Stok & Maliyet Yönetimi",
-        "Reçete, sayım, satın alma siparişi, fire takibi, tedarikçi ve şubeler arası transfer.",
-      ],
-      [
-        "Inventory & Cost Management",
-        "Recipes, stock counts, purchase orders, waste tracking, suppliers and inter-branch transfers.",
-      ],
-      [
-        "Управление запасами и себестоимостью",
-        "Рецепты, инвентаризация, заказы поставщикам, учёт списаний, поставщики и переводы между филиалами.",
-      ],
-      [
-        "إدارة المخزون والتكاليف",
-        "الوصفات وجرد المخزون وأوامر الشراء وتتبع الهدر والموردين والتحويلات بين الفروع.",
-      ],
-      [
-        "Ombor va tannarx boshqaruvi",
-        "Retseptlar, inventarizatsiya, xarid buyurtmalari, chiqindi hisobi, ta'minotchilar va filiallararo transfer.",
-      ],
-    ),
-  },
-  {
-    code: "module_reservations",
-    name: "Rezervasyon Sistemi",
-    description:
-      "Rezervasyon takvimi, müsaitlik hesabı, halka açık online rezervasyon sayfası ve personel rezervasyon girişi.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 99_000,
-    grants: { "feature.reservationSystem": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 12,
-    i18n: t(
-      [
-        "Rezervasyon Sistemi",
-        "Rezervasyon takvimi, müsaitlik hesabı ve halka açık online rezervasyon sayfası.",
-      ],
-      [
-        "Reservation System",
-        "Booking calendar, availability engine and a public online reservation page.",
-      ],
-      [
-        "Система бронирования",
-        "Календарь броней, расчёт доступности и публичная страница онлайн-бронирования.",
-      ],
-      [
-        "نظام الحجوزات",
-        "تقويم الحجوزات ومحرك التوافر وصفحة حجز إلكترونية عامة.",
-      ],
-      [
-        "Rezervatsiya tizimi",
-        "Bron kalendari, bandlik hisobi va ommaviy onlayn rezervatsiya sahifasi.",
-      ],
-    ),
-  },
-  {
-    code: "module_personnel",
-    name: "Personel Yönetimi",
-    description:
-      "Puantaj, vardiya planlama, vardiya değişimi ve personel performans takibi.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 99_000,
-    grants: { "feature.personnelManagement": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 13,
-    i18n: t(
-      [
-        "Personel Yönetimi",
-        "Puantaj, vardiya planlama, vardiya değişimi ve performans takibi.",
-      ],
-      [
-        "Staff Management",
-        "Attendance, shift planning, shift swaps and performance tracking.",
-      ],
-      [
-        "Управление персоналом",
-        "Табель учёта, планирование смен, обмен сменами и отслеживание эффективности.",
-      ],
-      [
-        "إدارة الموظفين",
-        "الحضور وتخطيط الورديات وتبادل الورديات وتتبع الأداء.",
-      ],
-      [
-        "Xodimlarni boshqarish",
-        "Davomat, smena rejalashtirish, smena almashinuvi va samaradorlik nazorati.",
-      ],
-    ),
-  },
-  {
-    code: "module_ai_studio",
-    name: "AI Menü Stüdyosu",
-    description:
-      "Yapay zekâ ile ürün fotoğrafı, video ve 3D model üretimi, menü OCR içe aktarma. Üretimler kontörle harcanır.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 199_000,
-    grants: { "feature.aiContentGeneration": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 14,
-    i18n: t(
-      [
-        "AI Menü Stüdyosu",
-        "Yapay zekâ ile ürün fotoğrafı, video ve 3D model üretimi ile menü OCR içe aktarma. Üretimler kontörle harcanır.",
-      ],
-      [
-        "AI Menu Studio",
-        "AI-generated product photos, video and 3D models, plus OCR menu import. Generations are paid for with credits.",
-      ],
-      [
-        "AI-студия меню",
-        "Генерация фото, видео и 3D-моделей товаров с помощью ИИ и импорт меню через OCR. Генерации расходуют кредиты.",
-      ],
-      [
-        "استوديو القائمة بالذكاء الاصطناعي",
-        "إنشاء صور ومقاطع فيديو ونماذج ثلاثية الأبعاد للمنتجات بالذكاء الاصطناعي واستيراد القائمة عبر OCR. تُخصم عمليات الإنشاء من الرصيد.",
-      ],
-      [
-        "AI menyu studiyasi",
-        "Sun'iy intellekt bilan mahsulot fotosurati, video va 3D model yaratish hamda OCR orqali menyu import qilish. Yaratishlar kredit hisobidan yechiladi.",
-      ],
-    ),
-  },
-  {
-    code: "api_access",
-    name: "API & Webhook Erişimi",
-    description:
-      "Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 249_000,
-    grants: { "feature.apiAccess": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 15,
-    i18n: t(
-      [
-        "API & Webhook Erişimi",
-        "Siparişler ve olaylar giden webhook'larla kendi sisteminize anlık iletilir.",
-      ],
-      [
-        "API & Webhook Access",
-        "Orders and events are pushed to your own system in real time via outbound webhooks.",
-      ],
-      [
-        "Доступ к API и вебхукам",
-        "Заказы и события в реальном времени передаются в вашу систему через исходящие вебхуки.",
-      ],
-      [
-        "الوصول إلى API والويب هوك",
-        "تُرسَل الطلبات والأحداث إلى نظامك الخاص فورًا عبر خطافات الويب الصادرة.",
-      ],
-      [
-        "API va Webhook kirishi",
-        "Buyurtmalar va hodisalar chiquvchi webhook'lar orqali o'z tizimingizga darhol yuboriladi.",
-      ],
-    ),
-  },
-  {
-    code: "module_external_display",
-    name: "Partner Ekran API",
-    description:
-      "Üçüncü taraf ekranların (masa tabletleri, harici menü ekranları) menünüzü göstermesi için ekran bazlı API erişimi.",
-    kind: "module",
-    billing: "annual",
-    priceCents: 199_000,
-    grants: { "feature.externalDisplay": true },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 16,
-    i18n: t(
-      [
-        "Partner Ekran API",
-        "Üçüncü taraf ekranların menünüzü göstermesi için ekran bazlı API erişimi.",
-      ],
-      [
-        "Partner Display API",
-        "Per-screen API access so third-party displays can show your menu.",
-      ],
-      [
-        "API партнёрских экранов",
-        "Доступ к API на уровне экрана, чтобы сторонние дисплеи показывали ваше меню.",
-      ],
-      [
-        "واجهة برمجة شاشات الشركاء",
-        "وصول برمجي لكل شاشة حتى تتمكن الشاشات الخارجية من عرض قائمتك.",
-      ],
-      [
-        "Hamkor ekran API",
-        "Uchinchi tomon ekranlari menyungizni ko'rsatishi uchun ekran darajasidagi API kirishi.",
-      ],
-    ),
-  },
   {
     code: "module_personnel_card_shift",
     name: "Kartlı Vardiya",
@@ -371,10 +176,9 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     billing: "oneTime",
     priceCents: 400_000,
     grants: { "feature.cardShift": true },
-    // The catalog's FIRST module→module dependency. The storefront projects
-    // deps (licensing.controller.ts) and provisioning sorts on them
-    // (checkout/provision-order.ts) precisely so this row is sellable.
-    deps: ["module_personnel"],
+    // Personnel management ships inside the Standart licence since the
+    // 18 Dec three-tier switch, so requiresLicense is the only gate needed.
+    deps: [],
     requiresLicense: true,
     sortOrder: 18,
     i18n: t(
@@ -404,55 +208,6 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
   // licence, which grants `feature.prioritySupport` directly.
 
   // ----------------------------------------------------------- INTEGRATIONS
-  {
-    code: "delivery_platforms",
-    name: "Paket Servis Entegrasyonları",
-    description:
-      "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişlerinin otomatik olarak POS ve mutfağa düşmesi.",
-    kind: "integration",
-    billing: "annual",
-    // Selling ₺2.490 PER PLATFORM was fiction: the delivery route gate is
-    // domain-wide (@RequiresIntegration("delivery") on the controller class,
-    // carrying no provider), so a tenant who bought one platform could already
-    // use all four. One package is the honest shape — and it now includes
-    // Migros, whose adapter has shipped and worked all along without ever
-    // having a SKU.
-    priceCents: 249_900,
-    grants: {
-      "integration.delivery": [
-        "yemeksepeti",
-        "getir",
-        "trendyol_yemek",
-        "migros",
-      ],
-      "feature.deliveryIntegration": true,
-    },
-    deps: [],
-    requiresLicense: true,
-    sortOrder: 20,
-    i18n: t(
-      [
-        "Paket Servis Entegrasyonları",
-        "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri otomatik olarak POS ve mutfağa düşer. Tek pakette dört platform.",
-      ],
-      [
-        "Delivery Platform Integrations",
-        "Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek orders flow automatically into the POS and the kitchen. Four platforms in one package.",
-      ],
-      [
-        "Интеграции служб доставки",
-        "Заказы Yemeksepeti, Getir, Trendyol Yemek и Migros Yemek автоматически поступают в POS и на кухню. Четыре платформы в одном пакете.",
-      ],
-      [
-        "تكاملات منصات التوصيل",
-        "تصل طلبات Yemeksepeti وGetir وTrendyol Yemek وMigros Yemek تلقائيًا إلى نقطة البيع والمطبخ. أربع منصات في باقة واحدة.",
-      ],
-      [
-        "Yetkazib berish platformalari integratsiyasi",
-        "Yemeksepeti, Getir, Trendyol Yemek va Migros Yemek buyurtmalari avtomatik ravishda POS va oshxonaga tushadi. Bitta paketda to'rtta platforma.",
-      ],
-    ),
-  },
   // `fiscal_efatura` (₺1.990) lived here until v3.6.7. It is now part of the
   // licence, which grants `integration.fiscal: ["efatura"]` directly. That
   // grant folds with UNION, so `fiscal_hugin` below still adds "hugin"
@@ -608,7 +363,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     billing: "oneTime",
     priceCents: 69_000,
     grants: {},
-    deps: ["module_ai_studio"],
+    deps: [PRO_ADDON_CODE],
     requiresLicense: false,
     creditKind: "PHOTO",
     creditUnits: 100,
@@ -645,7 +400,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     billing: "oneTime",
     priceCents: 89_000,
     grants: {},
-    deps: ["module_ai_studio"],
+    deps: [PRO_ADDON_CODE],
     requiresLicense: false,
     creditKind: "VIDEO",
     creditUnits: 20,
@@ -682,7 +437,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     billing: "oneTime",
     priceCents: 79_000,
     grants: {},
-    deps: ["module_ai_studio"],
+    deps: [PRO_ADDON_CODE],
     requiresLicense: false,
     creditKind: "MODEL3D",
     creditUnits: 10,
@@ -815,6 +570,16 @@ export const RETIRED_ADDON_CODES = [
   "delivery_yemeksepeti",
   "delivery_getir",
   "delivery_trendyol_yemek",
+  // v4.19 three-package model: these are now part of Standart (licence) or
+  // Pro (plan_pro) and no longer sold one by one. Existing rows keep granting.
+  "advanced_reports",
+  "module_inventory",
+  "module_reservations",
+  "module_personnel",
+  "module_ai_studio",
+  "api_access",
+  "module_external_display",
+  "delivery_platforms",
 ] as const;
 
 export const ALACARTE_CATALOG_BY_CODE: ReadonlyMap<string, AlaCarteProduct> =

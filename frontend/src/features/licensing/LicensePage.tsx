@@ -117,6 +117,15 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
       </header>
       )}
 
+      {snapshot?.trial && (
+        <p
+          data-testid="license-trial-note"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {t('licensing:packages.trialRunning', { count: snapshot.trial.daysLeft })}
+        </p>
+      )}
+
       {/* The renewal banner comes first when one is open: it is the only
           thing on this page with a deadline attached. */}
       {renewal && (

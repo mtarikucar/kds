@@ -50,7 +50,17 @@
     "perYear": "/سنة",
     "proratedPrice": "{{prorated}} إذا اشتريت اليوم ({{annual}}/سنة)",
     "licenceRequired": "يلزم ترخيص سنوي نشط قبل أي وحدة مدفوعة.",
-    "limitReached": "لقد وصلت إلى الحد ({{current}}/{{limit}})."
+    "limitReached": "لقد وصلت إلى الحد ({{current}}/{{limit}}).",
+    "packageTitle": {
+      "standard": "هذه الشاشة ضمن باقة Standart",
+      "pro": "هذه الشاشة ضمن باقة Pro"
+    },
+    "packageDescription": "تُفتح هذه الشاشة فور ترقية باقتك. قارن بين الباقات المجانية وStandart وPro في المتجر.",
+    "packageCta": {
+      "standard": "الانتقال إلى Standart",
+      "pro": "الانتقال إلى Pro"
+    },
+    "viewPackagesCta": "باقتي"
   },
   "branchPicker": {
     "activeBranch": "حدد الفرع النشط",
