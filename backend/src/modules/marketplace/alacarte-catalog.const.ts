@@ -213,7 +213,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: "module_personnel_card_shift",
     name: "Kartlı Vardiya",
     description:
-      "Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı Personel Yönetimi modülündeki kayıtların üstüne yazılır. Tek seferlik satın alma — yenileme ücreti yoktur, lisansınız aktif olduğu sürece geçerlidir.",
+      "Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı Standart paketteki personel kayıtlarının üstüne yazılır. Tek seferlik satın alma — yenileme ücreti yoktur, Standart ya da Pro paketiniz aktif olduğu sürece geçerlidir.",
     kind: "module",
     // oneTime is legal for a module: catalog-validation.ts pins a cadence only
     // for license/credit/service. The lock is permanent — purchase() leaves
@@ -229,23 +229,23 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     i18n: t(
       [
         "Kartlı Vardiya",
-        "Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı Personel Yönetimi modülündeki kayıtların üstüne yazılır. Tek seferlik satın alma — yenileme ücreti yoktur, lisansınız aktif olduğu sürece geçerlidir.",
+        "Personel giriş-çıkışını RFID kart okutarak damgalar. Ucuz USB kart okuyucularla çalışır; puantaj, mola ve fazla mesai hesabı Standart paketteki personel kayıtlarının üstüne yazılır. Tek seferlik satın alma — yenileme ücreti yoktur, Standart ya da Pro paketiniz aktif olduğu sürece geçerlidir.",
       ],
       [
         "Card Shift",
-        "Staff clock in and out by tapping an RFID card. It works with inexpensive USB readers; attendance, breaks and overtime are written onto the records of the Staff Management module. One-time purchase — there is no renewal fee, and it stays available for as long as your licence is active.",
+        "Staff clock in and out by tapping an RFID card. It works with inexpensive USB readers; attendance, breaks and overtime are written onto the staff records of the Standard package. One-time purchase — there is no renewal fee, and it stays available for as long as your Standard or Pro package is active.",
       ],
       [
         "Смена по карте",
-        "Сотрудники отмечают приход и уход, прикладывая RFID-карту. Работает с недорогими USB-считывателями; учёт времени, перерывы и сверхурочные пишутся поверх записей модуля «Управление персоналом». Разовая покупка — плата за продление отсутствует, доступ сохраняется, пока действует ваша лицензия.",
+        "Сотрудники отмечают приход и уход, прикладывая RFID-карту. Работает с недорогими USB-считывателями; учёт времени, перерывы и сверхурочные пишутся поверх записей персонала пакета Standart. Разовая покупка — плата за продление отсутствует, доступ сохраняется, пока действует ваш пакет Standart или Pro.",
       ],
       [
         "الوردية بالبطاقة",
-        "يسجّل الموظفون الدخول والخروج بتمرير بطاقة RFID. يعمل مع قارئات USB غير المكلفة؛ تُكتب سجلات الحضور والاستراحات والعمل الإضافي فوق سجلات وحدة إدارة الموظفين. شراء لمرة واحدة — لا توجد رسوم تجديد، ويظل متاحًا ما دام ترخيصك ساريًا.",
+        "يسجّل الموظفون الدخول والخروج بتمرير بطاقة RFID. يعمل مع قارئات USB غير المكلفة؛ تُكتب سجلات الحضور والاستراحات والعمل الإضافي فوق سجلات الموظفين في باقة Standart. شراء لمرة واحدة — لا توجد رسوم تجديد، ويظل متاحًا ما دامت باقة Standart أو Pro سارية.",
       ],
       [
         "Karta bilan smena",
-        "Xodimlar RFID kartani o'qitib kelish-ketishni qayd etadi. Arzon USB o'quvchilar bilan ishlaydi; davomat, tanaffus va qo'shimcha ish vaqti Xodimlarni boshqarish moduli yozuvlari ustiga yoziladi. Bir martalik xarid — yangilash to'lovi yo'q, litsenziyangiz faol bo'lgunicha amal qiladi.",
+        "Xodimlar RFID kartani o'qitib kelish-ketishni qayd etadi. Arzon USB o'quvchilar bilan ishlaydi; davomat, tanaffus va qo'shimcha ish vaqti Standart paketdagi xodimlar yozuvlari ustiga yoziladi. Bir martalik xarid — yangilash to'lovi yo'q, Standart yoki Pro paketingiz faol bo'lgunicha amal qiladi.",
       ],
     ),
   },
@@ -371,7 +371,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     code: "extra_branch",
     name: "Ek Şube",
     description:
-      "Hesabınıza bir şube daha ekler. İlk şube ücretsizdir. Adet olarak alınabilir.",
+      "Hesabınıza bir şube daha ekler. İlk şube pakete dahildir. Adet olarak alınabilir.",
     kind: "capacity",
     billing: "annual",
     priceCents: 399_000,
@@ -381,19 +381,19 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     maxQuantity: 100,
     sortOrder: 30,
     i18n: t(
-      ["Ek Şube", "Hesabınıza bir şube daha ekler. İlk şube ücretsizdir."],
+      ["Ek Şube", "Hesabınıza bir şube daha ekler. İlk şube pakete dahildir."],
       [
         "Extra Branch",
-        "Adds one more branch to your account. The first branch is free.",
+        "Adds one more branch to your account. The first branch is included in your package.",
       ],
       [
         "Дополнительный филиал",
-        "Добавляет ещё один филиал. Первый филиал бесплатный.",
+        "Добавляет ещё один филиал. Первый филиал входит в пакет.",
       ],
-      ["فرع إضافي", "يضيف فرعًا آخر إلى حسابك. الفرع الأول مجاني."],
+      ["فرع إضافي", "يضيف فرعًا آخر إلى حسابك. الفرع الأول مشمول في باقتك."],
       [
         "Qo'shimcha filial",
-        "Hisobingizga yana bitta filial qo'shadi. Birinchi filial bepul.",
+        "Hisobingizga yana bitta filial qo'shadi. Birinchi filial paketga kiritilgan.",
       ],
     ),
   },

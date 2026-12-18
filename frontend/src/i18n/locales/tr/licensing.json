@@ -107,7 +107,7 @@
     },
     "semt": {
       "title": "Semt (yakında)",
-      "description": "Bağımsız teslimat platformu. Entegrasyon hazır olduğunda paket servis paketine ücretsiz dahil edilecek.",
+      "description": "Bağımsız teslimat platformu. Entegrasyon hazır olduğunda Pro pakete ek ücret olmadan dahil edilecek.",
       "badge": "Yakında · Ücretsiz"
     },
     "coupon": {
@@ -278,7 +278,7 @@
       "trial": "Yeni hesaplarda Pro 14 gün ücretsiz."
     },
     "trialEnded": "14 günlük deneme süreniz bitti. Verileriniz duruyor ve görüntüleyebilirsiniz; yeni sipariş almak ve değişiklik yapmak için aşağıdan bir paket seçin.",
-    "lockedBanner": "Deneme süreniz bitti: yeni sipariş ve değişiklik için bir paket seçin. Paketleri gör",
+    "lockedBanner": "Deneme süreniz bitti: yeni sipariş ve değişiklik için bir paket seçin, açık hesapları yine kapatabilirsiniz. Paketleri gör",
     "trialEndingBanner": "Deneme sürenizin bitmesine {{count}} gün kaldı. Kesintisiz devam etmek için paketinizi seçin.",
     "starter": {
       "title": "Başlangıç",
