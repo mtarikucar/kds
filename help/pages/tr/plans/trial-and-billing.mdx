@@ -1,19 +1,47 @@
 ---
-title: Faturalama ve yenileme
-description: Yıl dönümü, orantılı fiyatlama, tek fatura, KDV dahil tutarlar ve manuel yıllık yenileme.
+title: Deneme, faturalama ve yenileme
+description: 14 günlük Pro denemesi, yıllık ve aylık ödeme, yıl dönümü, orantılı fiyatlama, KDV dahil tutarlar ve yenileme.
 ---
 
 import { Callout, Steps } from 'nextra/components'
 
-# Faturalama ve yenileme
+# Deneme, faturalama ve yenileme
 
-Ücretsiz çekirdek için fatura kesilmez ve ödeme alınmaz. Bu sayfa yalnızca
-**ücretli kalemlerin** (lisans, modüller, entegrasyonlar, kapasite, kontör ve
-hizmetler) nasıl fiyatlandığını ve nasıl yenilendiğini anlatır.
+Bu sayfa 14 günlük denemeyi ve paketlerin, eklerin ve kontörlerin nasıl
+fiyatlandığını ve nasıl yenilendiğini anlatır.
+
+## 14 günlük Pro denemesi
+
+Her yeni hesap açıldığı an **14 gün boyunca Pro paketin özelliklerini**
+ücretsiz kullanır; kredi kartı istenmez. e-Fatura bağlantısı (yasal belge
+kestiği için) ve öncelikli destek denemede açılmaz. Deneme bir kez verilir.
+
+Deneme bitmeden **3 gün önce** ve **bittiği gün** hesap sahibine e-posta
+gönderilir. Kalan gün **Lisans & Erişim** sayfasında da görünür.
+
+<Callout type="warning">
+  Deneme biter ve paket alınmazsa hesap **salt okunur** olur: giriş yapar,
+  verilerinizi ve raporlarınızı görür, dışa aktarır, mağazadan paket
+  alabilirsiniz; QR menünüz misafirlere görünmeye devam eder. Yeni sipariş,
+  menü değişikliği gibi işlemler için paket gerekir. **Verileriniz silinmez.**
+</Callout>
+
+## Yıllık ya da aylık ödeme
+
+Paketler yıllık ya da aylık ödenebilir:
+
+| Paket | Yıllık | Aylık |
+| --- | ---: | ---: |
+| Başlangıç | ₺4.200 | ₺420 |
+| Standart | ₺5.900 | ₺590 |
+| Pro | ₺9.900 | ₺990 |
+
+Aylık ödemede kartınız PayTR'de saklanır ve her ay otomatik çekilir. Kurucu
+fiyatı (Pro'nun ilk yılı ₺4.990) yalnız yıllık ödemede geçerlidir.
 
 ## Yıl dönümü: hesabınızın tek tarihi
 
-Lisansı satın aldığınız gün, hesabınızın **değişmez yıl dönümü** olur. Bu tarih
+Paketi satın aldığınız gün, hesabınızın **değişmez yıl dönümü** olur. Bu tarih
 sonradan kaymaz — yenilemeyi geç ödeseniz bile aynı kalır.
 
 Bunun tek amacı şudur: **tek yenileme tarihi, tek fatura.** Yıl içinde ne
@@ -25,20 +53,23 @@ etmezsiniz.
 Yıl içinde aldığınız yıllık bir kalem, **yıl dönümüne kalan gün kadar**
 fiyatlanır.
 
-**Örnek.** Lisansı 1 Mart'ta aldınız; yıl dönümünüz her yıl 1 Mart. 1 Eylül'de
-₺3.900'lık Stok & Maliyet modülünü eklerseniz:
+**Örnek.** Başlangıç'ı 1 Mart'ta yıllık aldınız; yıl dönümünüz her yıl 1 Mart.
+1 Eylül'de ₺3.990'lık Ek Şube eklerseniz:
 
 | | |
 | --- | --- |
 | Yıl dönümüne kalan | 181 gün (365 günlük döngüde) |
-| Şimdi ödeyeceğiniz | **₺1.933,97** (3.900 × 181 / 365) |
-| 1 Mart'ta yenileme | ₺3.900 (tam yıl) |
+| Şimdi ödeyeceğiniz | **₺1.978,60** (3.990 × 181 / 365) |
+| 1 Mart'ta yenileme | ₺3.990 (tam yıl) |
+
+Üst pakete geçişte de aynı kural işler; yalnız iki paket arasındaki fark
+orantılanır.
 
 <Callout type="info">
   **Yıl dönümüne 14 gün veya daha az kalmışsa** kalem kalan güne sıkıştırılmaz:
   kalan gün için hesaplanan tutar **artı bir sonraki tam yıl** birlikte
   faturalanır ve ürün bir sonraki yıl dönümüne kadar açık kalır. Örneğin 10 gün
-  kala alınan ₺990'lık Rezervasyon modülü ₺27,12 + ₺990 = **₺1.017,12** olur.
+  kala alınan ₺990'lık SMS Bildirimleri ₺27,12 + ₺990 = **₺1.017,12** olur.
 </Callout>
 
 Fiyatlamayla ilgili iki kural daha:
@@ -46,7 +77,8 @@ Fiyatlamayla ilgili iki kural daha:
 - **Hiçbir satır ₺1'in altına inmez.** Orantı çok küçük bir tutar üretirse satır
   ₺1'e yuvarlanır.
 - **Yenileme her zaman tam fiyattır.** Yıl içinde orantılı ödediğiniz bir kalem,
-  yıl dönümünde tam yıllık liste fiyatından yenilenir.
+  yıl dönümünde tam yıllık liste fiyatından yenilenir. (Kurucu fiyatıyla alınan
+  Pro'nun ilk yenilemesi ₺6.950'dir.)
 - **Tek seferlik kalemler orantılanmaz.** Kontörler ve yerinde kurulum gibi
   hizmetler sabit tutarlıdır ve yenilemeye girmez.
 
@@ -56,13 +88,13 @@ Fiyatlamayla ilgili iki kural daha:
 bu tutar tahsil edilir — fatura aşamasında üstüne ayrıca KDV eklenmez. Faturada
 toplam, içindeki KDV ayrı bir kalem olarak görünecek şekilde ayrıştırılır.
 
-**Örnek — Lisans ₺4.900:**
+**Örnek — Başlangıç ₺4.200 (yıllık):**
 
 | Kalem | Tutar |
 | --- | --- |
-| Ara toplam (net) | ₺4.083,33 |
-| KDV (%20) | ₺816,67 |
-| **Toplam (tahsil edilen)** | **₺4.900,00** |
+| Ara toplam (net) | ₺3.500,00 |
+| KDV (%20) | ₺700,00 |
+| **Toplam (tahsil edilen)** | **₺4.200,00** |
 
 <Callout type="info">
   Faturaya, işletmenizin **fatura kesim anındaki** vergi numarası yazılır. Vergi
@@ -86,7 +118,7 @@ gerekir.
 ## Yenileme: elle veya otomatik
 
 Ödeme sayfasında **"Otomatik yenileme"** kutusunu işaretlerseniz kartınız
-PayTR'de saklanır (bizim sunucularımızda değil) ve yenileme bedeli lisans
+PayTR'de saklanır (bizim sunucularımızda değil) ve yenileme bedeli paket
 süreniz bitmeden **1 gün önce** bu karttan otomatik çekilir. Çekim başarısız
 olursa günde bir kez, en fazla 4 kez yeniden denenir ve her seferinde e-posta
 alırsınız. Otomatik yenilemeyi ve kayıtlı kartınızı **Lisans & Erişim →
@@ -119,8 +151,8 @@ kalmaya devam eder ve ödeme yaparak yenileyebilirsiniz.
 
 ### Ek süre de dolarsa: erişim kararır
 
-Yenilenmeyen ücretli ürünler kapanır. Lisans kapanırsa, lisansa bağlı tüm
-modüllerin erişimi de kapanır.
+Yenilenmeyen ürünler kapanır. Paket kapanırsa hesap salt okunur olur ve
+eklerin erişimi de kapanır.
 
 </Steps>
 
@@ -132,8 +164,8 @@ modüllerin erişimi de kapanır.
 </Callout>
 
 <Callout type="info">
-  Ücretsiz çekirdek bu durumdan etkilenmez: POS, mutfak ekranı, menü, masa
-  planı, QR menü, sipariş, kasa ve ekip yönetimi çalışmaya devam eder.
+  Salt okunur hesapta giriş, raporlar, dışa aktarma ve mağaza açık kalır; QR
+  menünüz misafirlere görünmeye devam eder.
 </Callout>
 
 ## Faturalarınızı görmek
@@ -143,7 +175,7 @@ listelenir: fatura numarası, tarih, kalem sayısı ve toplam tutar. Her fatura
 kalem kalem ayrıştırılmıştır — hangi ürün için ne ödediğinizi tek tek
 görebilirsiniz.
 
-Aynı sayfada ayrıca şunlar bulunur: lisans durumunuz ve yenileme tarihiniz,
+Aynı sayfada ayrıca şunlar bulunur: paketiniz ya da deneme süreniz ve yenileme tarihiniz,
 sahip olduğunuz ürünlerin listesi (bitiş tarihi ve yenileme tutarıyla) ve
 kontör bakiyeleriniz.
 
@@ -151,13 +183,13 @@ kontör bakiyeleriniz.
 
 Kontör paketleri **tek seferlik** alınır, **süresi yoktur** ve **tükenene
 kadar** geçerlidir. Yenileme sepetine girmezler; bittiğinde yeniden satın
-alırsınız. Kontör alabilmek için ilgili modüle sahip olmanız gerekir (AI
-kontörleri AI Menü Stüdyosu'nu, SMS kontörü SMS Bildirimleri'ni ister).
+alırsınız. Kontör alabilmek için ilgili özelliğe sahip olmanız gerekir (AI
+kontörleri Pro paketi, SMS kontörü SMS Bildirimleri'ni ister).
 
 ## İlgili sayfalar
 
-- Ücretsiz çekirdek ve tam fiyat listesi: **[Lisans ve Modüller](/tr/plans)**
-- Hangi özelliğin hangi modülle açıldığı: **[Özellik matrisi](/tr/plans/feature-matrix)**
-- İhtiyacınıza göre modül seçimi: **[Hangi modüller size uygun](/tr/plans/choosing-and-upgrading)**
+- Paketler, deneme ve tam fiyat listesi: **[Paketler ve Fiyatlar](/tr/plans)**
+- Hangi özelliğin hangi pakette olduğu: **[Özellik matrisi](/tr/plans/feature-matrix)**
+- İhtiyacınıza göre paket seçimi: **[Hangi paket size uygun](/tr/plans/choosing-and-upgrading)**
 
 Geliştirici/entegrasyon detayları (uç noktalar, JSON, fatura/yenileme API'leri): [Abonelik & Ödeme API](https://developer.hummytummy.com/tr/developer/billing-api)

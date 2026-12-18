@@ -1,20 +1,51 @@
 ---
-title: Billing & renewal
-description: The anniversary, prorated pricing, one invoice, VAT-inclusive amounts, and the manual annual renewal.
+title: Trial, billing & renewal
+description: The 14-day Pro trial, yearly or monthly payment, the anniversary, prorated pricing, VAT-inclusive amounts and renewal.
 ---
 
 import { Callout, Steps } from 'nextra/components'
 
-# Billing & renewal
+# Trial, billing & renewal
 
-The free core is never invoiced and never charged. This page is only about the
-**paid items**: the licence, modules, integrations, capacity, credits and
-services.
+This page covers the 14-day trial and how packages, add-ons and credits are
+priced and renewed.
+
+## The 14-day Pro trial
+
+Every new account gets **14 days of the Pro package's features** free from the
+moment it is created; no credit card is asked for. The e-Invoice connection
+(because it issues legal documents) and priority support are not included in
+the trial. The trial is given once.
+
+The account owner gets an email **3 days before** the trial ends and **on the
+day it ends**. The days left also appear on the **Licence & Access** page.
+
+<Callout type="warning">
+  If the trial ends and no package is bought, the account becomes
+  **read-only**: you can sign in, see and export your data and reports, and buy
+  a package in the store; your QR menu stays visible to guests. Taking new
+  orders, changing the menu and similar actions need a package. **Your data is
+  not deleted.**
+</Callout>
+
+## Yearly or monthly payment
+
+Packages can be paid yearly or monthly:
+
+| Package | Yearly | Monthly |
+| --- | ---: | ---: |
+| Starter | ₺4,200 | ₺420 |
+| Standard | ₺5,900 | ₺590 |
+| Pro | ₺9,900 | ₺990 |
+
+With monthly payment your card is stored by PayTR and charged automatically
+every month. The founder price (Pro's first year for ₺4,990) applies to yearly
+payment only.
 
 ## The anniversary: your account's one date
 
-The day you buy the licence becomes your account's **immutable anniversary**. It
-never drifts — not even if you pay a renewal late.
+The day you buy your package becomes your account's **immutable anniversary**.
+It never drifts — not even if you pay a renewal late.
 
 Its only purpose is this: **one renewal date, one invoice.** Whatever you buy
 during the year lines up on that same day, so you never track a separate date
@@ -25,20 +56,23 @@ per product.
 An annual item bought during the year is priced for the **days left until your
 anniversary**.
 
-**Example.** You bought the licence on 1 March, so your anniversary is 1 March
-every year. If you add the ₺3,900 Inventory & Cost module on 1 September:
+**Example.** You bought Starter yearly on 1 March, so your anniversary is
+1 March every year. If you add a ₺3,990 Extra Branch on 1 September:
 
 | | |
 | --- | --- |
 | Days left to the anniversary | 181 (in a 365-day cycle) |
-| What you pay now | **₺1,933.97** (3,900 × 181 / 365) |
-| Renewal on 1 March | ₺3,900 (full year) |
+| What you pay now | **₺1,978.60** (3,990 × 181 / 365) |
+| Renewal on 1 March | ₺3,990 (full year) |
+
+Upgrading to a higher package follows the same rule; only the difference
+between the two packages is prorated.
 
 <Callout type="info">
   **If 14 days or fewer remain** until your anniversary, the item isn't squeezed
   into that stub: the amount for the remaining days **plus one whole next cycle**
   is billed together and the product stays open until the following anniversary.
-  For instance, the ₺990 Reservation module bought 10 days out costs
+  For instance, the ₺990 SMS Notifications add-on bought 10 days out costs
   ₺27.12 + ₺990 = **₺1,017.12**.
 </Callout>
 
@@ -47,7 +81,8 @@ Three more pricing rules:
 - **No line ever falls below ₺1.** If proration produces a smaller amount, the
   line is rounded up to ₺1.
 - **A renewal is always full price.** An item you paid pro rata for during the
-  year renews at the full annual list price on your anniversary.
+  year renews at the full annual list price on your anniversary. (Pro bought at
+  the founder price renews at ₺6,950 the first time.)
 - **One-time items are never prorated.** Credit packs and services such as
   on-site installation are flat amounts and don't join the renewal.
 
@@ -57,13 +92,13 @@ All advertised prices are **gross** (VAT-inclusive) amounts, and you are charged
 exactly that amount — no extra VAT is added on top at invoice time. On the
 invoice the total is broken down so the VAT it contains appears as its own line.
 
-**Example — Licence ₺4,900:**
+**Example — Starter ₺4,200 (yearly):**
 
 | Line | Amount |
 | --- | --- |
-| Subtotal (net) | ₺4,083.33 |
-| VAT (20%) | ₺816.67 |
-| **Total (charged)** | **₺4,900.00** |
+| Subtotal (net) | ₺3,500.00 |
+| VAT (20%) | ₺700.00 |
+| **Total (charged)** | **₺4,200.00** |
 
 <Callout type="info">
   Your business's tax ID is written onto the invoice **as it was at the time the
@@ -88,7 +123,7 @@ Buying and paying requires the **Admin (ADMIN)** or **Manager (MANAGER)** role.
 
 If you tick **"Automatic renewal"** on the payment page, your card is stored by
 PayTR (not on our servers) and the renewal is charged to it **1 day before**
-your licence expires. If the charge fails it is retried once a day, up to 4
+your package period ends. If the charge fails it is retried once a day, up to 4
 times, and you get an email each time. You can turn automatic renewal off or
 delete the stored card at any time under **Licence & Access → Automatic
 renewal**. If you leave the box unticked, you renew once a year by paying. The
@@ -119,8 +154,8 @@ that window and you can still renew by paying.
 
 ### If grace runs out: access goes dark
 
-Paid products that weren't renewed switch off. If the licence lapses, access to
-every licence-gated module goes with it.
+Products that weren't renewed switch off. If the package lapses, the account
+becomes read-only and the add-ons switch off with it.
 
 </Steps>
 
@@ -132,8 +167,8 @@ every licence-gated module goes with it.
 </Callout>
 
 <Callout type="info">
-  The free core is unaffected by any of this: POS, kitchen display, menu, floor
-  plan, QR menu, orders, cash and team management keep running.
+  A read-only account can still sign in, view reports, export data and use the
+  store; your QR menu stays visible to guests.
 </Callout>
 
 ## Seeing your invoices
@@ -142,21 +177,21 @@ Your invoices are listed at the bottom of the **Licence & Access** page
 (`/admin/license`): invoice number, date, line count and total. Every invoice is
 itemized, so you can see exactly what you paid for each product.
 
-The same page also shows your licence status and renewal date, the list of
-products you own (with each one's end date and renewal amount), and your credit
-balances.
+The same page also shows your package or trial and its renewal date, the list
+of products you own (with each one's end date and renewal amount), and your
+credit balances.
 
 ## How credits are billed
 
 Credit packs are bought **once**, **never expire** and are **valid until
 consumed**. They don't join the renewal basket; when a balance runs out you buy
-another pack. To buy credits you must own the product they belong to (AI credits
-require AI Menu Studio, SMS credits require SMS Notifications).
+another pack. To buy credits you must own the feature they belong to (AI credits
+require the Pro package, SMS credits require SMS Notifications).
 
 ## Related pages
 
-- The free core and the full price list: **[Licence & modules](/en/plans)**
-- Which module unlocks which capability: **[Feature matrix](/en/plans/feature-matrix)**
-- Deciding what you need: **[Which modules fit you](/en/plans/choosing-and-upgrading)**
+- Packages, the trial and the full price list: **[Packages & pricing](/en/plans)**
+- Which package includes which feature: **[Feature matrix](/en/plans/feature-matrix)**
+- Choosing a package: **[Which package fits you](/en/plans/choosing-and-upgrading)**
 
 Developer/integration details (endpoints, JSON, invoice/renewal APIs): [Subscription & Billing API](https://developer.hummytummy.com/en/developer/billing-api)

@@ -9,15 +9,15 @@ import { Callout } from 'nextra/components'
 
 **Menü yolu:** Operasyon → Personel &nbsp;•&nbsp; **URL:** `/admin/personnel`
 **Erişim:** ADMIN, MANAGER
-**Gereksinim:** `personnelManagement` — **Personel Yönetimi** modülü (990 ₺/yıl, lisans ön koşuluyla)
+**Gereksinim:** `personnelManagement` — **Standart** ya da **Pro** paket
 
 ## Amacı
 
 Personel modülü, ekibinizin **çalışma zamanını** yönetir: kim ne zaman geldi/çıktı (yoklama), vardiya şablonları, haftalık çizelge ve performans. Gerçek zamanlı (WebSocket) güncellenir — bir personel giriş yaptığında ekran anında yansıtır.
 
 <Callout type="info">
-  Personel, **Personel Yönetimi** modülüyle (990 ₺/yıl; Bakım, Destek ve Güncelleme 4.900 ₺/yıl
-  ön koşuldur) açılır. Modül sizde yoksa menüde Personel görünmez ve doğrudan URL
+  Personel yönetimi **Standart** ve **Pro** paketlerinde açıktır (Standart
+  5.900 ₺/yıl ya da 590 ₺/ay). Paketiniz Başlangıç ise menüde Personel görünmez ve doğrudan URL
   satın alma kartı gösterir.
 
   **Personel ≠ Kullanıcılar:** Bu modül **çalışma vakti/vardiya** içindir. Sistem
@@ -51,7 +51,7 @@ Personel modülü, ekibinizin **çalışma zamanını** yönetir: kim ne zaman g
 ## Kart ile giriş-çıkış yapma
 
 `personnelManagement`'a **ek olarak** **Kartlı Vardiya** modülünü
-(`cardShift`, ₺4.000 tek seferlik, lisans ön koşuluyla) gerektirir.
+(`cardShift`, ₺4.000 tek seferlik, Standart ya da Pro paketle) gerektirir.
 
 1. **Kartları atayın.** Ekip → Kartlı Vardiya → "Kart ata", ardından kartı
    odaklanan alana okutun. Ekranda yalnız son dört hane görünür.
@@ -70,5 +70,5 @@ damgalandığı bilgisi dahil.
 
 ## İlgili ekranlar
 
-- **Kullanıcılar** (`/admin/users`) — sistem hesabı, rol ve durum yönetimi (ücretsiz çekirdeğe dahildir).
+- **Kullanıcılar** (`/admin/users`) — sistem hesabı, rol ve durum yönetimi (tüm paketlerde vardır).
 - **[Raporlar & Analitik](/tr/admin-guide/reports)** — Personel performans rapor sekmesi.

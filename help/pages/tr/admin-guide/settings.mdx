@@ -9,7 +9,7 @@ import { Callout } from 'nextra/components'
 
 **Menü yolu:** Ayarlar & Erişim → Ayarlar &nbsp;•&nbsp; **URL:** `/admin/settings`
 **Erişim:** ADMIN, MANAGER
-**Gereksinim:** Çekirdek sekmeler ücretsizdir; gelişmiş sekmeler ilgili modül/entegrasyona bağlıdır
+**Gereksinim:** Temel sekmeler her pakette vardır; gelişmiş sekmeler Standart ya da Pro paketine bağlıdır
 
 ## Amacı
 
@@ -25,26 +25,25 @@ Ayarlar, restoranınızın **davranışını** ve **entegrasyonlarını** ayarla
 
 | Sekme | URL | Ne ayarlar? | Gereksinim |
 | --- | --- | --- | --- |
-| **POS** | `/admin/settings/pos` | Masasız mod, iki adımlı ödeme, "ödemeden önce servis edilmiş olsun" kuralı, masadan ödeme (kendi PayTR/iyzico hesabınızla), ürün görselleri, varsayılan harita görünümü (2D/3D) | Ücretsiz çekirdek |
-| **QR Menü** | `/admin/settings/qr-menu` | Müşteri siparişi aç/kapat, iki adımlı ödeme, konum/WiFi/sosyal bilgileri | Ücretsiz çekirdek |
-| **Raporlar** | `/admin/settings/reports` | Rapor tercihleri | Ücretsiz çekirdek |
-| **Marka (Branding)** | `/admin/settings/branding` | Logo, renkler, özel marka görünümü | Ücretsiz çekirdek (`customBranding`) |
-| **Entegrasyonlar** | `/admin/settings/integrations` | API erişim ayarları | **API & Webhook Erişimi** modülü — 2.490 ₺/yıl |
-| **Webhook'lar** | `/admin/settings/webhooks` | Olay webhook'ları | **API & Webhook Erişimi** modülü — 2.490 ₺/yıl |
-| **Partner Anahtarları** | `/admin/settings/partner-keys` | Üçüncü taraf ekran/uygulama için API anahtarı (Partner Display) | **Partner Ekran API** modülü — 1.990 ₺/yıl |
-| **Rezervasyon** | `/admin/settings/reservations` | Rezervasyon kuralları (onay, slot, kapasite) | **Rezervasyon Sistemi** modülü — 990 ₺/yıl |
-| **SMS** | `/admin/settings/sms` | SMS entegrasyonu | **SMS Bildirimleri** entegrasyonu — 990 ₺/yıl (gönderimler kontörle) |
-| **[Online Sipariş](/tr/admin-guide/online-orders)** | `/admin/settings/online-orders` | Teslimat platformları (Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek, Semt yakında) | Paket Servis Entegrasyonları — 2.499 ₺/yıl |
-| **Muhasebe** | `/admin/settings/accounting` | e-Fatura/muhasebe entegrasyonu | **e-Fatura (Nilvera)** — Bakım, Destek ve Güncelleme kalemine dahil |
+| **POS** | `/admin/settings/pos` | Masasız mod, iki adımlı ödeme, "ödemeden önce servis edilmiş olsun" kuralı, masadan ödeme (kendi PayTR/iyzico hesabınızla), ürün görselleri, varsayılan harita görünümü (2D/3D) | Başlangıç |
+| **QR Menü** | `/admin/settings/qr-menu` | Müşteri siparişi aç/kapat, iki adımlı ödeme, konum/WiFi/sosyal bilgileri | Başlangıç |
+| **Raporlar** | `/admin/settings/reports` | Rapor tercihleri | Başlangıç |
+| **Marka (Branding)** | `/admin/settings/branding` | Logo, renkler, özel marka görünümü | Başlangıç (`customBranding`) |
+| **Entegrasyonlar** | `/admin/settings/integrations` | API erişim ayarları | **Pro** paket |
+| **Webhook'lar** | `/admin/settings/webhooks` | Olay webhook'ları | **Pro** paket |
+| **Partner Anahtarları** | `/admin/settings/partner-keys` | Üçüncü taraf ekran/uygulama için API anahtarı (Partner Display) | **Pro** paket |
+| **Rezervasyon** | `/admin/settings/reservations` | Rezervasyon kuralları (onay, slot, kapasite) | **Standart** ya da **Pro** paket |
+| **SMS** | `/admin/settings/sms` | SMS entegrasyonu | **SMS Bildirimleri** eki — 990 ₺/yıl (gönderimler kontörle) |
+| **[Online Sipariş](/tr/admin-guide/online-orders)** | `/admin/settings/online-orders` | Teslimat platformları (Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek, Semt yakında) | **Pro** paket |
+| **Muhasebe** | `/admin/settings/accounting` | e-Fatura/muhasebe entegrasyonu | **Standart** ya da **Pro** paket (kendi entegratörünüzle) |
 
 <Callout type="info">
-  Tablodaki her ücretli kalem **yıllıktır** ve **Bakım, Destek ve Güncelleme (4.900 ₺/yıl)**
-  ön koşuluyla açılır. Ücretsiz çekirdek satırları için lisans gerekmez.
+  Başlangıç 4.200 ₺/yıl (420 ₺/ay), Standart 5.900 ₺/yıl (590 ₺/ay), Pro 9.900 ₺/yıl
+  (990 ₺/ay). Her paket bir alttakinin her şeyini içerir.
 </Callout>
 
 <Callout type="warning">
-  **Abonelik sekmesi kaldırıldı** — zaten aylık abonelik diye bir şey yok. Lisans,
-  modülleriniz ve faturalandırma artık üst seviyedeki **Lisans & Erişim** sayfasındadır;
+  **Abonelik sekmesi kaldırıldı.** Paketiniz, ekleriniz ve faturalandırma artık üst seviyedeki **Lisans & Erişim** sayfasındadır;
   eski `/admin/settings/subscription` adresi oraya yönlendirir.
 </Callout>
 
@@ -52,7 +51,7 @@ Ayarlar, restoranınızın **davranışını** ve **entegrasyonlarını** ayarla
 
 ### Lisans & Erişim
 
-**URL:** `/admin/license` — Lisans durumunuz, kullanım göstergeleriniz (kullanıcı/masa/şube/ürün/sipariş) ve sahip olduğunuz modül, entegrasyon ve kontörler tek sayfada. Yeni modül almak, fatura geçmişini görmek ve **yenilemeyi elden yapmak** buradan başlar. Fiyat listesi için **[Planlar](/tr/plans)**.
+**URL:** `/admin/license` — Paketiniz ya da deneme süreniz, kullanım göstergeleriniz (kullanıcı/masa/şube/ürün/sipariş) ve sahip olduğunuz modül, entegrasyon ve kontörler tek sayfada. Paket ya da ek almak, fatura geçmişini görmek ve **yenilemeyi elden yapmak** buradan başlar. Fiyat listesi için **[Planlar](/tr/plans)**.
 
 ### Masaüstü Uygulaması
 
@@ -62,7 +61,7 @@ Ayarlar, restoranınızın **davranışını** ve **entegrasyonlarını** ayarla
 
 Bazı entegrasyonların kendi tam ekranları vardır (entegrasyonu aldıysanız görünür):
 
-- **e-Fatura Kurtarma** (`/admin/fiscal-recovery`) — mali entegrasyon: e-Fatura (Nilvera, Bakım, Destek ve Güncelleme kalemine dahil) ya da ÖKC/Yazarkasa (Hugin) 2.990 ₺/yıl.
+- **e-Fatura Kurtarma** (`/admin/fiscal-recovery`) — mali entegrasyon: e-Fatura (Standart ya da Pro paket, kendi entegratörünüzle) ya da ÖKC/Yazarkasa (Hugin, yakında).
 - **Çağrı Kimliği Akışı** (`/admin/caller-feed`) — **Çağrı-ID Entegrasyonu** 1.490 ₺/yıl.
 
 ## İpuçları
@@ -73,6 +72,6 @@ Bazı entegrasyonların kendi tam ekranları vardır (entegrasyonu aldıysanız 
 
 ## İlgili ekranlar
 
-- **[Planlar](/tr/plans)** — ücretsiz çekirdek, modül fiyatları ve Lisans & Erişim.
+- **[Planlar](/tr/plans)** — paketler, fiyatlar ve Lisans & Erişim.
 - **[Marketplace](/tr/marketplace)** — modül, entegrasyon, kontör ve kapasite kalemleri.
 - **[Geliştirici / Entegrasyon](https://developer.hummytummy.com/tr/developer)** — API, webhook ve Partner Display detayları.

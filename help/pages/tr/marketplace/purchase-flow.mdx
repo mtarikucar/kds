@@ -8,12 +8,12 @@ import { Callout, Steps } from 'nextra/components'
 # Satın Alma Akışı
 
 **Menü yolu:** Sol menü → Marketplace &nbsp;•&nbsp; **URL:** `/admin/marketplace`
-**Erişim:** ADMIN, MANAGER (ödeme onayı ve iptal yalnızca ADMIN) • **Gerekli modül:** Yok — Marketplace ücretsiz çekirdekte açıktır
+**Erişim:** ADMIN, MANAGER (ödeme onayı ve iptal yalnızca ADMIN) • **Gerekli paket:** Yok — Marketplace denemede, her pakette ve salt okunur hesapta açıktır
 
 Bir kalem satın almanın tek yolu Marketplace'ten sepete ekleyip **PayTR ile
 ödeme** yapmaktır. Ödeme tamamlanmadan hiçbir hak (limit veya özellik)
-hesabınıza eklenmez; bedavaya açma yolu yoktur. Ücretsiz çekirdek için ise
-hiçbir şey satın almanız gerekmez — o zaten süresiz açıktır.
+hesabınıza eklenmez; bedavaya açma yolu yoktur. Ücretsiz paket yoktur: her
+yeni hesap 14 gün Pro'yu ücretsiz dener, sonra buradan bir paket alır.
 
 <Callout type="info">
   Operatör bedavaları (comp) yalnızca HummyTummy ekibi/süperadmin tarafından
@@ -33,8 +33,7 @@ olduğunu görürsünüz.
 ### Sepete ekle
 
 Kalemi sepete ekleyin. Aynı sepete birden çok kalem koyabilirsiniz; ilk
-alışverişinizde **Bakım, Destek ve Güncelleme + modül(ler) + kontör** aynı sepette
-sorunsuz ilerler, çünkü sunucu bağımlılık sırasına göre işler. Ekran toplam
+alışverişinizde **paket + ek(ler) + kontör** aynı sepette sorunsuz ilerler, çünkü sunucu bağımlılık sırasına göre işler. Ekran toplam
 tutarı **KDV dahil** gösterir ve toplam her zaman sunucu tarafında yeniden
 hesaplanır, böylece ödeyeceğiniz tutar güvenilirdir.
 
@@ -54,7 +53,7 @@ dönersiniz.
 
 Ödeme onaylandığı anda kalemin verdiği hak hesabınıza **otomatik eklenir**.
 Örneğin bir Ek Şube aldıysanız şube limitiniz panelde anında bir artar; bir
-modül veya entegrasyon aldıysanız ilgili ekran/ayar açılır; kontör aldıysanız
+paket ya da ek aldıysanız ilgili ekran/ayar açılır; kontör aldıysanız
 bakiyeniz yüklenir.
 
 </Steps>
@@ -66,10 +65,10 @@ bakiyeniz yüklenir.
 
 ## Haklar nasıl birikir
 
-Satın aldıklarınız ücretsiz çekirdeğin üzerine eklenir; aynı türden birden çok
+Satın aldıklarınız paketinizin üzerine eklenir; aynı türden birden çok
 kaynak şu şekilde birleşir:
 
-- **Limitler** (şube) → **toplanır.** Çekirdek 1 şube verir; 2 adet "Ek Şube"
+- **Limitler** (şube) → **toplanır.** Her paket 1 şube verir; 2 adet "Ek Şube"
   aldıysanız toplam **3** olur.
 - **Özellikler** (gelişmiş raporlar, öncelikli destek, rezervasyon vb.) →
   herhangi bir kaynak açıyorsa **açık** sayılır.
@@ -79,24 +78,22 @@ kaynak şu şekilde birleşir:
 - **Kontörler** → tükenene kadar birikir; ikinci paket birincinin kalanına
   eklenir.
 
-Aynı modül veya entegrasyonu ikinci kez alıp para harcamanız engellenir: zaten
+Aynı paketi ya da eki ikinci kez alıp para harcamanız engellenir: zaten
 aktifse işlem reddedilir (`ADDON_ALREADY_GRANTED` / `ADDON_ALREADY_OWNED`) ve
 kartınız ikinci kez çekilmez. **Ek Şube** bunun istisnasıdır: adet bazlıdır,
 hesap başına en fazla 100 şubeye kadar tekrar alınabilir.
 
 ## Bağımlılıklar
 
-- **Bakım, Destek ve Güncelleme** ücretli modül, entegrasyon ve kapasite kalemlerinin ön
-  koşuludur. Lisansınız yoksa satın alma engellenir (`LICENSE_REQUIRED`) —
-  ancak lisansı **aynı sepete** koyduysanız kalem geçer.
-- **Kontörler** bağlı oldukları kalemi ister: AI kontörleri **AI Menü
-  Stüdyosu**'nu, SMS kontörü **SMS Bildirimleri**'ni. Bunlar da aynı sepette
-  karşılanabilir.
-- Kontör paketleri ve **Yerinde Kurulum & Eğitim** lisans gerektirmez.
+- **Ekler** bir paketin üzerine alınır. Paketiniz yoksa satın alma engellenir
+  (`LICENSE_REQUIRED`) — ancak paketi **aynı sepete** koyduysanız kalem geçer.
+- **Kartlı Vardiya** Standart ya da Pro paketi ister.
+- **Kontörler** bağlı oldukları kalemi ister: AI kontörleri **Pro** paketi,
+  SMS kontörü **SMS Bildirimleri** ekini. Bunlar da aynı sepette karşılanabilir.
 
 ## Yenileme
 
-Faturalama yıl dönümünüz üzerinden yürür: lisansı aldığınız gün hesabınızın
+Faturalama yıl dönümünüz üzerinden yürür: paketi aldığınız gün hesabınızın
 **değişmez yıl dönümü** olur, tüm yıllık kalemler **tek fatura** ve **tek
 yenileme tarihi** ile toplanır. Yıl içinde aldığınız bir kalem yıl dönümüne
 kalan gün kadar orantılı fiyatlanır; yıl dönümüne 14 günden az kalmışsa kalan
@@ -108,9 +105,9 @@ altına inmez.
   PayTR'de saklanır ve yenileme süre bitmeden 1 gün önce otomatik çekilir;
   seçmezseniz yenilemeyi siz ödersiniz.
   Yenileme tarihinden **30, 7 ve 1 gün** önce hatırlatma alırsınız; tarih
-  geçerse **7 günlük ek süre** işler. Ödeme yapılmazsa yalnızca ücretli
-  kalemlerin **erişimi kararır** — **veri silinmez** ve ödeme yapıldığı anda her
-  şey aynen geri açılır. Ücretsiz çekirdek bundan hiç etkilenmez.
+  geçerse **7 günlük ek süre** işler. Ödeme yapılmazsa hesap **salt okunur**
+  olur — **veri silinmez**, okuma ve dışa aktarma açık kalır, ödeme yapıldığı
+  anda her şey aynen geri açılır.
 </Callout>
 
 ## İptal davranışı
@@ -125,7 +122,7 @@ kararıdır). İki seçeneğiniz vardır:
   alınır**.
 
 <Callout type="info">
-  Yıllık kalemlerin dönemi lisans yıl dönümünüzle hizalıdır. Tek seferlik
+  Yıllık kalemlerin dönemi paketinizin yıl dönümüyle hizalıdır. Tek seferlik
   kalemlerin (kontör paketleri, yerinde kurulum) iptal edilecek bir dönemi
   yoktur; kontörler tükenene kadar sizde kalır.
 </Callout>

@@ -9,24 +9,24 @@ import { Callout } from 'nextra/components'
 
 **Menü yolu:** Çoklu Şube → Şubeler &nbsp;•&nbsp; **URL:** `/admin/branches`
 **Erişim:** ADMIN, MANAGER
-**Gereksinim:** Şube paneli (`multiLocation`) ücretsiz çekirdeğe dahildir; **ikinci ve sonraki şubeler** için **Ek Şube** kalemi gerekir (3.990 ₺/yıl/adet, lisans ön koşuluyla)
+**Gereksinim:** Şube paneli (`multiLocation`) tüm paketlerde vardır; **ikinci ve sonraki şubeler** için **Ek Şube** kalemi gerekir (3.990 ₺/yıl/adet, her paketin üzerine)
 
 ## Amacı
 
 Şubeler ekranı, **restoran zincirinizin tüm şubelerini** tek panelden yönetir. Menü (ürünler, kategoriler, fiyatlar) tüm şubelerde ortaktır ve merkezden yönetilir; şubeye özel fiyat ya da şubede ürün kapatma henüz yoktur. Her şubenin ise kendi masaları, siparişleri, personeli, stoğu, cihazları ve raporları vardır; yönetici şubeler arasında geçiş yapar ve toplam tabloyu görür.
 
 <Callout type="info">
-  Şube paneli, şube seçici ve şube bazlı raporlama **ücretsiz çekirdeğe dahildir** —
+  Şube paneli, şube seçici ve şube bazlı raporlama **tüm paketlerde vardır** —
   ücretli olan çoklu şube arayüzü değil, **ikinci şubenin kendisidir**. **İlk şube
-  ücretsizdir**; her ek şube için **Ek Şube** kalemini (3.990 ₺/yıl/adet, en fazla 100)
-  alırsınız ve her adet şube limitinizi bir artırır. Ücretli kalemler gibi bu da
-  **Bakım, Destek ve Güncelleme (4.900 ₺/yıl)** ön koşuluyla açılır. Fiyat listesi:
+  pakete dahildir**; her ek şube için **Ek Şube** kalemini (3.990 ₺/yıl/adet, en fazla 100)
+  alırsınız ve her adet şube limitinizi bir artırır. Ek Şube her paketin
+  üzerine alınabilir. Fiyat listesi:
   **[Planlar](/tr/plans)**.
 </Callout>
 
 ## Ekranda neler var?
 
-- **Kullanım rozeti:** "X / Y şube" — kaç şube kullandığınız ve limitiniz (ücretsiz çekirdekte 1; her Ek Şube adedi +1).
+- **Kullanım rozeti:** "X / Y şube" — kaç şube kullandığınız ve limitiniz (her pakette 1; her Ek Şube adedi +1).
 - **Şube listesi:** Her şube adı, kodu, saat dilimi ve **durumu** (aktif / askıda / arşivli).
 - **Şube ekle:** Ad, kod ve saat dilimi (varsayılan `Europe/Istanbul`) ile yeni şube. Limite ulaşıldıysa ekleme **kilitlenir** ve Ek Şube satın alma önerisi çıkar.
 
@@ -43,9 +43,9 @@ HummyTummy her şube-bazlı isteği aktif şubeye göre filtreler. Üst çubukta
 
 "Çoklu Şube" menüsü altında ayrıca:
 
-- **Cihazlar** (`/admin/devices`) — şubeye bağlı POS/yazıcı/ekran cihazları. (Ücretsiz çekirdeğe dahildir.)
-- **Bridge'ler** (`/admin/bridges`) — yerel donanım köprüleri. (Ücretsiz çekirdeğe dahildir.)
-- **Sağlık** (`/admin/health`) — sistem/şube sağlık durumu. (Ücretsiz çekirdeğe dahildir.)
+- **Cihazlar** (`/admin/devices`) — şubeye bağlı POS/yazıcı/ekran cihazları. (Tüm paketlerde vardır (Başlangıç ve üstü).)
+- **Bridge'ler** (`/admin/bridges`) — yerel donanım köprüleri. (Tüm paketlerde vardır (Başlangıç ve üstü).)
+- **Sağlık** (`/admin/health`) — sistem/şube sağlık durumu. (Tüm paketlerde vardır (Başlangıç ve üstü).)
 
 ## İpuçları
 
