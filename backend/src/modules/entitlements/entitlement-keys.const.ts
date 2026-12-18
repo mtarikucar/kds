@@ -30,6 +30,14 @@ export const FEATURE_KEYS = [
    * license darken the whole paid surface without deleting anything.
    */
   "license",
+  /**
+   * May use the panel at all (18 Dec 2026: no free package any more).
+   * Granted by the licence (= Başlangıç), by the 14-day trial and by an ops
+   * exemption override. Without it the PackageAccessGuard refuses every
+   * write outside the store/billing/account allowlist and the SPA shows the
+   * pick-a-package banner.
+   */
+  "coreAccess",
 
   // --- free baseline (granted to every tenant, unconditionally) ---
   "posAccess",

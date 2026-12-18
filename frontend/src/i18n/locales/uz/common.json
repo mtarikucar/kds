@@ -18,7 +18,7 @@
     "banner": "Siz demo rejimidasiz — namunaviy restoranni ko‘rib chiqyapsiz. O‘zgarishlar har kuni tiklanadi.",
     "startTour": "Tanishtiruv turini boshlash",
     "exit": "Hisobimga qaytish",
-    "signUp": "O'z restoranimni bepul ochish",
+    "signUp": "O'z restoranimni ochish: 14 kun bepul",
     "publicFailed": "Demoni hozir ochib bo'lmadi.",
     "retry": "Qayta urinish",
     "opening": "Demo restoran ochilmoqda…"
@@ -796,7 +796,7 @@
     "manageStaff": "Restoran xodimlarini va ularning rollarini boshqarish",
     "addUser": "Foydalanuvchi qo'shish",
     "currentUsers": "Joriy foydalanuvchilar",
-    "subscriptionLimitInfo": "Bepul yadroda foydalanuvchilar soni cheklanmagan — qanchasi kerak bo'lsa, qo'shavering.",
+    "subscriptionLimitInfo": "Barcha paketlarda foydalanuvchilar soni cheksiz; kerakli qadar qo'shing.",
     "user": "Foydalanuvchi",
     "email": "Email",
     "role": "Rol",
@@ -862,7 +862,7 @@
     "deleteTable": "Stolni o'chirish",
     "deleteOccupiedWarning": "Bu stol hozir band. O'chirish faol seansga ta'sir qilishi mumkin.",
     "deleteReservationWarning": "Bu stolda yaqinlashib kelayotgan bron bor",
-    "tableLimitInfo": "Bepul yadroda stollar soni cheklanmagan — qanchasi kerak bo'lsa, qo'shavering.",
+    "tableLimitInfo": "Barcha paketlarda stollar soni cheksiz; kerakli qadar qo'shing.",
     "tableZone": "Zona",
     "zoneUnplaced": "Joylashtirilmagan",
     "noZonesHint": "Hali zonalar yo'q — stol zal plani muharriridagi joylashtirilmagan stollar bo'limida ko'rinadi.",
@@ -1054,14 +1054,14 @@
   },
   "pricing": {
     "title": "Narxlar",
-    "description": "Bepul, Standart va Pro: uchta paket, yashirin to'lovlarsiz. Yangi hisoblarga Pro 14 kun bepul.",
+    "description": "Boshlang'ich, Standart va Pro: uchta paket, yashirin to'lovlarsiz. Har bir yangi hisob Pro'ni 14 kun bepul sinaydi.",
     "monthly": "Oylik",
     "yearly": "Yillik",
     "save20": "Bitta hisob-faktura, bitta yangilanish sanasi",
     "getStarted": "Boshlash",
     "faq": "Ko'p so'raladigan savollar",
-    "faqQ1": "Bepul yadro qanday ishlaydi?",
-    "faqA1": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa, asosiy hisobotlar, jamoa va mijozlar doimo bepul. Foydalanuvchi, stol, mahsulot va buyurtmalar cheksiz, karta kerak emas. Yangi hisoblar Pro'ni 14 kun bepul sinab ko'radi, so'ng ma'lumotlari saqlangan holda Bepul paketda davom etadi.",
+    "faqQ1": "Sinov qanday ishlaydi?",
+    "faqA1": "Ro'yxatdan o'tganingizda Pro'ning barcha imkoniyatlari 14 kun ochiq bo'ladi; karta kerak emas. Sinov tugagach, davom etish uchun paket tanlaysiz: Boshlang'ich oyiga 420 TL dan. Paket tanlamasangiz ma'lumotlaringiz o'chirilmaydi va ularni ko'rishingiz mumkin; buyurtma olish va o'zgartirish uchun paket kerak.",
     "faqQ2": "Keyinroq modul qo'sha olamanmi?",
     "faqA2": "Ha! Modullarni istalgan vaqtda qo'shishingiz mumkin. Yil davomida qo'shilgani yillik sanangizgacha qolgan kunlarga mutanosib narxlanadi, shuning uchun bitta hisob-faktura va bitta yangilanish sanasi qoladi.",
     "faqQ3": "Qaysi to'lov usullarini qabul qilasiz?",
@@ -1077,11 +1077,11 @@
     "save": "Tejash",
     "youSave": "Tejash",
     "endsOn": "gacha",
-    "dayFreeTrial": "Yadro doimo bepul",
-    "subtitle": "Bepul boshlang; o'sgan sari Standart yoki Pro'ga o'ting. Yangi hisoblarga Pro 14 kun bepul.",
+    "dayFreeTrial": "14 kunlik bepul sinov",
+    "subtitle": "Pro'ni 14 kun bepul sinab ko'ring, so'ng mos paketni tanlang. Boshlang'ich oyiga 420 TL.",
     "freeCore": {
-      "title": "Bepul yadro",
-      "subtitle": "Litsenziya ham kerak emas. Cheksiz foydalanuvchi, stol, mahsulot va buyurtma.",
+      "title": "Har bir paketda bor",
+      "subtitle": "Cheksiz foydalanuvchi, stol, mahsulot va buyurtma.",
       "items": {
         "pos": "POS",
         "kds": "Oshxona ekrani (KDS)",
@@ -1096,15 +1096,15 @@
         "branding": "Shaxsiy brend va subdomen"
       }
     },
-    "licenceNote": "Qo'shimchalar (SMS, Caller ID, qo'shimcha filial va h.k.) Standart yoki Pro ustiga olinadi va paket yangilash sanasigacha mutanosib hisoblanadi.",
-    "cta": "Bepul boshlang",
+    "licenceNote": "Qo'shimchalar (SMS, Qo'ng'iroq-ID, qo'shimcha filial va h.k.) istalgan paket ustidan olinadi va paket yangilanish sanasiga mutanosib narxlanadi.",
+    "cta": "14 kun bepul sinab ko'ring",
     "kdvNote": "Barcha narxlar QQS bilan."
   },
   "subscriptions": {
     "plans": {
       "FREE": {
-        "displayName": "Bepul yadro",
-        "description": "POS, oshxona ekrani, menyu, stollar, QR menyu va asosiy hisobotlar — doimo bepul va cheksiz"
+        "displayName": "Boshlang'ich",
+        "description": "POS, oshxona ekrani, menyu, stollar, QR menyu va asosiy hisobotlar; cheksiz foydalanish, oyiga 420 TL"
       },
       "BASIC": {
         "displayName": "Endi ishlatilmaydi",
@@ -1148,7 +1148,7 @@
     "headline": "Restoran operatsiyalarini",
     "headlineHighlight": "optimallashtiring",
     "subtitle": "Restoranlar uchun zamonaviy POS tizimi. Buyurtmalar, oshxona displeyi, stollar va to'lovlarni bir joyda boshqaring.",
-    "startFreeTrial": "Bepul boshlang",
+    "startFreeTrial": "14 kun bepul sinang",
     "learnMore": "Ko'proq bilish",
     "activeRestaurants": "Faol restoranlar",
     "ordersPerDay": "Kunlik buyurtmalar",
@@ -1190,7 +1190,7 @@
     "features": "Xususiyatlar",
     "pricing": "Narxlar",
     "contact": "Aloqa",
-    "freeTrial": "Bepul yadro",
+    "freeTrial": "14 kunlik bepul sinov",
     "company": "Kompaniya",
     "contactUs": "Biz bilan bog'laning",
     "about": "Biz haqimizda",

@@ -9,22 +9,26 @@ import {
 import { cyclePriceCents } from "../../lib/monthlyPrice";
 
 /**
- * Three packages — Ücretsiz / Standart / Pro — the way Adisyo (Lite /
- * Standart / Pro) and most POS vendors sell.
+ * Three paid packages — Başlangıç / Standart / Pro — the way Adisyo (Lite /
+ * Standart / Pro) and most POS vendors sell. There is no free package: new
+ * accounts get 14 days of Pro, then pick one of these.
  *
- * Underneath, Standart is the `license_annual` product (it carries advanced
- * reports, reservations and personnel) and Pro is Standart + the `plan_pro`
- * top-up (stock, delivery platforms, AI studio, customer display, API). So
- * the anniversary / renewal / auto-charge logic stays the licence's, and Pro
- * prices are always licence + top-up from the live catalog, never constants.
+ * Underneath, Başlangıç is the `license_annual` product (POS, KDS, menu,
+ * tables, QR, cash, basic reports, team), Standart adds the `plan_standard`
+ * top-up (advanced reports, reservations, personnel, e-Fatura, priority
+ * support) and Pro adds `plan_pro` on top (stock, delivery platforms, AI
+ * studio, customer display, API). So the anniversary / renewal / auto-charge
+ * logic stays the licence's, and package prices are always sums of live
+ * catalog prices, never constants.
  *
  * The founder ("Kurucu") offer is no longer a separate card: it is Pro's
  * first year at a launch price, shown on the Pro card while it lasts.
  */
 export const LICENCE_CODE = "license_annual";
+export const STANDARD_CODE = "plan_standard";
 export const PRO_CODE = "plan_pro";
 
-const FREE_ITEMS = [
+const STARTER_ITEMS = [
   "pos",
   "kds",
   "menu",
@@ -49,15 +53,17 @@ const PRO_ITEMS = [
   "api",
 ] as const;
 
-export type PackageKey = "free" | "standard" | "pro";
+export type PackageKey = "starter" | "standard" | "pro";
 
 interface Props {
   products: PricingProduct[];
   interval: BillingInterval;
   /** The live founder offer, or null when it does not apply to this buyer. */
   founder: FounderOffer | null | undefined;
-  /** Which package the tenant is on now (panel only). */
+  /** Which package the tenant has paid for (panel only); null = none yet. */
   current?: PackageKey | null;
+  /** Panel only: the tenant has not bought any package yet. */
+  showTrialNote?: boolean;
   onSelect: (key: PackageKey) => void;
   /** Button labels differ between the public page and the panel. */
   ctaLabel: (key: PackageKey) => string;
@@ -85,32 +91,47 @@ function Feature({
   );
 }
 
-const RANK: Record<PackageKey, number> = { free: 0, standard: 1, pro: 2 };
+const RANK: Record<PackageKey, number> = { starter: 0, standard: 1, pro: 2 };
 
 const PackageCards = ({
   products,
   interval,
   founder,
   current,
+  showTrialNote,
   onSelect,
   ctaLabel,
 }: Props) => {
   const { t } = useTranslation(["licensing", "common"]);
   const byCode = new Map(products.map((p) => [p.code, p]));
   const licence = byCode.get(LICENCE_CODE);
+  const standard = byCode.get(STANDARD_CODE);
   const pro = byCode.get(PRO_CODE);
   const monthly = interval === "monthly";
   const cycle = (p: PricingProduct | undefined) =>
     p ? (cyclePriceCents(p, interval) ?? p.priceCents) : 0;
 
-  const standardCents = licence ? cycle(licence) : null;
+  const starterCents = licence ? cycle(licence) : null;
+  const standardTopUpCents = standard ? cycle(standard) : null;
   const proTopUpCents = pro ? cycle(pro) : null;
+  const standardCents =
+    starterCents !== null && standardTopUpCents !== null
+      ? starterCents + standardTopUpCents
+      : null;
   const proCents =
     standardCents !== null && proTopUpCents !== null
       ? standardCents + proTopUpCents
       : null;
-  // A tenant already on Standart pays only the top-up.
-  const upgrading = current === "standard";
+  // A paying tenant only pays the top-ups above what it already owns.
+  const owned = current ? RANK[current] : -1;
+  const priceFor = (key: PackageKey, full: number) => {
+    if (owned < 0) return full;
+    let cents = 0;
+    if (RANK[key] >= 1 && owned < 1) cents += standardTopUpCents ?? 0;
+    if (RANK[key] >= 2 && owned < 2) cents += proTopUpCents ?? 0;
+    return cents;
+  };
+  const upgrading = owned >= 0;
 
   // Founder price applies to a yearly first purchase of the whole Pro bundle.
   const founderLive =
@@ -176,34 +197,35 @@ const PackageCards = ({
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      {card(
-        "free",
-        false,
-        <>
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            {t("licensing:packages.free.title")}
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("licensing:packages.free.tagline")}
-          </p>
-          <div className="mt-4 text-3xl font-bold text-gray-900 dark:text-gray-100">
-            {formatCents(0)}
-          </div>
-          <div className="text-xs text-gray-500">
-            {t("licensing:packages.free.forever")}
-          </div>
-          <ul className="mt-4 space-y-2">
-            {FREE_ITEMS.map((k) => (
-              <Feature key={k}>
-                {t(`common:pricing.freeCore.items.${k}`)}
-              </Feature>
-            ))}
-            <Feature>{t("licensing:packages.free.unlimited")}</Feature>
-          </ul>
-        </>,
-      )}
+      {licence &&
+        starterCents !== null &&
+        card(
+          "starter",
+          false,
+          <>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+              {t("licensing:packages.starter.title")}
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              {t("licensing:packages.starter.tagline")}
+            </p>
+            {price(starterCents, licence.currency)}
+            <div className="text-xs text-gray-500">
+              {t("licensing:packages.kdv")}
+            </div>
+            <ul className="mt-4 space-y-2">
+              {STARTER_ITEMS.map((k) => (
+                <Feature key={k}>
+                  {t(`common:pricing.freeCore.items.${k}`)}
+                </Feature>
+              ))}
+              <Feature>{t("licensing:packages.starter.unlimited")}</Feature>
+            </ul>
+          </>,
+        )}
 
       {licence &&
+        standard &&
         standardCents !== null &&
         card(
           "standard",
@@ -215,12 +237,14 @@ const PackageCards = ({
             <p className="mt-1 text-sm text-gray-500">
               {t("licensing:packages.standard.tagline")}
             </p>
-            {price(standardCents, licence.currency)}
+            {price(priceFor("standard", standardCents), licence.currency)}
             <div className="text-xs text-gray-500">
-              {t("licensing:packages.kdv")}
+              {upgrading && owned < 1
+                ? t("licensing:packages.standard.upgradeLine")
+                : t("licensing:packages.kdv")}
             </div>
             <ul className="mt-4 space-y-2">
-              <Feature>{t("licensing:packages.standard.everythingFree")}</Feature>
+              <Feature>{t("licensing:packages.standard.everythingStarter")}</Feature>
               {STANDARD_ITEMS.map((k) => (
                 <Feature key={k}>
                   {t(`licensing:packages.standard.items.${k}`)}
@@ -270,7 +294,7 @@ const PackageCards = ({
               </>
             ) : upgrading ? (
               <>
-                {price(proTopUpCents, pro.currency)}
+                {price(priceFor("pro", proCents), pro.currency)}
                 <div className="text-xs text-gray-500">
                   {t("licensing:packages.pro.upgradeLine")}
                 </div>
@@ -310,7 +334,7 @@ const PackageCards = ({
                 })}
               </p>
             )}
-            {!current && (
+            {(showTrialNote ?? !current) && (
               <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                 {t("licensing:packages.pro.trial")}
               </p>

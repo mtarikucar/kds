@@ -82,8 +82,8 @@ export default async function ModulesIndexPage({ params }: Props) {
           </h1>
           <p className="mt-4 text-lg text-slate-600 leading-relaxed">
             POS ve adisyon, mutfak ekranı, menü yönetimi, masa planı ve QR menü
-            ücretsiz ve sınırsızdır. Ağır modülleri ihtiyaç duydukça yıllık
-            eklersiniz. Her modülün ne yaptığını aşağıdan tek tek okuyabilirsiniz.
+            her pakette var ve sınırsızdır; 14 gün ücretsiz deneyebilirsiniz.
+            Gelişmiş özellikler Standart ve Pro paketlerdedir. Her modülün ne yaptığını aşağıdan tek tek okuyabilirsiniz.
           </p>
 
           <ul className="mt-10 grid sm:grid-cols-2 gap-4">
@@ -100,14 +100,14 @@ export default async function ModulesIndexPage({ params }: Props) {
                     </p>
                     <span
                       className={`mt-3 inline-block rounded-md border px-2 py-0.5 text-xs ${
-                        m.pricing.kind === 'free'
+                        m.pricing.kind === 'included'
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                           : 'border-slate-200 bg-slate-50 text-slate-600'
                       }`}
                     >
-                      {m.pricing.kind === 'free'
-                        ? 'Ücretsiz'
-                        : `Yıllık modül · ${m.pricing.priceLabel}`}
+                      {m.pricing.kind === 'included'
+                        ? 'Her pakette'
+                        : m.pricing.priceLabel}
                     </span>
                   </Link>
                 </li>
@@ -121,9 +121,9 @@ export default async function ModulesIndexPage({ params }: Props) {
                     {m.tagline}
                   </p>
                   <span className="mt-3 inline-block rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs text-slate-500">
-                    {m.pricing.kind === 'free'
-                      ? 'Ücretsiz'
-                      : `Yıllık modül · ${m.pricing.priceLabel}`}
+                    {m.pricing.kind === 'included'
+                      ? 'Her pakette'
+                      : m.pricing.priceLabel}
                   </span>
                 </li>
               ),

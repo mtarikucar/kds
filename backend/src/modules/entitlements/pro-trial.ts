@@ -1,6 +1,7 @@
 import {
   ALACARTE_CATALOG_BY_CODE,
   PRO_ADDON_CODE,
+  STANDARD_ADDON_CODE,
 } from "../marketplace/alacarte-catalog.const";
 import { LICENSE_PRODUCT_CODE } from "./entitlement-keys.const";
 import type { EntitlementGrant } from "./entitlement.types";
@@ -14,8 +15,9 @@ import type { EntitlementGrant } from "./entitlement.types";
  * `validUntil` passes, the engine stops folding the rows in and the 5-minute
  * sweep deletes them; nothing re-creates them, so the trial is once only.
  *
- * Granted: every feature/integration of the Standart licence and the Pro
- * package, EXCEPT
+ * Granted: every feature/integration of the three paid packages (licence =
+ * Başlangıç, plan_standard, plan_pro) — `feature.coreAccess` included, which
+ * is what lets a trial tenant use the panel at all — EXCEPT
  * - `feature.license`: the licence is what a paying business holds; a trial
  *   tenant still sees "Lisans al" and the store still sells it.
  * - `feature.prioritySupport`: a support promise, not something to try.
@@ -40,7 +42,11 @@ export function proTrialGrants(
 ): Array<Omit<EntitlementGrant, "tenantId" | "source">> {
   const validUntil = proTrialEndsAt(now);
   const merged = new Map<string, boolean | string[]>();
-  for (const code of [LICENSE_PRODUCT_CODE, PRO_ADDON_CODE]) {
+  for (const code of [
+    LICENSE_PRODUCT_CODE,
+    STANDARD_ADDON_CODE,
+    PRO_ADDON_CODE,
+  ]) {
     const product = ALACARTE_CATALOG_BY_CODE.get(code);
     if (!product) continue;
     for (const [key, raw] of Object.entries(product.grants)) {

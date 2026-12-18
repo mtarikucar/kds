@@ -14,7 +14,7 @@
     "anniversary": "Yangilanish {{date}} ({{days}} kun qoldi)",
     "buyCta": "Litsenziya sotib olish",
     "renewCta": "Litsenziyani yangilash",
-    "freeCoreNote": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa va jamoa boshqaruvi litsenziyasiz — cheksiz va bepul.",
+    "freeCoreNote": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa va jamoa boshqaruvi Boshlang'ichdan boshlab har bir paketda bor; foydalanuvchi, stol va buyurtmalar cheksiz.",
     "interval_annual": "Yillik to'lov",
     "interval_monthly": "Oylik to'lov — har oy saqlangan kartadan yechiladi"
   },
@@ -83,7 +83,7 @@
     "perYear": "/yil",
     "oneTime": "bir martalik",
     "untilDate": "{{date}} sanasigacha",
-    "licenceFirst": "Qo'shimchalar Standart paket bilan ishlaydi. Qo'shimcha tanlasangiz, Standart savatga avtomatik qo'shiladi.",
+    "licenceFirst": "Qo'shimchalar paket ustidan olinadi. Qo'shimcha tanlaganingizda Boshlang'ich paketi savatga avtomatik qo'shiladi.",
     "empty": "Bu toifada mahsulot yo'q.",
     "checklistHint": "Kerakli qo'shimchalarni belgilang; jami savatda ko'rinadi va bir marta to'laysiz. Standart kerak bo'lsa, avtomatik qo'shiladi.",
     "billTitle": "Savatingiz",
@@ -233,34 +233,29 @@
     "included": "Paketingizga kiritilgan",
     "kdv": "QQS bilan",
     "activeNote": "Pro paketingiz faol, hammasi ochiq. Quyida SMS, Caller ID yoki qo'shimcha filial kabi qo'shimchalarni olishingiz mumkin. Yangilash sanasi \"Mening paketim\" bo'limida.",
-    "trialRunning": "Pro sinov davri davom etmoqda: {{count}} kun qoldi. Keyin Bepul paketda davom etasiz, ma'lumotlaringiz saqlanadi.",
+    "trialRunning": "Pro sinov muddati davom etmoqda: {{count}} kun qoldi. Tugagach, davom etish uchun paket tanlang; ma'lumotlaringiz o'chirilmaydi.",
     "cta": {
-      "free": "Bepul foydalanish",
       "standard": "Standart'ni savatga qo'shish",
-      "pro": "Pro'ni savatga qo'shish"
+      "pro": "Pro'ni savatga qo'shish",
+      "starter": "Boshlang'ichni savatga qo'shish"
     },
     "publicCta": {
-      "free": "Bepul boshlash",
       "standard": "Ro'yxatdan o'tib Standart olish",
-      "pro": "14 kun bepul sinab ko'ring"
-    },
-    "free": {
-      "title": "Bepul",
-      "tagline": "Restoraningizni darhol ishga tushiring.",
-      "forever": "Muddatsiz, karta kerak emas",
-      "unlimited": "Cheksiz foydalanuvchi, stol, mahsulot va buyurtma"
+      "pro": "14 kun bepul sinab ko'ring",
+      "starter": "14 kun bepul sinab ko'ring"
     },
     "standard": {
       "title": "Standart",
       "tagline": "O'sayotgan restoran uchun hisobotlar, bron va xodimlar.",
-      "everythingFree": "Bepul paketdagi hamma narsa",
       "items": {
         "advancedReports": "Kengaytirilgan hisobotlar va menyu muhandisligi",
         "reservations": "Bron tizimi",
         "personnel": "Xodimlar, smenalar va tabel",
         "efatura": "O'z e-Fatura provayderingizga ulanish",
         "support": "Ustuvor yordam, yangilanishlar va zaxira nusxa"
-      }
+      },
+      "everythingStarter": "Boshlang'ichdagi hamma narsa",
+      "upgradeLine": "Joriy paketingizga qo'shimcha, yangilanish sanasiga mutanosib"
     },
     "pro": {
       "badge": "Eng ko'p tanlanadigan",
@@ -277,10 +272,18 @@
       },
       "deliveryNote": "Har bir platforma tasdiqlagach hisobingizda ochiladi",
       "founderLine": "birinchi yil · dastlabki {{count}} korxonaga, {{date}} gacha · yillik to'lov",
-      "upgradeLine": "Standart paketingizga qo'shimcha, yangilash sanasigacha mutanosib",
+      "upgradeLine": "Joriy paketingizga qo'shimcha, yangilanish sanasiga mutanosib",
       "founderRenewal": "2-yil: {{amount}}.",
       "founderRemaining": "Qolgan joylar: {{count}}.",
       "trial": "Yangi hisoblarga Pro 14 kun bepul."
+    },
+    "trialEnded": "14 kunlik sinov muddatingiz tugadi. Ma'lumotlaringiz saqlangan va ularni ko'rishingiz mumkin; yana buyurtma olish va o'zgartirish kiritish uchun quyidan paket tanlang.",
+    "lockedBanner": "Sinov muddati tugadi: buyurtma va o'zgartirishlar uchun paket tanlang. Paketlarni ko'rish",
+    "trialEndingBanner": "Sinov muddati tugashiga {{count}} kun qoldi. Uzluksiz davom etish uchun paketingizni tanlang.",
+    "starter": {
+      "title": "Boshlang'ich",
+      "tagline": "Bitta muassasa uchun asosiy POS: buyurtmalar, oshxona va kassa.",
+      "unlimited": "Cheksiz foydalanuvchi, stol, mahsulot va buyurtma"
     }
   }
 }

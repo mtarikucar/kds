@@ -51,8 +51,8 @@ export default async function QrMenuPage({ params }: Props) {
     process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/+$/, '') || 'https://hummytummy.com';
 
   // Structured data: the FAQ mirrors the visible <details> list 1:1 (a Google
-  // requirement), and the SoftwareApplication offer carries price 0 because
-  // the QR menu ships in the free core.
+  // requirement), and the SoftwareApplication offer carries the Başlangıç
+  // monthly price, the cheapest package the QR menu ships in.
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -62,7 +62,7 @@ export default async function QrMenuPage({ params }: Props) {
       operatingSystem: 'Web',
       url: `${baseUrl}/${locale}/qr-menu`,
       description: t('meta.description'),
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'TRY' },
+      offers: { '@type': 'Offer', price: '420', priceCurrency: 'TRY' },
       publisher: { '@type': 'Organization', name: 'HummyTummy', url: baseUrl },
     },
     {

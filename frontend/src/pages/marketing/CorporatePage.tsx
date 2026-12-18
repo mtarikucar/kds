@@ -163,7 +163,7 @@ export default function CorporatePage() {
 
       <CtaBand
         title="Bizimle çalışmak ister misiniz?"
-        subtitle="HummyTummy’nin çekirdeği süresiz ücretsiz: hesabınızı bugün açın, ücretli modülleri isterseniz sonra ekleyin. Sorunuz olursa Türkçe destek ekibimiz yanınızda."
+        subtitle="HummyTummy’yi 14 gün ücretsiz deneyin: hesabınızı bugün açın, sonra size uyan paketi seçin. Sorunuz olursa Türkçe destek ekibimiz yanınızda."
       />
     </MarketingLayout>
   );

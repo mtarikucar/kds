@@ -160,7 +160,7 @@ describe('CatalogStore — building the bill', () => {
     licenseStatus = 'none';
     render(<CatalogStore />);
     tick('Personel Yönetimi');
-    fireEvent.click(screen.getByTestId('package-standard-cta'));
+    fireEvent.click(screen.getByTestId('package-starter-cta'));
 
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
     await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
@@ -207,7 +207,7 @@ describe('CatalogStore — the licence prerequisite', () => {
 
   it('does not double-charge when the licence is also ticked by hand', () => {
     render(<CatalogStore />);
-    fireEvent.click(screen.getByTestId('package-standard-cta'));
+    fireEvent.click(screen.getByTestId('package-starter-cta'));
     tick('Personel Yönetimi');
 
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
@@ -475,49 +475,96 @@ describe('CatalogStore — module dependencies', () => {
   });
 });
 
+const STANDARD = product({
+  code: 'plan_standard',
+  name: 'Standart yükseltmesi',
+  priceCents: 170_000,
+});
+
 const PRO = product({
   code: 'plan_pro',
   name: 'Pro yükseltmesi',
   priceCents: 400_000,
+  deps: ['plan_standard'],
 });
 
 describe('CatalogStore — package cards', () => {
-  it('shows Ücretsiz / Standart / Pro to a tenant without a licence', () => {
+  beforeEach(() => {
+    products = [LICENCE, STANDARD, PRO, product()];
+  });
+
+  it('shows Başlangıç / Standart / Pro to a tenant without a package', () => {
     licenseStatus = 'none';
-    products = [LICENCE, PRO, product()];
     render(<CatalogStore />);
-    expect(screen.getByTestId('package-free')).toBeInTheDocument();
+    expect(screen.getByTestId('package-starter')).toBeInTheDocument();
     expect(screen.getByTestId('package-standard')).toBeInTheDocument();
     expect(screen.getByTestId('package-pro')).toBeInTheDocument();
+    expect(screen.queryByTestId('package-free')).toBeNull();
     // No founder offer in this spec → no founder price on Pro.
     expect(screen.queryByTestId('package-pro-founder')).toBeNull();
   });
 
-  it('does not list the licence or the Pro top-up as separate rows', () => {
+  it('tells a tenant whose trial ran out to pick a package', () => {
     licenseStatus = 'none';
-    products = [LICENCE, PRO, product()];
+    render(<CatalogStore />);
+    expect(screen.getByTestId('trial-ended-note')).toBeInTheDocument();
+  });
+
+  it('does not list the licence or the package top-ups as separate rows', () => {
+    licenseStatus = 'none';
     render(<CatalogStore />);
     expect(screen.queryByRole('checkbox', { name: 'Bakım, Destek ve Güncelleme' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Standart yükseltmesi' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: 'Pro yükseltmesi' })).toBeNull();
   });
 
-  it('puts licence + Pro in the cart from the Pro card', async () => {
+  it('puts only the licence in the cart from the Başlangıç card', async () => {
     licenseStatus = 'none';
-    products = [LICENCE, PRO, product()];
+    render(<CatalogStore />);
+    fireEvent.click(screen.getByTestId('package-starter-cta'));
+    fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
+    await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
+    const codes = purchaseAsync.mock.calls[0][0].items.map((i: any) => i.code);
+    expect(codes).toEqual(['license_annual']);
+  });
+
+  it('puts licence + Standart in the cart from the Standart card', async () => {
+    licenseStatus = 'none';
+    render(<CatalogStore />);
+    fireEvent.click(screen.getByTestId('package-standard-cta'));
+    fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
+    await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
+    const codes = purchaseAsync.mock.calls[0][0].items.map((i: any) => i.code).sort();
+    expect(codes).toEqual(['license_annual', 'plan_standard']);
+  });
+
+  it('puts licence + Standart + Pro in the cart from the Pro card', async () => {
+    licenseStatus = 'none';
     render(<CatalogStore />);
     fireEvent.click(screen.getByTestId('package-pro-cta'));
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
     await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
     const codes = purchaseAsync.mock.calls[0][0].items.map((i: any) => i.code).sort();
-    expect(codes).toEqual(['license_annual', 'plan_pro']);
+    expect(codes).toEqual(['license_annual', 'plan_pro', 'plan_standard']);
+  });
+
+  it('offers a tenant on Başlangıç only the top-ups', async () => {
+    licenseStatus = 'active';
+    render(<CatalogStore />);
+    expect(screen.getByTestId('package-starter-cta')).toBeDisabled();
+    fireEvent.click(screen.getByTestId('package-pro-cta'));
+    fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
+    await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
+    const codes = purchaseAsync.mock.calls[0][0].items.map((i: any) => i.code).sort();
+    expect(codes).toEqual(['plan_pro', 'plan_standard']);
   });
 
   it('offers only the Pro upgrade to a tenant on Standart', async () => {
     licenseStatus = 'active';
-    products = [LICENCE, PRO, product()];
+    owned = [{ code: 'plan_standard', status: 'active' }];
     render(<CatalogStore />);
     expect(screen.getByTestId('package-standard-cta')).toBeDisabled();
-    expect(screen.getByTestId('package-free-cta')).toBeDisabled();
+    expect(screen.getByTestId('package-starter-cta')).toBeDisabled();
     fireEvent.click(screen.getByTestId('package-pro-cta'));
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
     await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
@@ -527,8 +574,10 @@ describe('CatalogStore — package cards', () => {
 
   it('hides the cards once Pro is owned', () => {
     licenseStatus = 'active';
-    products = [LICENCE, PRO, product()];
-    owned = [{ code: 'plan_pro', status: 'active' }];
+    owned = [
+      { code: 'plan_standard', status: 'active' },
+      { code: 'plan_pro', status: 'active' },
+    ];
     render(<CatalogStore />);
     expect(screen.queryByTestId('package-pro')).toBeNull();
     expect(screen.getByText('licensing:packages.activeNote')).toBeInTheDocument();
@@ -538,10 +587,10 @@ describe('CatalogStore — package cards', () => {
 describe('CatalogStore — founder price on the Pro card', () => {
   beforeEach(() => {
     licenseStatus = 'none';
-    products = [LICENCE, PRO];
+    products = [LICENCE, STANDARD, PRO];
     founder = {
       code: 'KURUCU',
-      bundleCodes: ['license_annual', 'plan_pro'],
+      bundleCodes: ['license_annual', 'plan_standard', 'plan_pro'],
       bundleCents: 499_000,
       extras: {},
       renewalBundleCents: 695_000,
@@ -561,6 +610,7 @@ describe('CatalogStore — founder price on the Pro card', () => {
     expect(arg.items.map((i: any) => i.code).sort()).toEqual([
       'license_annual',
       'plan_pro',
+      'plan_standard',
     ]);
     expect(arg.billingInterval).toBe('annual');
   });

@@ -18,7 +18,7 @@
     "upgradeCta": "Mağazayı aç →"
   },
   "included": {
-    "title": "Ücretsiz çekirdeğe dahil olanlar"
+    "title": "Her pakete dahil olanlar"
   },
   "activeAddOns": {
     "title": "Sahip olduğunuz modüller",
@@ -41,7 +41,7 @@
     "moduleTitle": "{{module}} modülü gerekiyor",
     "moduleDescription": "Bu ekran {{module}} modülüne dahildir (yıllık, lisans ön koşuluyla).",
     "freeCoreTitle": "Bu ekrana erişiminiz kapalı",
-    "freeCoreDescription": "Bu ekran ücretsiz çekirdeğe dahildir, ancak hesabınızda kapatılmış görünüyor. Destek ekibimizle iletişime geçin.",
+    "freeCoreDescription": "Bu ekran her pakete dahildir, ancak hesabınızda kapatılmış görünüyor. Deneme süreniz bittiyse Mağaza'dan bir paket seçin; değilse destek ekibimizle iletişime geçin.",
     "viewLicenceCta": "Lisansım ve modüllerim",
     "viewAddOnCta": "Mağazada incele",
     "helpHint": "Sorularınız için destek ekibimizle iletişime geçebilirsiniz.",
@@ -53,12 +53,14 @@
     "limitReached": "Limitinize ulaştınız ({{current}}/{{limit}}).",
     "packageTitle": {
       "standard": "Bu ekran Standart pakette var",
-      "pro": "Bu ekran Pro pakette var"
+      "pro": "Bu ekran Pro pakette var",
+      "starter": "Bu ekran için bir paket gerekiyor"
     },
-    "packageDescription": "Paketinizi yükselttiğiniz anda bu ekran açılır. Ücretsiz, Standart ve Pro paketlerini Mağaza'da yan yana görebilirsiniz.",
+    "packageDescription": "Paketinizi yükselttiğiniz anda bu ekran açılır. Başlangıç, Standart ve Pro paketlerini Mağaza'da yan yana görebilirsiniz.",
     "packageCta": {
       "standard": "Standart'a geç",
-      "pro": "Pro'ya geç"
+      "pro": "Pro'ya geç",
+      "starter": "Paket seç"
     },
     "viewPackagesCta": "Paketim"
   },

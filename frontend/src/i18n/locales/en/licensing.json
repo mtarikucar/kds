@@ -14,7 +14,7 @@
     "anniversary": "Renews on {{date}} ({{days}} days left)",
     "buyCta": "Buy licence",
     "renewCta": "Renew licence",
-    "freeCoreNote": "POS, kitchen display, menu, tables & floor plan, QR menu, orders, cash and team management need no licence — they are unlimited and free.",
+    "freeCoreNote": "POS, kitchen display, menu, tables & floor plan, QR menu, orders, till and team management come with every package from Starter up; users, tables and orders are unlimited.",
     "interval_annual": "Paid yearly",
     "interval_monthly": "Paid monthly — charged to the stored card every month"
   },
@@ -83,7 +83,7 @@
     "perYear": "/yr",
     "oneTime": "one-time",
     "untilDate": "until {{date}}",
-    "licenceFirst": "Add-ons run with the Standart package. When you pick one, Standart is added to the cart for you.",
+    "licenceFirst": "Add-ons sit on top of a package. When you pick one, the Starter package is added to the cart for you.",
     "empty": "No products in this category.",
     "checklistHint": "Tick the add-ons you want; the total shows in the cart and you pay once. If Standart is needed it is added for you.",
     "billTitle": "Your cart",
@@ -233,34 +233,29 @@
     "included": "Included in your package",
     "kdv": "VAT included",
     "activeNote": "Your Pro package is active; everything is open. Below you can add extras such as SMS, Caller ID or extra branches. Your renewal date is on the \"My package\" tab.",
-    "trialRunning": "Your Pro trial is running: {{count}} days left. Afterwards you continue on the Free package; your data is kept.",
+    "trialRunning": "Your Pro trial is running: {{count}} days left. When it ends, pick a package to keep going; your data is never deleted.",
     "cta": {
-      "free": "Use for free",
       "standard": "Add Standart to cart",
-      "pro": "Add Pro to cart"
+      "pro": "Add Pro to cart",
+      "starter": "Add Starter to cart"
     },
     "publicCta": {
-      "free": "Start free",
       "standard": "Sign up, get Standart",
-      "pro": "Try free for 14 days"
-    },
-    "free": {
-      "title": "Free",
-      "tagline": "Run your restaurant right away.",
-      "forever": "Forever, no card needed",
-      "unlimited": "Unlimited users, tables, products and orders"
+      "pro": "Try free for 14 days",
+      "starter": "Try free for 14 days"
     },
     "standard": {
       "title": "Standart",
       "tagline": "Reports, reservations and staff tools for a growing restaurant.",
-      "everythingFree": "Everything in Free",
       "items": {
         "advancedReports": "Advanced reports and menu engineering",
         "reservations": "Reservation system",
         "personnel": "Staff, shifts and timesheets",
         "efatura": "Connect your own e-invoice provider",
         "support": "Priority support, updates and backups"
-      }
+      },
+      "everythingStarter": "Everything in Starter",
+      "upgradeLine": "On top of your current package, prorated to your renewal date"
     },
     "pro": {
       "badge": "Most popular",
@@ -277,10 +272,18 @@
       },
       "deliveryNote": "Each platform switches on in your account once it approves us",
       "founderLine": "first year · first {{count}} businesses, until {{date}} · yearly payment",
-      "upgradeLine": "On top of your Standart package, prorated to your renewal date",
+      "upgradeLine": "On top of your current package, prorated to your renewal date",
       "founderRenewal": "Year 2: {{amount}}.",
       "founderRemaining": "Places left: {{count}}.",
       "trial": "New accounts get Pro free for 14 days."
+    },
+    "trialEnded": "Your 14-day trial has ended. Your data is safe and you can still view it; pick a package below to take orders and make changes again.",
+    "lockedBanner": "Your trial has ended: pick a package to take orders and make changes. See packages",
+    "trialEndingBanner": "{{count}} days left in your trial. Pick your package to keep going without interruption.",
+    "starter": {
+      "title": "Starter",
+      "tagline": "Core POS for a single venue: orders, kitchen and till.",
+      "unlimited": "Unlimited users, tables, products and orders"
     }
   }
 }

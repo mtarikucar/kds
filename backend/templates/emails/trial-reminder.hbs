@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Deneme süreniz</title></head>
+<body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;line-height:1.6;max-width:600px;margin:0 auto;padding:20px;">
+  {{#if ended}}
+  <h2 style="margin:0 0 12px;">{{restaurantName}}: deneme süreniz bitti</h2>
+  <p>Merhaba{{#if firstName}} {{firstName}}{{/if}}, 14 günlük deneme süreniz sona erdi. Verileriniz duruyor ve panelden görüntüleyebilirsiniz; yeni sipariş almak ve değişiklik yapmak için bir paket seçmeniz gerekiyor.</p>
+  {{else}}
+  <h2 style="margin:0 0 12px;">{{restaurantName}}: denemenizin bitmesine {{daysLeft}} gün kaldı</h2>
+  <p>Merhaba{{#if firstName}} {{firstName}}{{/if}}, 14 günlük deneme süreniz {{endsOn}} tarihinde bitiyor. Kesintisiz devam etmek için size uyan paketi şimdiden seçebilirsiniz; deneme bitene kadar her şey açık kalır.</p>
+  {{/if}}
+  <ul style="padding-left:20px;">
+    <li><strong>Başlangıç:</strong> adisyon, mutfak ekranı, menü, masa ve QR menü, kasa, temel raporlar.</li>
+    <li><strong>Standart:</strong> bunlara ek gelişmiş raporlar, rezervasyon, personel ve e-Fatura bağlantısı.</li>
+    <li><strong>Pro:</strong> bunlara ek stok, paket servis platformları ve yapay zekâ menü stüdyosu.</li>
+  </ul>
+  <p>Aylık ya da yıllık ödeyebilirsiniz. Güncel fiyatlar Mağaza'da ve <a href="https://hummytummy.com/fiyatlandirma">fiyatlandırma sayfasında</a>.</p>
+  <p style="margin:24px 0;"><a href="{{storeLink}}" style="background:#f97316;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Paketleri gör</a></p>
+  <p>Sorunuz varsa bu e-postayı yanıtlayın ya da +90 850 840 73 03 numarasını arayın.</p>
+  <p style="color:#6b7280;font-size:13px;">HummyTummy</p>
+</body>
+</html>

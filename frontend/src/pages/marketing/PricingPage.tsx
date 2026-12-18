@@ -7,7 +7,10 @@ import {
   useCatalogPricing,
   useFounderOffer,
 } from '../../features/licensing/licensingApi';
-import PackageCards, { PRO_CODE } from '../../features/licensing/PackageCards';
+import PackageCards, {
+  PRO_CODE,
+  STANDARD_CODE,
+} from '../../features/licensing/PackageCards';
 import {
   BillingInterval,
   cyclePriceCents,
@@ -91,7 +94,8 @@ const PricingPage = () => {
         (p) =>
           (ADDON_KINDS as readonly string[]).includes(p.kind) &&
           !p.preorder &&
-          p.code !== PRO_CODE,
+          p.code !== PRO_CODE &&
+          p.code !== STANDARD_CODE,
       ),
       soon: list.filter((p) => p.kind !== 'license' && p.preorder),
       extras: list.filter(
@@ -151,7 +155,7 @@ const PricingPage = () => {
               </p>
             )}
           </div>
-          {/* Ücretsiz / Standart / Pro, the way Adisyo (Lite / Standart / Pro)
+          {/* Başlangıç / Standart / Pro, the way Adisyo (Lite / Standart / Pro)
               leads; add-ons such as SMS or Caller ID come after. */}
           <PackageCards
             products={products ?? []}

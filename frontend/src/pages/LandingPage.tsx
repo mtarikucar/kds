@@ -33,7 +33,7 @@ import { FAQ } from "../marketing/data/faq";
 /**
  * Public homepage at `/`, rebuilt 2026-12-18 around one job: a restaurant
  * owner should understand in five seconds what this is, that it is free to
- * start, and what to click next (open an account, or try the demo without
+ * try for 14 days, and what to click next (open an account, or try the demo without
  * one). Product visuals are HTML mocks (ProductMocks) instead of mixed
  * 3D/photo/screenshot imagery; copy speaks the owner's language, not ours.
  * Honesty rules from the landing spec still apply: no invented customer
@@ -44,8 +44,8 @@ import { FAQ } from "../marketing/data/faq";
 const STEPS = [
   {
     icon: UserPlus,
-    title: "Ücretsiz hesap açın",
-    desc: "İşletme adı, telefon, e-posta. Kredi kartı istemiyoruz.",
+    title: "14 gün ücretsiz deneyin",
+    desc: "İşletme adı, telefon, e-posta. Kredi kartı istemiyoruz; deneme boyunca her şey açık.",
   },
   {
     icon: Upload,
@@ -86,19 +86,17 @@ const FEATURES = [
   },
 ];
 
-const FREE = [
-  "Adisyon (POS)",
-  "Mutfak ekranı",
-  "QR menü",
-  "Masa planı",
+const TRIAL = [
+  "Pro'nun bütün özellikleri 14 gün açık",
+  "Kredi kartı ya da taahhüt yok",
   "Sınırsız ürün, masa ve çalışan",
-  "1 şube",
+  "Deneme bitince verileriniz silinmez",
 ];
-const PAID = [
-  "Paket servis platformları",
-  "Gelişmiş raporlar",
-  "Stok takibi",
-  "Ek şube",
+const PACKAGES = [
+  "Başlangıç: adisyon, mutfak ekranı, QR menü, masa planı",
+  "Standart: + gelişmiş raporlar, rezervasyon, personel",
+  "Pro: + stok, paket servis platformları, yapay zekâ",
+  "Ek şube, SMS, Çağrı-ID: ihtiyaç olunca",
 ];
 
 export default function LandingPage() {
@@ -106,14 +104,14 @@ export default function LandingPage() {
 
   useEffect(() => {
     document.title =
-      "HummyTummy — Ücretsiz Adisyon, Mutfak Ekranı ve QR Menü";
+      "HummyTummy — Adisyon, Mutfak Ekranı ve QR Menü · 14 Gün Ücretsiz";
   }, []);
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   return (
     <MarketingLayout>
-      {/* Hero: what it is, for whom, that it's free, two next steps. */}
+      {/* Hero: what it is, for whom, the free trial, two next steps. */}
       <section className="relative mx-auto max-w-6xl px-5 pb-10 pt-12 sm:pt-20">
         <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_.9fr]">
           <div>
@@ -129,7 +127,7 @@ export default function LandingPage() {
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#57534e]">
               Masadan, tezgâhtan ve QR menüden gelen siparişleri tek ekrandan
-              yönetin. Temel sistem ücretsiz; tablet, telefon ya da
+              yönetin. 14 gün ücretsiz deneyin; tablet, telefon ya da
               bilgisayarınızda hemen çalışır.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -137,7 +135,7 @@ export default function LandingPage() {
                 to="/register"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#f97316] px-7 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-[#ea580c]"
               >
-                Ücretsiz hesap aç <ArrowRight className="h-4 w-4" />
+                14 gün ücretsiz dene <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/demo"
@@ -189,7 +187,7 @@ export default function LandingPage() {
       <Section
         eyebrow="Neler var?"
         title="Restoranı çalıştıran dört ekran"
-        subtitle="Hepsi ücretsiz çekirdeğin parçası ve birbirine bağlı: adisyona giren sipariş mutfağa, mutfakta hazır olan garsona gider."
+        subtitle="Hepsi her pakette var ve birbirine bağlı: adisyona giren sipariş mutfağa, mutfakta hazır olan garsona gider."
       >
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           {FEATURES.map((f) => (
@@ -219,19 +217,19 @@ export default function LandingPage() {
         </p>
       </Section>
 
-      {/* Free vs paid, plainly */}
+      {/* Trial, then packages, plainly */}
       <Section
         eyebrow="Fiyat"
-        title="Başlamak ücretsiz, büyüdükçe ekleyin"
-        subtitle="Deneme süresi yok: temel sistem süresiz ücretsizdir. Ücretli modüller yıllık lisansla, ihtiyaç olunca eklenir."
+        title="14 gün ücretsiz deneyin, sonra size uyan paketi seçin"
+        subtitle="Üç paket var: Başlangıç, Standart ve Pro. Aylık ya da yıllık ödersiniz; ekleri ihtiyaç olunca alırsınız."
       >
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <div className="rounded-2xl border-2 border-[#f97316] bg-white p-6">
             <p className="text-sm font-semibold uppercase tracking-wider text-[#ea580c]">
-              Ücretsiz
+              14 gün ücretsiz
             </p>
             <ul className="mt-4 space-y-2.5">
-              {FREE.map((t) => (
+              {TRIAL.map((t) => (
                 <li key={t} className="flex items-center gap-2 text-[#1c1917]">
                   <Check className="h-4 w-4 text-[#f97316]" /> {t}
                 </li>
@@ -241,15 +239,15 @@ export default function LandingPage() {
               to="/register"
               className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#f97316] px-6 py-3 font-semibold text-white transition hover:bg-[#ea580c]"
             >
-              Ücretsiz hesap aç
+              14 gün ücretsiz dene
             </Link>
           </div>
           <div className="rounded-2xl border border-[#ece2d4] bg-white p-6">
             <p className="text-sm font-semibold uppercase tracking-wider text-[#78716c]">
-              İhtiyaç olunca
+              Sonra paketler
             </p>
             <ul className="mt-4 space-y-2.5">
-              {PAID.map((t) => (
+              {PACKAGES.map((t) => (
                 <li key={t} className="flex items-center gap-2 text-[#1c1917]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#a8a29e]" /> {t}
                 </li>

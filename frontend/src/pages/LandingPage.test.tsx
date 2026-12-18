@@ -30,7 +30,7 @@ describe('LandingPage (marketing homepage)', () => {
   it('says what it is and offers the two next steps above the fold', () => {
     renderAt();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Adisyon, mutfak ekranı ve QR menü/);
-    const signUp = screen.getAllByRole('link', { name: /Ücretsiz hesap aç/ })[0];
+    const signUp = screen.getAllByRole('link', { name: /14 gün ücretsiz dene/ })[0];
     expect(signUp).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /Kayıt olmadan demoyu dene/ })).toHaveAttribute('href', '/demo');
   });

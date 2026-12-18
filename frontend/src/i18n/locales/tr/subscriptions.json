@@ -25,7 +25,7 @@
     "downgradePending": "Modül kaldırma, mevcut dönemin sonunda geçerli olacak",
     "cancelConfirm": "Aboneliğinizi iptal etmek istediğinizden emin misiniz?",
     "noActiveSubscription": "Aktif Lisans Yok",
-    "noActiveSubscriptionDescription": "Aktif lisansınız yok. Çekirdek özellikler süresiz ücretsiz; ücretli modülleri açmak için yıllık lisans gerekir.",
+    "noActiveSubscriptionDescription": "Aktif paketiniz yok. Deneme bittiyse devam etmek için Mağaza'dan bir paket seçin; Başlangıç aylık 420 TL.",
     "viewPlans": "Modülleri Görüntüle",
     "changePlan": "Modülleri Düzenle",
     "cancelSubscription": "Aboneliği İptal Et",
@@ -103,7 +103,7 @@
     "scheduledDowngradeInfo": "{{plan}} modülü {{date}} tarihinde kaldırılacak.",
     "plansPage": {
       "title": "Modüllerinizi Seçin",
-      "subtitle": "Çekirdek ücretsiz. Sadece ihtiyacınız olan modülü ödersiniz.",
+      "subtitle": "14 gün ücretsiz deneyin, sonra size uyan paketi seçin.",
       "noPlans": "Şu anda satın alınabilir modül bulunmuyor.",
       "saveUpTo": "Tek fatura, tek yenileme tarihi",
       "readyToStart": "Başlamaya hazır mısınız?",
@@ -118,9 +118,9 @@
       "faqPaymentMethods": "Hangi ödeme yöntemlerini kabul ediyorsunuz?",
       "faqPaymentMethodsAnswer": "Tüm büyük kredi ve banka kartlarını güvenli Türk ödeme sağlayıcımız PayTR üzerinden kabul ediyoruz.",
       "faqCancelAnytime": "İstediğim zaman iptal edebilir miyim?",
-      "faqCancelAnytimeAnswer": "Evet. Otomatik yenilemeyi panelden istediğiniz zaman kapatabilirsiniz; yenileme ödenmediğinde dönem sonunda yalnızca ücretli modüllerin erişimi kapanır. Ücretsiz çekirdek çalışmaya devam eder, verileriniz silinmez. Aylık ödemede iptal ettiğinizde hizmet, ödenen ayın sonuna kadar sürer.",
+      "faqCancelAnytimeAnswer": "Evet. Otomatik yenilemeyi panelden istediğiniz zaman kapatabilirsiniz; yenileme ödenmediğinde dönem sonunda paketiniz kapanır. Verileriniz silinmez ve görüntüleyebilirsiniz; yeni sipariş ve değişiklik için yeniden paket gerekir. Aylık ödemede iptal ettiğinizde hizmet, ödenen ayın sonuna kadar sürer.",
       "faqFreeTrial": "Ücretsiz deneme var mı?",
-      "faqFreeTrialAnswer": "Deneme süresi yok — çekirdek özellikler süresiz ücretsiz. POS, mutfak ekranı, menü, masa, QR menü ve temel raporlar için kredi kartı ya da lisans gerekmez."
+      "faqFreeTrialAnswer": "Evet. Her yeni hesap 14 gün boyunca Pro'nun bütün özelliklerini ücretsiz kullanır; kart gerekmez. Deneme bitince Başlangıç (aylık 420 TL), Standart ya da Pro'dan birini seçersiniz."
     },
     "checkout": {
       "redirecting": "Güvenli ödeme sayfasına yönlendiriliyorsunuz...",
@@ -268,7 +268,7 @@
       },
       "otherPlaceholder": "Lütfen kısaca açıklayın...",
       "immediate": "Hemen iptal et (dönem sonunu beklemeden)",
-      "warnImmediate": "Aboneliğiniz hemen iptal edilecek ve ücretli modüllere erişiminiz kapanacak. Ücretsiz çekirdek çalışmaya devam eder, verileriniz silinmez.",
+      "warnImmediate": "Aboneliğiniz hemen iptal edilecek ve paketinizin özellikleri kapanacak. Verileriniz silinmez; görüntülemeye devam edebilirsiniz.",
       "warnPeriodEnd": "Aboneliğiniz {{date}} tarihinde sona erecek; o tarihe kadar tüm özelliklere erişiminiz devam eder.",
       "keep": "Aboneliğimi koru",
       "confirm": "İptal et"

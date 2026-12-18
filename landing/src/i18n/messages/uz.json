@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "title": "Restoran POS va buyurtma boshqaruvi — asosiy qismi bepul",
+    "title": "Restoran POS va hisob dasturi — 14 kun bepul sinang",
     "description": "Restoranlar uchun zamonaviy POS tizimi. Buyurtmalar, oshxona displeyi, stollar va to'lovlarni bir joyda boshqaring.",
     "keywords": "restoran pos, oshxona displeyi, restoran boshqaruvi, qr menyu, stollarni boshqarish, qr menyu, raqamli menyu, bulutli oshxona, yetkazib berish dasturi"
   },
@@ -12,7 +12,7 @@
     "store": "Do'kon",
     "qrMenu": "QR menyu",
     "signIn": "Kirish",
-    "startFree": "Bepul boshlash",
+    "startFree": "Bepul sinash",
     "openMenu": "Menyuni ochish",
     "closeMenu": "Menyuni yopish",
     "modules": "Imkoniyatlar",
@@ -23,7 +23,7 @@
     "headline": "Zamonaviy restoranlar uchun",
     "headlineHighlight": "operatsion tizim",
     "subtitle": "HummyTummy'ning hamma narsani o'z ichiga olgan restoran boshqaruv platformasi bilan buyurtmalarni soddalashtiring, zalingizni boshqaring va biznesingizni rivojlantiring.",
-    "cta": "Bepul boshlash",
+    "cta": "14 kun bepul sinang",
     "ctaSecondary": "Demo ko'rish",
     "trustBadge1": "Kredit karta talab qilinmaydi",
     "trustBadge2": "5 daqiqada o'rnatish",
@@ -69,11 +69,11 @@
       "preparing": "Tayyorlanmoqda",
       "ready": "Tayyor",
       "new": "Yangi",
-      "included": "Asosiy qismga kiritilgan",
-      "free": "Bepul",
+      "included": "Har bir paketda",
+      "free": "Boshlang'ichdan boshlab",
       "itemsTables": "Cheksiz mahsulot, kategoriya va stol",
       "users": "Cheksiz foydalanuvchi va rol",
-      "noMonthly": "O‘rnatish va oylik to‘lov yo‘q",
+      "noMonthly": "O'rnatish to'lovi yo'q, 14 kun bepul sinov",
       "languages": "Besh tilda interfeys"
     }
   },
@@ -142,7 +142,7 @@
     },
     "multiBranch": {
       "title": "Ko'p filial nazorati",
-      "description": "Lokatsiyalaringizni bitta paneldan boshqaring. Menyularni standartlashtiring, samaradorlikni solishtiring. Birinchi filial bepul; har bir qo‘shimcha filial yillik litsenziya bilan qo‘shiladi.",
+      "description": "Barcha filiallarni bitta paneldan boshqaring. Menyularni bir xillashtiring, ko'rsatkichlarni solishtiring. Birinchi filial paketga kiritilgan; har bir qo'shimcha filial yillik qo'shimcha sifatida olinadi.",
       "bullets": [
         "Markazlashtirilgan menyu va narxlarni boshqarish",
         "Joylar bo'yicha tahlil va hisobot",
@@ -150,7 +150,7 @@
       ],
       "metrics": {
         "branches": "Birinchi filial",
-        "unlimited": "Bepul",
+        "unlimited": "Paketda",
         "syncTime": "Sinxronizatsiya",
         "realTime": "Real vaqt"
       }
@@ -161,29 +161,9 @@
   "pricing": {
     "badge": "Narxlar",
     "title": "Uchta paket, yashirin to'lovlarsiz.",
-    "subtitle": "Bepul boshlang; o'sgan sari Standart yoki Pro'ga o'ting. Yangi hisoblarga Pro 14 kun bepul.",
+    "subtitle": "Pro'ni 14 kun bepul sinab ko'ring, so'ng mos paketni tanlang. Boshlang'ich oyiga 420 TL.",
     "perYear": "/yil",
     "oneTime": " bir martalik",
-    "free": {
-      "badge": "Cheksiz va bepul",
-      "name": "HummyTummy Yadro",
-      "description": "Karta ham, litsenziya ham kerak emas; foydalanuvchi, stol va mahsulot cheklovi yo‘q.",
-      "cta": "Bepul boshlash",
-      "features": [
-        "POS va cheklar",
-        "Oshxona ekrani (KDS)",
-        "Menyu boshqaruvi",
-        "Stollar va zal rejasi",
-        "QR menyu",
-        "Buyurtma boshqaruvi",
-        "Kassa",
-        "Asosiy hisobotlar",
-        "Jamoa va rollar",
-        "Mijozlar",
-        "Qurilma va filiallar",
-        "O‘z brendingiz va subdomen"
-      ]
-    },
     "licence": {
       "description": "Pullik modullarni sotib olish va ishlatish uchun zarur yillik litsenziya. Sotib olingan kun hisobingizning yillik sanasiga aylanadi."
     },
@@ -208,9 +188,9 @@
     "standard": {
       "name": "Standart",
       "tagline": "O'sayotgan restoran uchun hisobotlar, bron va xodimlar.",
-      "cta": "Bepul boshlang, keyin o'ting",
+      "cta": "14 kun bepul sinab ko'ring",
       "features": [
-        "Bepul paketdagi hamma narsa",
+        "Boshlang'ichdagi hamma narsa",
         "Kengaytirilgan hisobotlar va menyu muhandisligi",
         "Bron tizimi",
         "Xodimlar, smenalar va tabel",
@@ -220,7 +200,7 @@
     },
     "pro": {
       "name": "Pro",
-      "badge": "14 kun bepul sinab ko'ring",
+      "badge": "Eng ko'p tanlanadigan",
       "tagline": "Ombor, yetkazib berish va sun'iy intellekt bilan to'liq nazorat.",
       "cta": "14 kun bepul sinab ko'ring",
       "features": [
@@ -232,18 +212,49 @@
         "API va webhook kirishi"
       ],
       "deliveryNote": "Yetkazib berish platformalari har biri tasdiqlagach hisobingizda ochiladi."
+    },
+    "trial": {
+      "features": [
+        "Pro'ning barcha imkoniyatlari 14 kun ochiq",
+        "Karta va majburiyatsiz",
+        "Menyuni rasmdan yuklang, birinchi import bepul",
+        "Sinovdan keyin: Boshlang'ich, Standart yoki Pro"
+      ],
+      "badge": "14 kun bepul",
+      "name": "Pro'ni 14 kun bepul sinab ko'ring",
+      "description": "Kredit karta kerak emas. Sinov davomida hammasi ochiq; tugagach quyidagi paketlardan birini tanlaysiz. Tanlamasangiz ma'lumotlaringiz o'chirilmaydi.",
+      "cta": "Bepul sinovni boshlash"
+    },
+    "starter": {
+      "features": [
+        "POS va cheklar",
+        "Oshxona ekrani (KDS)",
+        "Menyu boshqaruvi",
+        "Stollar va zal rejasi",
+        "QR menyu",
+        "Buyurtma boshqaruvi",
+        "Kassa",
+        "Asosiy hisobotlar",
+        "Jamoa va rollar",
+        "Mijozlar",
+        "Qurilma va filiallar",
+        "O‘z brendingiz va subdomen"
+      ],
+      "name": "Boshlang'ich",
+      "tagline": "Bitta muassasa uchun asosiy POS: buyurtmalar, oshxona va kassa.",
+      "cta": "14 kun bepul sinab ko'ring"
     }
   },
   "business": {
     "badge": "Nega HummyTummy",
-    "title": "Restoranni yurituvchi asosiy qism bepul",
+    "title": "Restoraningizni yurituvchi hamma narsa, 14 kun bepul",
     "subtitle": "Tarif yo‘q, foydalanuvchi uchun to‘lov yo‘q, sinov muddati yo‘q. Og‘ir modullarni kerak bo‘lganda yillik sotib olasiz.",
     "values": {
       "time": {
-        "title": "O‘rnatish va oylik to‘lov yo‘q",
-        "metric": "₺0",
-        "metricLabel": "asosiy tizim uchun",
-        "description": "POS, oshxona ekrani, menyu boshqaruvi, zal rejasi, QR menyu va jamoa boshqaruvi muddatsiz bepul. Karta so‘ralmasdan boshlaysiz."
+        "title": "O'rnatish to'lovi yo'q",
+        "metric": "14 kun",
+        "metricLabel": "bepul sinov",
+        "description": "POS va cheklar, oshxona ekrani, menyu boshqaruvi, stol rejasi, QR menyu va jamoa boshqaruvi har bir paketda bor. 14 kun kredit kartasiz sinang, so'ng mos paketni tanlang."
       },
       "errors": {
         "title": "Miqdor cheklovi yo‘q",
@@ -311,10 +322,10 @@
   "cta": {
     "title": "Restoraningizni o'zgartirishga tayyormisiz?",
     "subtitle": "Ro‘yxatdan o‘ting, menyuni qo‘shing, birinchi buyurtmangizni qabul qiling. Karta kerak emas.",
-    "primaryBtn": "Bepul boshlash",
+    "primaryBtn": "14 kun bepul sinang",
     "secondaryBtn": "Sotuvlar bilan gaplashing",
     "trustBadge1": "Kredit karta talab qilinmaydi",
-    "trustBadge2": "Yadro abadiy bepul",
+    "trustBadge2": "14 kunlik bepul sinov",
     "trustBadge3": "Istalgan vaqtda bekor qilish"
   },
   "mascot": {
@@ -456,7 +467,7 @@
       },
       "payment": {
         "title": "To'lov shartlari",
-        "content": "Yadro muddatsiz bepul va kredit karta talab qilmaydi; siz faqat sotib olgan yillik litsenziya, modullar, integratsiyalar va sig'im bandlari hamda bir martalik kreditlar va xizmatlar uchun to'laysiz. Yillik bandlar oldindan hisob-kitob qilinadi va hisobingizning yillik sanasigacha qolgan kunlar soniga mutanosib hisoblanadi; shu sababli hammasi bitta hisob-fakturada jamlanadi va bitta sanada yangilanadi. Avtomatik yangilash ixtiyoriy: to'lov sahifasida tanlasangiz, kartangiz PayTR'da saqlanadi va yangilash summasi litsenziya tugashidan 1 kun oldin undan yechiladi; uni istalgan vaqtda paneldan o'chirishingiz mumkin, aks holda yangilash qo'lda to'lanadi. Yillik bandlarni oylik ham to'lash mumkin: oylik narx yillik narxning o'n ikkidan biri plyus 20%, har oy saqlangan kartadan yechiladi, istalgan vaqtda paneldan bekor qilinadi va xizmat to'langan oy oxirigacha ishlaydi. To'lov qilinmasa, 7 kunlik qo'shimcha muhlatdan so'ng faqat tegishli pullik imkoniyatlarga kirish to'xtaydi, ma'lumotlaringiz o'chirilmaydi. To'lovlar PayTR orqali faqat Turkiya lirasida qabul qilinadi. Ushbu shartlarda aniq ko'rsatilgan holatlardan tashqari, barcha to'lovlar qaytarilmaydi. Biz narxlarimizni 30 kun oldindan xabar berish bilan o'zgartirish huquqini saqlab qolamiz."
+        "content": "Yangi hisoblar 14 kunlik bepul sinov bilan ochiladi va kredit karta talab qilmaydi; sinovdan keyin davom etish uchun paket (Boshlang'ich, Standart yoki Pro) sotib olinadi. Siz sotib olgan paket, uning ustidan olingan yillik qo'shimchalar, integratsiyalar va sig'im bandlari hamda bir martalik kreditlar va xizmatlar uchun to'laysiz. Yillik bandlar oldindan hisob-kitob qilinadi va hisobingizning yillik sanasigacha qolgan kunlar soniga mutanosib hisoblanadi; shu sababli hammasi bitta hisob-fakturada jamlanadi va bitta sanada yangilanadi. Avtomatik yangilash ixtiyoriy: to'lov sahifasida tanlasangiz, kartangiz PayTR'da saqlanadi va yangilash summasi litsenziya tugashidan 1 kun oldin undan yechiladi; uni istalgan vaqtda paneldan o'chirishingiz mumkin, aks holda yangilash qo'lda to'lanadi. Yillik bandlarni oylik ham to'lash mumkin: oylik narx yillik narxning o'n ikkidan biri plyus 20%, har oy saqlangan kartadan yechiladi, istalgan vaqtda paneldan bekor qilinadi va xizmat to'langan oy oxirigacha ishlaydi. To'lov qilinmasa, 7 kunlik qo'shimcha muhlatdan so'ng tegishli imkoniyatlarga kirish to'xtaydi; paketsiz hisob ma'lumotlarini ko'rishi va eksport qilishi mumkin, lekin yangi yozuv yarata olmaydi, ma'lumotlaringiz o'chirilmaydi. To'lovlar PayTR orqali faqat Turkiya lirasida qabul qilinadi. Ushbu shartlarda aniq ko'rsatilgan holatlardan tashqari, barcha to'lovlar qaytarilmaydi. Biz narxlarimizni 30 kun oldindan xabar berish bilan o'zgartirish huquqini saqlab qolamiz."
       },
       "intellectual": {
         "title": "Intellektual mulk",
@@ -619,16 +630,16 @@
   },
   "qrMenuPage": {
     "meta": {
-      "title": "Restoran uchun bepul QR menyu — cheksiz",
-      "description": "Restoraningiz uchun bepul QR menyu yarating: cheksiz mahsulot va kategoriya, narxni bir zumda yangilash, besh tilda mehmon interfeysi va stoldan buyurtma. 5 daqiqada tayyor, karta kerak emas.",
-      "keywords": "qr menyu, qr kod menyu, elektron menyu, bepul qr menyu, raqamli menyu, restoran qr menyu, kontaktsiz menyu"
+      "title": "QR menyu yarating — 14 kun bepul sinang",
+      "description": "Restoraningiz uchun QR menyu yarating: cheksiz mahsulot va toifalar, narxlarni darhol yangilash, besh tilda mehmon interfeysi va stoldan buyurtma. 5 daqiqada sozlanadi; 14 kun bepul sinang, karta kerak emas.",
+      "keywords": "qr menyu, qr kod menyu, elektron menyu, raqamli menyu, restoran qr menyu, kontaktsiz menyu"
     },
     "hero": {
-      "badge": "Bepul va cheksiz",
+      "badge": "Cheksiz mahsulot va stol",
       "title": "QR menyuingiz",
       "titleHighlight": "5 daqiqada tayyor",
-      "subtitle": "Mehmoningiz stoldagi kodni skanerlaydi va menyu bir zumda ochiladi — ilova o‘rnatmasdan. Narx o‘zgarishi soniyalarda efirda, bosib chiqarish xarajati nol. HummyTummy’da QR menyu butunlay bepul: mahsulot, kategoriya, stol va foydalanuvchi cheklovi yo‘q.",
-      "ctaPrimary": "Bepul QR menyu yarating",
+      "subtitle": "Mehmoningiz stoldagi kodni skanerlaydi va menyu bir zumda ochiladi — ilova o‘rnatmasdan. Narx o‘zgarishi soniyalarda efirda, bosib chiqarish xarajati nolga tushadi. HummyTummy'da QR menyu har bir paketda bor: mahsulot, toifa, stol va foydalanuvchi cheklovi yo'q.",
+      "ctaPrimary": "QR menyuni 14 kun bepul sinash",
       "ctaSecondary": "Biz bilan bog'laning",
       "trust1": "Bank kartasi shart emas",
       "trust2": "Ilova yuklab olinmaydi",
@@ -639,7 +650,7 @@
       "subtitle": "Texnik bilim shart emas. Menyuni qo'shing, kodni yuklab oling, stolga qo'ying.",
       "steps": [
         {
-          "title": "Bepul ro'yxatdan o'ting",
+          "title": "Sinov hisobini oching",
           "description": "Muassasa nomi va telefoningizni kiriting — hisobingiz bir necha daqiqada tayyor. Bank kartasi so'ramaymiz."
         },
         {
@@ -654,7 +665,7 @@
     },
     "features": {
       "title": "Oddiy QR koddan ancha ko'proq",
-      "subtitle": "HummyTummy QR menyusi butun restoranni boshqaradigan bepul tizimning bir qismidir.",
+      "subtitle": "HummyTummy QR menyusi butun restoranni boshqaradigan tizimning bir qismidir.",
       "items": [
         {
           "title": "Bir zumda yangilanish",
@@ -678,14 +689,14 @@
         },
         {
           "title": "POS va oshxona bilan birlashgan",
-          "description": "QR menyu alohida vosita emas: POS, hisoblar, oshxona ekrani, kassa va hisobotlar ham xuddi shu tizimda bepul."
+          "description": "QR menyu alohida vosita emas: POS, hisoblar, oshxona ekrani, kassa va hisobotlar ham xuddi shu tizimda."
         }
       ]
     },
     "why": {
-      "title": "QR menyu nega bepul?",
-      "body1": "Restoranni yuritadigan hamma narsa — POS, hisoblar, oshxona ekrani, menyu boshqaruvi, zal rejasi va QR menyu — HummyTummy'da bepul va cheksiz. Yashirin to'lov, muddat cheklovi yoki «birinchi 10 taom» tuzog'i yo'q.",
-      "body2": "Biz ixtiyoriy modullardan daromad qilamiz: yetkazib berish platformalari integratsiyalari, sun'iy intellekt vositalari va uskunalar. QR menyu uchun hech qachon to'lamaysiz."
+      "title": "Nega QR menyu uchun alohida to'lamaysiz?",
+      "body1": "Restoranni yuritadigan hamma narsa — POS, hisoblar, oshxona ekrani, menyu boshqaruvi, zal rejasi va QR menyu — HummyTummy'ning har bir paketida cheklovsiz bor. Yashirin to'lovlar ham, 'birinchi 10 mahsulot' tuzog'i ham yo'q.",
+      "body2": "Paketingiz narxi QR menyuni ham qamrab oladi; u uchun alohida to'lamaysiz. Yetkazib berish platformalari integratsiyalari va sun'iy intellekt vositalari Pro paketda."
     },
     "coverage": {
       "title": "Turkiya va O‘zbekistonda",
@@ -700,12 +711,12 @@
           "a": "QR menyu — stoldagi kod telefon kamerasi bilan skanerlanganda ochiladigan, bosma menyuning o'rnini bosadigan raqamli menyu. Mehmon ilova o'rnatmasdan menyuni brauzerda ko'radi, siz esa narx va taomlarni bir zumda yangilaysiz."
         },
         {
-          "q": "QR menyu chindan ham bepulmi?",
-          "a": "Ha. QR menyu HummyTummy'ning bepul yadrosiga kiradi: taom, kategoriya, stol va ko'rish cheklovi yo'q. Faqat ixtiyoriy modullar (masalan, yetkazib berish integratsiyalari) pullik."
+          "q": "QR menyu uchun alohida to'lov bormi?",
+          "a": "Yo'q. QR menyu har bir paketda, jumladan eng kichigi Boshlang'ichda ham bor; mahsulot, toifa, stol va ko'rishlar soni cheklanmagan. 14 kun bepul sinab ko'rishingiz mumkin; qo'shimcha to'lov faqat ixtiyoriy qo'shimchalar (masalan, SMS yoki qo'shimcha filial) uchun."
         },
         {
           "q": "QR kodli menyu qanday yaratiladi?",
-          "a": "Bepul ro'yxatdan o'ting, menyuni panelda qo'shing yoki bosma menyu suratini yuklab sun'iy intellektga ko'chirting, so'ng stol QR kodlarini PDF qilib yuklab oling va chop eting. Ko'pchilik 5–10 daqiqada tugatadi."
+          "a": "14 kunlik bepul sinov hisobini oching, menyuni panelda qo'shing yoki bosma menyu suratini yuklab sun'iy intellektga ko'chirting, so'ng stol QR kodlarini PDF qilib yuklab, chop eting. Ko'pchilik 5–10 daqiqada tugatadi."
         },
         {
           "q": "Mehmon ilova o'rnatishi kerakmi?",
@@ -736,7 +747,7 @@
     "cta": {
       "title": "Menyuingizni bugun raqamlashtiring",
       "subtitle": "QR menyuingiz 5 daqiqada tayyor — qiynalsangiz telefon orqali ham yordam beramiz.",
-      "primary": "Bepul boshlang",
+      "primary": "14 kun bepul sinang",
       "secondary": "Biz bilan bog'laning",
       "callUs": "Savollar uchun qo'ng'iroq qiling"
     }
@@ -752,7 +763,7 @@
       "title": "Uchta planshet, to'rtta qo'ng'iroq, bitta oshxonami?",
       "titleHighlight": "Hammasi bitta ekranda.",
       "subtitle": "Yemeksepeti, Getir Yemek, Trendyol Yemek va Migros Yemek buyurtmalari HummyTummy'da yagona oqimga birlashadi va platforma belgisi bilan oshxona ekraniga tushadi. Platformalarning integratsiya tasdig'i hali kutilmoqda; bepul oldindan ro'yxatdan o'tish ochiq. Bulutli oshxonalar va yetkazib beradigan har bir restoran uchun.",
-      "ctaPrimary": "Bepul boshlang",
+      "ctaPrimary": "14 kun bepul sinang",
       "ctaSecondary": "Biz bilan bog'laning",
       "trust1": "4 ta platforma (oldindan ro'yxat)",
       "trust2": "Oshxona ekrani ichida",
@@ -787,7 +798,7 @@
           "description": "Semt integratsiyasi tez orada — tayyor bo'lganda bepul yoqiladi."
         }
       ],
-      "note": "Platforma integratsiyalari ixtiyoriy pullik modullar; asosiy tizim (POS, oshxona ekrani, menyu, QR menyu) bepul."
+      "note": "Platforma integratsiyalari Pro paketga kiritilgan; POS, oshxona ekrani, menyu va QR menyu har bir paketda bor."
     },
     "features": {
       "title": "Bulutli oshxonangizni bitta tizimdan boshqaring",
@@ -836,11 +847,11 @@
         },
         {
           "q": "Bitta oshxonadan bir nechta brendni boshqara olamanmi?",
-          "a": "Ha. Har bir virtual brend uchun alohida menyu va kategoriya belgilaysiz; menyular soni cheklanmagan. Brendlarni alohida filial sifatida yuritmoqchi bo‘lsangiz, birinchi filial bepul, har bir qo‘shimcha filial yillik litsenziya bilan qo‘shiladi."
+          "a": "Ha. Har bir virtual brend uchun alohida menyu va kategoriya belgilaysiz; menyular soni cheklanmagan. Brendlarni alohida filial sifatida yuritmoqchi bo'lsangiz, birinchi filial paketga kiritilgan, har bir qo'shimcha filial yillik qo'shimcha sifatida olinadi."
         },
         {
           "q": "Narxi qanday?",
-          "a": "Asosiy tizim (POS, oshxona ekrani, menyu, QR menyu) bepul va cheksiz. Platforma integratsiyalari yillik litsenziya bilan modul sifatida sotib olinadi; narxlar bosh sahifadagi tariflar bo'limida."
+          "a": "POS, oshxona ekrani, menyu va QR menyu har bir paketda cheksiz; eng kichik paket Boshlang'ich. Platforma integratsiyalari Pro'ga kiritilgan; joriy narxlar bosh sahifadagi narxlar bo'limida. Har bir yangi hisob 14 kun bepul sinaydi."
         },
         {
           "q": "Restoranimning zali bor, yetkazib ham beramiz — bu menga mosmi?",
@@ -851,7 +862,7 @@
     "cta": {
       "title": "Yetkazib berish buyurtmalarini bitta ekranga yig'ing",
       "subtitle": "O'rnatishda menyu ko'chirish va platforma ulashda jamoamiz yoningizda.",
-      "primary": "Bepul boshlang",
+      "primary": "14 kun bepul sinang",
       "secondary": "Biz bilan bog'laning",
       "callUs": "Savdo va qo'llab-quvvatlash"
     }

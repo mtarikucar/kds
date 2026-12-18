@@ -1,6 +1,10 @@
 import { LICENSE_ADDON_CODE } from "./catalog-validation";
 
-/** The Pro top-up sold on the licence (= Standart). Immutable like every code. */
+/**
+ * Package top-ups sold on the licence (= Başlangıç). Standart = licence +
+ * plan_standard; Pro = licence + plan_standard + plan_pro. Immutable codes.
+ */
+export const STANDARD_ADDON_CODE = "plan_standard";
 export const PRO_ADDON_CODE = "plan_pro";
 
 /**
@@ -64,20 +68,61 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
   // ---------------------------------------------------------------- LICENSE
   {
     code: LICENSE_ADDON_CODE,
-    name: "Standart Paket",
+    name: "Başlangıç Paketi",
     description:
-      "Yıllık Standart paket: gelişmiş rapor ve analitik, rezervasyon sistemi, personel yönetimi, öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme. Ek şube, Çağrı-ID, SMS gibi eklentileri açar. Satın alma tarihi hesabınızın yıl dönümü olur.",
+      "Yıllık Başlangıç paketi: POS ve adisyon, mutfak ekranı, menü, masa ve kat planı, QR menü, kasa, temel raporlar, ekip yönetimi, tüm güncellemeler ve günlük yedekleme. Satın alma tarihi hesabınızın yıl dönümü olur.",
     kind: "license",
     billing: "annual",
-    // v4.19: three-package model (Ücretsiz / Standart / Pro), chosen by the
-    // owner on 18 Dec 2026 after comparing Adisyo's Lite/Standart/Pro. The
-    // licence row IS the Standart package: it keeps its immutable code so the
-    // anniversary, renewal and auto-charge machinery keep working unchanged,
-    // and it now carries the three cheap modules (reports, reservations,
-    // staff) that used to be sold one by one on top of it.
-    priceCents: 590_000,
+    // 18 Dec 2026 (second change that day): the owner dropped the free
+    // package. After the 14-day trial the bottom tier is a small paid
+    // package, priced under the cheapest rivals (AdisyonPlus 700 TL/mo,
+    // Karekod Garson 750 TL/mo) at 420 TL/mo — the figure he named. The
+    // licence row IS that package; Standart and Pro are top-ups on it, so the
+    // anniversary / renewal / auto-charge machinery is unchanged.
+    priceCents: 420_000,
     grants: {
       "feature.license": true,
+      // What the panel lock checks. Also granted by the trial and by ops
+      // exemptions (override), never by anything else.
+      "feature.coreAccess": true,
+    },
+    deps: [],
+    requiresLicense: false,
+    sortOrder: 0,
+    i18n: t(
+      [
+        "Başlangıç Paketi",
+        "POS ve adisyon, mutfak ekranı, menü, masa ve kat planı, QR menü, kasa, temel raporlar, ekip yönetimi, tüm güncellemeler ve günlük yedekleme. Satın alma tarihi hesabınızın yıl dönümü olur.",
+      ],
+      [
+        "Starter Package",
+        "POS and orders, kitchen display, menu, tables and floor plan, QR menu, cash desk, basic reports, team management, all updates and daily backups. Its purchase date becomes your account anniversary.",
+      ],
+      [
+        "Пакет Старт",
+        "POS и счета, кухонный экран, меню, столы и план зала, QR-меню, касса, базовые отчёты, управление командой, все обновления и ежедневное резервное копирование. Дата покупки становится годовщиной аккаунта.",
+      ],
+      [
+        "باقة البداية",
+        "نقطة البيع والفواتير، شاشة المطبخ، القائمة، الطاولات ومخطط الصالة، قائمة QR، الصندوق، التقارير الأساسية، إدارة الفريق، جميع التحديثات والنسخ الاحتياطي اليومي. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
+      ],
+      [
+        "Boshlang'ich paket",
+        "POS va hisob, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, kassa, asosiy hisobotlar, jamoani boshqarish, barcha yangilanishlar va kunlik zaxira nusxa. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
+      ],
+    ),
+  },
+  {
+    code: STANDARD_ADDON_CODE,
+    name: "Standart yükseltmesi",
+    description:
+      "Başlangıç paketinin üzerine: gelişmiş rapor ve analitik, rezervasyon sistemi, personel yönetimi, öncelikli destek ve kendi e-Fatura entegratörünüzle bağlantı.",
+    kind: "module",
+    billing: "annual",
+    // Başlangıç (4.200) + this (1.700) = Standart 5.900 TL/yr, unchanged
+    // from the morning's three-package price.
+    priceCents: 170_000,
+    grants: {
       "feature.prioritySupport": true,
       // Folds with UNION against fiscal_hugin's ["hugin"].
       "integration.fiscal": ["efatura"],
@@ -86,28 +131,28 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
       "feature.personnelManagement": true,
     },
     deps: [],
-    requiresLicense: false,
-    sortOrder: 0,
+    requiresLicense: true,
+    sortOrder: 1,
     i18n: t(
       [
-        "Standart Paket",
-        "Gelişmiş rapor ve analitik, rezervasyon, personel yönetimi, öncelikli destek, kendi e-Fatura entegratörünüzle bağlantı, tüm güncellemeler ve günlük yedekleme. Satın alma tarihi hesabınızın yıl dönümü olur.",
+        "Standart yükseltmesi",
+        "Başlangıç paketinin üzerine gelişmiş rapor ve analitik, rezervasyon, personel yönetimi, öncelikli destek ve kendi e-Fatura entegratörünüzle bağlantı.",
       ],
       [
-        "Standard Package",
-        "Advanced reports and analytics, reservations, staff management, priority support, connection to your own e-invoice provider, all updates and daily backups. Its purchase date becomes your account anniversary.",
+        "Standart upgrade",
+        "On top of Starter: advanced reports and analytics, reservations, staff management, priority support and connection to your own e-invoice provider.",
       ],
       [
-        "Пакет Стандарт",
-        "Расширенные отчёты и аналитика, бронирование, управление персоналом, приоритетная поддержка, подключение к вашему провайдеру электронных счетов, все обновления и ежедневное резервное копирование. Дата покупки становится годовщиной аккаунта.",
+        "Переход на Standart",
+        "Сверх пакета Старт: расширенные отчёты и аналитика, бронирование, управление персоналом, приоритетная поддержка и подключение к вашему провайдеру электронных счетов.",
       ],
       [
-        "الباقة القياسية",
-        "تقارير وتحليلات متقدمة، الحجوزات، إدارة الموظفين، دعم ذو أولوية، الربط بمزوّد الفاتورة الإلكترونية الخاص بك، جميع التحديثات والنسخ الاحتياطي اليومي. يصبح تاريخ الشراء ذكرى حسابك السنوية.",
+        "الترقية إلى Standart",
+        "فوق باقة البداية: تقارير وتحليلات متقدمة، الحجوزات، إدارة الموظفين، دعم ذو أولوية والربط بمزوّد الفاتورة الإلكترونية الخاص بك.",
       ],
       [
-        "Standart paket",
-        "Kengaytirilgan hisobot va tahlil, rezervatsiya, xodimlarni boshqarish, ustuvor qo'llab-quvvatlash, o'z e-Faktura provayderingizga ulanish, barcha yangilanishlar va kunlik zaxira nusxa. Sotib olingan sana hisobingiz yillik sanasi bo'ladi.",
+        "Standart'ga yangilash",
+        "Boshlang'ich paket ustiga: kengaytirilgan hisobot va tahlil, rezervatsiya, xodimlarni boshqarish, ustuvor qo'llab-quvvatlash va o'z e-Faktura provayderingizga ulanish.",
       ],
     ),
   },
@@ -118,7 +163,7 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
       "Standart paketin üzerine: stok ve maliyet yönetimi, paket servis entegrasyonları (Yemeksepeti, Getir, Trendyol Yemek, Migros), AI menü stüdyosu, webhook erişimi ve partner ekran API. Standart paketle birlikte alınır.",
     kind: "module",
     billing: "annual",
-    // Standart (5.900) + this (4.000) = Pro 9.900 TL/yr. Sold as a top-up on
+    // Başlangıç (4.200) + Standart (1.700) + this (4.000) = Pro 9.900 TL/yr. Sold as a top-up on
     // the licence rather than as a second licence so an upgrade mid-year is
     // just one prorated line, and a downgrade is just not renewing it.
     priceCents: 400_000,
@@ -135,9 +180,10 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
       ],
       "feature.deliveryIntegration": true,
     },
-    deps: [],
+    // Pro sits on Standart: an upgrade from Standart is this one line.
+    deps: [STANDARD_ADDON_CODE],
     requiresLicense: true,
-    sortOrder: 1,
+    sortOrder: 2,
     i18n: t(
       [
         "Pro yükseltmesi",
@@ -176,9 +222,8 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     billing: "oneTime",
     priceCents: 400_000,
     grants: { "feature.cardShift": true },
-    // Personnel management ships inside the Standart licence since the
-    // 18 Dec three-tier switch, so requiresLicense is the only gate needed.
-    deps: [],
+    // Personnel management ships inside the Standart top-up.
+    deps: [STANDARD_ADDON_CODE],
     requiresLicense: true,
     sortOrder: 18,
     i18n: t(

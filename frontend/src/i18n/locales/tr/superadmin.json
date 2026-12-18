@@ -223,7 +223,7 @@
     "licenceNone": "Yok",
     "owned": {
       "title": "Sahip olunan ürünler",
-      "empty": "Henüz ücretli ürün yok — çekirdek zaten ücretsiz ve sınırsız.",
+      "empty": "Henüz satın alınmış paket yok (deneme ya da süresi dolmuş).",
       "darkWarning": "Lisans yok: ücretli grant'lar bastırılmış durumda",
       "col": {
         "product": "Ürün",

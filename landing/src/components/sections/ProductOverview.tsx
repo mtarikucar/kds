@@ -84,7 +84,7 @@ export default function ProductOverview() {
                 </div>
               </div>
 
-              {/* Panel 2 - What the free core includes.
+              {/* Panel 2 - What every package includes (Başlangıç and up).
                   This panel used to render platform-wide totals (revenue,
                   orders, active restaurants) sourced from a stats file whose
                   formatter substituted an invented figure whenever the real
@@ -95,7 +95,7 @@ export default function ProductOverview() {
                   them again makes an audit grep report a hit on a file that is
                   clean.
 
-                  It now states what the free baseline grants, each line of
+                  It now states what the Başlangıç baseline grants, each line of
                   which is enforced in
                   backend/src/modules/entitlements/free-baseline.const.ts. */}
               <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-5">

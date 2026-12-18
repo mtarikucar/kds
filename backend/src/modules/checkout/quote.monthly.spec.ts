@@ -21,6 +21,7 @@ describe("QuoteService — monthly carts", () => {
     }
   > = {
     license_annual: { priceCents: 490_000, kind: "license" },
+    plan_standard: { priceCents: 170_000, kind: "module" },
     plan_pro: { priceCents: 400_000, kind: "module" },
     delivery_platforms: { priceCents: 249_900, kind: "integration" },
     advanced_reports: { priceCents: 129_000, kind: "module" },
@@ -228,7 +229,7 @@ describe("QuoteService — monthly carts", () => {
   });
 
   describe("KURUCU founder package is yearly only", () => {
-    const BUNDLE = ["license_annual", "plan_pro"];
+    const BUNDLE = ["license_annual", "plan_standard", "plan_pro"];
 
     it("refuses a monthly cart with a clear warning and prices it at monthly list", async () => {
       const q = await svc.quote(cart(BUNDLE, "monthly", "KURUCU"), TENANT, {
@@ -238,7 +239,7 @@ describe("QuoteService — monthly carts", () => {
         { code: "coupon_yearly_only", ref: "KURUCU" },
       ]);
       expect(q.couponCode).toBeUndefined();
-      expect(q.totalCents).toBe(89_000);
+      expect(q.totalCents).toBe(106_000);
       expect(q.lines.every((l) => l.meta?.couponCode === undefined)).toBe(true);
     });
 

@@ -14,7 +14,7 @@
     "TABLE_OCCUPIED": "Masa dolu.",
     "INVALID_ORDER_STATUS": "Geçersiz sipariş durumu.",
     "SUBSCRIPTION_REQUIRED": "Bu işlem için etkin bir yıllık lisans gerekiyor.",
-    "FEATURE_NOT_AVAILABLE": "Bu özellik ücretsiz çekirdeğe dahil değil; ilgili modülü Mağaza'dan ekleyebilirsiniz.",
+    "FEATURE_NOT_AVAILABLE": "Bu özellik paketinize dahil değil; Mağaza'dan paketinizi yükseltebilir ya da ilgili eki alabilirsiniz.",
     "QUOTA_EXCEEDED": "Kapasite sınırınıza ulaştınız. Mağaza'dan ek kapasite ekleyebilirsiniz.",
     "PAYMENT_FAILED": "Ödeme başarısız.",
     "PAYMENT_PROCESSING_ERROR": "Ödeme işlenirken bir hata oluştu.",
@@ -43,7 +43,8 @@
     "COMBO_NOT_CONFIGURED": "Bu kombo menü henüz tanımlanmamış. Lütfen personele bildirin.",
     "COMBO_ITEM_UNAVAILABLE": "Bu kombo için seçtiğiniz ürünlerden biri şu an mevcut değil.",
     "TWO_FACTOR_REQUIRED": "İki adımlı doğrulama kodunu girin.",
-    "TWO_FACTOR_INVALID": "Doğrulama kodu hatalı ya da daha önce kullanıldı."
+    "TWO_FACTOR_INVALID": "Doğrulama kodu hatalı ya da daha önce kullanıldı.",
+    "PACKAGE_REQUIRED": "Deneme süreniz bitti. Devam etmek için Mağaza'dan bir paket seçin."
   },
   "errors": {
     "title": "Hata",

@@ -31,8 +31,8 @@ export interface BundleCoupon {
 }
 
 /**
- * "Kurucu müşteri" launch offer. Since the v4.19 three-package model it is
- * the PRO package — licence (= Standart) + plan_pro, list 9.900 TL — for
+ * "Kurucu müşteri" launch offer: the PRO package — licence (= Başlangıç) +
+ * plan_standard + plan_pro, list 9.900 TL — for
  * 4.990 TL for the first year. First 10 businesses, until the end of
  * 31 January 2027 Istanbul time. The second year renews the same bundle at
  * 6.950 TL; from the third year on it renews at list.
@@ -41,7 +41,7 @@ export const FOUNDER_COUPON: BundleCoupon = {
   code: "KURUCU",
   validUntil: new Date("2027-01-31T21:00:00.000Z"),
   maxRedemptions: 10,
-  bundleCodes: ["license_annual", "plan_pro"],
+  bundleCodes: ["license_annual", "plan_standard", "plan_pro"],
   bundleCents: 499_000,
   extras: {},
   renewalBundleCents: 695_000,

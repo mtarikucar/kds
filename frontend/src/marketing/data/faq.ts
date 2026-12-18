@@ -12,16 +12,16 @@ export const FAQ: QA[] = [
     a: "Hayır. HummyTummy bulut tabanlıdır; hesabınızı açtıktan sonra tarayıcıdan tablet, telefon veya bilgisayarda dakikalar içinde sipariş almaya başlayabilirsiniz. İsterseniz masaüstü kurulum uygulamasıyla yerel yazıcılara da bağlanırsınız.",
   },
   {
-    q: "Gerçekten ücretsiz mi, deneme süresi var mı?",
-    a: "Deneme süresi yok; çekirdek süresiz ücretsizdir. POS ve adisyon, mutfak ekranı (KDS), menü yönetimi, masa ve kat planı, QR menü, sipariş yönetimi, kasa ve nakit, temel raporlar, ekip ve rol yönetimi, müşteriler, cihaz/şube paneli ve özel markanız kredi kartı istemeden açıktır. Kullanıcı, masa, ürün, kategori ve aylık sipariş sayısı sınırsızdır; ilk şube ücretsizdir. Sadece stok, gelişmiş rapor, rezervasyon, teslimat entegrasyonları gibi ek modülleri ihtiyaç duydukça yıllık olarak eklersiniz.",
+    q: "Ücretsiz deneme var mı, sonra ne olur?",
+    a: "Evet. Her yeni hesap 14 gün boyunca Pro'nun bütün özelliklerini kredi kartı istemeden kullanır. Deneme bitince üç paketten birini seçersiniz: Başlangıç (POS ve adisyon, mutfak ekranı, menü, masa ve kat planı, QR menü, sipariş, kasa, temel raporlar, ekip ve roller), Standart (bunlara ek gelişmiş raporlar, rezervasyon, personel ve e-Fatura bağlantısı) ya da Pro (bunlara ek stok, paket servis platformları, yapay zekâ menü stüdyosu, müşteri ekranı ve API). Kullanıcı, masa, ürün ve sipariş sayısı her pakette sınırsızdır. Paket seçmezseniz verileriniz silinmez; görüntüleyip dışa aktarabilirsiniz, yeni sipariş almak için paket gerekir.",
   },
   {
-    q: "Ücretli modüller nasıl fiyatlanıyor ve nasıl yenileniyor?",
-    a: "Ek modüller yıllıktır ve bir yıllık HummyTummy lisansı ön koşuludur — lisans hem satın almak hem kullanmak için gerekir. Lisansı aldığınız gün hesabınızın yıl dönümü olur; yıl içinde eklediğiniz her kalem yıl dönümüne kalan gün kadar orantılı fiyatlanır, böylece tek faturanız ve tek yenileme tarihiniz olur. Tahsilat PayTR üzerinden TRY olarak yapılır. Otomatik yenileme isteğe bağlıdır: ödeme sırasında seçerseniz kartınız PayTR'de saklanır ve yenileme süre bitmeden 1 gün önce otomatik çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. İsterseniz yıllık yerine aylık da ödeyebilirsiniz: aylık fiyat yıllığın on ikide birinin %20 fazlasıdır, her ay kayıtlı karttan çekilir, panelden istediğiniz an iptal edilir ve hizmet ödenen ayın sonuna kadar sürer. Yıllık yenilemede 30, 7 ve 1 gün kala hatırlatır, ardından 7 gün ek süre tanırız. Ödenmezse yalnızca o ücretli kalemlerin erişimi kapanır — veriniz silinmez, ödeme yapıldığında aynen geri açılır ve ücretsiz çekirdek hiç etkilenmez.",
+    q: "Paketler nasıl fiyatlanıyor ve nasıl yenileniyor?",
+    a: "Güncel paket fiyatları Fiyatlandırma sayfasındadır. Paketi aldığınız gün hesabınızın yıl dönümü olur; yıl içinde eklediğiniz her kalem yıl dönümüne kalan gün kadar orantılı fiyatlanır, böylece tek faturanız ve tek yenileme tarihiniz olur. Tahsilat PayTR üzerinden TRY olarak yapılır. Otomatik yenileme isteğe bağlıdır: ödeme sırasında seçerseniz kartınız PayTR'de saklanır ve yenileme süre bitmeden 1 gün önce otomatik çekilir; panelden istediğiniz zaman kapatabilirsiniz. Seçmezseniz yenileme elle ödenir. İsterseniz yıllık yerine aylık da ödeyebilirsiniz: aylık fiyat yıllığın on ikide birinin %20 fazlasıdır, her ay kayıtlı karttan çekilir, panelden istediğiniz an iptal edilir ve hizmet ödenen ayın sonuna kadar sürer. Yıllık yenilemede 30, 7 ve 1 gün kala hatırlatır, ardından 7 gün ek süre tanırız. Ödenmezse o kalemlerin erişimi kapanır; veriniz silinmez ve ödeme yapıldığında aynen geri açılır.",
   },
   {
     q: "Sistemi dolu haliyle, örnek verilerle görebilir miyim?",
-    a: "Evet. Kayıt olmadan ana sayfadaki “Kayıt olmadan demoyu dene” ile, ya da ücretsiz hesabınızı açtıktan sonra tek tıkla, örnek menü, masalar ve canlı siparişlerle dolu bir demo restorana geçip POS’u, mutfak ekranını ve raporları gerçek akışıyla deneyebilirsiniz. Kendi hesabınızda ise üç soruluk hızlı kurulum menünüzü ve masalarınızı hazırlar; takılırsanız telefonla birlikte kurarız.",
+    a: "Evet. Kayıt olmadan ana sayfadaki “Kayıt olmadan demoyu dene” ile, ya da deneme hesabınızı açtıktan sonra tek tıkla, örnek menü, masalar ve canlı siparişlerle dolu bir demo restorana geçip POS’u, mutfak ekranını ve raporları gerçek akışıyla deneyebilirsiniz. Kendi hesabınızda ise üç soruluk hızlı kurulum menünüzü ve masalarınızı hazırlar; takılırsanız telefonla birlikte kurarız.",
   },
   {
     q: "Hangi cihazlarda çalışır?",
@@ -29,11 +29,11 @@ export const FAQ: QA[] = [
   },
   {
     q: "Teslimat platformlarıyla entegre mi?",
-    a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde toplanır; siparişleri ayrı ayrı ekranlarda takip etmek zorunda kalmazsınız. Dört platform tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt entegrasyonu yakında geliyor ve ücretsiz dahil edilecek. Entegrasyon açmadan da siparişleri POS’a kendiniz girip aynı adisyon akışında toplayabilirsiniz — sipariş yönetimi ücretsiz çekirdeğin parçasıdır.",
+    a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde toplanır; siparişleri ayrı ayrı ekranlarda takip etmek zorunda kalmazsınız. Dört platform birden Pro pakete dahildir; platform başına ayrı ücret yoktur. Semt entegrasyonu yakında geliyor ve ücretsiz dahil edilecek. Entegrasyon açmadan da siparişleri POS’a kendiniz girip aynı adisyon akışında toplayabilirsiniz — sipariş yönetimi her pakette vardır.",
   },
   {
     q: "e-Fatura kesebiliyor muyum?",
-    a: "HummyTummy, Nilvera, Paraşüt, Foriba ve Logo ile entegredir ve kendi entegratör hesabınızla çalışır: mevcut hesabınızı bağlarız, kontörü yeniden ödemezsiniz. Hesabınızın API anahtarını girdiğinizde ödenen siparişler için e-Fatura / e-Arşiv otomatik kesilir. Bağlantı yıllık Bakım, Destek ve Güncelleme paketine dahildir; kontör entegratörünüzden alınır. Entegratörünüz yoksa hesap açılışında yardımcı oluruz.",
+    a: "HummyTummy, Nilvera, Paraşüt, Foriba ve Logo ile entegredir ve kendi entegratör hesabınızla çalışır: mevcut hesabınızı bağlarız, kontörü yeniden ödemezsiniz. Hesabınızın API anahtarını girdiğinizde ödenen siparişler için e-Fatura / e-Arşiv otomatik kesilir. Bağlantı Standart ve Pro paketlere dahildir; kontör entegratörünüzden alınır. Entegratörünüz yoksa hesap açılışında yardımcı oluruz.",
   },
   {
     q: "Verilerim güvende mi?",
@@ -41,6 +41,6 @@ export const FAQ: QA[] = [
   },
   {
     q: "Birden fazla şubem var, hepsini yönetebilir miyim?",
-    a: "Evet. Tüm şubelerinizi tek hesaptan yönetir; menüyü merkezden tüm şubeler için kurar, şube bazlı yetki ve raporlama tanımlarsınız. Şube paneli ücretsiz çekirdeğin parçasıdır ve ilk şube ücretsizdir; ek her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar.",
+    a: "Evet. Tüm şubelerinizi tek hesaptan yönetir; menüyü merkezden tüm şubeler için kurar, şube bazlı yetki ve raporlama tanımlarsınız. Şube paneli her pakette vardır ve ilk şube pakete dahildir; ek her şubeyi yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar.",
   },
 ];

@@ -24,11 +24,13 @@ describe("entitlement key vocabulary", () => {
     expect(missing).toEqual([]);
   });
 
-  it("adds only `license` beyond the legacy PlanFeature set", () => {
+  it("adds only `license` and `coreAccess` beyond the legacy PlanFeature set", () => {
+    // coreAccess (18 Dec 2026): may use the panel at all, now that there is
+    // no free package. Not a plan-era feature, so it has no PlanFeature twin.
     const extra = FEATURE_KEYS.filter(
       (k) => !Object.values(PlanFeature).includes(k as PlanFeature),
     );
-    expect(extra).toEqual(["license"]);
+    expect(extra).toEqual(["license", "coreAccess"]);
   });
 
   it("carries cardShift on BOTH sides of the pin", () => {

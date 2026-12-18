@@ -9,21 +9,23 @@
  */
 
 /**
- * Whether a module is part of the free core or a paid annual add-on.
+ * Whether a module comes with every package (Başlangıç and up, ₺420/ay) or
+ * only with a higher package / a paid add-on. There is no free package since
+ * 18 Dec 2026: new accounts get a 14-day Pro trial, then buy a package.
  *
- * Derived from backend/src/modules/entitlements/free-baseline.const.ts (which
- * grants posAccess, kdsIntegration, customBranding and multiLocation forever)
+ * Derived from backend/src/modules/entitlements/free-baseline.const.ts (the
+ * Başlangıç scope: posAccess, kdsIntegration, customBranding, multiLocation)
  * and backend/src/modules/marketplace/alacarte-catalog.const.ts. Deep-dive
  * pages sold several paid modules without saying so — the reports page is the
  * clearest case: every /reports/* route carries
  * `@RequiresFeature(ADVANCED_REPORTS)`, which since 18 Dec 2026 comes with the
  * Standart package (₺5.900/yr); stock, delivery and AI come with Pro (₺9.900/yr).
  *
- * Keep this in step with the catalogue. A module that becomes free should be
- * changed here in the same commit.
+ * Keep this in step with the catalogue. A module that moves into Başlangıç
+ * should be changed here in the same commit.
  */
 export type Pricing =
-  | { kind: 'free' }
+  | { kind: 'included' }
   | { kind: 'paid'; priceLabel: string };
 
 export interface ModuleMeta {
@@ -41,7 +43,7 @@ export interface ModuleMeta {
 export const MODULES: ModuleMeta[] = [
   {
     slug: 'qr-menu',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'QR Menü',
     tagline: 'Kağıt menü masrafına elveda.',
     hasDeepDive: true,
@@ -49,14 +51,14 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'pos-odeme',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'POS & Ödeme',
     tagline: 'Saniyeler içinde satış, hesap ve ödeme.',
     hasDeepDive: true,
   },
   {
     slug: 'masa-siparis',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Masa & Sipariş',
     tagline: 'Kat planında canlı masa yönetimi.',
     hasDeepDive: true,
@@ -70,14 +72,14 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'garson-cagri',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Garson Çağrı & Self-Pay',
     tagline: 'Masadan çağır, masadan öde.',
     hasDeepDive: true,
   },
   {
     slug: 'mutfak-ekrani-kds',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Mutfak Ekranı (KDS)',
     tagline: 'Mutfakta sipariş kaosuna son.',
     hasDeepDive: true,
@@ -115,14 +117,14 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'musteri-sadakat',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Müşteri & Sadakat',
     tagline: 'Gelen müşteri geri gelsin.',
     hasDeepDive: true,
   },
   {
     slug: 'coklu-sube',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Çoklu Şube',
     tagline: 'Tüm şubeler, tek hesap.',
     hasDeepDive: true,
@@ -157,7 +159,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'guvenlik',
-    pricing: { kind: 'free' },
+    pricing: { kind: 'included' },
     title: 'Güvenlik & Uyum',
     tagline: 'Verileriniz şifreli, süreçleriniz KVKK uyumlu.',
     hasDeepDive: true,

@@ -4,18 +4,19 @@ import { prorate } from "../licensing/anniversary";
 import { FOUNDER_COUPON } from "./coupons";
 
 /**
- * Founder ("KURUCU") launch offer: the Pro package (Standart licence +
- * plan_pro) for 4.990 TL the first year instead of 9.900 TL, first 10
+ * Founder ("KURUCU") launch offer: the Pro package (Başlangıç licence +
+ * plan_standard + plan_pro) for 4.990 TL the first year instead of 9.900 TL, first 10
  * businesses, until 31 January 2027 (Istanbul).
  */
 describe("QuoteService coupons", () => {
   const TENANT = "tenant-1";
   const CATALOG: Record<string, { priceCents: number; kind: string }> = {
-    license_annual: { priceCents: 590_000, kind: "license" },
+    license_annual: { priceCents: 420_000, kind: "license" },
+    plan_standard: { priceCents: 170_000, kind: "module" },
     plan_pro: { priceCents: 400_000, kind: "module" },
     sms_integration: { priceCents: 49_000, kind: "integration" },
   };
-  const BUNDLE = ["license_annual", "plan_pro"];
+  const BUNDLE = ["license_annual", "plan_standard", "plan_pro"];
   const LIST = 990_000;
   const SMS = 49_000;
 
@@ -71,7 +72,7 @@ describe("QuoteService coupons", () => {
     expect(q.couponCode).toBe("KURUCU");
     expect(q.warnings).toEqual([]);
     expect(q.lines.map((l) => l.meta?.listSubtotalCents)).toEqual([
-      590_000, 400_000,
+      420_000, 170_000, 400_000,
     ]);
     expect(q.lines.every((l) => l.unitCents === l.subtotalCents)).toBe(true);
     expect(q.lines.every((l) => l.meta?.couponCode === "KURUCU")).toBe(true);
@@ -96,7 +97,7 @@ describe("QuoteService coupons", () => {
       TENANT,
       { now },
     );
-    expect(q.totalCents).toBe(590_000);
+    expect(q.totalCents).toBe(420_000);
     expect(q.warnings).toEqual([
       { code: "coupon_not_applicable", ref: "KURUCU" },
     ]);
@@ -222,7 +223,7 @@ describe("QuoteService coupons", () => {
         TENANT,
         { now },
       );
-      expect(q.totalCents).toBe(590_000);
+      expect(q.totalCents).toBe(420_000);
       expect(q.warnings).toEqual([
         { code: "coupon_not_applicable", ref: "KURUCU" },
       ]);

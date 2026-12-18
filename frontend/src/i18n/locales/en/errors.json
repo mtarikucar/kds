@@ -14,7 +14,7 @@
     "TABLE_OCCUPIED": "The table is occupied.",
     "INVALID_ORDER_STATUS": "Invalid order status.",
     "SUBSCRIPTION_REQUIRED": "This action needs an active annual licence.",
-    "FEATURE_NOT_AVAILABLE": "This feature isn't part of the free core; you can add the module from the Store.",
+    "FEATURE_NOT_AVAILABLE": "This feature is not in your package; upgrade your package or buy the add-on in the Store.",
     "QUOTA_EXCEEDED": "You've reached your capacity limit. You can add more from the Store.",
     "PAYMENT_FAILED": "Payment failed.",
     "PAYMENT_PROCESSING_ERROR": "An error occurred while processing the payment.",
@@ -43,7 +43,8 @@
     "COMBO_NOT_CONFIGURED": "This combo hasn't been set up yet. Please let the staff know.",
     "COMBO_ITEM_UNAVAILABLE": "One of the items you chose for this combo is currently unavailable.",
     "TWO_FACTOR_REQUIRED": "Enter your two-step verification code.",
-    "TWO_FACTOR_INVALID": "The verification code is wrong or already used."
+    "TWO_FACTOR_INVALID": "The verification code is wrong or already used.",
+    "PACKAGE_REQUIRED": "Your trial has ended. Pick a package in the Store to keep going."
   },
   "errors": {
     "title": "Error",

@@ -25,7 +25,7 @@
     "downgradePending": "Modulni olib tashlash joriy davr oxirida kuchga kiradi",
     "cancelConfirm": "Obunani bekor qilishni xohlaysizmi?",
     "noActiveSubscription": "Faol litsenziya yo'q",
-    "noActiveSubscriptionDescription": "Sizda faol litsenziya yo'q. Bepul yadro doim ishlaydi; pullik modullarni ochish uchun yillik litsenziya kerak.",
+    "noActiveSubscriptionDescription": "Faol paketingiz yo'q. Sinov tugagan bo'lsa, davom etish uchun Do'kondan paket tanlang; Boshlang'ich oyiga 420 TL.",
     "viewPlans": "Modullarni ko'rish",
     "changePlan": "Modullarni boshqarish",
     "cancelSubscription": "Obunani bekor qilish",
@@ -90,7 +90,7 @@
     "unknownPlan": "Noma'lum modul",
     "plansPage": {
       "title": "Modullaringizni tanlang",
-      "subtitle": "Yadro bepul. Faqat kerakli modul uchun to'laysiz.",
+      "subtitle": "14 kun bepul sinang, so'ng mos paketni tanlang.",
       "noPlans": "Hozirda sotib olish mumkin bo'lgan modul yo'q.",
       "saveUpTo": "Bitta hisob-faktura, bitta yangilanish sanasi",
       "readyToStart": "Boshlashga tayyormisiz?",
@@ -105,9 +105,9 @@
       "faqPaymentMethods": "Qaysi to'lov usullarini qabul qilasiz?",
       "faqPaymentMethodsAnswer": "Biz barcha asosiy kredit va debet kartalarni xavfsiz Turkiya to'lov provayderimiz PayTR orqali qabul qilamiz.",
       "faqCancelAnytime": "Istalgan vaqtda bekor qila olamanmi?",
-      "faqCancelAnytimeAnswer": "Ha. Yangilash qo'lda amalga oshiriladi; to'lamasangiz, davr oxirida faqat pullik modullarga kirish yopiladi. Bepul yadro ishlashda davom etadi va ma'lumotlaringiz o'chirilmaydi. Oylik to'lovda bekor qilsangiz, xizmat to'langan oy oxirigacha ishlaydi.",
+      "faqCancelAnytimeAnswer": "Ha. Avtomatik yangilashni panelda istalgan vaqt o'chirishingiz mumkin; yangilash to'lanmasa, davr oxirida paketingiz yopiladi. Ma'lumotlaringiz o'chirilmaydi va ularni ko'rishingiz mumkin; buyurtma va o'zgartirish uchun yana paket kerak. Oylik to'lovda xizmat to'langan oy oxirigacha davom etadi.",
       "faqFreeTrial": "Bepul sinov davri bormi?",
-      "faqFreeTrialAnswer": "Sinov davri yo'q — yadro doimo bepul. POS, oshxona ekrani, menyu, stollar, QR menyu va asosiy hisobotlar uchun karta ham, litsenziya ham talab qilinmaydi."
+      "faqFreeTrialAnswer": "Ha. Har bir yangi hisob 14 kun davomida Pro'ning barcha imkoniyatlaridan bepul foydalanadi; karta kerak emas. Sinov tugagach, Boshlang'ich (oyiga 420 TL), Standart yoki Pro'dan birini tanlaysiz."
     },
     "payment": {
       "preparing": "To'lov tayyorlanmoqda...",
@@ -305,7 +305,7 @@
       },
       "otherPlaceholder": "Sababini qisqacha yozing...",
       "immediate": "Darhol bekor qilish (davr oxirini kutmasdan)",
-      "warnImmediate": "Obunangiz darhol bekor qilinadi va pullik modullarga kirish yopiladi. Bepul yadro ishlashda davom etadi, ma'lumotlaringiz o'chirilmaydi.",
+      "warnImmediate": "Obunangiz darhol bekor qilinadi va paket imkoniyatlari yopiladi. Ma'lumotlaringiz o'chirilmaydi; ularni ko'rishda davom etishingiz mumkin.",
       "warnPeriodEnd": "Obunangiz {{date}} sanasida tugaydi; shu vaqtgacha to'liq ruxsat saqlanadi.",
       "keep": "Obunamni saqlab qolish",
       "confirm": "Obunani bekor qilish"

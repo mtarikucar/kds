@@ -223,7 +223,7 @@
     "licenceNone": "Yo‘q",
     "owned": {
       "title": "Egalik qilingan mahsulotlar",
-      "empty": "Hali pullik mahsulot yo‘q — yadro allaqachon bepul va cheksiz.",
+      "empty": "Hali paket sotib olinmagan (sinov yoki muddati o'tgan).",
       "darkWarning": "Litsenziya yo‘q: pullik huquqlar to‘xtatilgan",
       "col": {
         "product": "Mahsulot",

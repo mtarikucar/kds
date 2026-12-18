@@ -408,8 +408,8 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         a: "Modül, rezervasyon saati geçtikten sonra tanımlı bekleme süresi dolduğunda kaydı gelmedi (no-show) olarak işaretler ve masayı otomatik serbest bırakır; böylece boş bekleyen masa, kimse fark etmeden akşamı tüketmez. Ayrıca günün listesinden kimin onaylı, kimin beklemede olduğunu görüp masayı boşuna bekletmezsiniz.",
       },
       {
-        q: "Rezervasyon ücretsiz çekirdeğe dahil mi?",
-        a: "Hayır; bu ekran Standart ve Pro paketlere dahildir. Pakete geçtiğiniz anda hem personel hem müşteri tarafı, uygunluk hesaplama ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi ücretsiz çekirdeğe dahildir; modülü eklemeden de masalarınızı yönetmeye devam edersiniz.",
+        q: "Rezervasyon her pakette var mı?",
+        a: "Hayır; bu ekran Standart ve Pro paketlere dahildir. Pakete geçtiğiniz anda hem personel hem müşteri tarafı, uygunluk hesaplama ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi her pakette vardır; Standart'a geçmeden de masalarınızı yönetmeye devam edersiniz.",
       },
     ],
     ctaTitle:
@@ -876,8 +876,8 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         a: "Hayır. ADMIN, MANAGER, WAITER ve COURIER rolleriyle herkese yalnızca işiyle ilgili yetkiyi verirsiniz. Kasa, raporlar ve işletme ayarları gibi hassas alanları yetkisiz personele kapatabilirsiniz.",
       },
       {
-        q: "Personel yönetimi ücretsiz çekirdeğe dahil mi?",
-        a: "Ekip ve rol yönetimi ücretsiz çekirdeğe dahildir; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Standart ve Pro paketlere dahildir. Pakete geçtiğinizde bu ekranların tamamı açılır.",
+        q: "Personel yönetimi her pakette var mı?",
+        a: "Ekip ve rol yönetimi her pakette vardır; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Standart ve Pro paketlere dahildir. Pakete geçtiğinizde bu ekranların tamamı açılır.",
       },
     ],
     ctaTitle: "Vardiya kaosuna son verin, ekibinizi tek panelden yönetin",
@@ -1052,7 +1052,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Kaç şube ekleyebilirim?",
-        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli ücretsiz çekirdeğe dahildir ve ilk şubeniz ücretsizdir; sonraki her şubeyi Standart ya da Pro paketin üzerine yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar.",
+        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli her pakette vardır ve ilk şubeniz pakete dahildir; sonraki her şubeyi Standart ya da Pro paketin üzerine yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar.",
       },
       {
         q: "Bir şubedeki personel diğer şubelerin verilerini görebilir mi?",
@@ -1364,10 +1364,10 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       title:
         "İşletmenizi büyüten her özelliği tek mağazadan açın, ödediğiniz anda kullanmaya başlayın",
       subtitle:
-        "HummyTummy Marketplace, ihtiyaç duyduğunuz modülleri, entegrasyonları ve kontörleri yayınlanmış bir katalogdan seçip birkaç tıkla açmanızı sağlar. Zaten sahip olduğunuz — ücretsiz çekirdeğe dahil ya da daha önce aldığınız — bir kalemi size ikinci kez satmaz; ödemenizi PayTR ile aldığı anda kalemi hesabınıza otomatik tanımlar. İstemediğiniz kalemi aynı ekrandan iptal edersiniz.",
+        "HummyTummy Marketplace, ihtiyaç duyduğunuz modülleri, entegrasyonları ve kontörleri yayınlanmış bir katalogdan seçip birkaç tıkla açmanızı sağlar. Zaten sahip olduğunuz — paketinize dahil ya da daha önce aldığınız — bir kalemi size ikinci kez satmaz; ödemenizi PayTR ile aldığı anda kalemi hesabınıza otomatik tanımlar. İstemediğiniz kalemi aynı ekrandan iptal edersiniz.",
     },
     intro:
-      "Restoran ve kafe işiniz büyüdükçe ihtiyaçlarınız da değişir: bir dönem ücretsiz çekirdek yeterken, sonra rezervasyon, ek şube, gelişmiş raporlama ya da bir teslimat entegrasyonu gündeme gelir. HummyTummy Marketplace tam da bu noktada devreye girer. Satın alınabilir tüm kalemleri tek bir mağaza vitrininde, ne işe yaradığı ve fiyatıyla birlikte görürsünüz; hangisinin işinize yarayacağına karar verip anında satın alırsınız. Kritik fark şu: sistem, hesabınızda hâlihazırda açık olan yetkileri bilir. Ücretsiz çekirdeğe zaten dahil olan ya da daha önce satın aldığınız bir kalemi size boşuna satmaya çalışmaz; onu 'zaten sizde' olarak işaretler ve satın alma butonunu göstermez. Böylece aynı özellik için iki kez ödeme yapma riskiniz ortadan kalkar. Ödemeyi PayTR üzerinden güvenle tamamladığınız an kalem otomatik olarak hesabınıza tanımlanır, bir e-posta beklemez ya da destek ekibinden manuel açılış istemezsiniz. İhtiyaç değişirse aynı ekrandan iptal eder, mağazayı, donanımı ve siparişlerinizi tek bir merkezden yönetirsiniz.",
+      "Restoran ve kafe işiniz büyüdükçe ihtiyaçlarınız da değişir: bir dönem Başlangıç paketi yeterken, sonra rezervasyon, ek şube, gelişmiş raporlama ya da bir teslimat entegrasyonu gündeme gelir. HummyTummy Marketplace tam da bu noktada devreye girer. Satın alınabilir tüm kalemleri tek bir mağaza vitrininde, ne işe yaradığı ve fiyatıyla birlikte görürsünüz; hangisinin işinize yarayacağına karar verip anında satın alırsınız. Kritik fark şu: sistem, hesabınızda hâlihazırda açık olan yetkileri bilir. Paketinize zaten dahil olan ya da daha önce satın aldığınız bir kalemi size boşuna satmaya çalışmaz; onu 'zaten sizde' olarak işaretler ve satın alma butonunu göstermez. Böylece aynı özellik için iki kez ödeme yapma riskiniz ortadan kalkar. Ödemeyi PayTR üzerinden güvenle tamamladığınız an kalem otomatik olarak hesabınıza tanımlanır, bir e-posta beklemez ya da destek ekibinden manuel açılış istemezsiniz. İhtiyaç değişirse aynı ekrandan iptal eder, mağazayı, donanımı ve siparişlerinizi tek bir merkezden yönetirsiniz.",
     blocks: [
       {
         title: "Şeffaf katalog, tek tıkla satın alma ve dilediğinde iptal",
@@ -1381,9 +1381,9 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         title: "Zaten sizde olanı bir daha satmaz: çift ödeme riski yok",
-        body: "HummyTummy Marketplace'in en önemli özelliği, hesabınızda hâlihazırda açık olan yetkileri tanımasıdır. Bir kalem ücretsiz çekirdeğe dahilse ya da daha önce satın aldıysanız, sistem onu 'zaten sizde' olarak işaretler ve satın alma seçeneği sunmaz. Bu sayede, aslında hakkınız olan bir özelliği yanlışlıkla tekrar satın alıp iki kez ödeme yapmanızın önüne geçilir. Vitrinde neyi zaten kullandığınızı, neyin ek satın alma gerektirdiğini bir bakışta ayırt edersiniz. Bu, hem bütçenizi korur hem de hangi özelliğin gerçekten ekstra maliyet demek olduğunu net görmenizi sağlar.",
+        body: "HummyTummy Marketplace'in en önemli özelliği, hesabınızda hâlihazırda açık olan yetkileri tanımasıdır. Bir kalem paketinize dahilse ya da daha önce satın aldıysanız, sistem onu 'zaten sizde' olarak işaretler ve satın alma seçeneği sunmaz. Bu sayede, aslında hakkınız olan bir özelliği yanlışlıkla tekrar satın alıp iki kez ödeme yapmanızın önüne geçilir. Vitrinde neyi zaten kullandığınızı, neyin ek satın alma gerektirdiğini bir bakışta ayırt edersiniz. Bu, hem bütçenizi korur hem de hangi özelliğin gerçekten ekstra maliyet demek olduğunu net görmenizi sağlar.",
         bullets: [
-          "Ücretsiz çekirdeğe dahil ya da daha önce alınmış kalemler 'zaten sizde' olarak gösterilir",
+          "Paketinize dahil ya da daha önce alınmış kalemler 'zaten sizde' olarak gösterilir",
           "Zaten sahip olduğunuz özelliğin satın alma butonu gizlenir",
           "Aynı özellik için iki kez ödeme yapma riski ortadan kalkar",
           "Ek şube gibi adet bazlı kalemler istisnadır: kapasite eklemek için tekrar tekrar alınabilir",
@@ -1433,7 +1433,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Zaten sahip olduğum bir kalemi yanlışlıkla tekrar satın alabilir miyim?",
-        a: "Hayır. Marketplace, hesabınızda hâlihazırda açık olan yetkileri bilir. Bir kalem ücretsiz çekirdeğe dahilse ya da daha önce aldıysanız onu 'zaten sizde' olarak işaretler ve satın alma seçeneğini göstermez. Böylece aynı özellik için ikinci kez ödeme yapma riski ortadan kalkar.",
+        a: "Hayır. Marketplace, hesabınızda hâlihazırda açık olan yetkileri bilir. Bir kalem paketinize dahilse ya da daha önce aldıysanız onu 'zaten sizde' olarak işaretler ve satın alma seçeneğini göstermez. Böylece aynı özellik için ikinci kez ödeme yapma riski ortadan kalkar.",
       },
       {
         q: "Eklenti satın aldıktan sonra ne zaman kullanmaya başlarım?",

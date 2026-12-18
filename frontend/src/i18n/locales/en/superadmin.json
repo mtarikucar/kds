@@ -223,7 +223,7 @@
     "licenceNone": "None",
     "owned": {
       "title": "Owned products",
-      "empty": "Nothing paid yet — the core is free and unlimited already.",
+      "empty": "No package bought yet (on trial or lapsed).",
       "darkWarning": "No licence: paid grants are suppressed",
       "col": {
         "product": "Product",

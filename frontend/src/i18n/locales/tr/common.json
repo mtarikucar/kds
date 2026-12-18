@@ -18,7 +18,7 @@
     "banner": "Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler her gün sıfırlanır.",
     "startTour": "Tanıtım turunu başlat",
     "exit": "Hesabıma dön",
-    "signUp": "Kendi restoranımı ücretsiz aç",
+    "signUp": "Kendi restoranımı aç: 14 gün ücretsiz",
     "publicFailed": "Demo şu an açılamadı.",
     "retry": "Tekrar dene",
     "opening": "Demo restoran açılıyor…"
@@ -796,7 +796,7 @@
     "manageStaff": "Restoran personelini ve rollerini yönetin",
     "addUser": "Kullanıcı Ekle",
     "currentUsers": "Mevcut Kullanıcılar",
-    "subscriptionLimitInfo": "Ücretsiz çekirdekte kullanıcı sayısı sınırsızdır; ihtiyacınız kadar kullanıcı ekleyebilirsiniz.",
+    "subscriptionLimitInfo": "Tüm paketlerde kullanıcı sayısı sınırsızdır; ihtiyacınız kadar kullanıcı ekleyebilirsiniz.",
     "user": "Kullanıcı",
     "email": "E-posta",
     "role": "Rol",
@@ -890,7 +890,7 @@
     "deleteTable": "Masayı Sil",
     "deleteOccupiedWarning": "Bu masa şu anda dolu. Silmek aktif bir oturumu etkileyebilir.",
     "deleteReservationWarning": "Bu masada yaklaşan bir rezervasyon var",
-    "tableLimitInfo": "Ücretsiz çekirdekte masa sayısı sınırsızdır; ihtiyacınız kadar masa ekleyebilirsiniz.",
+    "tableLimitInfo": "Tüm paketlerde masa sayısı sınırsızdır; ihtiyacınız kadar masa ekleyebilirsiniz.",
     "tableZone": "Bölge",
     "zoneUnplaced": "Yerleştirilmemiş",
     "noZonesHint": "Henüz bölge yok — masa, salon planı düzenleyicisindeki yerleştirilmemiş masalar bölümünde görünecek.",
@@ -1074,14 +1074,14 @@
   },
   "pricing": {
     "title": "Fiyatlandırma",
-    "description": "Ücretsiz, Standart ve Pro: üç paket, gizli ücret yok. Yeni hesaplarda Pro 14 gün ücretsiz.",
+    "description": "Başlangıç, Standart ve Pro: üç paket, gizli ücret yok. Her yeni hesap 14 gün Pro'yu ücretsiz dener.",
     "monthly": "Aylık",
     "yearly": "Yıllık",
     "save20": "Tek fatura, tek yenileme tarihi",
     "getStarted": "Başlayın",
     "faq": "Sıkça Sorulan Sorular",
-    "faqQ1": "Ücretsiz çekirdek nasıl çalışır?",
-    "faqA1": "POS, mutfak ekranı, menü, masa ve kat planı, QR menü, sipariş, kasa, temel raporlar, ekip ve müşteriler süresiz ücretsizdir. Kullanıcı, masa, ürün ve sipariş sayısı sınırsızdır; kart gerekmez. Yeni hesaplar ayrıca 14 gün Pro'yu ücretsiz dener; deneme bitince Ücretsiz pakette devam eder, verileriniz silinmez.",
+    "faqQ1": "Deneme nasıl çalışır?",
+    "faqA1": "Hesap açtığınızda 14 gün boyunca Pro'nun bütün özellikleri açık olur; kart gerekmez. Deneme bitince devam etmek için bir paket seçersiniz: Başlangıç aylık 420 TL'den başlar. Paket seçmezseniz verileriniz silinmez, görüntüleyebilirsiniz; yeni sipariş ve değişiklik için paket gerekir.",
     "faqQ2": "Sonradan modül ekleyebilir miyim?",
     "faqA2": "Evet! İstediğiniz zaman modül ekleyebilirsiniz. Yıl içinde eklenen her modül, yıl dönümünüze kalan gün sayısına göre orantılı fiyatlanır; tek fatura ve tek yenileme tarihiniz olur.",
     "faqQ3": "Hangi ödeme yöntemlerini kabul ediyorsunuz?",
@@ -1097,11 +1097,11 @@
     "save": "Tasarruf",
     "youSave": "Tasarruf",
     "endsOn": "Bitiş",
-    "dayFreeTrial": "Çekirdek süresiz ücretsiz",
-    "subtitle": "Ücretsiz başlayın; büyüdükçe Standart ya da Pro'ya geçin. Yeni hesaplarda Pro 14 gün ücretsiz.",
+    "dayFreeTrial": "14 gün ücretsiz deneme",
+    "subtitle": "14 gün Pro'yu ücretsiz deneyin; sonra size uyan paketi seçin. Başlangıç aylık 420 TL.",
     "freeCore": {
-      "title": "Ücretsiz çekirdek",
-      "subtitle": "Lisans bile gerekmez. Sınırsız kullanıcı, masa, ürün ve sipariş.",
+      "title": "Her pakette olanlar",
+      "subtitle": "Sınırsız kullanıcı, masa, ürün ve sipariş.",
       "items": {
         "pos": "POS",
         "kds": "Mutfak ekranı (KDS)",
@@ -1116,15 +1116,15 @@
         "branding": "Özel marka & subdomain"
       }
     },
-    "licenceNote": "Ekler (SMS, Çağrı-ID, ek şube vb.) Standart ya da Pro paketin üzerine alınır ve paket yenileme tarihinize orantılı fiyatlanır.",
-    "cta": "Ücretsiz başlayın",
+    "licenceNote": "Ekler (SMS, Çağrı-ID, ek şube vb.) herhangi bir paketin üzerine alınır ve paket yenileme tarihinize orantılı fiyatlanır.",
+    "cta": "14 gün ücretsiz deneyin",
     "kdvNote": "Tüm fiyatlar KDV dahildir."
   },
   "subscriptions": {
     "plans": {
       "FREE": {
-        "displayName": "Ücretsiz Çekirdek",
-        "description": "POS, mutfak ekranı, menü, masa, QR menü ve temel raporlar — süresiz ücretsiz, sınırsız kullanım"
+        "displayName": "Başlangıç",
+        "description": "POS, mutfak ekranı, menü, masa, QR menü ve temel raporlar; sınırsız kullanım, aylık 420 TL"
       },
       "BASIC": {
         "displayName": "Kullanımdan Kaldırıldı",
@@ -1168,7 +1168,7 @@
     "headline": "Restoranınızın İşlemlerini",
     "headlineHighlight": "Kolaylaştırın",
     "subtitle": "Restoranlar için tasarlanmış modern POS sistemi. Siparişleri, mutfak ekranını, masaları ve ödemeleri tek bir yerde yönetin.",
-    "startFreeTrial": "Ücretsiz Başlayın",
+    "startFreeTrial": "14 Gün Ücretsiz Deneyin",
     "learnMore": "Daha Fazla Bilgi",
     "activeRestaurants": "Aktif Restoranlar",
     "ordersPerDay": "Günlük Siparişler",
@@ -1210,7 +1210,7 @@
     "features": "Özellikler",
     "pricing": "Fiyatlandırma",
     "contact": "İletişim",
-    "freeTrial": "Ücretsiz Çekirdek",
+    "freeTrial": "14 gün ücretsiz deneme",
     "company": "Şirket",
     "contactUs": "Bize Ulaşın",
     "about": "Hakkında",
