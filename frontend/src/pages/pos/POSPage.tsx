@@ -44,6 +44,7 @@ import { useIncomingCalls } from '../../features/caller/useIncomingCalls';
 import { linkCallToOrder, type IncomingCall } from '../../features/caller/callerApi';
 import Spinner from '../../components/ui/Spinner';
 import { HardwareService, isTauri } from '../../lib/tauri';
+import { BrowserPrint } from '../../lib/browserPrint';
 import { useUiStore } from '../../store/uiStore';
 import {
   calculateSubtotal,
@@ -969,6 +970,11 @@ const POSPage = () => {
             hardware: HardwareService,
             toast,
             t,
+            browserPrint: {
+              enabled: () => useUiStore.getState().browserPrintReceipts,
+              printReceipt: (r) =>
+                BrowserPrint.printReceipt(r, useUiStore.getState().browserPaperWidth),
+            },
           });
 
           await completePaidOrder(target.wasExistingOrderPayment);
