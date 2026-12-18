@@ -1,6 +1,6 @@
 ---
 title: Yetki (Entitlement) Matrisi
-description: Ücretsiz çekirdeğin verdiği haklar, katalog ürünlerinin grant'ları ve feature.* / limit.* / integration.* anahtarlarının nasıl katlandığı (fold).
+description: Tabanın ve 14 günlük denemenin verdiği haklar, paket ve eklerin grant'ları ve feature.* / limit.* / integration.* anahtarlarının nasıl katlandığı (fold).
 ---
 
 import { Callout } from 'nextra/components'
@@ -10,12 +10,16 @@ import { Callout } from 'nextra/components'
 Bu sayfa, bir işletmenin neye erişebildiğini belirleyen tek mekanizmayı
 özetler: **yetki (entitlement) anahtarları** ve bu anahtarları kimin verdiği.
 
-Plan, tier ya da paket **yoktur**. Çekirdek ürün süresiz ücretsizdir; ücretli
-yetenekler katalogdan tek tek satın alınır ve her ürün, verdiği anahtarlar
-(`grants`) üzerinden yetki setine katılır.
+Üç paket vardır: **Başlangıç** (`license_annual`, ₺4.200/yıl ya da ₺420/ay),
+**Standart** (Başlangıç + `plan_standard`, ₺5.900/yıl) ve **Pro** (Standart +
+`plan_pro`, ₺9.900/yıl). **Ücretsiz paket yoktur**: her yeni tenant 14 günlük Pro
+denemesi alır (`trial:pro` grant satırları); sonrasında panel
+`feature.coreAccess` ister ve bunu yalnız bir paket, deneme ya da operasyon
+override'ı verir. Ekler herhangi bir paketin üzerine tek tek alınır ve verdikleri
+anahtarlar (`grants`) üzerinden yetki setine katılır.
 
 <Callout type="info">
-  Kaynak gerçekler: ücretsiz taban
+  Kaynak gerçekler: taban
   `backend/src/modules/entitlements/free-baseline.const.ts`, katalog ve
   grant'ları `backend/src/modules/marketplace/alacarte-catalog.const.ts`,
   geçerli anahtar sözlüğü
@@ -33,7 +37,7 @@ katlanmasıyla oluşur. Katlama kuralı anahtarın önekine bağlıdır:
 | `limit.*` | number | **SUM** | `-1` "sınırsız" sentinel'idir ve toplamı **domine eder**. |
 | `integration.*` | string[] | **UNION** | Sağlayıcı (vendor) kimliklerinin birleşimi. |
 
-Grant kaynakları üç tanedir: `free:baseline` (ücretsiz çekirdek),
+Grant kaynakları dört tanedir: `free:baseline` (her zaman açık taban), `trial:pro` (14 günlük deneme, `validUntil` ile süreli),
 `addon:<kod>:<id>` (satın alınan her ürün için bir kaynak) ve `override:admin`
 (süperadmin müdahalesi; `limit.*` / `integration.*` için `{ __replace: … }`
 sarmalıyla değeri **değiştirebilir**).
@@ -46,80 +50,68 @@ sarmalıyla değeri **değiştirebilir**).
   para hatası olurdu).
 </Callout>
 
-## Ücretsiz çekirdek (`free:baseline`)
+## Taban (`free:baseline`) ve paket kilidi
 
-Her tenant'a **koşulsuz, süresiz** ve lisans gerektirmeden projeksiyonlanır.
+Her tenant'a koşulsuz projeksiyonlanır. **Limitleri** ve arayüz bayraklarını
+taşır, ama tek başına tenant'ın çalışmasına izin **vermez**: 18 Ara 2026'dan beri
+`feature.coreAccess` (ya da eski `feature.license`) olmayan tenant'ın GET dışı her
+isteği `PackageAccessGuard` tarafından **HTTP 402** `PACKAGE_REQUIRED` ile
+reddedilir. Okuma, dışa aktarma, hesap, mağaza, sepet ve ödeme yolları açık kalır;
+böylece süresi biten tenant verisini görür ve paket alabilir.
 
 | Anahtar | Değer | Anlamı |
 | --- | --- | --- |
-| `feature.posAccess` | `true` | POS / satış ekranı |
+| `feature.posAccess` | `true` | POS / satış ekranı (yazma yine `feature.coreAccess` ister) |
 | `feature.kdsIntegration` | `true` | Mutfak ekranı (KDS) |
 | `feature.customBranding` | `true` | Özel marka ve alan adı |
-| `feature.multiLocation` | `true` | Şube hub'ı, şube seçici, geçiş arayüzü |
+| `feature.multiLocation` | `true` | Şube paneli, şube seçici, geçiş arayüzü |
 | `limit.maxUsers` | `-1` | Sınırsız |
 | `limit.maxTables` | `-1` | Sınırsız |
 | `limit.maxProducts` | `-1` | Sınırsız |
 | `limit.maxCategories` | `-1` | Sınırsız |
 | `limit.maxMonthlyOrders` | `-1` | Sınırsız |
-| `limit.maxBranches` | `1` | İlk şube ücretsiz; tek fiyatlı kapasite |
+| `limit.maxBranches` | `1` | İlk şube pakete dahil; tek fiyatlı kapasite |
 
 <Callout type="info">
-  Şubedeki bölünme kasıtlıdır: **çoklu şube arayüzü ücretsizdir**
-  (`feature.multiLocation`), ücretli olan **ikinci şubenin kendisidir**
-  (`limit.maxBranches`). `extra_branch` ürünü tam olarak bu yüzden iki anahtarı
-  birden verir.
+  Şubedeki bölünme kasıtlıdır: **çoklu şube arayüzü** her pakette vardır
+  (`feature.multiLocation`); ücretli olan **ikinci şubenin kendisidir**
+  (`limit.maxBranches`). `extra_branch` bu yüzden iki anahtarı da verir.
 </Callout>
 
-Ücretsiz çekirdeğin geri kalanı (menü yönetimi, masa ve kat planı, QR menü,
-sipariş yönetimi, kasa ve nakit, temel raporlar, ekip ve rol yönetimi,
-müşteriler, cihaz ve şube paneli) hiçbir yetki anahtarına bağlı değildir —
-ilgili rotalarda `@RequireEntitlement` yoktur. Yetki kapıları rota bazında
-**opt-in**'dir; dekoratörü olmayan rota kimseyi reddetmez.
+14 günlük deneme (`trial:pro`) üç paketin tüm feature ve integration
+anahtarlarını verir, `feature.coreAccess` dahil; **hariç** olanlar
+`feature.license`, `feature.prioritySupport` ve `integration.fiscal`. Satırlar
+`validUntil` taşır ve yeniden oluşturulmaz; deneme her tenant için bir keredir.
 
 ## Katalog ürünleri ve verdikleri grant'lar
 
 Fiyatlar **TRY** ve **KDV dahildir**; katalogda kuruş (`priceCents`) olarak
-tutulur (`490000` = ₺4.900,00). `annual` satırlar hesabın yıl dönümüne kadar
+tutulur (`420000` = ₺4.200,00). `annual` satırlar hesabın yıl dönümüne kadar
 gün bazında orantılanır (bkz. [Lisans & Ödeme API](/tr/developer/billing-api)).
 
-### Lisans
+### Paketler
 
-| Kod | Fiyat | Grant | Lisans ön koşulu |
+| Kod | Fiyat | Grant'lar | Gerektirir |
 | --- | --- | --- | --- |
-| `license_annual` | ₺4.900/yıl | `feature.license`, `feature.prioritySupport`, `integration.fiscal` += `efatura` | — |
+| `license_annual` (Başlangıç) | ₺4.200/yıl · ₺420/ay | `feature.license`, `feature.coreAccess` | — |
+| `plan_standard` (Standart farkı) | ₺1.700/yıl | `feature.advancedReports`, `feature.reservationSystem`, `feature.personnelManagement`, `feature.prioritySupport`, `integration.fiscal` += `efatura` | lisans |
+| `plan_pro` (Pro farkı) | ₺4.000/yıl | `feature.inventoryTracking`, `feature.aiContentGeneration`, `feature.apiAccess`, `feature.externalDisplay`, `feature.deliveryIntegration`, `integration.delivery` += `yemeksepeti`, `getir`, `trendyol_yemek`, `migros` | lisans + `plan_standard` |
 
-### Modüller
+Aylık ödeme yıllık liste / 12 × 1,2 ile fiyatlanır ve PayTR üzerinden otomatik
+çekilir. Eski tekil modüller (`advanced_reports`, `module_inventory`,
+`module_reservations`, `module_personnel`, `module_ai_studio`, `api_access`,
+`module_external_display`, `delivery_platforms`, `priority_support`,
+`fiscal_efatura`) **arşivlendi**: bunları almış tenant'lar satır bitene kadar
+grant'larını korur, ama artık satılmazlar.
 
-| Kod | Fiyat | Grant | Lisans ön koşulu |
+### Ekler
+
+| Kod | Fiyat | Grant'lar | Gerektirir |
 | --- | --- | --- | --- |
-| `advanced_reports` | ₺1.290/yıl | `feature.advancedReports` | ✅ |
-| `module_inventory` | ₺3.900/yıl | `feature.inventoryTracking` | ✅ |
-| `module_reservations` | ₺990/yıl | `feature.reservationSystem` | ✅ |
-| `module_personnel` | ₺990/yıl | `feature.personnelManagement` | ✅ |
-| `module_personnel_card_shift` | ₺4.000 tek seferlik | `feature.cardShift` | ✅ |
-| `module_ai_studio` | ₺1.990/yıl | `feature.aiContentGeneration` | ✅ |
-| `api_access` | ₺2.490/yıl | `feature.apiAccess` | ✅ |
-| `module_external_display` | ₺1.990/yıl | `feature.externalDisplay` | ✅ |
-| `priority_support` | — | `feature.prioritySupport` | **v3.6.7 arşivlendi** — `license_annual` içine alındı |
-
-### Entegrasyonlar
-
-| Kod | Fiyat | Grant | Lisans ön koşulu |
-| --- | --- | --- | --- |
-| `delivery_platforms` | ₺2.499/yıl | `integration.delivery` += `yemeksepeti`, `getir`, `trendyol_yemek`, `migros`; `feature.deliveryIntegration` | ✅ |
-| `fiscal_efatura` | — | `integration.fiscal` += `efatura` | **v3.6.7 arşivlendi** — `license_annual` içine alındı |
-| `fiscal_hugin` | ₺2.990/yıl | `integration.fiscal` += `hugin` | ✅ |
-| `caller_id_integration` | ₺1.490/yıl | `integration.caller` += `generic` | ✅ |
-| `sms_integration` | ₺990/yıl | `integration.sms` += `*` | ✅ |
-
-<Callout type="info">
-  Teslimat artık **tek** ürün: `delivery_platforms` `integration.delivery`
-  anahtarına dört vendor id'sini birden yazar. UNION katlaması hâlâ
-  geçerlidir ama artık yalnız `fiscal_*` ailesinde gözlemlenir (lisansın
-  `["efatura"]`'sı ile `fiscal_hugin`'in `["hugin"]`'i birleşir). Teslimat
-  kapısı zaten alan-geneliydi (`@RequiresIntegration("delivery")`, sağlayıcı
-  taşımaz) — tek paket satılanı gerçekte teslim edilenle hizalar.
-</Callout>
+| `module_personnel_card_shift` | ₺4.000 tek seferlik | `feature.cardShift` | lisans + `plan_standard` |
+| `fiscal_hugin` | ₺2.990/yıl | `integration.fiscal` += `hugin` | lisans (yalnız ön kayıt) |
+| `caller_id_integration` | ₺1.490/yıl | `integration.caller` += `generic` | lisans |
+| `sms_integration` | ₺990/yıl | `integration.sms` += `*` | lisans |
 
 ### Kapasite
 
@@ -128,15 +120,15 @@ gün bazında orantılanır (bkz. [Lisans & Ödeme API](/tr/developer/billing-ap
 | `extra_branch` | ₺3.990/yıl/adet | `limit.maxBranches` +1, `feature.multiLocation` | ✅ |
 
 `maxQuantity: 100`. Adet olarak alınır; projektör `limit.*` değerini satırın
-`quantity`'siyle çarpar, motor da bunu ücretsiz tabandaki `1` ile toplar.
+`quantity`'siyle çarpar, motor da bunu tabandaki `1` ile toplar.
 
 ### Kontörler (tek seferlik, süresiz)
 
 | Kod | Fiyat | Bakiye | Bağımlılık |
 | --- | --- | --- | --- |
-| `credit_ai_photo_100` | ₺690 | 100 `PHOTO` | `module_ai_studio` |
-| `credit_ai_video_20` | ₺890 | 20 `VIDEO` | `module_ai_studio` |
-| `credit_ai_3d_10` | ₺790 | 10 `MODEL3D` | `module_ai_studio` |
+| `credit_ai_photo_100` | ₺690 | 100 `PHOTO` | `plan_pro` |
+| `credit_ai_video_20` | ₺890 | 20 `VIDEO` | `plan_pro` |
+| `credit_ai_3d_10` | ₺790 | 10 `MODEL3D` | `plan_pro` |
 | `credit_sms_500` | ₺490 | 500 `SMS` | `sms_integration` |
 
 Kontör paketleri **hiçbir yetki vermez** (`grants: {}`); bakiye açar ve

@@ -9,7 +9,7 @@ import { Callout } from 'nextra/components'
 
 **Menu path:** Settings & Access → Settings &nbsp;•&nbsp; **URL:** `/admin/settings`
 **Access:** ADMIN, MANAGER
-**Requires:** Core tabs are free; advanced tabs depend on the matching module/integration
+**Requires:** Core tabs are in every package; advanced tabs depend on the Standard or Pro package
 
 ## Purpose
 
@@ -25,26 +25,25 @@ Settings is the hub where you configure your restaurant's **behavior** and **int
 
 | Tab | URL | What it configures | Requirement |
 | --- | --- | --- | --- |
-| **POS** | `/admin/settings/pos` | Tableless mode, two-step checkout, the "served before payment" rule, pay at table (with your own PayTR/iyzico account), product images, default map view (2D/3D) | Free core |
-| **QR Menu** | `/admin/settings/qr-menu` | Customer ordering on/off, two-step checkout, location/WiFi/social info | Free core |
-| **Reports** | `/admin/settings/reports` | Report preferences | Free core |
-| **Branding** | `/admin/settings/branding` | Logo, colors, custom-brand look | Free core (`customBranding`) |
-| **Integrations** | `/admin/settings/integrations` | API access settings | **API & Webhook Access** module — ₺2,490/year |
-| **Webhooks** | `/admin/settings/webhooks` | Event webhooks | **API & Webhook Access** module — ₺2,490/year |
-| **Partner Keys** | `/admin/settings/partner-keys` | API key for third-party screens/apps (Partner Display) | **Partner Display API** module — ₺1,990/year |
-| **Reservation** | `/admin/settings/reservations` | Reservation rules (approval, slot, capacity) | **Reservation System** module — ₺990/year |
-| **SMS** | `/admin/settings/sms` | SMS integration | **SMS Notifications** integration — ₺990/year (sends are paid with credits) |
-| **[Online Orders](/en/admin-guide/online-orders)** | `/admin/settings/online-orders` | Delivery platforms (Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek, Semt coming soon) | Delivery Platform Integrations — ₺2,499/year |
-| **Accounting** | `/admin/settings/accounting` | e-Invoice/accounting integration | **e-Invoice (Nilvera)** — included in Maintenance, Support & Updates |
+| **POS** | `/admin/settings/pos` | Tableless mode, two-step checkout, the "served before payment" rule, pay at table (with your own PayTR/iyzico account), product images, default map view (2D/3D) | Starter |
+| **QR Menu** | `/admin/settings/qr-menu` | Customer ordering on/off, two-step checkout, location/WiFi/social info | Starter |
+| **Reports** | `/admin/settings/reports` | Report preferences | Starter |
+| **Branding** | `/admin/settings/branding` | Logo, colors, custom-brand look | Starter (`customBranding`) |
+| **Integrations** | `/admin/settings/integrations` | API access settings | **Pro** package |
+| **Webhooks** | `/admin/settings/webhooks` | Event webhooks | **Pro** package |
+| **Partner Keys** | `/admin/settings/partner-keys` | API key for third-party screens/apps (Partner Display) | **Pro** package |
+| **Reservation** | `/admin/settings/reservations` | Reservation rules (approval, slot, capacity) | **Standard** or **Pro** package |
+| **SMS** | `/admin/settings/sms` | SMS integration | **SMS Notifications** add-on — ₺990/year (sends are paid with credits) |
+| **[Online Orders](/en/admin-guide/online-orders)** | `/admin/settings/online-orders` | Delivery platforms (Yemeksepeti/Getir/Trendyol Yemek/Migros Yemek, Semt coming soon) | **Pro** package |
+| **Accounting** | `/admin/settings/accounting` | e-Invoice/accounting integration | **Standard** or **Pro** package (with your own integrator) |
 
 <Callout type="info">
-  Every paid item in the table is **annual** and unlocks with the **Maintenance, Support & Updates
-  (₺4,900/year)** as a prerequisite. The free-core rows need no licence.
+  Starter ₺4,200/year (₺420/month), Standard ₺5,900/year (₺590/month), Pro ₺9,900/year
+  (₺990/month). Each package contains everything in the one below it.
 </Callout>
 
 <Callout type="warning">
-  **The Subscription tab was removed** — there is no monthly subscription in the first
-  place. Your licence, your modules and billing now live on the top-level
+  **The Subscription tab was removed.** Your package, your add-ons and billing now live on the top-level
   **Licence & Access** page; the old `/admin/settings/subscription` URL redirects there.
 </Callout>
 
@@ -52,7 +51,7 @@ Settings is the hub where you configure your restaurant's **behavior** and **int
 
 ### Licence & Access
 
-**URL:** `/admin/license` — your licence status, your usage meters (users/tables/branches/products/orders) and the modules, integrations and credits you own, on one page. Buying a new module, reviewing billing history and **renewing by hand** all start here. For the price list see **[Plans](/en/plans)**.
+**URL:** `/admin/license` — your package or trial status, your usage meters (users/tables/branches/products/orders) and the modules, integrations and credits you own, on one page. Buying a package or add-on, reviewing billing history and **renewing by hand** all start here. For the price list see **[Plans](/en/plans)**.
 
 ### Desktop App
 
@@ -62,7 +61,7 @@ Settings is the hub where you configure your restaurant's **behavior** and **int
 
 Some integrations have their own full screens (they appear once you've bought the integration):
 
-- **e-Invoice Recovery** (`/admin/fiscal-recovery`) — a fiscal integration: e-Invoice (Nilvera, included in Maintenance, Support & Updates) or Fiscal Printer (Hugin) at ₺2,990/year.
+- **e-Invoice Recovery** (`/admin/fiscal-recovery`) — a fiscal integration: e-Invoice (Standard or Pro package, with your own integrator) or Fiscal Printer (Hugin, coming soon).
 - **Caller ID Feed** (`/admin/caller-feed`) — **Caller-ID Integration** at ₺1,490/year.
 
 ## Tips
@@ -73,6 +72,6 @@ Some integrations have their own full screens (they appear once you've bought th
 
 ## Related screens
 
-- **[Plans](/en/plans)** — the free core, module prices and Licence & Access.
-- **[Marketplace](/en/marketplace)** — modules, integrations, credits and capacity items.
+- **[Plans](/en/plans)** — packages, prices and Licence & Access.
+- **[Marketplace](/en/marketplace)** — packages, add-ons, credits and capacity items.
 - **[Developer / Integration](https://developer.hummytummy.com/en/developer)** — API, webhook and Partner Display details.

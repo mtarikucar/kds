@@ -1,6 +1,6 @@
 ---
 title: Marketplace
-description: The HummyTummy Marketplace catalogue — licence, modules, integrations, capacity, credits, and services.
+description: The HummyTummy Marketplace catalogue — the Starter, Standard and Pro packages, add-ons, credits, and services.
 ---
 
 import { Callout, Cards } from 'nextra/components'
@@ -8,12 +8,12 @@ import { Callout, Cards } from 'nextra/components'
 # Marketplace
 
 **Menu path:** Side menu → Marketplace &nbsp;•&nbsp; **URL:** `/admin/marketplace`
-**Access:** ADMIN, MANAGER (purchase confirmation is ADMIN-only) • **Module required:** None — the Marketplace is part of the free core
+**Access:** ADMIN, MANAGER (purchase confirmation is ADMIN-only) • **Package required:** None — the Marketplace is open during the trial, in every package and on a read-only account
 
-The Marketplace is the catalogue of items you can buy **individually** on top of
-the free core. The core (POS, KDS, menu, tables, QR menu, cash, basic reports,
-team management) is free forever; here you buy only the **module**,
-**integration**, **capacity**, **credit pack**, or **service** you actually need.
+The Marketplace is the catalogue where you buy **your package** (Starter, Standard
+or Pro) and, on top of it, **add-ons**, **credit packs** and **services**. There
+is no free package: every new account tries Pro free for 14 days, then picks a
+package here.
 
 Each card shows what the item does, its price (₺), and whether it is annual or
 one-time. When you buy, the entitlement it grants (for example one extra branch
@@ -21,16 +21,14 @@ or a new integration) is **added to your account automatically** — the related
 feature becomes usable in the panel right away.
 
 <Callout type="warning">
-  The **Maintenance, Support & Updates** is the prerequisite for every paid module: you need
-  it both to buy one and to use it. Add a module to your cart without a licence
-  and the screen asks you to add the licence first (`LICENSE_REQUIRED`). Credit
-  packs and on-site setup need no licence; AI credits do depend on **AI Menu
-  Studio** and SMS credits on **SMS Notifications**.
+  Add-ons go on top of a package: put an add-on in your cart without a package
+  and the screen asks you to add a package first (`LICENSE_REQUIRED`). AI credits
+  need the **Pro** package and SMS credits the **SMS Notifications** add-on.
 </Callout>
 
 <Callout type="info">
   All prices are in **TRY** and shown **KDV-inclusive**. Payments are collected
-  through PayTR. Annual items are priced pro rata for the days left until your
+  through PayTR. Packages are paid yearly or monthly. Annual items are priced pro rata for the days left until your
   anniversary — see [Purchase Flow](/en/marketplace/purchase-flow).
 </Callout>
 
@@ -43,40 +41,32 @@ feature becomes usable in the panel right away.
   <Cards.Card title="Products (Catalogue Details)" href="/en/marketplace/products" arrow>
     Per item: what it does, price, what it grants, annual vs one-time, dependency.
   </Cards.Card>
-  <Cards.Card title="Licence & Pricing" href="/en/plans" arrow>
-    What the free core covers, plus the licence and billing rules.
+  <Cards.Card title="Packages & Pricing" href="/en/plans" arrow>
+    What each package covers, the 14-day trial and the billing rules.
   </Cards.Card>
 </Cards>
 
 ## Catalogue summary
 
 Every item you can buy at a glance. Prices are **TRY, KDV-inclusive**; annual
-items cover one licence cycle (a year). For each item's details, what it grants,
+items cover one year. For each item's details, what it grants,
 and how to buy it, see the [Products](/en/marketplace/products) page.
 
 | Name | Kind | Billing | Price | What it does |
 | --- | --- | --- | --- | --- |
-| Maintenance, Support & Updates | Licence | Annual | ₺4,900.00 | The prerequisite for paid modules; sets your anniversary |
-| Advanced Reports & Analytics | Module | Annual | ₺1,290.00 | Detailed sales/product/staff/customer analytics and the accounting back-office |
-| Inventory & Cost Management | Module | Annual | ₺3,900.00 | Recipes, stock counts, purchase orders, waste, suppliers, inter-branch transfers |
-| Reservation System | Module | Annual | ₺990.00 | Booking calendar, availability engine and an online reservation page |
-| Staff Management | Module | Annual | ₺990.00 | Attendance, shift planning and performance tracking |
-| Card Shift | Module | **One-time** | ₺4,000.00 | Clock staff in/out by tapping an RFID card (requires Staff Management) |
-| AI Menu Studio | Module | Annual | ₺1,990.00 | AI image/video/3D generation and OCR menu import (generations use credits) |
-| API & Webhook Access | Module | Annual | ₺2,490.00 | Orders and events to your own system via outbound webhooks |
-| Partner Display API | Module | Annual | ₺1,990.00 | Per-screen API so third-party displays can show your menu |
-| Priority Support | Module | Annual | **included in Maintenance, Support & Updates** | Front-of-queue support |
-| Delivery Platform Integrations | Integration | Annual | ₺2,499.00 | Yemeksepeti, Getir, Trendyol Yemek and Migros Yemek orders into the POS and kitchen (platform approvals pending, pre-registration open) |
-| e-Invoice (Nilvera) | Integration | Annual | **included in Maintenance, Support & Updates** | Sales invoices filed as e-Fatura / e-Arşiv through Nilvera |
-| Fiscal Printer (Hugin) | Integration | Annual | ₺2,990.00 | Integrated receipt printing and fiscal report sync with a Hugin device |
-| Caller-ID Integration | Integration | Annual | ₺1,490.00 | Recognise the caller and open an order in one click (cloud PBX required; USB boxes not supported) |
-| SMS Notifications | Integration | Annual | ₺990.00 | Order/reservation SMS (sends use credits) |
-| Extra Branch | Capacity | Annual / unit | ₺3,990.00 | One extra branch (the first branch is free, up to 100 branches) |
+| Starter | Package | Yearly / monthly | ₺4,200.00/yr · ₺420.00/mo | POS, kitchen display, menu, tables, QR menu, cash, basic reports, team |
+| Standard | Package | Yearly / monthly | ₺5,900.00/yr · ₺590.00/mo | Starter + advanced reports, reservations, staff, connection to your own e-Invoice integrator, priority support |
+| Pro | Package | Yearly / monthly | ₺9,900.00/yr · ₺990.00/mo | Standard + inventory and cost, delivery (Yemeksepeti, Getir, Trendyol Yemek, Migros Yemek), AI Menu Studio, API and webhooks, partner display |
+| Caller-ID Integration | Add-on | Annual | ₺1,490.00 | Recognise the caller and open an order in one click (cloud PBX required; USB boxes not supported) |
+| SMS Notifications | Add-on | Annual | ₺990.00 | Order/reservation SMS (sends use credits) |
+| Extra Branch | Add-on | Annual / unit | ₺3,990.00 | One extra branch (the first branch is included in your package, up to 100 branches) |
+| Card Shift | Add-on | **One-time** | ₺4,000.00 | Clock staff in/out by tapping an RFID card (requires Standard or Pro) |
+| Fiscal Printer (Hugin) | Add-on | Annual | ₺2,990.00 | Coming soon, pre-registration |
 | 100 AI Image Credits | Credits | **One-time** | ₺690.00 | 100 AI image generations — no expiry, valid until consumed |
 | 20 AI Video Credits | Credits | **One-time** | ₺890.00 | 20 AI video generations — no expiry, valid until consumed |
 | 10 AI 3D Model Credits | Credits | **One-time** | ₺790.00 | 10 AI 3D model generations — no expiry, valid until consumed |
 | 500 SMS Credits | Credits | **One-time** | ₺490.00 | 500 SMS sends — no expiry, valid until consumed |
-| On-site Installation & Training | Service | **One-time** | ₺7,500.00 | A technician visits, installs, and trains your staff |
+| On-site Installation & Training | Service | **One-time** | ₺7,500.00 | Coming soon, pre-registration: a technician visits, installs, and trains your staff |
 | 3D Print Figurine | Service | **One-time** | ₺1,500.00 + ₺50.00/product | Produces a 3D printed figurine for each product you pick from your menu; production partner Figurunica |
 
 <Callout type="warning">
@@ -87,7 +77,7 @@ and how to buy it, see the [Products](/en/marketplace/products) page.
 
 <Callout type="info">
   **Credits** are bought once, never expire, and stay valid until consumed. AI
-  credits depend on **AI Menu Studio** and SMS credits on **SMS Notifications** —
+  credits need the **Pro** package and SMS credits the **SMS Notifications** add-on —
   you need that item first (or in the same cart).
 </Callout>
 
