@@ -409,7 +409,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Rezervasyon ücretsiz çekirdeğe dahil mi?",
-        a: "Hayır; bu ekran Rezervasyon Sistemi modülüne dahildir (yıllık, lisans ön koşuluyla). Modülü açtığınız anda hem personel hem müşteri tarafı, uygunluk hesaplama ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi ücretsiz çekirdeğe dahildir; modülü eklemeden de masalarınızı yönetmeye devam edersiniz.",
+        a: "Hayır; bu ekran Standart ve Pro paketlere dahildir. Pakete geçtiğiniz anda hem personel hem müşteri tarafı, uygunluk hesaplama ve sorgulama ekranı tümüyle kullanılabilir olur. Masa ve kat planının kendisi ücretsiz çekirdeğe dahildir; modülü eklemeden de masalarınızı yönetmeye devam edersiniz.",
       },
     ],
     ctaTitle:
@@ -877,7 +877,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       },
       {
         q: "Personel yönetimi ücretsiz çekirdeğe dahil mi?",
-        a: "Ekip ve rol yönetimi ücretsiz çekirdeğe dahildir; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Personel Yönetimi modülüne dahildir (yıllık, lisans ön koşuluyla). Modülü eklediğinizde bu ekranların tamamı açılır.",
+        a: "Ekip ve rol yönetimi ücretsiz çekirdeğe dahildir; kullanıcı sayınız sınırsızdır. Vardiya planı, mesai takibi, vardiya değişimi ve performans ekranları ise Standart ve Pro paketlere dahildir. Pakete geçtiğinizde bu ekranların tamamı açılır.",
       },
     ],
     ctaTitle: "Vardiya kaosuna son verin, ekibinizi tek panelden yönetin",
@@ -1052,7 +1052,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Kaç şube ekleyebilirim?",
-        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli ücretsiz çekirdeğe dahildir ve ilk şubeniz ücretsizdir; sonraki her şubeyi yıllık Ek Şube kalemiyle (lisans ön koşuluyla) adet adet eklersiniz — 100 şubeye kadar.",
+        a: "Tüm şubelerinizi tek hesabın altında yönetebilirsiniz. Şube paneli ücretsiz çekirdeğe dahildir ve ilk şubeniz ücretsizdir; sonraki her şubeyi Standart ya da Pro paketin üzerine yıllık Ek Şube kalemiyle adet adet eklersiniz — 100 şubeye kadar.",
       },
       {
         q: "Bir şubedeki personel diğer şubelerin verilerini görebilir mi?",
@@ -1085,7 +1085,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     blocks: [
       {
         title: "Dört teslimat platformu, tek paket, tek sipariş paneli",
-        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden tek bir yıllık kalemde gelir: Paket Servis Entegrasyonları (lisans ön koşuluyla). Platformların entegrasyon onay süreci devam ediyor; bu sürede paket yalnızca ücretsiz ön kayıtla ve Kurucu İşletme paketinin içinde alınabilir, onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur; hangisini kullanıyorsanız aynı paketle açarsınız. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
+        body: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek dördü birden Pro pakete dahildir. Platformların entegrasyon onay süreci devam ediyor; onay gelen platform hesabınızda kendiliğinden açılır. Platform başına ayrı ücret yoktur. Her platformun ayrı tabletine bakıp siparişi elle adisyona geçirmek yerine, bağladığınız kanallardan gelen siparişler HummyTummy'nin tek paneline akar; otomatik olarak sisteme düşer ve mutfak ekranına işlenir. Çok şubeli işletmelerde her şube kendi platform hesaplarıyla eşleşir, böylece gelen her sipariş ait olduğu şubenin mutfağına yönlendirilir. Entegrasyonu canlıya almadan önce sandbox simülatörüyle tüm akışı gerçek sipariş göndermeden deneyebilir, her şeyin doğru çalıştığını görebilirsiniz. Semt entegrasyonu yakında geliyor ve pakete ücretsiz dahil edilecek.",
         bullets: [
           "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek tek pakette (platform onayları sürüyor, ön kayıt açık)",
           "Bağladığınız platformların siparişi tek panelde birleşir; elle yeniden giriş yok",
@@ -1146,7 +1146,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
     faq: [
       {
         q: "Hangi teslimat platformları destekleniyor?",
-        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü tek bir yıllık kalemde satılır: Paket Servis Entegrasyonları (lisans ön koşuluyla) — platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
+        a: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek. Gelen siparişler tek panelde birleşir. Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Dördü de Pro pakete dahildir; platform başına ayrı ücret yoktur. Semt yakında, ücretsiz.",
       },
       {
         q: "Siparişleri elle POS'a yeniden girmem gerekir mi?",

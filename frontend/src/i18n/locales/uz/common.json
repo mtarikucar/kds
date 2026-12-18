@@ -1054,14 +1054,14 @@
   },
   "pricing": {
     "title": "Narxlar",
-    "description": "Yadro doimo bepul. Faqat kerakli modul uchun yiliga to'laysiz.",
+    "description": "Bepul, Standart va Pro: uchta paket, yashirin to'lovlarsiz. Yangi hisoblarga Pro 14 kun bepul.",
     "monthly": "Oylik",
     "yearly": "Yillik",
     "save20": "Bitta hisob-faktura, bitta yangilanish sanasi",
     "getStarted": "Boshlash",
     "faq": "Ko'p so'raladigan savollar",
     "faqQ1": "Bepul yadro qanday ishlaydi?",
-    "faqA1": "Sinov davri yo'q. POS, oshxona ekrani, menyu boshqaruvi, stollar va zal rejasi, QR menyu, buyurtma boshqaruvi, kassa, asosiy hisobotlar, jamoa boshqaruvi va mijozlar doimo bepul. Foydalanuvchi, stol, mahsulot va oylik buyurtma soni cheksiz; karta ham, litsenziya ham talab qilinmaydi.",
+    "faqA1": "POS, oshxona ekrani, menyu, stollar va zal rejasi, QR menyu, buyurtmalar, kassa, asosiy hisobotlar, jamoa va mijozlar doimo bepul. Foydalanuvchi, stol, mahsulot va buyurtmalar cheksiz, karta kerak emas. Yangi hisoblar Pro'ni 14 kun bepul sinab ko'radi, so'ng ma'lumotlari saqlangan holda Bepul paketda davom etadi.",
     "faqQ2": "Keyinroq modul qo'sha olamanmi?",
     "faqA2": "Ha! Modullarni istalgan vaqtda qo'shishingiz mumkin. Yil davomida qo'shilgani yillik sanangizgacha qolgan kunlarga mutanosib narxlanadi, shuning uchun bitta hisob-faktura va bitta yangilanish sanasi qoladi.",
     "faqQ3": "Qaysi to'lov usullarini qabul qilasiz?",
@@ -1078,7 +1078,7 @@
     "youSave": "Tejash",
     "endsOn": "gacha",
     "dayFreeTrial": "Yadro doimo bepul",
-    "subtitle": "Paketlar yo'q. Yadro bepul; faqat ishlatgan modulingiz uchun to'laysiz.",
+    "subtitle": "Bepul boshlang; o'sgan sari Standart yoki Pro'ga o'ting. Yangi hisoblarga Pro 14 kun bepul.",
     "freeCore": {
       "title": "Bepul yadro",
       "subtitle": "Litsenziya ham kerak emas. Cheksiz foydalanuvchi, stol, mahsulot va buyurtma.",
@@ -1096,7 +1096,7 @@
         "branding": "Shaxsiy brend va subdomen"
       }
     },
-    "licenceNote": "Pullik modulni sotib olish va ishlatish uchun yillik litsenziya kerak. Uning sanasi yillik sanangiz bo'ladi; keyin qo'shilgani unga mutanosib hisoblanadi.",
+    "licenceNote": "Qo'shimchalar (SMS, Caller ID, qo'shimcha filial va h.k.) Standart yoki Pro ustiga olinadi va paket yangilash sanasigacha mutanosib hisoblanadi.",
     "cta": "Bepul boshlang",
     "kdvNote": "Barcha narxlar QQS bilan."
   },

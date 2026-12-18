@@ -9,17 +9,21 @@ import {
 import { cyclePriceCents } from "../../lib/monthlyPrice";
 
 /**
- * Three package cards — Ücretsiz / Lisans / Kurucu Paket — shown above the
- * à-la-carte list, both in the panel store and on the public price list.
+ * Three packages — Ücretsiz / Standart / Pro — the way Adisyo (Lite /
+ * Standart / Pro) and most POS vendors sell.
  *
- * Competitors (Adisyo: Lite / Standart / Pro; Menulux: packages + "teklif al")
- * lead with a handful of packages and push single modules below them. Our
- * catalog is à-la-carte underneath, so these cards are a presentation of
- * existing products, not new SKUs: "Lisans" is `license_annual`, "Kurucu" is
- * the founder coupon's bundle. Prices come from the live catalog and from
- * /v1/catalog/founder-offer, never from constants here.
+ * Underneath, Standart is the `license_annual` product (it carries advanced
+ * reports, reservations and personnel) and Pro is Standart + the `plan_pro`
+ * top-up (stock, delivery platforms, AI studio, customer display, API). So
+ * the anniversary / renewal / auto-charge logic stays the licence's, and Pro
+ * prices are always licence + top-up from the live catalog, never constants.
+ *
+ * The founder ("Kurucu") offer is no longer a separate card: it is Pro's
+ * first year at a launch price, shown on the Pro card while it lasts.
  */
 export const LICENCE_CODE = "license_annual";
+export const PRO_CODE = "plan_pro";
+
 const FREE_ITEMS = [
   "pos",
   "kds",
@@ -30,63 +34,95 @@ const FREE_ITEMS = [
   "reports",
   "team",
 ] as const;
+const STANDARD_ITEMS = [
+  "advancedReports",
+  "reservations",
+  "personnel",
+  "efatura",
+  "support",
+] as const;
+const PRO_ITEMS = [
+  "inventory",
+  "delivery",
+  "aiStudio",
+  "display",
+  "api",
+] as const;
 
-export type PackageKey = "free" | "licence" | "founder";
+export type PackageKey = "free" | "standard" | "pro";
 
 interface Props {
   products: PricingProduct[];
   interval: BillingInterval;
+  /** The live founder offer, or null when it does not apply to this buyer. */
   founder: FounderOffer | null | undefined;
   /** Which package the tenant is on now (panel only). */
   current?: PackageKey | null;
-  /** Panel: the founder card cannot be bought (licence already running, monthly locked…). */
-  founderDisabled?: boolean;
   onSelect: (key: PackageKey) => void;
   /** Button labels differ between the public page and the panel. */
   ctaLabel: (key: PackageKey) => string;
 }
 
-function Feature({ children }: { children: React.ReactNode }) {
+function Feature({
+  children,
+  note,
+}: {
+  children: React.ReactNode;
+  note?: React.ReactNode;
+}) {
   return (
     <li className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
       <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-      <span>{children}</span>
+      <span>
+        {children}
+        {note && (
+          <span className="block text-xs text-amber-700 dark:text-amber-400">
+            {note}
+          </span>
+        )}
+      </span>
     </li>
   );
 }
+
+const RANK: Record<PackageKey, number> = { free: 0, standard: 1, pro: 2 };
 
 const PackageCards = ({
   products,
   interval,
   founder,
   current,
-  founderDisabled,
   onSelect,
   ctaLabel,
 }: Props) => {
   const { t } = useTranslation(["licensing", "common"]);
   const byCode = new Map(products.map((p) => [p.code, p]));
   const licence = byCode.get(LICENCE_CODE);
+  const pro = byCode.get(PRO_CODE);
   const monthly = interval === "monthly";
-  const licenceCents = licence
-    ? (cyclePriceCents(licence, interval) ?? licence.priceCents)
-    : null;
+  const cycle = (p: PricingProduct | undefined) =>
+    p ? (cyclePriceCents(p, interval) ?? p.priceCents) : 0;
 
-  // The founder bundle's list value: the yearly list price of its parts.
-  const founderList = founder
-    ? founder.bundleCodes.reduce(
-        (sum, c) => sum + (byCode.get(c)?.priceCents ?? 0),
-        0,
-      )
-    : 0;
-  const founderExtras = founder
-    ? Object.entries(founder.extras)
-        .map(([code, cents]) => ({ product: byCode.get(code), cents }))
-        .filter(
-          (e): e is { product: PricingProduct; cents: number } => !!e.product,
-        )
-    : [];
-  const showFounder = !!founder && founderList > 0;
+  const standardCents = licence ? cycle(licence) : null;
+  const proTopUpCents = pro ? cycle(pro) : null;
+  const proCents =
+    standardCents !== null && proTopUpCents !== null
+      ? standardCents + proTopUpCents
+      : null;
+  // A tenant already on Standart pays only the top-up.
+  const upgrading = current === "standard";
+
+  // Founder price applies to a yearly first purchase of the whole Pro bundle.
+  const founderLive =
+    !!founder &&
+    !monthly &&
+    !upgrading &&
+    founder.bundleCodes.includes(PRO_CODE) &&
+    founder.remaining > 0;
+
+  const perLabel = t(
+    monthly ? "licensing:store.perMonth" : "licensing:store.perYear",
+  );
 
   const card = (
     key: PackageKey,
@@ -94,7 +130,7 @@ const PackageCards = ({
     body: React.ReactNode,
   ) => {
     const isCurrent = current === key;
-    const disabled = isCurrent || (key === "founder" && founderDisabled);
+    const below = !!current && RANK[key] < RANK[current];
     return (
       <div
         data-testid={`package-${key}`}
@@ -105,29 +141,41 @@ const PackageCards = ({
         } bg-white dark:bg-gray-900`}
       >
         {body}
+        <div className="flex-1" />
         <button
           type="button"
           data-testid={`package-${key}-cta`}
-          disabled={disabled}
+          disabled={isCurrent || below}
           onClick={() => onSelect(key)}
           className={`mt-5 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-default ${
-            isCurrent
+            isCurrent || below
               ? "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
               : highlighted
-                ? "bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50"
-                : "border border-gray-300 text-gray-900 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
+                ? "bg-primary-600 text-white hover:bg-primary-700"
+                : "border border-gray-300 text-gray-900 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800"
           }`}
         >
-          {isCurrent ? t("licensing:packages.current") : ctaLabel(key)}
+          {isCurrent
+            ? t("licensing:packages.current")
+            : below
+              ? t("licensing:packages.included")
+              : ctaLabel(key)}
         </button>
       </div>
     );
   };
 
+  const price = (cents: number, currency?: string) => (
+    <div className="mt-4 text-3xl font-bold text-gray-900 dark:text-gray-100">
+      {formatCents(cents, currency)}
+      <span className="ms-1 text-base font-medium text-gray-500">
+        {perLabel}
+      </span>
+    </div>
+  );
+
   return (
-    <div
-      className={`grid gap-4 ${showFounder ? "md:grid-cols-3" : "md:grid-cols-2"}`}
-    >
+    <div className="grid gap-4 md:grid-cols-3">
       {card(
         "free",
         false,
@@ -156,115 +204,115 @@ const PackageCards = ({
       )}
 
       {licence &&
-        licenceCents !== null &&
+        standardCents !== null &&
         card(
-          "licence",
-          !showFounder,
+          "standard",
+          false,
           <>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {t("licensing:packages.licence.title")}
+              {t("licensing:packages.standard.title")}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              {t("licensing:packages.licence.tagline")}
+              {t("licensing:packages.standard.tagline")}
             </p>
-            <div className="mt-4 text-3xl font-bold text-gray-900 dark:text-gray-100">
-              {formatCents(licenceCents, licence.currency)}
-              <span className="ms-1 text-base font-medium text-gray-500">
-                {t(
-                  monthly
-                    ? "licensing:store.perMonth"
-                    : "licensing:store.perYear",
-                )}
-              </span>
-            </div>
+            {price(standardCents, licence.currency)}
             <div className="text-xs text-gray-500">
               {t("licensing:packages.kdv")}
             </div>
             <ul className="mt-4 space-y-2">
-              <Feature>
-                {t("licensing:packages.licence.everythingFree")}
-              </Feature>
-              <Feature>{t("licensing:packages.licence.support")}</Feature>
-              <Feature>{t("licensing:packages.licence.efatura")}</Feature>
-              <Feature>{t("licensing:packages.licence.updates")}</Feature>
-              <Feature>{t("licensing:packages.licence.unlocks")}</Feature>
+              <Feature>{t("licensing:packages.standard.everythingFree")}</Feature>
+              {STANDARD_ITEMS.map((k) => (
+                <Feature key={k}>
+                  {t(`licensing:packages.standard.items.${k}`)}
+                </Feature>
+              ))}
             </ul>
           </>,
         )}
 
-      {showFounder &&
-        founder &&
+      {pro &&
+        proCents !== null &&
+        proTopUpCents !== null &&
         card(
-          "founder",
+          "pro",
           true,
           <>
             <span className="absolute -top-3 start-5 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-0.5 text-xs font-semibold text-white">
               <Sparkles size={12} />
-              {t("licensing:packages.founder.badge")}
+              {founderLive
+                ? t("licensing:packages.pro.founderBadge")
+                : t("licensing:packages.pro.badge")}
             </span>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {t("licensing:packages.founder.title")}
+              {t("licensing:packages.pro.title")}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              {t("licensing:packages.founder.tagline", {
-                count: founder.maxRedemptions,
-                date: new Date(
-                  new Date(founder.validUntil).getTime() - 1,
-                ).toLocaleDateString("tr-TR", {
-                  day: "numeric",
-                  month: "long",
-                }),
-              })}
+              {t("licensing:packages.pro.tagline")}
             </p>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-                {formatCents(founder.bundleCents)}
-              </span>
-              <span className="text-base font-medium text-gray-500">
-                {t("licensing:store.perYear")}
-              </span>
-            </div>
-            <div className="text-xs text-gray-500">
-              <span className="line-through">{formatCents(founderList)}</span>{" "}
-              {t("licensing:packages.founder.yearlyOnly")}
-            </div>
-            <ul className="mt-4 space-y-2">
-              <Feature>{t("licensing:packages.founder.licence")}</Feature>
-              {founder.bundleCodes
-                .filter((c) => c !== LICENCE_CODE)
-                .map((c) => (
-                  <Feature key={c}>
-                    {byCode.get(c)?.name ?? c}
-                    {byCode.get(c)?.preorder && (
-                      <span className="block text-xs text-amber-700 dark:text-amber-400">
-                        {t("licensing:packages.founder.preorderPart")}
-                      </span>
-                    )}
-                  </Feature>
-                ))}
-              {founderExtras.map((e) => (
-                <Feature key={e.product.code}>
-                  {t("licensing:packages.founder.extra", {
-                    name: e.product.name,
-                    price: formatCents(e.cents),
-                    list: formatCents(e.product.priceCents),
+            {founderLive && founder ? (
+              <>
+                {price(founder.bundleCents, pro.currency)}
+                <div
+                  data-testid="package-pro-founder"
+                  className="text-xs text-gray-500"
+                >
+                  <span className="line-through">{formatCents(proCents)}</span>{" "}
+                  {t("licensing:packages.pro.founderLine", {
+                    count: founder.maxRedemptions,
+                    date: new Date(
+                      new Date(founder.validUntil).getTime() - 1,
+                    ).toLocaleDateString("tr-TR", {
+                      day: "numeric",
+                      month: "long",
+                    }),
                   })}
+                </div>
+              </>
+            ) : upgrading ? (
+              <>
+                {price(proTopUpCents, pro.currency)}
+                <div className="text-xs text-gray-500">
+                  {t("licensing:packages.pro.upgradeLine")}
+                </div>
+              </>
+            ) : (
+              <>
+                {price(proCents, pro.currency)}
+                <div className="text-xs text-gray-500">
+                  {t("licensing:packages.kdv")}
+                </div>
+              </>
+            )}
+            <ul className="mt-4 space-y-2">
+              <Feature>{t("licensing:packages.pro.everythingStandard")}</Feature>
+              {PRO_ITEMS.map((k) => (
+                <Feature
+                  key={k}
+                  note={
+                    k === "delivery"
+                      ? t("licensing:packages.pro.deliveryNote")
+                      : undefined
+                  }
+                >
+                  {t(`licensing:packages.pro.items.${k}`)}
                 </Feature>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-gray-500">
-              {founder.renewalBundleCents
-                ? t("licensing:packages.founder.renewal", {
-                    amount: formatCents(founder.renewalBundleCents),
-                  })
-                : null}{" "}
-              {t("licensing:packages.founder.remaining", {
-                count: founder.remaining,
-              })}
-            </p>
-            {founderDisabled && monthly && (
-              <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
-                {t("licensing:store.coupon.coupon_yearly_only")}
+            {founderLive && founder && (
+              <p className="mt-3 text-xs text-gray-500">
+                {founder.renewalBundleCents
+                  ? t("licensing:packages.pro.founderRenewal", {
+                      amount: formatCents(founder.renewalBundleCents),
+                    })
+                  : null}{" "}
+                {t("licensing:packages.pro.founderRemaining", {
+                  count: founder.remaining,
+                })}
+              </p>
+            )}
+            {!current && (
+              <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                {t("licensing:packages.pro.trial")}
               </p>
             )}
           </>,

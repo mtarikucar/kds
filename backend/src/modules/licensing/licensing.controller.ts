@@ -25,6 +25,7 @@ import { RenewalCycleService } from "./renewal-cycle.service";
 import { TenantInvoiceService } from "../checkout/tenant-invoice.service";
 import { anchorDateFor, daysBetweenUtc } from "./anniversary";
 import { cyclePriceCents, effectiveMonthlyPriceCents } from "./monthly-price";
+import { PRO_TRIAL_SOURCE } from "../entitlements/pro-trial";
 import { applyRenewalCoupon, FOUNDER_COUPON } from "../checkout/coupons";
 import { CartQuote, PricedLine } from "../checkout/checkout.types";
 
@@ -116,6 +117,7 @@ export class LicensingController {
     );
 
     const hasLicense = ent.features?.[featureKey("license")] === true;
+    const trial = await this.proTrialFor(tenantId, now);
     // The end of the period that is running: the next yearly anniversary, or
     // the next monthly one for a monthly tenant.
     const anniversaryAt = this.licensing.nextAnniversaryFor(
@@ -163,6 +165,9 @@ export class LicensingController {
           ? daysBetweenUtc(anchorDateFor(now, ctx.tz), anniversaryAt)
           : null,
       },
+      // The 14-day Pro trial every new restaurant gets; null once it ended
+      // (or for a tenant that never had one).
+      trial,
       credits: Object.fromEntries(balances.map((b) => [b.kind, b.remaining])),
       owned: owned.map((o) => ({
         code: o.addOn.code,
@@ -417,6 +422,34 @@ export class LicensingController {
    * coupon's renewal price the cycle will use. Products not in the map renew
    * at list.
    */
+  /** The running Pro trial, read from its time-boxed entitlement rows. */
+  private async proTrialFor(
+    tenantId: string,
+    now: Date,
+  ): Promise<{ endsAt: string; daysLeft: number } | null> {
+    try {
+      const row = await this.prisma.featureEntitlement.findFirst({
+        where: {
+          tenantId,
+          source: PRO_TRIAL_SOURCE,
+          validUntil: { gt: now },
+        },
+        orderBy: { validUntil: "desc" },
+        select: { validUntil: true },
+      });
+      if (!row?.validUntil) return null;
+      return {
+        endsAt: row.validUntil.toISOString(),
+        daysLeft: Math.max(
+          0,
+          Math.ceil((row.validUntil.getTime() - now.getTime()) / 86_400_000),
+        ),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   private renewalPrices(
     owned: { quantity: number; addOn: { code: string; priceCents: number } }[],
     frozen: CartQuote | undefined,

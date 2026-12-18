@@ -49,24 +49,20 @@ describe("pre-order products (listed, not deliverable yet)", () => {
     ).toBeNull();
   });
 
-  it("the founder bundle may still carry the delivery integrations", () => {
-    expect(preorderExemptCoupon("delivery_platforms")).toBe(
-      FOUNDER_COUPON.code,
-    );
-    expect(
-      evaluatePurchasability(
-        facts("delivery_platforms", { preorderExempt: true }),
-      ),
-    ).toBeNull();
+  it("the founder bundle carries no pre-order product", () => {
+    for (const code of FOUNDER_COUPON.bundleCodes) {
+      expect(PREORDER_ADDON_CODES.has(code)).toBe(false);
+      expect(preorderExemptCoupon(code)).toBeNull();
+    }
   });
 
   it("no coupon exempts a pre-order product outside its bundle", () => {
     expect(preorderExemptCoupon("fiscal_hugin")).toBeNull();
     expect(preorderExemptCoupon("onsite_install_full")).toBeNull();
-    expect(preorderExemptCoupon("advanced_reports")).toBeNull();
+    expect(preorderExemptCoupon("sms_integration")).toBeNull();
   });
 
   it("ordinary products are unaffected", () => {
-    expect(evaluatePurchasability(facts("advanced_reports"))).toBeNull();
+    expect(evaluatePurchasability(facts("sms_integration"))).toBeNull();
   });
 });

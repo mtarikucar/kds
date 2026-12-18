@@ -59,6 +59,7 @@ const FOLLOW_UP_SQL = [
   "20260820120000_reprice_licence_and_stock/migration.sql",
   "20260820140000_delivery_platforms_bundle/migration.sql",
   "20260820160000_card_shift_catalog/migration.sql",
+  "20261218230000_three_tier_packages/migration.sql",
 ].map((rel) => join(__dirname, "../../../prisma/migrations", rel));
 
 // Addressed BY NAME, never by index. `FOLLOW_UP_SQL[1]` points at a different
@@ -231,8 +232,12 @@ describe("à-la-carte catalog migration", () => {
 
   it("archives — never deletes — the retired device-capacity products", () => {
     // code is not reusable and TenantAddOn.addOnId is onDelete: Restrict.
+    // A code may be retired by the base migration or by any follow-up (the
+    // 18 Dec three-tier packages migration folds eight modules into the
+    // Standart/Pro packages), so look across the composed SQL.
+    const allSql = [sql, ...followUps].join("\n");
     for (const code of RETIRED_ADDON_CODES) {
-      expect(sql).toContain(`'${code}'`);
+      expect(allSql).toContain(`'${code}'`);
     }
     expect(sqlOnly).toMatch(/SET "status" = 'archived'/);
     expect(sqlOnly).not.toMatch(/DELETE FROM "marketplace_addons"/);

@@ -83,9 +83,9 @@
     "perYear": "/yıl",
     "oneTime": "tek seferlik",
     "untilDate": "{{date}} tarihine kadar",
-    "licenceFirst": "Ek modüller lisansla çalışır. Bir modül seçtiğinizde lisans sepete kendiliğinden eklenir.",
+    "licenceFirst": "Ek modüller Standart paketle çalışır. Bir modül seçtiğinizde Standart paket sepete kendiliğinden eklenir.",
     "empty": "Bu kategoride ürün yok.",
-    "checklistHint": "İstediğiniz modülü işaretleyin; toplam sağdaki sepette görünür, hepsini tek ödemeyle alırsınız. Lisans gerekiyorsa sepete kendiliğinden eklenir.",
+    "checklistHint": "İstediğiniz eki işaretleyin; toplam sağdaki sepette görünür, hepsini tek ödemeyle alırsınız. Standart paket gerekiyorsa sepete kendiliğinden eklenir.",
     "billTitle": "Sepetiniz",
     "billEmpty": "Sepetiniz boş. Yukarıdan bir paket seçin ya da modül işaretleyin.",
     "total": "Toplam",
@@ -230,17 +230,19 @@
   },
   "packages": {
     "current": "Şu anki paketiniz",
+    "included": "Paketinize dahil",
     "kdv": "KDV dahil",
-    "activeNote": "Lisansınız aktif. Aşağıdan istediğiniz modülü ekleyebilirsiniz; fiyatlar yenileme tarihinize göre orantılı hesaplanır. Sahip olduklarınızı ve yenileme tarihinizi \"Paketim\" sekmesinde görürsünüz.",
+    "activeNote": "Pro paketiniz aktif; her şey açık. Aşağıdan SMS, Çağrı-ID, ek şube gibi ekleri alabilirsiniz. Yenileme tarihinizi \"Paketim\" sekmesinde görürsünüz.",
+    "trialRunning": "Pro denemeniz sürüyor: {{count}} gün kaldı. Bitince Ücretsiz pakette devam edersiniz; verileriniz silinmez.",
     "cta": {
       "free": "Ücretsiz kullan",
-      "licence": "Lisansı sepete ekle",
-      "founder": "Kurucu paketi sepete ekle"
+      "standard": "Standart'ı sepete ekle",
+      "pro": "Pro'yu sepete ekle"
     },
     "publicCta": {
       "free": "Ücretsiz başla",
-      "licence": "Hesap aç, lisansı al",
-      "founder": "Hesap aç, kurucu paketi al"
+      "standard": "Hesap aç, Standart'ı al",
+      "pro": "14 gün ücretsiz dene"
     },
     "free": {
       "title": "Ücretsiz",
@@ -248,25 +250,37 @@
       "forever": "Süresiz, kart gerekmez",
       "unlimited": "Sınırsız kullanıcı, masa, ürün ve sipariş"
     },
-    "licence": {
-      "title": "Lisans",
-      "tagline": "Destek, güncelleme ve ek modüller için.",
+    "standard": {
+      "title": "Standart",
+      "tagline": "Büyüyen restoran için raporlar, rezervasyon ve personel.",
       "everythingFree": "Ücretsiz paketteki her şey",
-      "support": "Öncelikli destek",
-      "efatura": "Kendi e-Fatura entegratörünüzle bağlantı",
-      "updates": "Tüm güncellemeler ve günlük yedekleme",
-      "unlocks": "Stok, rezervasyon, personel, entegrasyon gibi ek modülleri açar"
+      "items": {
+        "advancedReports": "Gelişmiş raporlar ve menü mühendisliği",
+        "reservations": "Rezervasyon sistemi",
+        "personnel": "Personel, vardiya ve puantaj",
+        "efatura": "Kendi e-Fatura entegratörünüzle bağlantı",
+        "support": "Öncelikli destek, güncelleme ve yedekleme"
+      }
     },
-    "founder": {
-      "badge": "En avantajlı",
-      "title": "Kurucu Paket",
-      "tagline": "İlk {{count}} işletmeye özel, {{date}} tarihine kadar.",
-      "yearlyOnly": "liste fiyatı · yalnızca yıllık ödeme",
-      "licence": "Lisanstaki her şey",
-      "preorderPart": "Platform onayları tamamlanınca hesabınızda otomatik açılır",
-      "extra": "İsteğe bağlı: {{name}} {{price}} (liste {{list}})",
-      "renewal": "2. yıl yenileme {{amount}}.",
-      "remaining": "Kalan kontenjan: {{count}}."
+    "pro": {
+      "badge": "En çok tercih edilen",
+      "founderBadge": "Kurucu fiyatı",
+      "title": "Pro",
+      "tagline": "Stok, paket servis ve yapay zekâ ile tam kontrol.",
+      "everythingStandard": "Standart'taki her şey",
+      "items": {
+        "inventory": "Stok, reçete ve maliyet takibi",
+        "delivery": "Yemeksepeti, Getir, Trendyol Yemek, Migros siparişleri tek ekranda",
+        "aiStudio": "AI menü stüdyosu (görsel ve açıklama)",
+        "display": "Müşteri / partner ekranı",
+        "api": "API ve webhook erişimi"
+      },
+      "deliveryNote": "Her platformun onayı tamamlanınca hesabınızda açılır",
+      "founderLine": "ilk yıl · ilk {{count}} işletmeye, {{date}} tarihine kadar · yıllık ödeme",
+      "upgradeLine": "Standart paketinize ek, yenileme tarihinize göre orantılı",
+      "founderRenewal": "2. yıl {{amount}}.",
+      "founderRemaining": "Kalan kontenjan: {{count}}.",
+      "trial": "Yeni hesaplarda Pro 14 gün ücretsiz."
     }
   }
 }

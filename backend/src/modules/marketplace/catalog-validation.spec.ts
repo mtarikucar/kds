@@ -245,31 +245,30 @@ describe("the shipped à-la-carte catalog", () => {
 
   it("gates every AI/SMS credit pack behind the module that spends it", () => {
     // Without this, a tenant can buy credits they have no way to consume.
+    // AI Studio is part of the Pro package since the 18 Dec three-tier switch.
     expect(ALACARTE_CATALOG_BY_CODE.get("credit_ai_photo_100")!.deps).toEqual([
-      "module_ai_studio",
+      "plan_pro",
     ]);
     expect(ALACARTE_CATALOG_BY_CODE.get("credit_sms_500")!.deps).toEqual([
       "sms_integration",
     ]);
   });
 
-  it("ships exactly one delivery product covering all four platforms", () => {
+  it("sells the delivery platforms only inside the Pro package", () => {
     // Per-platform pricing was fiction: the route gate is domain-wide
-    // (@RequiresIntegration("delivery") with no provider), so buying ANY one
-    // platform already unlocked all four. One honest ₺2.499 line replaces it.
-    const delivery = ALACARTE_CATALOG.filter((p) =>
-      p.code.startsWith("delivery_"),
-    );
-    expect(delivery.map((p) => p.code)).toEqual(["delivery_platforms"]);
-    const bundle = delivery[0];
-    expect(bundle.grants["feature.deliveryIntegration"]).toBe(true);
-    expect(bundle.grants["integration.delivery"]).toEqual([
+    // (@RequiresIntegration("delivery") with no provider). Since 18 Dec the
+    // four platforms come with Pro, so no separate delivery_* line exists.
+    expect(
+      ALACARTE_CATALOG.filter((p) => p.code.startsWith("delivery_")),
+    ).toEqual([]);
+    const pro = ALACARTE_CATALOG_BY_CODE.get("plan_pro")!;
+    expect(pro.grants["feature.deliveryIntegration"]).toBe(true);
+    expect(pro.grants["integration.delivery"]).toEqual([
       "yemeksepeti",
       "getir",
       "trendyol_yemek",
       "migros",
     ]);
-    expect(bundle.priceCents).toBe(249_900);
   });
 
   it("does not resurrect a retired code", () => {
@@ -296,10 +295,10 @@ describe("the shipped à-la-carte catalog", () => {
     }
   });
 
-  it("binds card shift to the personnel module", () => {
+  it("sells card shift to any licensed business (personnel is in Standart)", () => {
     const card = ALACARTE_CATALOG_BY_CODE.get("module_personnel_card_shift")!;
     expect(card).toBeDefined();
-    expect(card.deps).toEqual(["module_personnel"]);
+    expect(card.deps).toEqual([]);
     expect(card.billing).toBe("oneTime");
     expect(card.priceCents).toBe(400_000);
     expect(card.requiresLicense).toBe(true);

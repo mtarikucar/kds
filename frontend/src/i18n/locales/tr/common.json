@@ -1074,14 +1074,14 @@
   },
   "pricing": {
     "title": "Fiyatlandırma",
-    "description": "Çekirdek süresiz ücretsiz. Sadece ihtiyacınız olan modülü, yıllık olarak ödersiniz.",
+    "description": "Ücretsiz, Standart ve Pro: üç paket, gizli ücret yok. Yeni hesaplarda Pro 14 gün ücretsiz.",
     "monthly": "Aylık",
     "yearly": "Yıllık",
     "save20": "Tek fatura, tek yenileme tarihi",
     "getStarted": "Başlayın",
     "faq": "Sıkça Sorulan Sorular",
     "faqQ1": "Ücretsiz çekirdek nasıl çalışır?",
-    "faqA1": "Deneme süresi yok. POS, mutfak ekranı, menü yönetimi, masa ve kat planı, QR menü, sipariş yönetimi, kasa, temel raporlar, ekip yönetimi ve müşteriler süresiz ücretsizdir. Kullanıcı, masa, ürün ve aylık sipariş sayısı sınırsızdır; kredi kartı ya da lisans gerekmez.",
+    "faqA1": "POS, mutfak ekranı, menü, masa ve kat planı, QR menü, sipariş, kasa, temel raporlar, ekip ve müşteriler süresiz ücretsizdir. Kullanıcı, masa, ürün ve sipariş sayısı sınırsızdır; kart gerekmez. Yeni hesaplar ayrıca 14 gün Pro'yu ücretsiz dener; deneme bitince Ücretsiz pakette devam eder, verileriniz silinmez.",
     "faqQ2": "Sonradan modül ekleyebilir miyim?",
     "faqA2": "Evet! İstediğiniz zaman modül ekleyebilirsiniz. Yıl içinde eklenen her modül, yıl dönümünüze kalan gün sayısına göre orantılı fiyatlanır; tek fatura ve tek yenileme tarihiniz olur.",
     "faqQ3": "Hangi ödeme yöntemlerini kabul ediyorsunuz?",
@@ -1098,7 +1098,7 @@
     "youSave": "Tasarruf",
     "endsOn": "Bitiş",
     "dayFreeTrial": "Çekirdek süresiz ücretsiz",
-    "subtitle": "Çekirdek her zaman ücretsiz. Destek ve ek modüller için lisans ya da avantajlı Kurucu Paket.",
+    "subtitle": "Ücretsiz başlayın; büyüdükçe Standart ya da Pro'ya geçin. Yeni hesaplarda Pro 14 gün ücretsiz.",
     "freeCore": {
       "title": "Ücretsiz çekirdek",
       "subtitle": "Lisans bile gerekmez. Sınırsız kullanıcı, masa, ürün ve sipariş.",
@@ -1116,7 +1116,7 @@
         "branding": "Özel marka & subdomain"
       }
     },
-    "licenceNote": "Ücretli modül almak ve kullanmak için yıllık lisans gerekir. Lisans tarihiniz yıl dönümünüz olur; sonradan aldığınız her modül o tarihe orantılı fiyatlanır.",
+    "licenceNote": "Ekler (SMS, Çağrı-ID, ek şube vb.) Standart ya da Pro paketin üzerine alınır ve paket yenileme tarihinize orantılı fiyatlanır.",
     "cta": "Ücretsiz başlayın",
     "kdvNote": "Tüm fiyatlar KDV dahildir."
   },

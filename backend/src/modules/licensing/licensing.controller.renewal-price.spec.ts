@@ -7,7 +7,7 @@ import { LicensingController } from "./licensing.controller";
 /**
  * Founder (KURUCU) buyers were promised a 6.950 TL second year. The licence
  * page shows each owned product's renewal price, so it must show that
- * promise rather than the 8.689 TL list total.
+ * promise rather than the 9.900 TL list total.
  */
 describe("LicensingController.me — renewal prices", () => {
   let prisma: MockPrismaClient;
@@ -60,10 +60,9 @@ describe("LicensingController.me — renewal prices", () => {
       { listForTenant: jest.fn().mockResolvedValue([]) } as any,
     );
     (prisma.tenantAddOn.findMany as any).mockResolvedValue([
-      owned("license_annual", "license", 490_000),
-      owned("delivery_platforms", "integration", 249_900),
-      owned("advanced_reports", "module", 129_000),
-      owned("module_inventory", "module", 390_000),
+      owned("license_annual", "license", 590_000),
+      owned("plan_pro", "module", 400_000),
+      owned("sms_integration", "integration", 49_000),
     ]);
     (prisma.marketplaceAddOn.findMany as any).mockResolvedValue([]);
   });
@@ -71,15 +70,15 @@ describe("LicensingController.me — renewal prices", () => {
   const total = (res: any) =>
     res.owned.reduce((a: number, o: any) => a + o.renewalCents, 0);
 
-  it("shows the founder bundle at 6.950 TL and the inventory extra at list", async () => {
+  it("shows the founder bundle at 6.950 TL and other lines at list", async () => {
     renewals.renewalCouponFor.mockResolvedValue("KURUCU");
     const res = await ctrl.me(req);
-    expect(total(res)).toBe(695_000 + 390_000);
+    expect(total(res)).toBe(695_000 + 49_000);
   });
 
   it("shows list prices to everyone else", async () => {
     const res = await ctrl.me(req);
-    expect(total(res)).toBe(868_900 + 390_000);
+    expect(total(res)).toBe(990_000 + 49_000);
   });
 
   it("shows the frozen renewal cycle's prices once it exists", async () => {
@@ -92,15 +91,14 @@ describe("LicensingController.me — renewal prices", () => {
       quoteJson: {
         couponRenewal: true,
         lines: [
-          { code: "license_annual", subtotalCents: 392_000 },
-          { code: "delivery_platforms", subtotalCents: 200_000 },
-          { code: "advanced_reports", subtotalCents: 103_000 },
+          { code: "license_annual", subtotalCents: 414_000 },
+          { code: "plan_pro", subtotalCents: 281_000 },
         ],
       },
     });
     const res = await ctrl.me(req);
     expect(res.renewal?.founderPrice).toBe(true);
     const lic = res.owned.find((o: any) => o.code === "license_annual")!;
-    expect(lic.renewalCents).toBe(392_000);
+    expect(lic.renewalCents).toBe(414_000);
   });
 });

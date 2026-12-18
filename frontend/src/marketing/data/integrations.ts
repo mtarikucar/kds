@@ -58,10 +58,9 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
         note: "Ön kayıt açık — platform onayı bekleniyor",
         logo: "/brand/logos/trendyol.png",
       },
-      // v3.6.8: Migros is no longer the odd one out. The three per-platform
-      // SKUs folded into `delivery_platforms` (₺2.499/yr) and Migros is one of
-      // the four vendors it grants — which matches what the domain-wide route
-      // gate (`@RequiresIntegration("delivery")`, no provider) always did.
+      // All four delivery platforms ship inside the Pro package (18 Dec
+      // three-package model); the route gate is domain-wide
+      // (`@RequiresIntegration("delivery")`, no provider).
       {
         name: "Migros Yemek",
         status: "yakinda",

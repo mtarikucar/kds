@@ -1074,14 +1074,14 @@
   },
   "pricing": {
     "title": "Pricing",
-    "description": "The core is free forever. You pay annually, and only for the modules you need.",
+    "description": "Free, Standart and Pro: three packages, no hidden fees. New accounts get Pro free for 14 days.",
     "monthly": "Monthly",
     "yearly": "Yearly",
     "save20": "One invoice, one renewal date",
     "getStarted": "Get Started",
     "faq": "Frequently Asked Questions",
     "faqQ1": "How does the free core work?",
-    "faqA1": "There is no trial period. POS, kitchen display, menu management, tables and floor plan, QR menu, order management, cash, basic reports, team management and customers are free forever. Users, tables, products and monthly orders are unlimited, and no credit card or licence is required.",
+    "faqA1": "POS, kitchen display, menu, tables and floor plan, QR menu, orders, cash desk, basic reports, team and customers are free forever. Users, tables, products and orders are unlimited; no card needed. New accounts also try Pro free for 14 days; afterwards they continue on Free and keep their data.",
     "faqQ2": "Can I add modules later?",
     "faqA2": "Yes! You can add modules whenever you like. Anything added mid-year is priced pro rata to the days left until your renewal anniversary, so you keep one invoice and one renewal date.",
     "faqQ3": "What payment methods do you accept?",
@@ -1098,7 +1098,7 @@
     "youSave": "You save",
     "endsOn": "Ends",
     "dayFreeTrial": "Core is free forever",
-    "subtitle": "The core is always free. A licence, or the founder package, for support and add-on modules.",
+    "subtitle": "Start free; move to Standart or Pro as you grow. New accounts get Pro free for 14 days.",
     "freeCore": {
       "title": "Free core",
       "subtitle": "No licence needed. Unlimited users, tables, products and orders.",
@@ -1116,7 +1116,7 @@
         "branding": "Custom branding & subdomain"
       }
     },
-    "licenceNote": "An annual licence is required to buy and use any paid module. Its date becomes your anniversary; anything you add later is priced pro rata to it.",
+    "licenceNote": "Add-ons (SMS, Caller ID, extra branch…) are bought on top of Standart or Pro and prorated to your package renewal date.",
     "cta": "Start free",
     "kdvNote": "All prices include VAT."
   },

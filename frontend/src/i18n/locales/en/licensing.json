@@ -83,9 +83,9 @@
     "perYear": "/yr",
     "oneTime": "one-time",
     "untilDate": "until {{date}}",
-    "licenceFirst": "Add-on modules run with a licence. When you pick one, the licence is added to the cart for you.",
+    "licenceFirst": "Add-ons run with the Standart package. When you pick one, Standart is added to the cart for you.",
     "empty": "No products in this category.",
-    "checklistHint": "Tick the modules you want; the total shows in the cart and you pay once. If a licence is needed it is added for you.",
+    "checklistHint": "Tick the add-ons you want; the total shows in the cart and you pay once. If Standart is needed it is added for you.",
     "billTitle": "Your cart",
     "billEmpty": "Your cart is empty. Pick a package above or tick a module.",
     "total": "Total",
@@ -230,17 +230,19 @@
   },
   "packages": {
     "current": "Your current package",
+    "included": "Included in your package",
     "kdv": "VAT included",
-    "activeNote": "Your licence is active. Add any module below; prices are prorated to your renewal date. What you own and when it renews is under \"My package\".",
+    "activeNote": "Your Pro package is active; everything is open. Below you can add extras such as SMS, Caller ID or extra branches. Your renewal date is on the \"My package\" tab.",
+    "trialRunning": "Your Pro trial is running: {{count}} days left. Afterwards you continue on the Free package; your data is kept.",
     "cta": {
       "free": "Use for free",
-      "licence": "Add licence to cart",
-      "founder": "Add founder package to cart"
+      "standard": "Add Standart to cart",
+      "pro": "Add Pro to cart"
     },
     "publicCta": {
-      "free": "Start for free",
-      "licence": "Sign up and get the licence",
-      "founder": "Sign up and get the founder package"
+      "free": "Start free",
+      "standard": "Sign up, get Standart",
+      "pro": "Try free for 14 days"
     },
     "free": {
       "title": "Free",
@@ -248,25 +250,37 @@
       "forever": "Forever, no card needed",
       "unlimited": "Unlimited users, tables, products and orders"
     },
-    "licence": {
-      "title": "Licence",
-      "tagline": "Support, updates and add-on modules.",
+    "standard": {
+      "title": "Standart",
+      "tagline": "Reports, reservations and staff tools for a growing restaurant.",
       "everythingFree": "Everything in Free",
-      "support": "Priority support",
-      "efatura": "Connection to your own e-invoice provider",
-      "updates": "All updates and daily backups",
-      "unlocks": "Unlocks add-on modules such as inventory, reservations, staff and integrations"
+      "items": {
+        "advancedReports": "Advanced reports and menu engineering",
+        "reservations": "Reservation system",
+        "personnel": "Staff, shifts and timesheets",
+        "efatura": "Connect your own e-invoice provider",
+        "support": "Priority support, updates and backups"
+      }
     },
-    "founder": {
-      "badge": "Best value",
-      "title": "Founder Package",
-      "tagline": "For the first {{count}} businesses, until {{date}}.",
-      "yearlyOnly": "list price · yearly payment only",
-      "licence": "Everything in Licence",
-      "preorderPart": "Turns on automatically once platform approvals are complete",
-      "extra": "Optional: {{name}} {{price}} (list {{list}})",
-      "renewal": "Year 2 renews at {{amount}}.",
-      "remaining": "Slots left: {{count}}."
+    "pro": {
+      "badge": "Most popular",
+      "founderBadge": "Founder price",
+      "title": "Pro",
+      "tagline": "Full control with stock, delivery and AI.",
+      "everythingStandard": "Everything in Standart",
+      "items": {
+        "inventory": "Stock, recipes and cost tracking",
+        "delivery": "Yemeksepeti, Getir, Trendyol Yemek, Migros orders on one screen",
+        "aiStudio": "AI menu studio (photos and descriptions)",
+        "display": "Customer / partner display",
+        "api": "API and webhook access"
+      },
+      "deliveryNote": "Each platform switches on in your account once it approves us",
+      "founderLine": "first year · first {{count}} businesses, until {{date}} · yearly payment",
+      "upgradeLine": "On top of your Standart package, prorated to your renewal date",
+      "founderRenewal": "Year 2: {{amount}}.",
+      "founderRemaining": "Places left: {{count}}.",
+      "trial": "New accounts get Pro free for 14 days."
     }
   }
 }

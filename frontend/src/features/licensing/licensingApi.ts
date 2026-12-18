@@ -81,6 +81,8 @@ export interface LicensingSnapshot {
   credits: Record<string, number>;
   owned: OwnedProduct[];
   renewal: RenewalSummary | null;
+  /** The 14-day Pro trial a new restaurant gets; null/absent once it ended. */
+  trial?: { endsAt: string; daysLeft: number } | null;
   /** Absent on older backends — treat as yearly. */
   billing?: BillingIntervalState;
   /** Grant key → the cheapest product that provides it, priced for today. */
