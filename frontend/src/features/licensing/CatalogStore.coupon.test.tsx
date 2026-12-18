@@ -31,6 +31,7 @@ vi.mock('./licensingApi', async () => {
   return {
     ...actual,
     useCatalogPricing: () => ({ data: [product()], isLoading: false }),
+    useFounderOffer: () => ({ data: null }),
   };
 });
 vi.mock('../../lib/api', () => ({ default: { post: (...a: any[]) => post(...a) } }));
@@ -60,6 +61,8 @@ vi.mock('react-i18next', () => ({
 
 const bill = () => document.getElementById('catalog-bill') as HTMLElement;
 const applyCoupon = (code: string) => {
+  const openCoupon = screen.queryByRole('button', { name: 'licensing:store.coupon.have' });
+  if (openCoupon) fireEvent.click(openCoupon);
   fireEvent.change(screen.getByLabelText('licensing:store.coupon.label'), {
     target: { value: code },
   });

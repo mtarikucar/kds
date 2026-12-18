@@ -216,6 +216,33 @@ export function useCatalogPricing() {
   });
 }
 
+/** The founder ("Kurucu") package, while it can still be bought. */
+export interface FounderOffer {
+  code: string;
+  bundleCodes: string[];
+  bundleCents: number;
+  extras: Record<string, number>;
+  renewalBundleCents: number | null;
+  validUntil: string;
+  maxRedemptions: number;
+  remaining: number;
+}
+
+/** `GET /v1/catalog/founder-offer` — null once it is over or full. */
+export function useFounderOffer() {
+  return useQuery({
+    queryKey: ['licensing', 'founder-offer'] as const,
+    queryFn: async () => {
+      const { data } = await api.get<{ offer: FounderOffer | null }>(
+        '/v1/catalog/founder-offer',
+      );
+      return data?.offer ?? null;
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 /** Kuruş → "₺1.254,66". */
 export function formatCents(cents: number, currency = 'TRY'): string {
   return formatCurrency(cents / 100, currency);

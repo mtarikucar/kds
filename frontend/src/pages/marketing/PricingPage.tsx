@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   formatCents,
   PricingProduct,
   useCatalogPricing,
+  useFounderOffer,
 } from '../../features/licensing/licensingApi';
+import PackageCards from '../../features/licensing/PackageCards';
 import {
   BillingInterval,
   cyclePriceCents,
@@ -22,21 +23,10 @@ import {
  * would not honour. Reading `/v1/catalog/pricing` — the same rows checkout
  * prices from — makes that impossible.
  */
-const FREE_CORE_KEYS = [
-  'pos',
-  'kds',
-  'menu',
-  'tables',
-  'qr',
-  'orders',
-  'cash',
-  'reports',
-  'team',
-  'customers',
-  'branding',
-] as const;
 
-const KIND_ORDER = ['license', 'module', 'integration', 'capacity', 'credit'] as const;
+/** The licence is a package card; these are listed below the cards. */
+const ADDON_KINDS = ['module', 'integration', 'capacity'] as const;
+const EXTRA_KINDS = ['credit', 'service'] as const;
 
 function ProductRow({
   product,
@@ -90,19 +80,25 @@ function ProductRow({
 const PricingPage = () => {
   const { t } = useTranslation(['pricing', 'licensing', 'common']);
   const { data: products, isLoading } = useCatalogPricing();
+  const { data: founder } = useFounderOffer();
+  const navigate = useNavigate();
   const [interval, setBillingInterval] = useState<BillingInterval>('annual');
 
-  const grouped = useMemo(() => {
-    const by = new Map<string, PricingProduct[]>();
-    for (const p of products ?? []) {
-      if (!by.has(p.kind)) by.set(p.kind, []);
-      by.get(p.kind)!.push(p);
-    }
-    return by;
+  const { addons, soon, extras } = useMemo(() => {
+    const list = products ?? [];
+    return {
+      addons: list.filter(
+        (p) => (ADDON_KINDS as readonly string[]).includes(p.kind) && !p.preorder,
+      ),
+      soon: list.filter((p) => p.kind !== 'license' && p.preorder),
+      extras: list.filter(
+        (p) => (EXTRA_KINDS as readonly string[]).includes(p.kind) && !p.preorder,
+      ),
+    };
   }, [products]);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-12">
+    <main className="mx-auto max-w-5xl px-4 py-12">
       <header className="text-center">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
           {t('common:pricing.title')}
@@ -111,29 +107,6 @@ const PricingPage = () => {
           {t('common:pricing.subtitle')}
         </p>
       </header>
-
-      {/* The free core comes first and takes the most space. It is the offer:
-          a restaurant can run its whole floor without paying anything, and
-          leading with a price list would bury that. */}
-      <section className="mt-10 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 p-6 dark:border-emerald-700 dark:bg-emerald-950/20">
-        <h2 className="text-xl font-semibold text-emerald-900 dark:text-emerald-200">
-          {t('common:pricing.freeCore.title')}
-        </h2>
-        <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-300">
-          {t('common:pricing.freeCore.subtitle')}
-        </p>
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {FREE_CORE_KEYS.map((key) => (
-            <li
-              key={key}
-              className="flex items-center gap-2 text-sm text-emerald-900 dark:text-emerald-200"
-            >
-              <Check size={16} className="shrink-0" />
-              {t(`common:pricing.freeCore.items.${key}`)}
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {isLoading ? (
         <p className="mt-10 text-center text-sm text-gray-500">
@@ -175,26 +148,60 @@ const PricingPage = () => {
               </p>
             )}
           </div>
-          {KIND_ORDER.filter((k) => grouped.has(k)).map((kind) => (
-            <section
-              key={kind}
-              className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800"
-            >
-              <h2 className="mb-2 text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {t(`licensing:store.kind.${kind}`)}
+          {/* Packages first, the way Adisyo and Menulux lead: a buyer picks
+              one of three, single modules come after. */}
+          <PackageCards
+            products={products ?? []}
+            interval={interval}
+            founder={founder}
+            onSelect={() => navigate('/register')}
+            ctaLabel={(key) => t(`licensing:packages.publicCta.${key}`)}
+          />
+
+          {addons.length > 0 && (
+            <section className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t('licensing:store.addonsTitle')}
               </h2>
-              {kind === 'license' && (
-                <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
-                  {t('common:pricing.licenceNote')}
-                </p>
-              )}
+              <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">
+                {t('common:pricing.licenceNote')}
+              </p>
               <div>
-                {grouped.get(kind)!.map((p) => (
+                {addons.map((p) => (
                   <ProductRow key={p.code} product={p} interval={interval} />
                 ))}
               </div>
             </section>
-          ))}
+          )}
+
+          {soon.length > 0 && (
+            <section className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t('licensing:store.soonTitle')}
+              </h2>
+              <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">
+                {t('licensing:store.soonHint')}
+              </p>
+              <div>
+                {soon.map((p) => (
+                  <ProductRow key={p.code} product={p} interval={interval} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {extras.length > 0 && (
+            <details className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
+              <summary className="cursor-pointer text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t('licensing:store.extrasTitle')}
+              </summary>
+              <div className="mt-2">
+                {extras.map((p) => (
+                  <ProductRow key={p.code} product={p} interval={interval} />
+                ))}
+              </div>
+            </details>
+          )}
         </div>
       )}
 

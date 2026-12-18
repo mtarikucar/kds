@@ -7,7 +7,11 @@ vi.mock('../../features/licensing/licensingApi', async () => {
   const actual = await vi.importActual<typeof import('../../features/licensing/licensingApi')>(
     '../../features/licensing/licensingApi',
   );
-  return { ...actual, useCatalogPricing: () => mockPricing() };
+  return {
+    ...actual,
+    useCatalogPricing: () => mockPricing(),
+    useFounderOffer: () => ({ data: null }),
+  };
 });
 
 import PricingPage from './PricingPage';

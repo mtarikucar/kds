@@ -67,7 +67,8 @@
     "tabs": {
       "catalog": "Katalog",
       "hardware": "Uskunalar",
-      "orders": "Buyurtmalar"
+      "orders": "Buyurtmalar",
+      "plan": "My package"
     },
     "kind": {
       "license": "Litsenziya",
@@ -121,7 +122,8 @@
       "coupon_exhausted": "Bu kupon uchun joy qolmadi.",
       "coupon_already_used": "Siz bu kupondan allaqachon foydalangansiz.",
       "coupon_not_applicable": "Asoschilar paketi uchun litsenziya, yetkazib berish integratsiyalari va kengaytirilgan hisobotlar birga tanlanishi kerak.",
-      "coupon_yearly_only": "Bu kupon faqat yillik to'lovda amal qiladi."
+      "coupon_yearly_only": "Bu kupon faqat yillik to'lovda amal qiladi.",
+      "have": "I have a coupon code"
     },
     "perMonth": "/oy",
     "thenPerMonth": "keyin {{monthly}}/oy",
@@ -142,7 +144,11 @@
       "cta": "Bepul oldindan buyurtma qoldirish",
       "done": "Oldindan buyurtmangiz qabul qilindi",
       "retry": "Yuborilmadi, qayta urinib ko'ring"
-    }
+    },
+    "addonsTitle": "Add-on modules",
+    "soonTitle": "Coming soon",
+    "soonHint": "Not on sale yet. Leave a free pre-order and we will let you know.",
+    "extrasTitle": "Credit packs and services"
   },
   "invoices": {
     "title": "Hisob-fakturalar",
@@ -220,6 +226,47 @@
       "pending_monthly": "{{date}} dan boshlab oylik to'laysiz, har oy saqlangan kartangizdan yechiladi. Shu kungacha joriy yillik davr davom etadi.",
       "needsCard": "Oylik to'lov uchun saqlangan karta kerak.",
       "monthlyOffWarning": "Avtomatik yangilash o'chirilgan: oylik to'lovda xizmat to'langan oy oxirida ({{date}}) to'xtaydi."
+    }
+  },
+  "packages": {
+    "current": "Your current package",
+    "kdv": "VAT included",
+    "activeNote": "Your licence is active. Add any module below; prices are prorated to your renewal date. What you own and when it renews is under \"My package\".",
+    "cta": {
+      "free": "Use for free",
+      "licence": "Add licence to cart",
+      "founder": "Add founder package to cart"
+    },
+    "publicCta": {
+      "free": "Start for free",
+      "licence": "Sign up and get the licence",
+      "founder": "Sign up and get the founder package"
+    },
+    "free": {
+      "title": "Free",
+      "tagline": "Run your restaurant right away.",
+      "forever": "Forever, no card needed",
+      "unlimited": "Unlimited users, tables, products and orders"
+    },
+    "licence": {
+      "title": "Licence",
+      "tagline": "Support, updates and add-on modules.",
+      "everythingFree": "Everything in Free",
+      "support": "Priority support",
+      "efatura": "Connection to your own e-invoice provider",
+      "updates": "All updates and daily backups",
+      "unlocks": "Unlocks add-on modules such as inventory, reservations, staff and integrations"
+    },
+    "founder": {
+      "badge": "Best value",
+      "title": "Founder Package",
+      "tagline": "For the first {{count}} businesses, until {{date}}.",
+      "yearlyOnly": "list price · yearly payment only",
+      "licence": "Everything in Licence",
+      "preorderPart": "Turns on automatically once platform approvals are complete",
+      "extra": "Optional: {{name}} {{price}} (list {{list}})",
+      "renewal": "Year 2 renews at {{amount}}.",
+      "remaining": "Slots left: {{count}}."
     }
   }
 }

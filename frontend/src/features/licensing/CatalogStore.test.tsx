@@ -16,6 +16,7 @@ let products: any[];
 let owned: any[];
 let licenseStatus: string;
 let offers: Record<string, any>;
+let founder: any = null;
 /** Product code → the SERVER's verdict, exactly as /v1/me/licensing returns it. */
 let purchasability: Record<string, { ok: boolean; reason?: string }>;
 const purchaseAsync = vi.fn();
@@ -27,6 +28,7 @@ vi.mock('./licensingApi', async () => {
   return {
     ...actual,
     useCatalogPricing: () => ({ data: products, isLoading: false }),
+    useFounderOffer: () => ({ data: founder }),
   };
 });
 
@@ -106,6 +108,7 @@ beforeEach(() => {
   owned = [];
   offers = {};
   purchasability = {};
+  founder = null;
   products = [LICENCE, product()];
 });
 
@@ -153,9 +156,11 @@ describe('CatalogStore — building the bill', () => {
   });
 
   it('pays for every line at once, with the consent ids', async () => {
+    // The licence is sold from its package card, not as a row in the list.
+    licenseStatus = 'none';
     render(<CatalogStore />);
     tick('Personel Yönetimi');
-    tick('Bakım, Destek ve Güncelleme');
+    fireEvent.click(screen.getByTestId('package-licence-cta'));
 
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
     await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
@@ -202,7 +207,7 @@ describe('CatalogStore — the licence prerequisite', () => {
 
   it('does not double-charge when the licence is also ticked by hand', () => {
     render(<CatalogStore />);
-    tick('Bakım, Destek ve Güncelleme');
+    fireEvent.click(screen.getByTestId('package-licence-cta'));
     tick('Personel Yönetimi');
 
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
@@ -467,5 +472,68 @@ describe('CatalogStore — module dependencies', () => {
     fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
     const codes = purchaseAsync.mock.calls[0][0].items.map((i: any) => i.code);
     expect(codes.filter((c: string) => c === 'module_personnel')).toHaveLength(1);
+  });
+});
+
+describe('CatalogStore — package cards', () => {
+  it('shows the package cards to a tenant without a licence', () => {
+    licenseStatus = 'none';
+    render(<CatalogStore />);
+    expect(screen.getByTestId('package-free')).toBeInTheDocument();
+    expect(screen.getByTestId('package-licence')).toBeInTheDocument();
+    // No founder offer in this spec → no founder card.
+    expect(screen.queryByTestId('package-founder')).toBeNull();
+  });
+
+  it('does not list the licence as a separate row', () => {
+    licenseStatus = 'none';
+    render(<CatalogStore />);
+    expect(screen.queryByRole('checkbox', { name: 'Bakım, Destek ve Güncelleme' })).toBeNull();
+  });
+
+  it('hides the cards once a licence runs', () => {
+    licenseStatus = 'active';
+    render(<CatalogStore />);
+    expect(screen.queryByTestId('package-licence')).toBeNull();
+    expect(screen.getByText('licensing:packages.activeNote')).toBeInTheDocument();
+  });
+});
+
+describe('CatalogStore — founder package card', () => {
+  beforeEach(() => {
+    licenseStatus = 'none';
+    products = [
+      LICENCE,
+      product({ code: 'delivery_platforms', name: 'Paket Servis', kind: 'integration', priceCents: 249_900 }),
+      product({ code: 'advanced_reports', name: 'Gelişmiş Rapor', priceCents: 129_000 }),
+    ];
+    founder = {
+      code: 'KURUCU',
+      bundleCodes: ['license_annual', 'delivery_platforms', 'advanced_reports'],
+      bundleCents: 499_000,
+      extras: {},
+      renewalBundleCents: 695_000,
+      validUntil: '2027-01-31T21:00:00.000Z',
+      maxRedemptions: 10,
+      remaining: 7,
+    };
+  });
+
+  it('puts the whole bundle in the cart and pays with the founder code, yearly', async () => {
+    render(<CatalogStore />);
+    fireEvent.click(screen.getByTestId('package-founder-cta'));
+    fireEvent.click(screen.getByRole('button', { name: /store\.payTotal/ }));
+    await vi.waitFor(() => expect(purchaseAsync).toHaveBeenCalled());
+    const arg = purchaseAsync.mock.calls[0][0];
+    expect(arg.items.map((i: any) => i.code).sort()).toEqual(
+      ['advanced_reports', 'delivery_platforms', 'license_annual'],
+    );
+    expect(arg.billingInterval).toBe('annual');
+  });
+
+  it('is not offered to a tenant whose licence already runs', () => {
+    licenseStatus = 'active';
+    render(<CatalogStore />);
+    expect(screen.queryByTestId('package-founder')).toBeNull();
   });
 });

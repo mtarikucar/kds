@@ -62,12 +62,13 @@
     "monthlyNote": "This renewal covers one month; it is charged to your stored card."
   },
   "store": {
-    "title": "Store",
-    "subtitle": "Buy exactly the modules you need, one at a time.",
+    "title": "Packages",
+    "subtitle": "Pick your package, add the modules you need.",
     "tabs": {
-      "catalog": "Catalogue",
+      "catalog": "Packages",
       "hardware": "Hardware",
-      "orders": "Orders"
+      "orders": "My hardware orders",
+      "plan": "My package"
     },
     "kind": {
       "license": "Licence",
@@ -82,11 +83,11 @@
     "perYear": "/yr",
     "oneTime": "one-time",
     "untilDate": "until {{date}}",
-    "licenceFirst": "Paid modules need a licence first — tick any of them and the licence is added to your bill automatically.",
+    "licenceFirst": "Add-on modules run with a licence. When you pick one, the licence is added to the cart for you.",
     "empty": "No products in this category.",
-    "checklistHint": "Tick what you need — the total updates as you go, and one payment covers all of it.",
-    "billTitle": "Your bill",
-    "billEmpty": "Nothing selected yet.",
+    "checklistHint": "Tick the modules you want; the total shows in the cart and you pay once. If a licence is needed it is added for you.",
+    "billTitle": "Your cart",
+    "billEmpty": "Your cart is empty. Pick a package above or tick a module.",
     "total": "Total",
     "payTotal": "Pay {{amount}}",
     "paying": "Redirecting…",
@@ -121,7 +122,8 @@
       "coupon_exhausted": "This coupon has no places left.",
       "coupon_already_used": "You have already used this coupon.",
       "coupon_not_applicable": "The founder bundle needs the Licence, Delivery Integrations and Advanced Reports together.",
-      "coupon_yearly_only": "This coupon is valid for yearly billing only."
+      "coupon_yearly_only": "This coupon is valid for yearly billing only.",
+      "have": "I have a coupon code"
     },
     "perMonth": "/mo",
     "thenPerMonth": "then {{monthly}}/month",
@@ -142,7 +144,11 @@
       "cta": "Leave a free pre-order",
       "done": "Pre-order received",
       "retry": "Could not send, try again"
-    }
+    },
+    "addonsTitle": "Add-on modules",
+    "soonTitle": "Coming soon",
+    "soonHint": "Not on sale yet. Leave a free pre-order and we will let you know.",
+    "extrasTitle": "Credit packs and services"
   },
   "invoices": {
     "title": "Invoices",
@@ -220,6 +226,47 @@
       "pending_monthly": "You will pay monthly from {{date}}, charged to your stored card every month. The current yearly period runs until then.",
       "needsCard": "Monthly billing requires a stored card.",
       "monthlyOffWarning": "Automatic renewal is off: on monthly billing the service stops at the end of the paid month ({{date}})."
+    }
+  },
+  "packages": {
+    "current": "Your current package",
+    "kdv": "VAT included",
+    "activeNote": "Your licence is active. Add any module below; prices are prorated to your renewal date. What you own and when it renews is under \"My package\".",
+    "cta": {
+      "free": "Use for free",
+      "licence": "Add licence to cart",
+      "founder": "Add founder package to cart"
+    },
+    "publicCta": {
+      "free": "Start for free",
+      "licence": "Sign up and get the licence",
+      "founder": "Sign up and get the founder package"
+    },
+    "free": {
+      "title": "Free",
+      "tagline": "Run your restaurant right away.",
+      "forever": "Forever, no card needed",
+      "unlimited": "Unlimited users, tables, products and orders"
+    },
+    "licence": {
+      "title": "Licence",
+      "tagline": "Support, updates and add-on modules.",
+      "everythingFree": "Everything in Free",
+      "support": "Priority support",
+      "efatura": "Connection to your own e-invoice provider",
+      "updates": "All updates and daily backups",
+      "unlocks": "Unlocks add-on modules such as inventory, reservations, staff and integrations"
+    },
+    "founder": {
+      "badge": "Best value",
+      "title": "Founder Package",
+      "tagline": "For the first {{count}} businesses, until {{date}}.",
+      "yearlyOnly": "list price · yearly payment only",
+      "licence": "Everything in Licence",
+      "preorderPart": "Turns on automatically once platform approvals are complete",
+      "extra": "Optional: {{name}} {{price}} (list {{list}})",
+      "renewal": "Year 2 renews at {{amount}}.",
+      "remaining": "Slots left: {{count}}."
     }
   }
 }

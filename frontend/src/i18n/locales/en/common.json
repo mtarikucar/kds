@@ -540,7 +540,7 @@
     },
     "storeHub": {
       "title": "Store",
-      "subtitle": "Add-ons, hardware and your orders in one place.",
+      "subtitle": "Your package, add-on modules, hardware and orders in one place.",
       "tabs": {
         "addons": "Add-ons",
         "hardware": "Hardware",
@@ -1098,7 +1098,7 @@
     "youSave": "You save",
     "endsOn": "Ends",
     "dayFreeTrial": "Core is free forever",
-    "subtitle": "No packages. The core is free; you pay only for the modules you use.",
+    "subtitle": "The core is always free. A licence, or the founder package, for support and add-on modules.",
     "freeCore": {
       "title": "Free core",
       "subtitle": "No licence needed. Unlimited users, tables, products and orders.",

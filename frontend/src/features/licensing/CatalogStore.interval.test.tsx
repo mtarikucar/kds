@@ -33,6 +33,7 @@ vi.mock('./licensingApi', async () => {
   return {
     ...actual,
     useCatalogPricing: () => ({ data: [product()], isLoading: false }),
+    useFounderOffer: () => ({ data: null }),
   };
 });
 vi.mock('../../lib/api', () => ({ default: { post: (...a: any[]) => post(...a) } }));
@@ -128,7 +129,9 @@ describe('CatalogStore — billing interval', () => {
     render(<CatalogStore />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Personel Yönetimi' }));
     fireEvent.click(screen.getByTestId('interval-monthly'));
-    fireEvent.change(screen.getByLabelText('licensing:store.coupon.label'), {
+    const openCoupon = screen.queryByRole('button', { name: 'licensing:store.coupon.have' });
+  if (openCoupon) fireEvent.click(openCoupon);
+  fireEvent.change(screen.getByLabelText('licensing:store.coupon.label'), {
       target: { value: 'KURUCU' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'licensing:store.coupon.apply' }));
