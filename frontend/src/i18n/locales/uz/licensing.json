@@ -62,13 +62,13 @@
     "monthlyNote": "Bu yangilash bir oylik davrni qamrab oladi; to'lov saqlangan kartangizdan yechiladi."
   },
   "store": {
-    "title": "Do'kon",
-    "subtitle": "Faqat kerakli modullarni bitta-bitta sotib oling.",
+    "title": "Paketlar",
+    "subtitle": "Paketingizni tanlang, kerakli modullarni qo'shing.",
     "tabs": {
-      "catalog": "Katalog",
+      "catalog": "Paketlar",
       "hardware": "Uskunalar",
-      "orders": "Buyurtmalar",
-      "plan": "My package"
+      "orders": "Uskuna buyurtmalarim",
+      "plan": "Mening paketim"
     },
     "kind": {
       "license": "Litsenziya",
@@ -83,11 +83,11 @@
     "perYear": "/yil",
     "oneTime": "bir martalik",
     "untilDate": "{{date}} sanasigacha",
-    "licenceFirst": "Pullik modullar uchun avval litsenziya kerak — birortasini belgilasangiz, litsenziya hisobingizga avtomatik qo‘shiladi.",
+    "licenceFirst": "Qo'shimcha modullar litsenziya bilan ishlaydi. Modul tanlaganingizda litsenziya savatga avtomatik qo'shiladi.",
     "empty": "Bu toifada mahsulot yo'q.",
-    "checklistHint": "Kerakli bandlarni belgilang — jami darhol yangilanadi va bitta to‘lov hammasini qoplaydi.",
-    "billTitle": "Hisobingiz",
-    "billEmpty": "Hali hech narsa tanlanmagan.",
+    "checklistHint": "Kerakli modullarni belgilang; jami savatda ko'rinadi va bir marta to'laysiz. Litsenziya kerak bo'lsa, avtomatik qo'shiladi.",
+    "billTitle": "Savatingiz",
+    "billEmpty": "Savatingiz bo'sh. Yuqoridan paket tanlang yoki modulni belgilang.",
     "total": "Jami",
     "payTotal": "{{amount}} to‘lash",
     "paying": "Yo‘naltirilmoqda…",
@@ -123,7 +123,7 @@
       "coupon_already_used": "Siz bu kupondan allaqachon foydalangansiz.",
       "coupon_not_applicable": "Asoschilar paketi uchun litsenziya, yetkazib berish integratsiyalari va kengaytirilgan hisobotlar birga tanlanishi kerak.",
       "coupon_yearly_only": "Bu kupon faqat yillik to'lovda amal qiladi.",
-      "have": "I have a coupon code"
+      "have": "Menda kupon kodi bor"
     },
     "perMonth": "/oy",
     "thenPerMonth": "keyin {{monthly}}/oy",
@@ -145,10 +145,10 @@
       "done": "Oldindan buyurtmangiz qabul qilindi",
       "retry": "Yuborilmadi, qayta urinib ko'ring"
     },
-    "addonsTitle": "Add-on modules",
-    "soonTitle": "Coming soon",
-    "soonHint": "Not on sale yet. Leave a free pre-order and we will let you know.",
-    "extrasTitle": "Credit packs and services"
+    "addonsTitle": "Qo'shimcha modullar",
+    "soonTitle": "Tez kunda",
+    "soonHint": "Hali sotuvda emas. Bepul oldindan buyurtma qoldiring, ochilganda xabar beramiz.",
+    "extrasTitle": "Kredit paketlari va xizmatlar"
   },
   "invoices": {
     "title": "Hisob-fakturalar",
@@ -229,44 +229,44 @@
     }
   },
   "packages": {
-    "current": "Your current package",
-    "kdv": "VAT included",
-    "activeNote": "Your licence is active. Add any module below; prices are prorated to your renewal date. What you own and when it renews is under \"My package\".",
+    "current": "Joriy paketingiz",
+    "kdv": "QQS kiritilgan",
+    "activeNote": "Litsenziyangiz faol. Quyidan istalgan modulni qo'shing; narx yangilanish sanangizgacha mutanosib hisoblanadi. Nimalarga egaligingiz va yangilanish sanasi «Mening paketim» bo'limida.",
     "cta": {
-      "free": "Use for free",
-      "licence": "Add licence to cart",
-      "founder": "Add founder package to cart"
+      "free": "Bepul foydalanish",
+      "licence": "Litsenziyani savatga qo'shish",
+      "founder": "Asoschilar paketini savatga qo'shish"
     },
     "publicCta": {
-      "free": "Start for free",
-      "licence": "Sign up and get the licence",
-      "founder": "Sign up and get the founder package"
+      "free": "Bepul boshlash",
+      "licence": "Ro'yxatdan o'tib litsenziya olish",
+      "founder": "Ro'yxatdan o'tib asoschilar paketini olish"
     },
     "free": {
-      "title": "Free",
-      "tagline": "Run your restaurant right away.",
-      "forever": "Forever, no card needed",
-      "unlimited": "Unlimited users, tables, products and orders"
+      "title": "Bepul",
+      "tagline": "Restoraningizni darhol ishga tushiring.",
+      "forever": "Muddatsiz, karta kerak emas",
+      "unlimited": "Cheksiz foydalanuvchi, stol, mahsulot va buyurtma"
     },
     "licence": {
-      "title": "Licence",
-      "tagline": "Support, updates and add-on modules.",
-      "everythingFree": "Everything in Free",
-      "support": "Priority support",
-      "efatura": "Connection to your own e-invoice provider",
-      "updates": "All updates and daily backups",
-      "unlocks": "Unlocks add-on modules such as inventory, reservations, staff and integrations"
+      "title": "Litsenziya",
+      "tagline": "Qo'llab-quvvatlash, yangilanishlar va qo'shimcha modullar.",
+      "everythingFree": "Bepul paketdagi hamma narsa",
+      "support": "Ustuvor qo'llab-quvvatlash",
+      "efatura": "O'z e-Faktura provayderingizga ulanish",
+      "updates": "Barcha yangilanishlar va kunlik zaxira nusxa",
+      "unlocks": "Ombor, rezervatsiya, xodimlar, integratsiyalar kabi qo'shimcha modullarni ochadi"
     },
     "founder": {
-      "badge": "Best value",
-      "title": "Founder Package",
-      "tagline": "For the first {{count}} businesses, until {{date}}.",
-      "yearlyOnly": "list price · yearly payment only",
-      "licence": "Everything in Licence",
-      "preorderPart": "Turns on automatically once platform approvals are complete",
-      "extra": "Optional: {{name}} {{price}} (list {{list}})",
-      "renewal": "Year 2 renews at {{amount}}.",
-      "remaining": "Slots left: {{count}}."
+      "badge": "Eng foydali",
+      "title": "Asoschilar paketi",
+      "tagline": "Dastlabki {{count}} ta korxona uchun, {{date}} gacha.",
+      "yearlyOnly": "ro'yxat narxi · faqat yillik to'lov",
+      "licence": "Litsenziyadagi hamma narsa",
+      "preorderPart": "Platforma tasdiqlari tugagach avtomatik yoqiladi",
+      "extra": "Ixtiyoriy: {{name}} {{price}} (ro'yxat narxi {{list}})",
+      "renewal": "2-yil yangilanishi {{amount}}.",
+      "remaining": "Qolgan joylar: {{count}}."
     }
   }
 }

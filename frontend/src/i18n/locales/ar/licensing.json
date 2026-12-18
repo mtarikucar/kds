@@ -62,13 +62,13 @@
     "monthlyNote": "يغطي هذا التجديد شهرًا واحدًا؛ ويُخصم من بطاقتك المحفوظة."
   },
   "store": {
-    "title": "المتجر",
-    "subtitle": "اشترِ الوحدات التي تحتاجها فقط، واحدة تلو الأخرى.",
+    "title": "الباقات",
+    "subtitle": "اختر باقتك وأضف الوحدات التي تحتاجها.",
     "tabs": {
-      "catalog": "الكتالوج",
+      "catalog": "الباقات",
       "hardware": "الأجهزة",
-      "orders": "الطلبات",
-      "plan": "My package"
+      "orders": "طلبات أجهزتي",
+      "plan": "باقتي"
     },
     "kind": {
       "license": "الترخيص",
@@ -83,11 +83,11 @@
     "perYear": "/سنة",
     "oneTime": "مرة واحدة",
     "untilDate": "حتى {{date}}",
-    "licenceFirst": "الوحدات المدفوعة تحتاج ترخيصًا أولًا — حدّد أيًا منها وسيُضاف الترخيص إلى فاتورتك تلقائيًا.",
+    "licenceFirst": "تعمل الوحدات الإضافية بترخيص. عند اختيار وحدة يُضاف الترخيص إلى السلة تلقائيًا.",
     "empty": "لا توجد منتجات في هذه الفئة.",
-    "checklistHint": "حدّد ما تحتاجه — يتحدّث الإجمالي فورًا، ودفعة واحدة تغطي كل شيء.",
-    "billTitle": "فاتورتك",
-    "billEmpty": "لم يتم تحديد أي عنصر بعد.",
+    "checklistHint": "حدّد الوحدات التي تريدها؛ يظهر الإجمالي في السلة وتدفع مرة واحدة. إذا لزم ترخيص فسيُضاف تلقائيًا.",
+    "billTitle": "سلتك",
+    "billEmpty": "سلتك فارغة. اختر باقة أعلاه أو حدّد وحدة.",
     "total": "الإجمالي",
     "payTotal": "ادفع {{amount}}",
     "paying": "جارٍ التحويل…",
@@ -123,7 +123,7 @@
       "coupon_already_used": "لقد استخدمت هذه القسيمة من قبل.",
       "coupon_not_applicable": "تتطلب باقة المؤسسين الترخيص وتكاملات التوصيل والتقارير المتقدمة معًا.",
       "coupon_yearly_only": "هذه القسيمة صالحة للدفع السنوي فقط.",
-      "have": "I have a coupon code"
+      "have": "لدي رمز قسيمة"
     },
     "perMonth": "/شهر",
     "thenPerMonth": "ثم {{monthly}}/شهر",
@@ -145,10 +145,10 @@
       "done": "تم استلام طلبك المسبق",
       "retry": "تعذر الإرسال، حاول مرة أخرى"
     },
-    "addonsTitle": "Add-on modules",
-    "soonTitle": "Coming soon",
-    "soonHint": "Not on sale yet. Leave a free pre-order and we will let you know.",
-    "extrasTitle": "Credit packs and services"
+    "addonsTitle": "الوحدات الإضافية",
+    "soonTitle": "قريبًا",
+    "soonHint": "غير متاح للبيع بعد. اترك طلبًا مسبقًا مجانيًا وسنبلغك.",
+    "extrasTitle": "باقات الرصيد والخدمات"
   },
   "invoices": {
     "title": "الفواتير",
@@ -229,44 +229,44 @@
     }
   },
   "packages": {
-    "current": "Your current package",
-    "kdv": "VAT included",
-    "activeNote": "Your licence is active. Add any module below; prices are prorated to your renewal date. What you own and when it renews is under \"My package\".",
+    "current": "باقتك الحالية",
+    "kdv": "شامل ضريبة القيمة المضافة",
+    "activeNote": "ترخيصك نشط. أضف أي وحدة أدناه؛ تُحسب الأسعار بالتناسب حتى تاريخ التجديد. ما تملكه وتاريخ التجديد في تبويب «باقتي».",
     "cta": {
-      "free": "Use for free",
-      "licence": "Add licence to cart",
-      "founder": "Add founder package to cart"
+      "free": "استخدم مجانًا",
+      "licence": "أضف الترخيص إلى السلة",
+      "founder": "أضف باقة المؤسسين إلى السلة"
     },
     "publicCta": {
-      "free": "Start for free",
-      "licence": "Sign up and get the licence",
-      "founder": "Sign up and get the founder package"
+      "free": "ابدأ مجانًا",
+      "licence": "أنشئ حسابًا واحصل على الترخيص",
+      "founder": "أنشئ حسابًا واحصل على باقة المؤسسين"
     },
     "free": {
-      "title": "Free",
-      "tagline": "Run your restaurant right away.",
-      "forever": "Forever, no card needed",
-      "unlimited": "Unlimited users, tables, products and orders"
+      "title": "مجاني",
+      "tagline": "شغّل مطعمك فورًا.",
+      "forever": "بلا مدة، دون بطاقة",
+      "unlimited": "مستخدمون وطاولات ومنتجات وطلبات بلا حدود"
     },
     "licence": {
-      "title": "Licence",
-      "tagline": "Support, updates and add-on modules.",
-      "everythingFree": "Everything in Free",
-      "support": "Priority support",
-      "efatura": "Connection to your own e-invoice provider",
-      "updates": "All updates and daily backups",
-      "unlocks": "Unlocks add-on modules such as inventory, reservations, staff and integrations"
+      "title": "الترخيص",
+      "tagline": "الدعم والتحديثات والوحدات الإضافية.",
+      "everythingFree": "كل ما في الباقة المجانية",
+      "support": "دعم ذو أولوية",
+      "efatura": "الربط بمزوّد الفاتورة الإلكترونية الخاص بك",
+      "updates": "جميع التحديثات والنسخ الاحتياطي اليومي",
+      "unlocks": "يفتح الوحدات الإضافية مثل المخزون والحجوزات والموظفين والتكاملات"
     },
     "founder": {
-      "badge": "Best value",
-      "title": "Founder Package",
-      "tagline": "For the first {{count}} businesses, until {{date}}.",
-      "yearlyOnly": "list price · yearly payment only",
-      "licence": "Everything in Licence",
-      "preorderPart": "Turns on automatically once platform approvals are complete",
-      "extra": "Optional: {{name}} {{price}} (list {{list}})",
-      "renewal": "Year 2 renews at {{amount}}.",
-      "remaining": "Slots left: {{count}}."
+      "badge": "الأوفر",
+      "title": "باقة المؤسسين",
+      "tagline": "لأول {{count}} منشأة، حتى {{date}}.",
+      "yearlyOnly": "سعر القائمة · دفع سنوي فقط",
+      "licence": "كل ما في الترخيص",
+      "preorderPart": "تُفعَّل تلقائيًا بعد اكتمال موافقات المنصات",
+      "extra": "اختياري: {{name}} {{price}} (سعر القائمة {{list}})",
+      "renewal": "تجديد السنة الثانية {{amount}}.",
+      "remaining": "المقاعد المتبقية: {{count}}."
     }
   }
 }
