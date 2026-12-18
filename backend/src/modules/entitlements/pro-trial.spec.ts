@@ -72,3 +72,30 @@ describe("14-day Pro trial", () => {
     await expect(svc.projectNewTenant("t-1")).resolves.toBeUndefined();
   });
 });
+
+describe("existing-tenant trial backfill migration", () => {
+  it("grants exactly the keys a new signup's trial grants", () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { readFileSync } = require("fs");
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { join } = require("path");
+    const sql: string = readFileSync(
+      join(
+        __dirname,
+        "../../../prisma/migrations/20261218240000_starter_package/migration.sql",
+      ),
+      "utf8",
+    );
+    const block = sql.slice(
+      sql.indexOf("TRIAL_KEYS_BEGIN"),
+      sql.indexOf("TRIAL_KEYS_END"),
+    );
+    const keys = [...block.matchAll(/\('([a-zA-Z.]+)', '/g)].map((m) => m[1]);
+    expect(keys.sort()).toEqual(
+      proTrialGrants(new Date())
+        .map((g) => g.key)
+        .sort(),
+    );
+    expect(keys).toContain("feature.coreAccess");
+  });
+});

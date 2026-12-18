@@ -60,7 +60,8 @@ describe("LicensingController.me — renewal prices", () => {
       { listForTenant: jest.fn().mockResolvedValue([]) } as any,
     );
     (prisma.tenantAddOn.findMany as any).mockResolvedValue([
-      owned("license_annual", "license", 590_000),
+      owned("license_annual", "license", 420_000),
+      owned("plan_standard", "module", 170_000),
       owned("plan_pro", "module", 400_000),
       owned("sms_integration", "integration", 49_000),
     ]);
@@ -91,14 +92,15 @@ describe("LicensingController.me — renewal prices", () => {
       quoteJson: {
         couponRenewal: true,
         lines: [
-          { code: "license_annual", subtotalCents: 414_000 },
-          { code: "plan_pro", subtotalCents: 281_000 },
+          { code: "license_annual", subtotalCents: 294_800 },
+          { code: "plan_standard", subtotalCents: 119_300 },
+          { code: "plan_pro", subtotalCents: 280_900 },
         ],
       },
     });
     const res = await ctrl.me(req);
     expect(res.renewal?.founderPrice).toBe(true);
     const lic = res.owned.find((o: any) => o.code === "license_annual")!;
-    expect(lic.renewalCents).toBe(414_000);
+    expect(lic.renewalCents).toBe(294_800);
   });
 });

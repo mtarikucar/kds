@@ -20,6 +20,7 @@ import { RolesGuard } from "./guards/roles.guard";
 import { TenantGuard } from "./guards/tenant.guard";
 import { BranchGuard } from "./guards/branch.guard";
 import { EntitlementGuard } from "../entitlements/entitlement.guard";
+import { PackageAccessGuard } from "../entitlements/package-access.guard";
 import { NotificationsModule } from "../notifications/notifications.module";
 
 @Module({
@@ -88,6 +89,13 @@ import { NotificationsModule } from "../notifications/notifications.module";
     {
       provide: APP_GUARD,
       useClass: EntitlementGuard,
+    },
+    // 18 Dec 2026 — no free package: after the trial, writes need a paid
+    // package (see package-access.guard.ts). Registered after TenantGuard so
+    // req.user.tenantId is settled.
+    {
+      provide: APP_GUARD,
+      useClass: PackageAccessGuard,
     },
   ],
   exports: [AuthService],

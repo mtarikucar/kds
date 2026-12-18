@@ -295,10 +295,10 @@ describe("the shipped à-la-carte catalog", () => {
     }
   });
 
-  it("sells card shift to any licensed business (personnel is in Standart)", () => {
+  it("binds card shift to the Standart top-up (personnel lives there)", () => {
     const card = ALACARTE_CATALOG_BY_CODE.get("module_personnel_card_shift")!;
     expect(card).toBeDefined();
-    expect(card.deps).toEqual([]);
+    expect(card.deps).toEqual(["plan_standard"]);
     expect(card.billing).toBe("oneTime");
     expect(card.priceCents).toBe(400_000);
     expect(card.requiresLicense).toBe(true);

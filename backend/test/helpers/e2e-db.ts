@@ -177,7 +177,7 @@ const DEFAULT_PW = "Passw0rd1";
  */
 export async function seedLiveTenant(
   prisma: PrismaService,
-  opts: { role?: string; password?: string } = {},
+  opts: { role?: string; password?: string; lapsed?: boolean } = {},
 ): Promise<{
   tenantId: string;
   branchId: string;
@@ -226,6 +226,21 @@ export async function seedLiveTenant(
       amount: "0.00",
     },
   });
+  // No free package since 18 Dec 2026: a live tenant is one in its trial
+  // (PackageAccessGuard reads feature.coreAccess). `lapsed` seeds one whose
+  // trial is over.
+  if (!opts.lapsed) {
+    await prisma.featureEntitlement.create({
+      data: {
+        tenantId: tenant.id,
+        scope: "tenant",
+        key: "feature.coreAccess",
+        value: true,
+        source: "trial:pro",
+        validUntil: new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000),
+      },
+    });
+  }
   return {
     tenantId: tenant.id,
     branchId: branch.id,
