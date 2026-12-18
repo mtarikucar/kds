@@ -35,7 +35,8 @@ export default function FirstOrderCoach() {
   const { t } = useTranslation('common');
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
-  const isOwner = (user?.role === 'ADMIN' || user?.role === 'MANAGER') && !user?.isDemo;
+  const demoMode = useAuthStore((s) => s.demoMode);
+  const isOwner = (user?.role === 'ADMIN' || user?.role === 'MANAGER') && !user?.isDemo && !demoMode;
   const [active, setActive] = useState(() => read() !== null);
   const startOrders = useRef<number | null>(null);
 

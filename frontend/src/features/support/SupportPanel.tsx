@@ -31,7 +31,8 @@ export default function SupportPanel({ context, compact = false }: Props) {
   const { mutate, isPending } = useCreateContactMessage();
   const [requested, setRequested] = useState(false);
 
-  const canRequestCall = !!user && !user.isDemo && !!user.email;
+  const demoMode = useAuthStore((s) => s.demoMode);
+  const canRequestCall = !!user && !user.isDemo && !demoMode && !!user.email;
   const whatsapp = supportWhatsAppUrl(t('support.whatsappText', 'Merhaba, HummyTummy kurulumu için yardım istiyorum.'));
 
   const requestCall = () => {
