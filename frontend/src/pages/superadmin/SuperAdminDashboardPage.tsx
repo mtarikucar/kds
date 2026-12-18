@@ -7,6 +7,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import OnboardingFunnelCard from '../../features/superadmin/components/OnboardingFunnelCard';
 import {
   useDashboardStats,
   useGrowthMetrics,
@@ -213,6 +214,9 @@ export default function SuperAdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Activation funnel for new restaurants */}
+      <OnboardingFunnelCard />
     </div>
   );
 }

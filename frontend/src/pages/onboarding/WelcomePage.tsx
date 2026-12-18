@@ -121,7 +121,9 @@ const WelcomePage = () => {
         if (data.locale && data.locale !== i18n.language) {
           i18n.changeLanguage(data.locale);
         }
-        navigate('/dashboard', { replace: true });
+        // A new owner continues into quick setup (menu, tables, test
+        // order); staff go straight to their dashboard.
+        navigate(isAdmin ? '/setup' : '/dashboard', { replace: true });
       },
     });
   };

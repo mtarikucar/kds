@@ -103,7 +103,12 @@
     "selectDifferentCategory": "Farklı bir kategori seçin veya yeni ürün ekleyin",
     "clearSearch": "Aramayı Temizle",
     "decrease": "Azalt",
-    "increase": "Artır"
+    "increase": "Artır",
+    "emptyMenuTitle": "Menünüz henüz boş",
+    "emptyMenuOwner": "İlk siparişi almak için birkaç ürün ekleyin ya da örnek menüyle başlayın.",
+    "emptyMenuStaff": "Menüyü eklemesi için yöneticinize haber verin.",
+    "emptyMenuQuickSetup": "Hızlı kurulum",
+    "emptyMenuAdd": "Ürün ekle"
   },
   "payment": {
     "title": "Ödeme",

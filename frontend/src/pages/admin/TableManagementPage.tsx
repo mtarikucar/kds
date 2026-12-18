@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -473,6 +473,11 @@ const TableManagementPage = () => {
             <Plus className="h-4 w-4 mr-2" />
             {t('admin.addFirstTable')}
           </Button>
+          <p className="mt-3 text-sm">
+            <RouterLink to="/setup" className="text-primary-700 hover:underline">
+              {t('admin.addManyTables', 'Add all your tables at once')}
+            </RouterLink>
+          </p>
         </div>
       ) : (
         /* Table Cards Grid */

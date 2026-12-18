@@ -117,5 +117,47 @@
       "title": "Hazırsınız!",
       "content": "Tebrikler! Turu tamamladınız. Artık restoranınızı yönetmeye hazırsınız. Yardıma ihtiyacınız olursa dokümantasyona göz atın veya destek ekibiyle iletişime geçin."
     }
+  },
+  "quickSetup": {
+    "skip": "Şimdilik geç",
+    "stepOf": "Adım {{current}} / {{total}}",
+    "typeTitle": "Hoş geldiniz! Nasıl bir işletmeniz var?",
+    "typeHint": "Size hemen denenebilir bir kurulum hazırlayalım. Her şeyi sonra değiştirebilirsiniz.",
+    "types": {
+      "cafe": "Kafe",
+      "restaurant": "Restoran",
+      "fastfood": "Fast food / Burgerci",
+      "kebab": "Kebap / Pide",
+      "bakery": "Pastane / Fırın",
+      "bar": "Bar / Birahane"
+    },
+    "menuTitle": "Menünüzü nasıl ekleyelim?",
+    "menuExists": "Menünüzde zaten {{count}} ürün var.",
+    "menuPhoto": "Menümün fotoğrafını veya PDF'ini yükleyeceğim",
+    "menuPhotoHint": "Yapay zekâ okur; kaydetmeden önce listeyi siz kontrol edersiniz.",
+    "firstFree": "İlki ücretsiz",
+    "menuSample": "Örnek menüyle başlayacağım",
+    "menuSampleHint": "Sipariş denemek için {{count}} tipik {{type}} ürünü; fiyatları sonra düzenlersiniz.",
+    "menuManual": "Kendim yazacağım",
+    "back": "Geri",
+    "next": "Devam",
+    "tablesTitle": "Kaç masanız var?",
+    "tablesExist": "Zaten {{count}} masanız var.",
+    "tablesHint": "Her masaya kendi QR menü kodu hazırlanır. Yalnızca paket servis veya gel-al yapıyorsanız 0 seçin.",
+    "fewer": "Azalt",
+    "more": "Artır",
+    "create": "Restoranımı kur",
+    "failed": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "doneTitle": "Restoranınız hazır",
+    "doneProducts": "{{count}} menü ürünü eklendi",
+    "doneTables": "{{count}} masa ve QR kodları hazır",
+    "doneKitchen": "Mutfak ekranı hazır",
+    "nextPhoto": "Sıradaki adım: menü fotoğrafınızı yükleyin. Sonra deneme siparişi verin.",
+    "nextManual": "Sıradaki adım: menünüze birkaç ürün ekleyin. Sonra deneme siparişi verin.",
+    "nextOrder": "Sıradaki adım: bir deneme siparişi verin ve mutfağa düştüğünü görün.",
+    "ctaPhoto": "Menü fotoğrafını yükle",
+    "ctaManual": "Menüye ürün ekle",
+    "ctaOrder": "Deneme siparişi ver",
+    "toDashboard": "Panele git"
   }
 }

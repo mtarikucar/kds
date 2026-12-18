@@ -17,7 +17,11 @@
     "enterFailed": "Could not start the demo",
     "banner": "You're in demo mode — exploring a sample restaurant. Changes reset daily.",
     "startTour": "Start the guided tour",
-    "exit": "Back to my account"
+    "exit": "Back to my account",
+    "signUp": "Open my restaurant for free",
+    "publicFailed": "The demo could not be opened right now.",
+    "retry": "Try again",
+    "opening": "Opening the demo restaurant…"
   },
   "actionableErrors": {
     "saveAndContinue": "Save & continue",
@@ -430,7 +434,7 @@
       "unmatched": "unmatched"
     },
     "setupChecklist": {
-      "title": "Set up your restaurant",
+      "title": "Grow your business (optional)",
       "items": {
         "branch": "Create at least one branch",
         "kds": "Pair a Kitchen Display Screen",
@@ -625,7 +629,7 @@
     "logoutSuccessful": "Logged out successfully",
     "googleLoginSuccessful": "Google login successful",
     "appleLoginSuccessful": "Apple login successful",
-    "registrationSuccessful": "Registration successful. Please login.",
+    "registrationSuccessful": "Your account is ready. Welcome!",
     "registrationPendingApproval": "Registration successful. Your account is pending admin approval.",
     "passwordResetLinkSent": "Password reset link sent to your email",
     "passwordResetSuccessful": "Password reset successful. Please login with your new password.",
@@ -934,7 +938,8 @@
     "floorPlan": "Floor Plan",
     "reactivateUser": "Reactivate user",
     "userReactivated": "User reactivated",
-    "userReactivateFailed": "Could not reactivate the user"
+    "userReactivateFailed": "Could not reactivate the user",
+    "addManyTables": "Add all your tables at once"
   },
   "pos": {
     "floorPlan": {
@@ -1545,5 +1550,53 @@
     "ios": "Add to home screen: tap Share, then \"Add to Home Screen\". It opens full screen, straight to the tables.",
     "install": "Install",
     "close": "Close"
+  },
+  "support": {
+    "button": "Support",
+    "title": "Set it up together with us",
+    "subtitle": "A real person helps you on the phone, free of charge.",
+    "call": "Call us",
+    "callMe": "Call me back",
+    "callMeHint": "We call the number on your account",
+    "callRequested": "Thanks! We will call you on your registered phone soon.",
+    "callRequestedShort": "Call-back requested",
+    "callRequestFailed": "Could not send. Please call us instead.",
+    "helpCenter": "Help center",
+    "whatsappText": "Hi, I need help setting up HummyTummy."
+  },
+  "firstSteps": {
+    "title": "First steps",
+    "progress": "{{done}} of {{total}} done",
+    "hide": "Hide",
+    "menu": "Add at least 3 items to your menu",
+    "menuCount": "{{count}} items so far",
+    "menuCtaSetup": "Quick setup",
+    "menuCta": "Open menu",
+    "tables": "Add your tables (QR codes are created automatically)",
+    "tablesCta": "Add tables",
+    "order": "Place a test order and see it on the kitchen screen",
+    "orderCta": "Open POS",
+    "qr": "Open your QR menu on your phone",
+    "qrCta": "Show QR",
+    "qrHelp": "Scan this with your phone camera. This is what your guests will see at the table.",
+    "qrOpen": "Open here instead",
+    "qrDone": "I opened it",
+    "team": "Add your staff (waiter, kitchen)",
+    "teamCta": "Add staff"
+  },
+  "firstOrderCoach": {
+    "close": "Close",
+    "title": "Your first test order",
+    "step1": "Pick a table, or choose takeaway.",
+    "step2": "Tap a few items to add them.",
+    "step3": "Press the button that sends the order to the kitchen.",
+    "openPos": "Open POS",
+    "kitchenTitle": "Here it is on the kitchen screen",
+    "kitchenBody": "The kitchen marks it ready here; the waiter sees it instantly. Put this screen on a tablet in your kitchen.",
+    "finish": "Got it",
+    "doneTitle": "Your first order is in!",
+    "doneBody": "It has already reached the kitchen screen. Take a look.",
+    "openKitchen": "Open kitchen screen",
+    "later": "Later"
   }
 }

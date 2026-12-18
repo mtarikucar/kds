@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   Clock,
@@ -96,6 +96,20 @@ const MenuManagementPage = () => {
   // quota-consuming parse + manual edits.
   const [importDirty, setImportDirty] = useState(false);
   const { data: menuImportStatus } = useMenuImportStatus();
+  // Deep link from quick setup / e-mails: /admin/menu?import=photo|source|manual
+  // opens that way in straight away (then drops the param so a reload or
+  // back-navigation doesn't reopen it).
+  const [searchParams, setSearchParams] = useSearchParams();
+  const importParam = searchParams.get("import");
+  useEffect(() => {
+    if (importParam === "photo" || importParam === "source" || importParam === "manual") {
+      setImportMode(importParam);
+      const next = new URLSearchParams(searchParams);
+      next.delete("import");
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importParam]);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [happyOpen, setHappyOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
@@ -574,6 +588,15 @@ const MenuManagementPage = () => {
         }
         size="full"
       >
+        {(importMode === "photo" || importMode === "source") &&
+          menuImportStatus?.welcomeAvailable && (
+            <p className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
+              {t(
+                "menu.welcomeImportFree",
+                "Your first menu import is free: upload your menu and check the list before saving.",
+              )}
+            </p>
+          )}
         {importMode === "source" && <MenuSourceTab onDirtyChange={setImportDirty} />}
         {importMode === "photo" && <MenuImportTab onDirtyChange={setImportDirty} />}
         {importMode === "manual" && (

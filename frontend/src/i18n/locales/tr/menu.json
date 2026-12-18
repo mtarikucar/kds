@@ -195,7 +195,8 @@
       "partial": "{{ok}} ürün eklendi, {{fail}} başarısız.",
       "noneCreated": "Hiç ürün eklenemedi.",
       "failedTitle": "Eklenemeyen ürünler"
-    }
+    },
+    "welcomeImportFree": "İlk menü aktarımınız ücretsiz: menünüzü yükleyin, kaydetmeden önce listeyi kontrol edin."
   },
   "media": {
     "title": "Yapay zeka stüdyo",

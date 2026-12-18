@@ -30,19 +30,27 @@ export function useEnterDemo() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const enterDemo = async (): Promise<boolean> => {
+  const goDashboard = (replace?: boolean) =>
+    replace ? navigate('/dashboard', { replace: true }) : navigate('/dashboard');
+
+  const enterDemo = async (opts: { replace?: boolean } = {}): Promise<boolean> => {
     if (useAuthStore.getState().demoMode) {
-      navigate('/dashboard');
+      goDashboard(opts.replace);
       return true;
     }
     setIsPending(true);
     try {
-      const { data } =
-        await api.post<DemoSessionResponse>('/auth/demo-session');
+      // Visitors without an account use the public (rate-limited) entry;
+      // signed-in owners keep the authenticated one so their session is
+      // stashed and restored on exit.
+      const signedIn = !!useAuthStore.getState().accessToken;
+      const { data } = await api.post<DemoSessionResponse>(
+        signedIn ? '/auth/demo-session' : '/auth/demo-session/public',
+      );
       useAuthStore.getState().enterDemo(data.user, data.accessToken);
       useBranchScopeStore.getState().hydrateFromUser(data.user);
       queryClient.clear();
-      navigate('/dashboard');
+      goDashboard(opts.replace);
       toast.success(
         i18n.t('demo.entered', {
           ns: 'common',
@@ -78,13 +86,18 @@ export function useExitDemo() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const exitDemo = () => {
+  const exitDemo = (to?: string) => {
     if (!useAuthStore.getState().demoMode) return;
     const realUser = useAuthStore.getState().realSession?.user ?? null;
     useAuthStore.getState().exitDemo();
     useBranchScopeStore.getState().hydrateFromUser(realUser);
     queryClient.clear();
-    navigate('/dashboard');
+    if (!realUser) {
+      // Anonymous visitor: back to the public site (or sign-up).
+      navigate(to ?? '/');
+      return;
+    }
+    navigate(to ?? '/dashboard');
     toast.success(
       i18n.t('demo.exited', {
         ns: 'common',

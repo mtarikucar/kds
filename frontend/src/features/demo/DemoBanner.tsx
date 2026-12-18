@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Sparkles, LogOut, PlayCircle } from 'lucide-react';
+import { Sparkles, LogOut, PlayCircle, Rocket } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useOnboardingContext } from '../onboarding';
 import { useExitDemo } from './useDemo';
@@ -16,6 +16,8 @@ export function DemoBanner() {
   const demoMode = useAuthStore((s) => s.demoMode);
   const { startTour } = useOnboardingContext();
   const { exitDemo } = useExitDemo();
+  // Opened from the public site without an account: invite them to sign up.
+  const anonymous = useAuthStore((s) => s.demoMode && !s.realSession?.user);
 
   if (!demoMode) return null;
 
@@ -40,14 +42,25 @@ export function DemoBanner() {
           <PlayCircle className="h-4 w-4" aria-hidden="true" />
           {t('demo.startTour', { defaultValue: 'Tanıtım turunu başlat' })}
         </button>
-        <button
-          type="button"
-          onClick={exitDemo}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-900"
-        >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          {t('demo.exit', { defaultValue: 'Hesabıma dön' })}
-        </button>
+        {anonymous ? (
+          <button
+            type="button"
+            onClick={() => exitDemo('/register')}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-900"
+          >
+            <Rocket className="h-4 w-4" aria-hidden="true" />
+            {t('demo.signUp', { defaultValue: 'Kendi restoranımı ücretsiz aç' })}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => exitDemo()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-900"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            {t('demo.exit', { defaultValue: 'Hesabıma dön' })}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -17,7 +17,11 @@
     "enterFailed": "Demo başlatılamadı",
     "banner": "Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler her gün sıfırlanır.",
     "startTour": "Tanıtım turunu başlat",
-    "exit": "Hesabıma dön"
+    "exit": "Hesabıma dön",
+    "signUp": "Kendi restoranımı ücretsiz aç",
+    "publicFailed": "Demo şu an açılamadı.",
+    "retry": "Tekrar dene",
+    "opening": "Demo restoran açılıyor…"
   },
   "actionableErrors": {
     "saveAndContinue": "Kaydet ve devam et",
@@ -430,7 +434,7 @@
       "unmatched": "eşleşmedi"
     },
     "setupChecklist": {
-      "title": "Restoranınızı kurun",
+      "title": "İşletmenizi büyütün (isteğe bağlı)",
       "items": {
         "branch": "En az bir şube oluşturun",
         "kds": "Bir mutfak ekranı eşleştirin",
@@ -625,7 +629,7 @@
     "logoutSuccessful": "Çıkış başarılı",
     "googleLoginSuccessful": "Google ile giriş başarılı",
     "appleLoginSuccessful": "Apple ile giriş başarılı",
-    "registrationSuccessful": "Kayıt başarılı. Lütfen giriş yapın.",
+    "registrationSuccessful": "Hesabınız açıldı. Hoş geldiniz!",
     "registrationPendingApproval": "Kayıt başarılı. Hesabınız yönetici onayı bekliyor.",
     "passwordResetLinkSent": "Şifre sıfırlama bağlantısı e-postanıza gönderildi",
     "passwordResetSuccessful": "Şifre başarıyla sıfırlandı. Yeni şifrenizle giriş yapın.",
@@ -934,7 +938,8 @@
     "floorPlan": "Kat Planı",
     "reactivateUser": "Kullanıcıyı aktif et",
     "userReactivated": "Kullanıcı aktif edildi",
-    "userReactivateFailed": "Kullanıcı aktif edilemedi"
+    "userReactivateFailed": "Kullanıcı aktif edilemedi",
+    "addManyTables": "Tüm masalarınızı tek seferde ekleyin"
   },
   "pos": {
     "floorPlan": {
@@ -1545,5 +1550,53 @@
     "ios": "Ana ekrana ekleyin: Paylaş'a, sonra \"Ana Ekrana Ekle\"ye dokunun. Tam ekran, doğrudan masalarla açılır.",
     "install": "Yükle",
     "close": "Kapat"
+  },
+  "support": {
+    "button": "Destek",
+    "title": "Kurulumu birlikte yapalım",
+    "subtitle": "Gerçek bir kişi telefonda ücretsiz yardım eder.",
+    "call": "Bizi arayın",
+    "callMe": "Beni arayın",
+    "callMeHint": "Hesabınızdaki numarayı ararız",
+    "callRequested": "Teşekkürler! Kayıtlı numaranızdan sizi kısa sürede arayacağız.",
+    "callRequestedShort": "Arama isteği alındı",
+    "callRequestFailed": "Gönderilemedi. Lütfen bizi arayın.",
+    "helpCenter": "Yardım merkezi",
+    "whatsappText": "Merhaba, HummyTummy kurulumu için yardım istiyorum."
+  },
+  "firstSteps": {
+    "title": "İlk adımlar",
+    "progress": "{{total}} adımdan {{done}} tanesi tamam",
+    "hide": "Gizle",
+    "menu": "Menünüze en az 3 ürün ekleyin",
+    "menuCount": "Şu an {{count}} ürün var",
+    "menuCtaSetup": "Hızlı kurulum",
+    "menuCta": "Menüyü aç",
+    "tables": "Masalarınızı ekleyin (QR kodları kendiliğinden oluşur)",
+    "tablesCta": "Masa ekle",
+    "order": "Deneme siparişi verin ve mutfak ekranında görün",
+    "orderCta": "Adisyonu aç",
+    "qr": "QR menünüzü telefonunuzda açın",
+    "qrCta": "QR'ı göster",
+    "qrHelp": "Telefonunuzun kamerasıyla okutun. Misafirleriniz masada bunu görecek.",
+    "qrOpen": "Burada açın",
+    "qrDone": "Açtım",
+    "team": "Çalışanlarınızı ekleyin (garson, mutfak)",
+    "teamCta": "Çalışan ekle"
+  },
+  "firstOrderCoach": {
+    "close": "Kapat",
+    "title": "İlk deneme siparişiniz",
+    "step1": "Bir masa seçin ya da paket siparişi seçin.",
+    "step2": "Eklemek için birkaç ürüne dokunun.",
+    "step3": "Siparişi mutfağa gönderen butona basın.",
+    "openPos": "Adisyonu aç",
+    "kitchenTitle": "İşte mutfak ekranında",
+    "kitchenBody": "Mutfak burada \"hazır\" işaretler, garson anında görür. Bu ekranı mutfaktaki bir tablette açık tutun.",
+    "finish": "Anladım",
+    "doneTitle": "İlk siparişiniz geldi!",
+    "doneBody": "Sipariş mutfak ekranına çoktan düştü. Bir bakın.",
+    "openKitchen": "Mutfak ekranını aç",
+    "later": "Sonra"
   }
 }

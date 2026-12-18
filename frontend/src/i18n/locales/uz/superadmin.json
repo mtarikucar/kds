@@ -463,11 +463,61 @@
   "print3d": {
     "title": "3D ishlab chiqarish",
     "subtitle": "Figurunica ishlab chiqarish navbati",
-    "tabs": { "queued": "Navbatda", "in_production": "Ishlab chiqarilmoqda", "produced": "Ishlab chiqarildi", "cancelled": "Bekor qilindi" },
-    "col": { "tenant": "Ijarachi", "items": "Bandlar", "total": "Summa", "date": "Sana", "status": "Holat" },
-    "manifest": { "title": "Figurunica manifesti", "product": "Taom", "model": "3D model fayli", "address": "Yetkazib berish manzili", "itemStatus": "Band holati" },
-    "actions": { "advance": "Keyingi holat", "cancel": "Bekor qilish", "partnerRef": "Hamkor ish raqami", "save": "Saqlash", "exportCsv": "CSV yuklab olish", "createShipment": "Jo‘natma yaratish", "markDelivered": "Yetkazildi deb belgilash" },
-    "itemStatus": { "pending": "Kutilmoqda", "printed": "Bosildi", "rejected": "Rad etildi" },
+    "tabs": {
+      "queued": "Navbatda",
+      "in_production": "Ishlab chiqarilmoqda",
+      "produced": "Ishlab chiqarildi",
+      "cancelled": "Bekor qilindi"
+    },
+    "col": {
+      "tenant": "Ijarachi",
+      "items": "Bandlar",
+      "total": "Summa",
+      "date": "Sana",
+      "status": "Holat"
+    },
+    "manifest": {
+      "title": "Figurunica manifesti",
+      "product": "Taom",
+      "model": "3D model fayli",
+      "address": "Yetkazib berish manzili",
+      "itemStatus": "Band holati"
+    },
+    "actions": {
+      "advance": "Keyingi holat",
+      "cancel": "Bekor qilish",
+      "partnerRef": "Hamkor ish raqami",
+      "save": "Saqlash",
+      "exportCsv": "CSV yuklab olish",
+      "createShipment": "Jo‘natma yaratish",
+      "markDelivered": "Yetkazildi deb belgilash"
+    },
+    "itemStatus": {
+      "pending": "Kutilmoqda",
+      "printed": "Bosildi",
+      "rejected": "Rad etildi"
+    },
     "empty": "Bu holatda ish yo‘q."
+  },
+  "funnel": {
+    "title": "Yangi restoranlarning faollashuvi",
+    "period": "Davr",
+    "lastDays": "Oxirgi {{count}} kun",
+    "empty": "Bu davrda ro'yxatdan o'tish yo'q.",
+    "registered": "Ro'yxatdan o'tdi",
+    "firstProduct": "Mahsulot qo'shdi",
+    "menuReady": "Menyu tayyor (3+ mahsulot)",
+    "tables": "Stol qo'shdi",
+    "firstOrder": "Birinchi buyurtma",
+    "firstPaid": "Birinchi to'langan buyurtma",
+    "activeLast7d": "Oxirgi 7 kunda buyurtma oldi",
+    "median": "Ro'yxatdan o'tishdan birinchi buyurtmagacha mediana vaqt",
+    "minutes": "{{count}} daq",
+    "colRestaurant": "Restoran",
+    "colContact": "Aloqa",
+    "colItems": "Mahsulot",
+    "colTables": "Stollar",
+    "colOrders": "Buyurtmalar",
+    "colSignedUp": "Ro'yxat"
   }
 }

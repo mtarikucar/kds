@@ -463,11 +463,61 @@
   "print3d": {
     "title": "إنتاج ثلاثي الأبعاد",
     "subtitle": "طابور إنتاج Figurunica",
-    "tabs": { "queued": "في الطابور", "in_production": "قيد الإنتاج", "produced": "تم الإنتاج", "cancelled": "ملغى" },
-    "col": { "tenant": "المستأجر", "items": "البنود", "total": "المبلغ", "date": "التاريخ", "status": "الحالة" },
-    "manifest": { "title": "بيان Figurunica", "product": "الصنف", "model": "نموذج ثلاثي الأبعاد", "address": "عنوان التوصيل", "itemStatus": "حالة البند" },
-    "actions": { "advance": "تقديم", "cancel": "إلغاء", "partnerRef": "رقم عمل الشريك", "save": "حفظ", "exportCsv": "تنزيل CSV", "createShipment": "إنشاء شحنة", "markDelivered": "تعليم كمُسلَّم" },
-    "itemStatus": { "pending": "قيد الانتظار", "printed": "مطبوع", "rejected": "مرفوض" },
+    "tabs": {
+      "queued": "في الطابور",
+      "in_production": "قيد الإنتاج",
+      "produced": "تم الإنتاج",
+      "cancelled": "ملغى"
+    },
+    "col": {
+      "tenant": "المستأجر",
+      "items": "البنود",
+      "total": "المبلغ",
+      "date": "التاريخ",
+      "status": "الحالة"
+    },
+    "manifest": {
+      "title": "بيان Figurunica",
+      "product": "الصنف",
+      "model": "نموذج ثلاثي الأبعاد",
+      "address": "عنوان التوصيل",
+      "itemStatus": "حالة البند"
+    },
+    "actions": {
+      "advance": "تقديم",
+      "cancel": "إلغاء",
+      "partnerRef": "رقم عمل الشريك",
+      "save": "حفظ",
+      "exportCsv": "تنزيل CSV",
+      "createShipment": "إنشاء شحنة",
+      "markDelivered": "تعليم كمُسلَّم"
+    },
+    "itemStatus": {
+      "pending": "قيد الانتظار",
+      "printed": "مطبوع",
+      "rejected": "مرفوض"
+    },
     "empty": "لا توجد مهام في هذه الحالة."
+  },
+  "funnel": {
+    "title": "تفعيل المطاعم الجديدة",
+    "period": "الفترة",
+    "lastDays": "آخر {{count}} يوم",
+    "empty": "لا توجد تسجيلات في هذه الفترة.",
+    "registered": "سجّل",
+    "firstProduct": "أضاف منتجاً",
+    "menuReady": "القائمة جاهزة (3+ منتجات)",
+    "tables": "أضاف طاولات",
+    "firstOrder": "أول طلب",
+    "firstPaid": "أول طلب مدفوع",
+    "activeLast7d": "تلقّى طلبات في آخر 7 أيام",
+    "median": "متوسط الوقت من التسجيل حتى أول طلب",
+    "minutes": "{{count}} دقيقة",
+    "colRestaurant": "المطعم",
+    "colContact": "التواصل",
+    "colItems": "المنتجات",
+    "colTables": "الطاولات",
+    "colOrders": "الطلبات",
+    "colSignedUp": "التسجيل"
   }
 }

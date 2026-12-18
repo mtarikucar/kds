@@ -195,7 +195,8 @@
       "partial": "{{ok}} product(s) added, {{fail}} failed.",
       "noneCreated": "No products could be added.",
       "failedTitle": "Products that could not be added"
-    }
+    },
+    "welcomeImportFree": "Your first menu import is free: upload your menu and check the list before saving."
   },
   "media": {
     "title": "AI Studio",

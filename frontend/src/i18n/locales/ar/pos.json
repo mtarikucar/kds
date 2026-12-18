@@ -104,7 +104,12 @@
     "selectDifferentCategory": "اختر فئة مختلفة أو أضف منتجات جديدة",
     "clearSearch": "مسح البحث",
     "decrease": "إنقاص",
-    "increase": "زيادة"
+    "increase": "زيادة",
+    "emptyMenuTitle": "قائمتك فارغة",
+    "emptyMenuOwner": "أضف بعض المنتجات (أو ابدأ بقائمة نموذجية) لاستقبال أول طلب.",
+    "emptyMenuStaff": "اطلب من مديرك إضافة القائمة.",
+    "emptyMenuQuickSetup": "إعداد سريع",
+    "emptyMenuAdd": "أضف منتجات"
   },
   "payment": {
     "title": "الدفع",

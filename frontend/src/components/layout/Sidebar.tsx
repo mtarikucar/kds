@@ -32,6 +32,7 @@ import {
 import { UserRole, PlanFeatures } from '../../types';
 import { useAuthStore } from '../../store/authStore';
 import { useUiStore } from '../../store/uiStore';
+import { useSetupProgress } from '../../features/onboarding/setupApi';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useLogout } from '../../features/auth/authApi';
 import { useEnterDemo } from '../../features/demo';
@@ -289,6 +290,8 @@ interface SidebarProps {
   isRTL?: boolean;
 }
 
+const NEW_TENANT_FOLDED_SECTIONS = ['operation', 'planAndAccess'];
+
 const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
   const { t, i18n } = useTranslation('common');
   const user = useAuthStore((state) => state.user);
@@ -296,8 +299,13 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
     isSidebarCollapsed,
     toggleSidebar,
     collapsedSections,
-    toggleSection,
+    setSectionCollapsed,
   } = useUiStore();
+  // A restaurant that hasn't taken its first order yet sees the advanced
+  // sections folded by default, so the menu shows what matters on day one
+  // (orders, menu, tables). Any explicit open/close by the user wins.
+  const { data: setupProgress } = useSetupProgress();
+  const foldAdvanced = !!setupProgress && !setupProgress.ready;
   const { hasFeature, hasIntegration } = useSubscription();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const demoMode = useAuthStore((state) => state.demoMode);
@@ -422,8 +430,10 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
         )}
         <div className="space-y-4">
           {visibleSections.map((section) => {
-            const isCollapsed =
-              !section.alwaysOpen && !isSidebarCollapsed && collapsedSections[section.id];
+            const sectionCollapsed =
+              collapsedSections[section.id] ??
+              (foldAdvanced && NEW_TENANT_FOLDED_SECTIONS.includes(section.id));
+            const isCollapsed = !section.alwaysOpen && !isSidebarCollapsed && sectionCollapsed;
             const showHeader = !isSidebarCollapsed && !section.alwaysOpen;
 
             return (
@@ -431,7 +441,7 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
                 {showHeader && (
                   <button
                     type="button"
-                    onClick={() => toggleSection(section.id)}
+                    onClick={() => setSectionCollapsed(section.id, !sectionCollapsed)}
                     className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 transition-colors"
                     aria-expanded={!isCollapsed}
                   >

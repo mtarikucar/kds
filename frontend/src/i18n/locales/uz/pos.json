@@ -104,7 +104,12 @@
     "selectDifferentCategory": "Boshqa kategoriyani tanlang yoki yangi mahsulotlar qo'shing",
     "clearSearch": "Qidiruvni tozalash",
     "decrease": "Kamaytirish",
-    "increase": "Ko'paytirish"
+    "increase": "Ko'paytirish",
+    "emptyMenuTitle": "Menyungiz hali bo'sh",
+    "emptyMenuOwner": "Birinchi buyurtmani olish uchun bir nechta mahsulot qo'shing (yoki namuna menyu bilan boshlang).",
+    "emptyMenuStaff": "Menyuni qo'shishni rahbaringizdan so'rang.",
+    "emptyMenuQuickSetup": "Tezkor sozlash",
+    "emptyMenuAdd": "Mahsulot qo'shish"
   },
   "payment": {
     "title": "To'lov",

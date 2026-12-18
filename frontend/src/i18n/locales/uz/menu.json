@@ -195,7 +195,8 @@
       "partial": "{{ok}} ta mahsulot qo'shildi, {{fail}} tasi qo'shilmadi.",
       "noneCreated": "Hech qanday mahsulot qo'shilmadi.",
       "failedTitle": "Qo'shib bo'lmagan mahsulotlar"
-    }
+    },
+    "welcomeImportFree": "Birinchi menyu importi bepul: menyuni yuklang va saqlashdan oldin ro'yxatni tekshiring."
   },
   "media": {
     "title": "AI-studiya",

@@ -423,12 +423,15 @@ export interface MenuImportCommitSummary {
   failures: { category: string; product: string; reason: string }[];
 }
 
-/** Whether the backend has an AI key wired — gates the Import tab visibility. */
+/**
+ * Whether the backend has an AI key wired — gates the Import tab visibility —
+ * and whether this restaurant still has its one free onboarding import.
+ */
 export const useMenuImportStatus = () =>
   useQuery({
     queryKey: ["menu-import-status"],
     queryFn: async () => {
-      const response = await api.get<{ configured: boolean }>(
+      const response = await api.get<{ configured: boolean; welcomeAvailable?: boolean }>(
         "/menu/import/status",
       );
       return response.data;

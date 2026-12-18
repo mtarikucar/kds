@@ -17,7 +17,11 @@
     "enterFailed": "Demoni boshlab bo‘lmadi",
     "banner": "Siz demo rejimidasiz — namunaviy restoranni ko‘rib chiqyapsiz. O‘zgarishlar har kuni tiklanadi.",
     "startTour": "Tanishtiruv turini boshlash",
-    "exit": "Hisobimga qaytish"
+    "exit": "Hisobimga qaytish",
+    "signUp": "O'z restoranimni bepul ochish",
+    "publicFailed": "Demoni hozir ochib bo'lmadi.",
+    "retry": "Qayta urinish",
+    "opening": "Demo restoran ochilmoqda…"
   },
   "actionableErrors": {
     "saveAndContinue": "Saqlash va davom etish",
@@ -430,7 +434,7 @@
       "unmatched": "moslanmagan"
     },
     "setupChecklist": {
-      "title": "Restoraningizni sozlang",
+      "title": "Biznesingizni rivojlantiring (ixtiyoriy)",
       "items": {
         "branch": "Kamida bitta filial yarating",
         "kds": "Oshxona displeyini ulang",
@@ -625,7 +629,7 @@
     "logoutSuccessful": "Muvaffaqiyatli chiqildi",
     "googleLoginSuccessful": "Google orqali muvaffaqiyatli kirildi",
     "appleLoginSuccessful": "Apple orqali muvaffaqiyatli kirildi",
-    "registrationSuccessful": "Ro'yxatdan o'tish muvaffaqiyatli. Iltimos, kiring.",
+    "registrationSuccessful": "Hisobingiz ochildi. Xush kelibsiz!",
     "passwordResetLinkSent": "Parolni tiklash havolasi emailingizga yuborildi",
     "passwordResetSuccessful": "Parol muvaffaqiyatli tiklandi. Iltimos, yangi parol bilan kiring.",
     "passwordChangedSuccessfully": "Parol muvaffaqiyatli o'zgartirildi",
@@ -934,7 +938,8 @@
     "floorPlan": "Zal rejasi",
     "reactivateUser": "Foydalanuvchini qayta faollashtirish",
     "userReactivated": "Foydalanuvchi qayta faollashtirildi",
-    "userReactivateFailed": "Foydalanuvchini qayta faollashtirib bo'lmadi"
+    "userReactivateFailed": "Foydalanuvchini qayta faollashtirib bo'lmadi",
+    "addManyTables": "Barcha stollarni birdaniga qo'shing"
   },
   "qrDesigner": {
     "quickColorThemes": "Tez rang temalari",
@@ -1545,5 +1550,53 @@
     "ios": "Bosh ekranga qo'shing: Ulashish, so'ng \"Bosh ekranga qo'shish\"ni bosing. To'liq ekranda stollar bilan ochiladi.",
     "install": "O'rnatish",
     "close": "Yopish"
+  },
+  "support": {
+    "button": "Yordam",
+    "title": "Keling, birga sozlaymiz",
+    "subtitle": "Haqiqiy inson telefonda bepul yordam beradi.",
+    "call": "Bizga qo'ng'iroq qiling",
+    "callMe": "Menga qo'ng'iroq qiling",
+    "callMeHint": "Hisobingizdagi raqamga qo'ng'iroq qilamiz",
+    "callRequested": "Rahmat! Tez orada ro'yxatdagi raqamingizga qo'ng'iroq qilamiz.",
+    "callRequestedShort": "Qo'ng'iroq so'rovi qabul qilindi",
+    "callRequestFailed": "Yuborib bo'lmadi. Iltimos, bizga qo'ng'iroq qiling.",
+    "helpCenter": "Yordam markazi",
+    "whatsappText": "Salom, HummyTummy'ni sozlashda yordam kerak."
+  },
+  "firstSteps": {
+    "title": "Birinchi qadamlar",
+    "progress": "{{total}} tadan {{done}} tasi bajarildi",
+    "hide": "Yashirish",
+    "menu": "Menyungizga kamida 3 ta mahsulot qo'shing",
+    "menuCount": "Hozircha {{count}} ta mahsulot",
+    "menuCtaSetup": "Tezkor sozlash",
+    "menuCta": "Menyuni ochish",
+    "tables": "Stollaringizni qo'shing (QR kodlar avtomatik yaratiladi)",
+    "tablesCta": "Stol qo'shish",
+    "order": "Sinov buyurtmasini bering va oshxona ekranida ko'ring",
+    "orderCta": "Kassani ochish",
+    "qr": "QR menyungizni telefoningizda oching",
+    "qrCta": "QR'ni ko'rsatish",
+    "qrHelp": "Telefon kamerasi bilan skanerlang. Mehmonlaringiz stolda aynan shuni ko'radi.",
+    "qrOpen": "Shu yerda ochish",
+    "qrDone": "Ochdim",
+    "team": "Xodimlaringizni qo'shing (ofitsiant, oshxona)",
+    "teamCta": "Xodim qo'shish"
+  },
+  "firstOrderCoach": {
+    "close": "Yopish",
+    "title": "Birinchi sinov buyurtmangiz",
+    "step1": "Stolni tanlang yoki olib ketishni tanlang.",
+    "step2": "Qo'shish uchun bir nechta mahsulotga bosing.",
+    "step3": "Buyurtmani oshxonaga yuboradigan tugmani bosing.",
+    "openPos": "Kassani ochish",
+    "kitchenTitle": "Mana u oshxona ekranida",
+    "kitchenBody": "Oshxona bu yerda tayyorligini belgilaydi, ofitsiant darhol ko'radi. Bu ekranni oshxonadagi planshetda oching.",
+    "finish": "Tushundim",
+    "doneTitle": "Birinchi buyurtmangiz keldi!",
+    "doneBody": "U allaqachon oshxona ekraniga tushdi. Qarab ko'ring.",
+    "openKitchen": "Oshxona ekranini ochish",
+    "later": "Keyinroq"
   }
 }

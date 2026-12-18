@@ -117,5 +117,47 @@
       "title": "You're All Set!",
       "content": "Congratulations! You've completed the tour. You're now ready to start managing your restaurant. If you need help, check the documentation or contact support."
     }
+  },
+  "quickSetup": {
+    "skip": "Skip for now",
+    "stepOf": "Step {{current}} of {{total}}",
+    "typeTitle": "Welcome! What kind of place do you run?",
+    "typeHint": "We prepare a ready-to-try setup for you. You can change everything later.",
+    "types": {
+      "cafe": "Cafe",
+      "restaurant": "Restaurant",
+      "fastfood": "Fast food / Burger",
+      "kebab": "Kebab / Pide",
+      "bakery": "Bakery / Patisserie",
+      "bar": "Bar / Pub"
+    },
+    "menuTitle": "How shall we add your menu?",
+    "menuExists": "Your menu already has {{count}} items.",
+    "menuPhoto": "Upload a photo or PDF of my menu",
+    "menuPhotoHint": "AI reads it; you check the list before saving.",
+    "firstFree": "First one free",
+    "menuSample": "Start with a sample menu",
+    "menuSampleHint": "{{count}} typical {{type}} items to try orders with; edit prices later.",
+    "menuManual": "I will type it myself",
+    "back": "Back",
+    "next": "Continue",
+    "tablesTitle": "How many tables do you have?",
+    "tablesExist": "You already have {{count}} tables.",
+    "tablesHint": "Each table gets its own QR menu code. Choose 0 if you only do takeaway or delivery.",
+    "fewer": "Fewer",
+    "more": "More",
+    "create": "Set up my restaurant",
+    "failed": "Something went wrong. Please try again.",
+    "doneTitle": "Your restaurant is ready",
+    "doneProducts": "{{count}} menu items added",
+    "doneTables": "{{count}} tables with QR codes",
+    "doneKitchen": "Kitchen screen ready",
+    "nextPhoto": "Next: upload your menu photo. Then place a test order.",
+    "nextManual": "Next: add a few items to your menu. Then place a test order.",
+    "nextOrder": "Next: place a test order and watch it reach the kitchen.",
+    "ctaPhoto": "Upload menu photo",
+    "ctaManual": "Add menu items",
+    "ctaOrder": "Place a test order",
+    "toDashboard": "Go to dashboard"
   }
 }

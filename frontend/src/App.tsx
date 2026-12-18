@@ -153,6 +153,10 @@ const ReservationsPage = lazyWithReload(
 );
 
 // Onboarding (lazy-loaded)
+const DemoEntryPage = lazyWithReload(() => import("./pages/onboarding/DemoEntryPage"));
+const QuickSetupPage = lazyWithReload(
+  () => import("./pages/onboarding/QuickSetupPage"),
+);
 const WelcomePage = lazyWithReload(
   () => import("./pages/onboarding/WelcomePage"),
 );
@@ -349,6 +353,8 @@ function App() {
           BroadcastChannel in the same browser/app, so it needs no login. */}
           <Route path="/customer-display" element={<CustomerDisplayPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          {/* Try the product without an account (shared demo restaurant). */}
+          <Route path="/demo" element={<DemoEntryPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
@@ -389,6 +395,17 @@ function App() {
             element={
               <ProtectedRoute>
                 <WelcomePage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Quick setup (full-screen): business type → menu → tables →
+          test order. New owners land here right after sign-up. */}
+          <Route
+            path="/setup"
+            element={
+              <ProtectedRoute>
+                <QuickSetupPage />
               </ProtectedRoute>
             }
           />

@@ -92,6 +92,25 @@ describe('useDemo', () => {
     expect(navigateMock).toHaveBeenCalledWith('/dashboard');
   });
 
+  it('enterDemo without an account uses the public entry; leaving signs the visitor out', async () => {
+    useAuthStore.getState().logout();
+    postMock.mockResolvedValueOnce({ data: demoSession });
+    const { result } = renderHook(() => ({ e: useEnterDemo(), x: useExitDemo() }), { wrapper });
+
+    await act(async () => {
+      await result.current.e.enterDemo();
+    });
+    expect(postMock).toHaveBeenCalledWith('/auth/demo-session/public');
+    expect(useAuthStore.getState().demoMode).toBe(true);
+
+    act(() => result.current.x.exitDemo('/register'));
+    const auth = useAuthStore.getState();
+    expect(auth.demoMode).toBe(false);
+    expect(auth.user).toBeNull();
+    expect(auth.isAuthenticated).toBe(false);
+    expect(navigateMock).toHaveBeenLastCalledWith('/register');
+  });
+
   it('enterDemo returns false and stays on the real session when the API fails', async () => {
     postMock.mockRejectedValueOnce(new Error('boom'));
     const { result } = renderHook(() => useEnterDemo(), { wrapper });

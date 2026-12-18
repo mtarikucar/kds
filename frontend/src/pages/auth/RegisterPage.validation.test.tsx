@@ -12,9 +12,9 @@ import { UserRole } from '../../types';
  * schema itself:
  *
  *  - review F5: the "restaurant required" refine attached its error to
- *    ['restaurantName'], a field that is not rendered for staff roles — a
- *    staff submit with no tenant silently did nothing. The error must land on
- *    ['tenantId'] (the select staff actually see).
+ *    ['restaurantName'], a field that is not rendered for staff — a staff
+ *    submit with no tenant silently did nothing. The error must land on
+ *    ['tenantId'] (the restaurant-address field staff actually see).
  *  - review F7: the FE schema only enforced min(8) while the backend requires
  *    lower+upper+digit — a "valid" form died on an untranslated English
  *    class-validator message. The FE regex must mirror the backend rule.
@@ -30,6 +30,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, fallback?: any) => (typeof fallback === 'string' ? fallback : key),
   }),
+  Trans: ({ defaults }: any) => <span>{defaults}</span>,
 }));
 
 const registerUser = vi.fn();
@@ -128,6 +129,10 @@ function renderRegister() {
   );
 }
 
+const REQUIRED = 'This field is required';
+const OWNER_SUBMIT = 'Open my free account';
+const STAFF_SUBMIT = 'Send join request';
+
 function fillCommonFields(password = 'Password1') {
   fireEvent.change(screen.getByLabelText('auth:register.email'), {
     target: { value: 'person@x.com' },
@@ -141,41 +146,31 @@ function fillCommonFields(password = 'Password1') {
   fireEvent.change(screen.getByLabelText('auth:register.lastName'), {
     target: { value: 'Person' },
   });
-  fireEvent.change(screen.getByLabelText('Telefon'), {
+  fireEvent.change(screen.getByLabelText('Mobile phone'), {
     target: { value: '+905551234567' },
   });
-  fireEvent.click(screen.getByLabelText('terms'));
 }
 
 beforeEach(() => vi.clearAllMocks());
 
 describe('RegisterPage staff tenant validation (review F5)', () => {
-  it('shows the role-required error ON THE TENANT SELECT for a staff role with no restaurant chosen', async () => {
+  it('shows the required error ON THE RESTAURANT ADDRESS for staff with no restaurant chosen', async () => {
     renderRegister();
-    fireEvent.change(screen.getByLabelText('auth:register.role'), {
-      target: { value: UserRole.WAITER },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join as staff' }));
     fillCommonFields();
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
+    fireEvent.click(screen.getByRole('button', { name: STAFF_SUBMIT }));
 
-    // Not a silent no-op anymore: the submit is blocked AND the message is
-    // visible next to the field the staff user actually sees.
-    await waitFor(() =>
-      expect(screen.getByText('auth:register.roleRequired')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(REQUIRED)).toBeInTheDocument());
     expect(registerUser).not.toHaveBeenCalled();
-    // The error sits inside the tenant select's wrapper, not a phantom
-    // restaurant-name field.
-    const select = screen.getByLabelText('auth:register.selectRestaurant');
-    expect(select.parentElement?.textContent).toContain('auth:register.roleRequired');
+    const address = screen.getByLabelText('auth:register.selectRestaurant');
+    expect(address.parentElement?.textContent).toContain(REQUIRED);
   });
 
   it('submits cleanly once the staff user picks a restaurant', async () => {
     renderRegister();
-    fireEvent.change(screen.getByLabelText('auth:register.role'), {
-      target: { value: UserRole.WAITER },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join as staff' }));
     fillCommonFields();
+    fireEvent.change(screen.getByLabelText('Your job'), { target: { value: UserRole.KITCHEN } });
     // Staff type the restaurant's address; the lookup is debounced.
     fireEvent.change(screen.getByLabelText('auth:register.selectRestaurant'), {
       target: { value: 'burger-joint' },
@@ -183,23 +178,24 @@ describe('RegisterPage staff tenant validation (review F5)', () => {
     await waitFor(() =>
       expect(screen.getByText('auth:register.restaurantFound')).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
+    fireEvent.click(screen.getByRole('button', { name: STAFF_SUBMIT }));
 
     await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
-    expect(registerUser.mock.calls[0][0].tenantId).toBe('t2');
+    const payload = registerUser.mock.calls[0][0];
+    expect(payload.tenantId).toBe('t2');
+    expect(payload.role).toBe(UserRole.KITCHEN);
+    expect(payload.restaurantName).toBeUndefined();
   });
 
-  it('still attaches the error to the restaurant-name input for the ADMIN role', async () => {
+  it('attaches the error to the business-name input for an owner', async () => {
     renderRegister();
-    fillCommonFields(); // default role: ADMIN, restaurantName left empty
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
+    fillCommonFields(); // owner path, business name left empty
+    fireEvent.click(screen.getByRole('button', { name: OWNER_SUBMIT }));
 
-    await waitFor(() =>
-      expect(screen.getByText('auth:register.roleRequired')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(REQUIRED)).toBeInTheDocument());
     expect(registerUser).not.toHaveBeenCalled();
-    const nameInput = screen.getByLabelText('auth:register.restaurantName');
-    expect(nameInput.parentElement?.textContent).toContain('auth:register.roleRequired');
+    const nameInput = screen.getByLabelText('Business name');
+    expect(nameInput.parentElement?.textContent).toContain(REQUIRED);
   });
 });
 
@@ -209,10 +205,10 @@ describe('RegisterPage password complexity (review F7)', () => {
     async (badPassword) => {
       renderRegister();
       fillCommonFields(badPassword);
-      fireEvent.change(screen.getByLabelText('auth:register.restaurantName'), {
+      fireEvent.change(screen.getByLabelText('Business name'), {
         target: { value: 'My Diner' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
+      fireEvent.click(screen.getByRole('button', { name: OWNER_SUBMIT }));
 
       await waitFor(() =>
         expect(
@@ -228,10 +224,10 @@ describe('RegisterPage password complexity (review F7)', () => {
   it('accepts a password meeting the backend rule (lower+upper+digit)', async () => {
     renderRegister();
     fillCommonFields('Password1');
-    fireEvent.change(screen.getByLabelText('auth:register.restaurantName'), {
+    fireEvent.change(screen.getByLabelText('Business name'), {
       target: { value: 'My Diner' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'auth:register.submit' }));
+    fireEvent.click(screen.getByRole('button', { name: OWNER_SUBMIT }));
 
     await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
   });
