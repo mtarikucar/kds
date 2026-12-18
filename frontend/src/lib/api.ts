@@ -25,6 +25,8 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // without this the interceptor refused the request and visitors saw the
   // free core only, with no product prices.
   "/v1/catalog/pricing",
+  // Founder package card (public price list + store), same reason.
+  "/v1/catalog/founder-offer",
   "/branches",
   "/me",
   // Subscriptions, plan usage and invoices are tenant-level (one per tenant,

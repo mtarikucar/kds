@@ -232,7 +232,7 @@ import HealthPage from "./features/health/HealthPage";
 import WebhooksPage from "./features/webhooks/WebhooksPage";
 import PartnerKeysPage from "./features/partner-keys/PartnerKeysPage";
 import CallerFeedPage from "./features/caller/CallerFeedPage";
-import LicensePage from "./features/licensing/LicensePage";
+import LicenseRedirect from "./features/licensing/LicenseRedirect";
 import FeatureGate from "./components/subscriptions/FeatureGate";
 import UpsellCard from "./components/subscriptions/UpsellCard";
 import { UpdateDialog } from "./components/UpdateDialog";
@@ -938,8 +938,10 @@ function App() {
                 </FeatureGate>
               }
             />
-            {/* v2.8.88: top-level Plan & Erişim page — plan + quota + active add-ons. */}
-            <Route path="/admin/license" element={<LicensePage />} />
+            {/* "Paketim" now lives as a tab of the store hub, next to the
+                packages it is bought from. A ?kupon= link still lands on the
+                packages tab with the code applied. */}
+            <Route path="/admin/license" element={<LicenseRedirect />} />
             <Route
               path="/admin/license/renewal/:cycleId"
               element={<RenewalPage />}

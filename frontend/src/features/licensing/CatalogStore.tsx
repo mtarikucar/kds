@@ -8,7 +8,9 @@ import {
   formatCents,
   PricingProduct,
   useCatalogPricing,
+  useFounderOffer,
 } from './licensingApi';
+import PackageCards, { PackageKey } from './PackageCards';
 import { cyclePriceCents, yearlySavingCents } from '../../lib/monthlyPrice';
 import { usePurchaseAddOnViaCheckout } from '../marketplace/marketplaceApi';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
@@ -23,6 +25,11 @@ const KIND_ORDER = [
   'credit',
   'service',
 ] as const;
+
+/** Kinds listed as add-ons under the package cards. The licence is a card. */
+const LIST_KINDS = ['module', 'integration', 'capacity'] as const;
+/** Bought rarely, after a module: folded under one "Kontör ve hizmetler". */
+const EXTRA_KINDS = new Set(['credit', 'service']);
 
 /** Kinds you can hold more than one of, so they get a quantity stepper. */
 const COUNTABLE_KINDS = new Set(['capacity', 'credit']);
@@ -98,6 +105,7 @@ function initialCoupon(): string {
 const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   const { t } = useTranslation(['licensing', 'common']);
   const { data: products, isLoading } = useCatalogPricing();
+  const { data: founderOffer } = useFounderOffer();
   const { license, snapshot } = useEntitlements();
   const purchase = usePurchaseAddOnViaCheckout();
   const [busy, setBusy] = useState(false);
@@ -174,6 +182,24 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     }
     return by;
   }, [products]);
+
+  const isSoon = (product: PricingProduct) =>
+    snapshot?.purchasability?.[product.code]?.reason === 'ADDON_PREORDER_ONLY' ||
+    !!product.preorder;
+  const listGroups = new Map<string, PricingProduct[]>();
+  const soonProducts: PricingProduct[] = [];
+  const extraProducts: PricingProduct[] = [];
+  for (const kind of KIND_ORDER) {
+    if (kind === 'license') continue;
+    for (const product of grouped.get(kind) ?? []) {
+      if (isSoon(product)) soonProducts.push(product);
+      else if (EXTRA_KINDS.has(kind)) extraProducts.push(product);
+      else {
+        if (!listGroups.has(kind)) listGroups.set(kind, []);
+        listGroups.get(kind)!.push(product);
+      }
+    }
+  }
 
   // Arriving from an upsell ("buy Personnel to continue") should land with that
   // line already ticked — the customer already said what they wanted.
@@ -369,6 +395,40 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
   const setQty = (code: string, qty: number) =>
     setPicked((prev) => ({ ...prev, [code]: Math.max(1, Math.min(99, qty)) }));
 
+  const extrasOpen = extraProducts.some(
+    (p) => p.code === focusCode || p.code in picked,
+  );
+
+  // The coupon box stays folded unless a code is in play: most buyers never
+  // have one, and an empty "Kupon kodu" field reads as "you are missing a
+  // discount". The founder package applies its own code from its card.
+  const [couponOpen, setCouponOpen] = useState(() => !!initialCoupon());
+
+  const scrollToBill = () =>
+    document
+      .getElementById('catalog-bill')
+      ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+
+  const founderBlocked =
+    !needsLicence || (intervalLocked && currentInterval === 'monthly');
+
+  const selectPackage = (key: PackageKey) => {
+    if (key === 'licence') {
+      setPicked((prev) => ({ ...prev, [LICENCE_CODE]: 1 }));
+    } else if (key === 'founder' && founderOffer) {
+      setPickedInterval('annual');
+      setPicked((prev) => {
+        const next = { ...prev };
+        for (const code of founderOffer.bundleCodes) next[code] = 1;
+        return next;
+      });
+      setCoupon(founderOffer.code);
+      setCouponInput(founderOffer.code);
+      setCouponOpen(true);
+    }
+    scrollToBill();
+  };
+
   const pay = async () => {
     if (billLines.length === 0 || !consentGiven) return;
     setBusy(true);
@@ -388,102 +448,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
     }
   };
 
-  if (isLoading) {
-    return <div className="p-6 text-sm text-gray-500">{t('common:loading')}</div>;
-  }
-
-  if (grouped.size === 0) {
-    return (
-      <div className="space-y-3">
-        <p className="text-sm text-gray-500">{t('licensing:store.empty')}</p>
-        {/* Second render site, and not optional: a tenant whose filtered
-            catalog is empty takes this branch and would otherwise never see
-            that Semt is coming. */}
-        <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
-          <SemtComingSoonRow />
-        </ul>
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      {/* ── The checklist ───────────────────────────────────────────── */}
-      <div className="space-y-6">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          {t('licensing:store.checklistHint')}
-        </p>
-
-        <div className="space-y-1">
-          <div
-            role="radiogroup"
-            aria-label={t('licensing:store.interval.label')}
-            className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800"
-          >
-            {(['annual', 'monthly'] as const).map((value) => {
-              const active = interval === value;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  data-testid={`interval-${value}`}
-                  disabled={intervalLocked && !active}
-                  onClick={() => !intervalLocked && setPickedInterval(value)}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    active
-                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400'
-                  }`}
-                >
-                  {t(`licensing:store.interval.${value}`)}
-                  {value === 'annual' && (
-                    <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                      {yearlySaving > 0
-                        ? t('licensing:store.interval.saving', {
-                            amount: formatCents(yearlySaving),
-                          })
-                        : t('licensing:store.interval.savingGeneric')}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          {intervalLocked && (
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t('licensing:store.interval.locked')}
-            </p>
-          )}
-          {monthly && (
-            <p
-              data-testid="monthly-note"
-              className="text-xs text-gray-600 dark:text-gray-400"
-            >
-              {t('licensing:store.interval.monthlyNote')}
-            </p>
-          )}
-        </div>
-
-        {/* Said once, here, rather than on each gated row. Repeated per line it
-            was noise — it appeared on products the tenant already owns, and it
-            kept promising to add a licence that was already on the bill. When
-            it becomes relevant the licence shows up as a real line, labelled. */}
-        {needsLicence && (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-            {t('licensing:store.licenceFirst')}
-          </p>
-        )}
-
-        {KIND_ORDER.filter((k) => grouped.has(k)).map((kind) => (
-          <section key={kind}>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              {t(`licensing:store.kind.${kind}`)}
-            </h2>
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
-              {kind === 'integration' && <SemtComingSoonRow />}
-              {grouped.get(kind)!.map((product) => {
+  const renderRow = (product: PricingProduct) => {
                 // Credits and extra branches are bought repeatedly; a module is
                 // owned once, so owning it takes it off the menu.
                 const repeatable = COUNTABLE_KINDS.has(product.kind);
@@ -677,10 +642,159 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                     </label>
                   </li>
                 );
-              })}
+  };
+
+  if (isLoading) {
+    return <div className="p-6 text-sm text-gray-500">{t('common:loading')}</div>;
+  }
+
+  if (grouped.size === 0) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-gray-500">{t('licensing:store.empty')}</p>
+        {/* Second render site, and not optional: a tenant whose filtered
+            catalog is empty takes this branch and would otherwise never see
+            that Semt is coming. */}
+        <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+          <SemtComingSoonRow />
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      {/* ── The checklist ───────────────────────────────────────────── */}
+      <div className="space-y-6">
+        <div className="space-y-1">
+          <div
+            role="radiogroup"
+            aria-label={t('licensing:store.interval.label')}
+            className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800"
+          >
+            {(['annual', 'monthly'] as const).map((value) => {
+              const active = interval === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  data-testid={`interval-${value}`}
+                  disabled={intervalLocked && !active}
+                  onClick={() => !intervalLocked && setPickedInterval(value)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    active
+                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100'
+                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400'
+                  }`}
+                >
+                  {t(`licensing:store.interval.${value}`)}
+                  {value === 'annual' && (
+                    <span className="ml-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                      {yearlySaving > 0
+                        ? t('licensing:store.interval.saving', {
+                            amount: formatCents(yearlySaving),
+                          })
+                        : t('licensing:store.interval.savingGeneric')}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {intervalLocked && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              {t('licensing:store.interval.locked')}
+            </p>
+          )}
+          {monthly && (
+            <p
+              data-testid="monthly-note"
+              className="text-xs text-gray-600 dark:text-gray-400"
+            >
+              {t('licensing:store.interval.monthlyNote')}
+            </p>
+          )}
+        </div>
+
+        {needsLicence && (products?.length ?? 0) > 0 && (
+          <PackageCards
+            products={products ?? []}
+            interval={interval}
+            founder={founderOffer}
+            current="free"
+            founderDisabled={founderBlocked}
+            onSelect={selectPackage}
+            ctaLabel={(key) => t(`licensing:packages.cta.${key}`)}
+          />
+        )}
+        {!needsLicence && (
+          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            {t('licensing:packages.activeNote')}
+          </p>
+        )}
+
+        <div>
+          <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {t('licensing:store.addonsTitle')}
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {t('licensing:store.checklistHint')}
+          </p>
+        </div>
+
+        {/* Said once, here, rather than on each gated row. Repeated per line it
+            was noise — it appeared on products the tenant already owns, and it
+            kept promising to add a licence that was already on the bill. When
+            it becomes relevant the licence shows up as a real line, labelled. */}
+        {needsLicence && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+            {t('licensing:store.licenceFirst')}
+          </p>
+        )}
+
+        {LIST_KINDS.filter((k) => (listGroups.get(k)?.length ?? 0) > 0 || k === 'integration').map((kind) => (
+          <section key={kind}>
+            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              {t(`licensing:store.kind.${kind}`)}
+            </h2>
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+              {kind === 'integration' && <SemtComingSoonRow />}
+              {(listGroups.get(kind) ?? []).map(renderRow)}
             </ul>
           </section>
         ))}
+
+        {/* Not deliverable yet. Kept apart so the buyable list above reads as
+            "what I can have today", the way competitors list only what ships. */}
+        {soonProducts.length > 0 && (
+          <section data-testid="catalog-soon">
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              {t('licensing:store.soonTitle')}
+            </h2>
+            <p className="mb-2 text-xs text-gray-500">{t('licensing:store.soonHint')}</p>
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+              {soonProducts.map(renderRow)}
+            </ul>
+          </section>
+        )}
+
+        {/* Credits and one-off services are bought rarely and only after a
+            module; folded so they do not compete with the packages. */}
+        {extraProducts.length > 0 && (
+          <details
+            className="group rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+            open={extrasOpen}
+          >
+            <summary className="cursor-pointer select-none px-4 py-3 text-sm font-medium text-gray-700 dark:text-gray-300">
+              {t('licensing:store.extrasTitle')}
+            </summary>
+            <ul className="divide-y divide-gray-100 border-t border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+              {extraProducts.map(renderRow)}
+            </ul>
+          </details>
+        )}
 
         {/* On a phone the bill sits below the whole catalog, so ticking a line
             gives no feedback until you scroll past every section. Mirrors the POS
@@ -772,6 +886,15 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
           </ul>
         )}
 
+        {!couponOpen && !coupon ? (
+          <button
+            type="button"
+            onClick={() => setCouponOpen(true)}
+            className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {t('licensing:store.coupon.have')}
+          </button>
+        ) : (
         <div className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-800">
           <label
             htmlFor="catalog-coupon"
@@ -828,6 +951,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             </p>
           )}
         </div>
+        )}
 
         <div className="border-t border-gray-200 pt-3 dark:border-gray-800">
           <div className="flex items-center justify-between">

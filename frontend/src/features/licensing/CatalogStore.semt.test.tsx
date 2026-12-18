@@ -19,6 +19,7 @@ vi.mock('./licensingApi', async () => {
   return {
     ...actual,
     useCatalogPricing: () => ({ data: products, isLoading: false }),
+    useFounderOffer: () => ({ data: null }),
   };
 });
 

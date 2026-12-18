@@ -62,12 +62,13 @@
     "monthlyNote": "Bu yenileme bir aylık dönemi kapsar; ödeme kayıtlı kartınızdan çekilir."
   },
   "store": {
-    "title": "Mağaza",
-    "subtitle": "İhtiyacınız olan modülü tek tek satın alın.",
+    "title": "Paketler",
+    "subtitle": "Paketinizi seçin, ihtiyacınız olan modülü ekleyin.",
     "tabs": {
-      "catalog": "Katalog",
+      "catalog": "Paketler",
       "hardware": "Donanım",
-      "orders": "Siparişler"
+      "orders": "Donanım siparişlerim",
+      "plan": "Paketim"
     },
     "kind": {
       "license": "Lisans",
@@ -82,11 +83,11 @@
     "perYear": "/yıl",
     "oneTime": "tek seferlik",
     "untilDate": "{{date}} tarihine kadar",
-    "licenceFirst": "Ücretli modüller için önce lisans gerekir — bir tanesini seçtiğinizde lisans adisyona otomatik eklenir.",
+    "licenceFirst": "Ek modüller lisansla çalışır. Bir modül seçtiğinizde lisans sepete kendiliğinden eklenir.",
     "empty": "Bu kategoride ürün yok.",
-    "checklistHint": "İstediğiniz kalemleri işaretleyin — toplamı anında görün, hepsini tek ödemeyle alın.",
-    "billTitle": "Adisyon",
-    "billEmpty": "Henüz kalem seçilmedi.",
+    "checklistHint": "İstediğiniz modülü işaretleyin; toplam sağdaki sepette görünür, hepsini tek ödemeyle alırsınız. Lisans gerekiyorsa sepete kendiliğinden eklenir.",
+    "billTitle": "Sepetiniz",
+    "billEmpty": "Sepetiniz boş. Yukarıdan bir paket seçin ya da modül işaretleyin.",
     "total": "Toplam",
     "payTotal": "{{amount}} öde",
     "paying": "Yönlendiriliyor…",
@@ -121,7 +122,8 @@
       "coupon_exhausted": "Bu kuponun kontenjanı doldu.",
       "coupon_already_used": "Bu kuponu daha önce kullandınız.",
       "coupon_not_applicable": "Kurucu paket için Lisans, Paket Servis Entegrasyonları ve Gelişmiş Rapor birlikte seçilmeli.",
-      "coupon_yearly_only": "Bu kupon yalnızca yıllık ödemede geçerlidir."
+      "coupon_yearly_only": "Bu kupon yalnızca yıllık ödemede geçerlidir.",
+      "have": "Kupon kodum var"
     },
     "perMonth": "/ay",
     "thenPerMonth": "sonra {{monthly}}/ay",
@@ -142,7 +144,11 @@
       "cta": "Ücretsiz ön kayıt bırak",
       "done": "Ön kaydınız alındı",
       "retry": "Gönderilemedi, tekrar deneyin"
-    }
+    },
+    "addonsTitle": "Ek modüller",
+    "soonTitle": "Yakında",
+    "soonHint": "Henüz satışta değil. Ücretsiz ön kayıt bırakırsanız açıldığında haber veririz.",
+    "extrasTitle": "Kontör paketleri ve hizmetler"
   },
   "invoices": {
     "title": "Faturalar",
@@ -220,6 +226,47 @@
       "pending_monthly": "{{date}} tarihinden itibaren aylık ödeyeceksiniz; her ay kayıtlı kartınızdan çekilir. O güne kadar mevcut yıllık dönem sürer.",
       "needsCard": "Aylık ödeme için kayıtlı kart gerekir.",
       "monthlyOffWarning": "Otomatik yenileme kapalı: aylık ödemede hizmet, ödenen ayın sonunda ({{date}}) durur."
+    }
+  },
+  "packages": {
+    "current": "Şu anki paketiniz",
+    "kdv": "KDV dahil",
+    "activeNote": "Lisansınız aktif. Aşağıdan istediğiniz modülü ekleyebilirsiniz; fiyatlar yenileme tarihinize göre orantılı hesaplanır. Sahip olduklarınızı ve yenileme tarihinizi \"Paketim\" sekmesinde görürsünüz.",
+    "cta": {
+      "free": "Ücretsiz kullan",
+      "licence": "Lisansı sepete ekle",
+      "founder": "Kurucu paketi sepete ekle"
+    },
+    "publicCta": {
+      "free": "Ücretsiz başla",
+      "licence": "Hesap aç, lisansı al",
+      "founder": "Hesap aç, kurucu paketi al"
+    },
+    "free": {
+      "title": "Ücretsiz",
+      "tagline": "Restoranınızı hemen çalıştırın.",
+      "forever": "Süresiz, kart gerekmez",
+      "unlimited": "Sınırsız kullanıcı, masa, ürün ve sipariş"
+    },
+    "licence": {
+      "title": "Lisans",
+      "tagline": "Destek, güncelleme ve ek modüller için.",
+      "everythingFree": "Ücretsiz paketteki her şey",
+      "support": "Öncelikli destek",
+      "efatura": "Kendi e-Fatura entegratörünüzle bağlantı",
+      "updates": "Tüm güncellemeler ve günlük yedekleme",
+      "unlocks": "Stok, rezervasyon, personel, entegrasyon gibi ek modülleri açar"
+    },
+    "founder": {
+      "badge": "En avantajlı",
+      "title": "Kurucu Paket",
+      "tagline": "İlk {{count}} işletmeye özel, {{date}} tarihine kadar.",
+      "yearlyOnly": "liste fiyatı · yalnızca yıllık ödeme",
+      "licence": "Lisanstaki her şey",
+      "preorderPart": "Platform onayları tamamlanınca hesabınızda otomatik açılır",
+      "extra": "İsteğe bağlı: {{name}} {{price}} (liste {{list}})",
+      "renewal": "2. yıl yenileme {{amount}}.",
+      "remaining": "Kalan kontenjan: {{count}}."
     }
   }
 }

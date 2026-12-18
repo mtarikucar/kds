@@ -13,6 +13,9 @@ vi.mock('../hardware-store/StorePage', () => ({
 vi.mock('../hardware-store/HardwareOrdersListPage', () => ({
   default: () => <div>ORDERS_PAGE</div>,
 }));
+vi.mock('../licensing/LicensePage', () => ({
+  default: () => <div>PLAN_PAGE</div>,
+}));
 
 import StoreHubPage from './StoreHubPage';
 

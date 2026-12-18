@@ -540,7 +540,7 @@
     },
     "storeHub": {
       "title": "Mağaza",
-      "subtitle": "Eklentiler, donanım ve siparişlerin tek yerden.",
+      "subtitle": "Paketiniz, ek modüller, donanım ve siparişleriniz tek yerde.",
       "tabs": {
         "addons": "Eklentiler",
         "hardware": "Donanım",
@@ -1098,7 +1098,7 @@
     "youSave": "Tasarruf",
     "endsOn": "Bitiş",
     "dayFreeTrial": "Çekirdek süresiz ücretsiz",
-    "subtitle": "Paket yok. Çekirdek ücretsiz; sadece kullandığınız modülü ödersiniz.",
+    "subtitle": "Çekirdek her zaman ücretsiz. Destek ve ek modüller için lisans ya da avantajlı Kurucu Paket.",
     "freeCore": {
       "title": "Ücretsiz çekirdek",
       "subtitle": "Lisans bile gerekmez. Sınırsız kullanıcı, masa, ürün ve sipariş.",

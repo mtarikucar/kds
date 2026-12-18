@@ -86,7 +86,7 @@ function OwnedRow({ item, monthly }: { item: OwnedProduct; monthly: boolean }) {
   );
 }
 
-const LicensePage = () => {
+const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
   const { t } = useTranslation(['licensing', 'common']);
   const navigate = useNavigate();
   const { license, owned, credits, renewal, isLoading, snapshot } = useEntitlements();
@@ -105,7 +105,8 @@ const LicensePage = () => {
   const creditRows = Object.entries(credits).filter(([, v]) => v > 0);
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className={embedded ? 'space-y-6' : 'space-y-6 p-4 md:p-6'}>
+      {!embedded && (
       <header>
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
           {t('licensing:page.title')}
@@ -114,6 +115,7 @@ const LicensePage = () => {
           {t('licensing:page.subtitle')}
         </p>
       </header>
+      )}
 
       {/* The renewal banner comes first when one is open: it is the only
           thing on this page with a deadline attached. */}

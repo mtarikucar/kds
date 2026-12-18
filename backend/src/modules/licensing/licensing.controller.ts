@@ -25,7 +25,7 @@ import { RenewalCycleService } from "./renewal-cycle.service";
 import { TenantInvoiceService } from "../checkout/tenant-invoice.service";
 import { anchorDateFor, daysBetweenUtc } from "./anniversary";
 import { cyclePriceCents, effectiveMonthlyPriceCents } from "./monthly-price";
-import { applyRenewalCoupon } from "../checkout/coupons";
+import { applyRenewalCoupon, FOUNDER_COUPON } from "../checkout/coupons";
 import { CartQuote, PricedLine } from "../checkout/checkout.types";
 
 /**
@@ -291,6 +291,52 @@ export class LicensingController {
           preorder: isPreorderOnly(r.code),
         };
       }),
+    };
+  }
+
+  /**
+   * The founder ("Kurucu") package as a package, not as a coupon code.
+   *
+   * The storefront used to hide the launch offer behind a coupon field: a
+   * buyer had to know the word KURUCU and tick exactly the three right lines
+   * before the price appeared. Competitors (Adisyo, Menulux) sell packages as
+   * cards with one button, so the store and the public price list now render
+   * this as a card. Terms come from FOUNDER_COUPON, the same object checkout
+   * prices from; `remaining` counts paid redemptions the way the quote does.
+   * Null once the offer can no longer be bought.
+   */
+  @Get("catalog/founder-offer")
+  @Public()
+  @ApiOperation({
+    summary: "Founder package terms and remaining slots (public)",
+  })
+  async founderOffer() {
+    const c = FOUNDER_COUPON;
+    if (Date.now() >= c.validUntil.getTime()) return { offer: null };
+    let redeemed = 0;
+    try {
+      const rows = await this.prisma.$queryRaw<{ tenantId: string }[]>`
+        SELECT DISTINCT "tenantId" FROM checkout_intents
+         WHERE status IN ('succeeded', 'provisioned')
+           AND upper(btrim("cartJson"->>'couponCode')) = ${c.code}`;
+      redeemed = rows.length;
+    } catch {
+      // The card is advertising; the quote still enforces the limit.
+      redeemed = 0;
+    }
+    const remaining = Math.max(0, c.maxRedemptions - redeemed);
+    if (remaining === 0) return { offer: null };
+    return {
+      offer: {
+        code: c.code,
+        bundleCodes: c.bundleCodes,
+        bundleCents: c.bundleCents,
+        extras: c.extras,
+        renewalBundleCents: c.renewalBundleCents ?? null,
+        validUntil: c.validUntil.toISOString(),
+        maxRedemptions: c.maxRedemptions,
+        remaining,
+      },
     };
   }
 

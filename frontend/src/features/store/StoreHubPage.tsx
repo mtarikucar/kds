@@ -1,14 +1,22 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Store, Puzzle, Cpu, Truck } from 'lucide-react';
+import { Store, Puzzle, Cpu, Truck, ShieldCheck } from 'lucide-react';
 import CatalogStore from '../licensing/CatalogStore';
 import StorePage from '../hardware-store/StorePage';
 import HardwareOrdersListPage from '../hardware-store/HardwareOrdersListPage';
+import LicensePage from '../licensing/LicensePage';
 
-type Tab = 'catalog' | 'hardware' | 'orders';
-const TABS: Tab[] = ['catalog', 'hardware', 'orders'];
-const TAB_ICON: Record<Tab, typeof Cpu> = { catalog: Puzzle, hardware: Cpu, orders: Truck };
+type Tab = 'catalog' | 'plan' | 'hardware' | 'orders';
+const TABS: Tab[] = ['catalog', 'plan', 'hardware', 'orders'];
+const TAB_ICON: Record<Tab, typeof Cpu> = {
+  catalog: Puzzle,
+  plan: ShieldCheck,
+  hardware: Cpu,
+  orders: Truck,
+};
+/** Old links (onboarding checklist, branches page) still say ?tab=addons. */
+const TAB_ALIAS: Record<string, Tab> = { addons: 'catalog', license: 'plan' };
 
 /**
  * Consolidated "Mağaza" hub — one home for the add-on marketplace, the hardware
@@ -19,7 +27,8 @@ const TAB_ICON: Record<Tab, typeof Cpu> = { catalog: Puzzle, hardware: Cpu, orde
 export default function StoreHubPage() {
   const { t } = useTranslation(['common', 'licensing']);
   const [params, setParams] = useSearchParams();
-  const raw = params.get('tab') as Tab | null;
+  const rawParam = params.get('tab');
+  const raw = (rawParam && (TAB_ALIAS[rawParam] ?? rawParam)) as Tab | null;
   // A `?sku=` deeplink (the public landing "Sipariş ver" CTA → /admin/store?sku=)
   // is the hardware store's SKU bridge: StorePage's mount effect reads ?sku=,
   // auto-adds the product (or redirects services to the detail page). It only
@@ -61,7 +70,7 @@ export default function StoreHubPage() {
           </h1>
           <p className="text-sm text-slate-500">
             {t('hummytummy.storeHub.subtitle', {
-              defaultValue: 'Eklentiler, donanım ve siparişlerin tek yerden.',
+              defaultValue: 'Paketiniz, ek modüller, donanım ve siparişleriniz tek yerde.',
             })}
           </p>
         </div>
@@ -93,6 +102,7 @@ export default function StoreHubPage() {
       {/* Active tab */}
       <div>
         {tab === 'catalog' && <CatalogStore focusCode={params.get('focus') ?? undefined} />}
+        {tab === 'plan' && <LicensePage embedded />}
         {tab === 'hardware' && <StorePage embedded />}
         {tab === 'orders' && <HardwareOrdersListPage embedded />}
       </div>
