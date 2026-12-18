@@ -165,14 +165,14 @@ export default function MenuBoardPage() {
 
   if (!menu) {
     return (
-      <div className={`flex h-screen w-screen items-center justify-center ${bg}`}>
+      <div className={`flex h-dvh w-screen items-center justify-center ${bg}`}>
         <p className="text-3xl">{error ?? 'Menü yükleniyor…'}</p>
       </div>
     );
   }
 
   return (
-    <div className={`flex h-screen w-screen flex-col overflow-hidden ${bg}`} style={{ cursor: 'none' }}>
+    <div className={`flex h-dvh w-screen flex-col overflow-hidden ${bg}`} style={{ cursor: 'none' }}>
       <header className="flex items-center justify-between px-[3vw] py-[2vh]">
         <h1 className="text-[3.2vw] font-extrabold tracking-tight">{menu.tenant.name}</h1>
         <div className="text-right">
