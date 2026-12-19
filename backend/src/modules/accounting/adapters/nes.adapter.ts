@@ -112,7 +112,9 @@ export class NesAdapter implements AccountingAdapter {
       }));
     } catch (err: any) {
       if (err?.response?.status === 404) return [];
-      this.logger.warn(`NES alias lookup failed for ${vkn}: ${err?.message ?? err}`);
+      this.logger.warn(
+        `NES alias lookup failed for ${vkn}: ${err?.message ?? err}`,
+      );
       return null;
     }
   }

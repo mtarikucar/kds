@@ -43,7 +43,9 @@ describe("NesAdapter", () => {
 
   it("e-Arşiv upload goes to the live host with Bearer + multipart fields", async () => {
     const { adapter, http } = withHttp();
-    http.post.mockResolvedValue({ data: { uuid: "u-1", documentNumber: "HT1" } });
+    http.post.mockResolvedValue({
+      data: { uuid: "u-1", documentNumber: "HT1" },
+    });
     const out = await adapter.pushInvoice("k1", "", {
       ...invoice,
       eDocumentType: "EARSIVFATURA",
@@ -72,7 +74,9 @@ describe("NesAdapter", () => {
           },
         };
       return {
-        data: { aliases: [{ alias: "urn:mail:defaultpk@buyer.com", type: "PK" }] },
+        data: {
+          aliases: [{ alias: "urn:mail:defaultpk@buyer.com", type: "PK" }],
+        },
       };
     });
     http.post.mockResolvedValue({ data: { uuid: "u-2" } });
@@ -83,8 +87,12 @@ describe("NesAdapter", () => {
     });
     const [url, form] = http.post.mock.calls[0];
     expect(url).toBe("https://apitest.nes.com.tr/einvoice/v1/uploads/document");
-    expect((form as FormData).get("SenderAlias")).toBe("urn:mail:defaultgb@test.com");
-    expect((form as FormData).get("ReceiverAlias")).toBe("urn:mail:defaultpk@buyer.com");
+    expect((form as FormData).get("SenderAlias")).toBe(
+      "urn:mail:defaultgb@test.com",
+    );
+    expect((form as FormData).get("ReceiverAlias")).toBe(
+      "urn:mail:defaultpk@buyer.com",
+    );
   });
 
   it("e-Fatura fails loudly when the seller has no sender alias", async () => {
@@ -99,17 +107,25 @@ describe("NesAdapter", () => {
   it("throws when the upload response has no UUID", async () => {
     const { adapter, http } = withHttp();
     http.post.mockResolvedValue({ data: {} });
-    await expect(adapter.pushInvoice("k1", "", invoice)).rejects.toThrow(/UUID/);
+    await expect(adapter.pushInvoice("k1", "", invoice)).rejects.toThrow(
+      /UUID/,
+    );
   });
 
   it("cancelInvoice posts the uuid list and never throws", async () => {
     const { adapter, http } = withHttp();
     http.post.mockResolvedValueOnce({ data: {} });
-    expect(await adapter.cancelInvoice("k1", "", "u-1")).toEqual({ success: true });
-    expect(http.post.mock.calls[0][0]).toBe(`${NES_LIVE_API_URL}/earchive/v1/invoices/cancel`);
+    expect(await adapter.cancelInvoice("k1", "", "u-1")).toEqual({
+      success: true,
+    });
+    expect(http.post.mock.calls[0][0]).toBe(
+      `${NES_LIVE_API_URL}/earchive/v1/invoices/cancel`,
+    );
     expect(http.post.mock.calls[0][1]).toEqual({ uuids: ["u-1"] });
 
-    http.post.mockRejectedValueOnce({ response: { status: 422, data: { message: "İptal süresi geçti" } } });
+    http.post.mockRejectedValueOnce({
+      response: { status: 422, data: { message: "İptal süresi geçti" } },
+    });
     const out = await adapter.cancelInvoice("k1", "", "u-1");
     expect(out.success).toBe(false);
     expect(out.error).toMatch(/İptal süresi geçti/);
@@ -119,7 +135,9 @@ describe("NesAdapter", () => {
     const { adapter, http } = withHttp();
     http.get.mockResolvedValueOnce({ data: {} });
     expect(await adapter.testConnection({ apiKey: "k1" })).toBe(true);
-    expect(http.get.mock.calls[0][0]).toBe(`${NES_LIVE_API_URL}/general/v1/management/creditsummary`);
+    expect(http.get.mock.calls[0][0]).toBe(
+      `${NES_LIVE_API_URL}/general/v1/management/creditsummary`,
+    );
     http.get.mockRejectedValueOnce({ response: { status: 401 } });
     expect(await adapter.testConnection({ apiKey: "bad" })).toBe(false);
   });
@@ -127,14 +145,23 @@ describe("NesAdapter", () => {
   it("getRemainingCredits subtracts used and expired credits", async () => {
     const { adapter, http } = withHttp();
     http.get.mockResolvedValue({
-      data: { totalDefinedCount: 500, totalUsedCount: 120, totalExpiredUnUsedCount: 30 },
+      data: {
+        totalDefinedCount: 500,
+        totalUsedCount: 120,
+        totalExpiredUnUsedCount: 30,
+      },
     });
-    expect(await adapter.getRemainingCredits("k1", "")).toEqual({ remaining: 350, used: 120 });
+    expect(await adapter.getRemainingCredits("k1", "")).toEqual({
+      remaining: 350,
+      used: 120,
+    });
   });
 
   it("isRegisteredEFaturaUser: aliases → true, 404 → false, other error → null", async () => {
     const { adapter, http } = withHttp();
-    http.get.mockResolvedValueOnce({ data: { aliases: [{ alias: "urn:mail:x", type: "PK" }] } });
+    http.get.mockResolvedValueOnce({
+      data: { aliases: [{ alias: "urn:mail:x", type: "PK" }] },
+    });
     expect(await adapter.isRegisteredEFaturaUser("k1", "", "1")).toBe(true);
     http.get.mockRejectedValueOnce({ response: { status: 404 } });
     expect(await adapter.isRegisteredEFaturaUser("k1", "", "1")).toBe(false);

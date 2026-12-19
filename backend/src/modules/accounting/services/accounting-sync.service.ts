@@ -489,7 +489,10 @@ export class AccountingSyncService {
     settings: any,
     taxId: string,
   ): Promise<boolean | null> {
-    if (!(adapter instanceof NilveraAdapter) && !(adapter instanceof NesAdapter))
+    if (
+      !(adapter instanceof NilveraAdapter) &&
+      !(adapter instanceof NesAdapter)
+    )
       return null;
     try {
       const credentials = this.getCredentials(
