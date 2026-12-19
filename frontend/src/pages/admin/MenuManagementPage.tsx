@@ -12,6 +12,7 @@ import {
   Plus,
   Sparkles,
   Store,
+  Languages,
   Trash2,
 } from "lucide-react";
 import {
@@ -21,9 +22,12 @@ import {
   useUpdateCategory,
   useDeleteCategory,
   useDeleteProduct,
+  useAutoTranslateMenu,
 } from "../../features/menu/menuApi";
+import MenuTranslationsEditor from "../../components/menu/MenuTranslationsEditor";
 import {
   Category,
+  MenuTextTranslations,
   Product,
   ModifierGroup,
   Modifier,
@@ -96,6 +100,7 @@ const MenuManagementPage = () => {
   // quota-consuming parse + manual edits.
   const [importDirty, setImportDirty] = useState(false);
   const { data: menuImportStatus } = useMenuImportStatus();
+  const autoTranslate = useAutoTranslateMenu();
   // Deep link from quick setup / e-mails: /admin/menu?import=photo|source|manual
   // opens that way in straight away (then drops the param so a reload or
   // back-navigation doesn't reopen it).
@@ -168,6 +173,8 @@ const MenuManagementPage = () => {
     useUpdateModifier();
   const { mutate: deleteModifier } = useDeleteModifier();
 
+  const [categoryTranslations, setCategoryTranslations] =
+    useState<MenuTextTranslations>(null);
   const categoryForm = useForm<CategoryFormData>({
     resolver: zodResolver(categorySchema),
   });
@@ -181,9 +188,11 @@ const MenuManagementPage = () => {
         displayOrder: category.displayOrder,
         virtualBrandId: category.virtualBrandId ?? "",
       });
+      setCategoryTranslations(category.translations ?? null);
     } else {
       setEditingCategory(null);
       categoryForm.reset({});
+      setCategoryTranslations(null);
     }
     setCategoryModalOpen(true);
   };
@@ -229,7 +238,11 @@ const MenuManagementPage = () => {
 
   const handleCategorySubmit = (form: CategoryFormData) => {
     // An empty brand pick means "main brand" (null), not an invalid id.
-    const data = { ...form, virtualBrandId: form.virtualBrandId || null };
+    const data = {
+      ...form,
+      virtualBrandId: form.virtualBrandId || null,
+      translations: categoryTranslations ?? null,
+    };
     // Double-submit guard: Enter + click (or two quick clicks) while the
     // first mutation is in flight would create the category twice.
     if (isSavingCategory) return;
@@ -417,6 +430,19 @@ const MenuManagementPage = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {menuImportStatus?.configured !== false && (
+            <Button
+              variant="outline"
+              onClick={() => autoTranslate.mutate({})}
+              disabled={autoTranslate.isPending || !(products ?? []).length}
+              title={t("translations.autoHint")}
+            >
+              <Languages className="mr-1.5 h-4 w-4" />
+              {autoTranslate.isPending
+                ? t("translations.autoRunning")
+                : t("translations.autoButton")}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => setHappyOpen(true)}>
             <Clock className="mr-1.5 h-4 w-4" />
             {t("priceRules.happyOpen")}
@@ -651,6 +677,11 @@ const MenuManagementPage = () => {
               </select>
             </label>
           )}
+          <MenuTranslationsEditor
+            value={categoryTranslations}
+            onChange={setCategoryTranslations}
+            withDescription={false}
+          />
           <div className="flex gap-3">
             <Button
               type="button"

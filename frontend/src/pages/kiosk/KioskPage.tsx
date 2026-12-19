@@ -314,7 +314,7 @@ export default function KioskPage() {
         onClose={() => setSelected(null)}
         product={selected}
         primaryColor={primary}
-        secondaryColor={menu?.settings.secondaryColor ?? '#F3F4F6'}
+        secondaryColor={menu?.settings.secondaryColor ?? '#1F2937'}
         showImages={!!menu?.settings.showImages}
         showDescription
         showPrices

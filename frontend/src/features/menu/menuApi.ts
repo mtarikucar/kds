@@ -535,3 +535,40 @@ export const useCommitMenuImport = () => {
     },
   });
 };
+
+/**
+ * One-click menu translation (product + category names/descriptions into the
+ * QR menu languages). Fills only missing translations; hand-edited ones stay.
+ */
+export const useAutoTranslateMenu = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (opts?: { overwrite?: boolean }) => {
+      const response = await api.post<{
+        languages: string[];
+        productsUpdated: number;
+        categoriesUpdated: number;
+        skipped: number;
+      }>("/menu/translations/auto", { overwrite: !!opts?.overwrite }, {
+        // A large menu is several model calls.
+        timeout: 10 * 60 * 1000,
+      });
+      return response.data;
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      toast.success(
+        i18n.t("menu:translations.autoDone", {
+          products: res.productsUpdated,
+          categories: res.categoriesUpdated,
+        }),
+      );
+    },
+    onError: (error) => {
+      toast.error(
+        getApiErrorMessage(error, i18n.t("menu:translations.autoFailed")),
+      );
+    },
+  });
+};

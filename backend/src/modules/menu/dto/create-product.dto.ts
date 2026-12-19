@@ -8,6 +8,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -131,6 +132,17 @@ export class CreateProductDto {
   @IsOptional()
   @MaxLength(5000)
   ingredients?: string;
+
+  // Name/description in other QR menu languages:
+  // { en: { name, description }, ru: {...}, ... }. Sanitised in the service
+  // (unknown languages/fields dropped, text capped); null clears them.
+  @ApiPropertyOptional({
+    example: { en: { name: "Lentil soup", description: "Daily, hot" } },
+    nullable: true,
+  })
+  @IsOptional()
+  @IsObject()
+  translations?: Record<string, { name?: string; description?: string }> | null;
 
   // Schema is Decimal(14, 2) since the Task 8 widening (was Decimal(10, 2);
   // that old ceiling is exactly what money-column-bounds.const.ts guards

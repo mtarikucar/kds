@@ -201,7 +201,10 @@
       "disablePlatform": "{{name}} entegrasyonunu devre dışı bırak",
       "enableAutoAccept": "{{name}} için otomatik onayı etkinleştir",
       "disableAutoAccept": "{{name}} için otomatik onayı devre dışı bırak"
-    }
+    },
+    "priceMarkup": "Platform fiyat farkı",
+    "priceMarkupDescription": "Bu platformdaki menü fiyatlarınız bu oranda yüksek gönderilir. Kendi sitenizden ve QR menünüzden sipariş veren müşteri daha ucuza alır.",
+    "priceMarkupExample": "100 ₺'lik ürün platformda {{price}} ₺"
   },
   "autoSave": {
     "idle": "Değişiklik yok",

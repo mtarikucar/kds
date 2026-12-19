@@ -211,6 +211,7 @@ export class DeliveryConfigService {
           remoteRestaurantId: dto.remoteRestaurantId,
           autoAccept: dto.autoAccept ?? false,
           environment: dto.environment ?? "production",
+          priceMarkupPercent: dto.priceMarkupPercent ?? 0,
           // Scalar FK (this create uses the unchecked-input shape with a scalar
           // tenantId, so branchId must be scalar too). null/undefined leaves it
           // unset so the "first active branch" fallback applies.
@@ -259,6 +260,9 @@ export class DeliveryConfigService {
     if (dto.autoAccept !== undefined) data.autoAccept = dto.autoAccept;
     if (dto.notifySound !== undefined) data.notifySound = dto.notifySound;
     if (dto.environment !== undefined) data.environment = dto.environment;
+    if (dto.priceMarkupPercent !== undefined) {
+      data.priceMarkupPercent = dto.priceMarkupPercent;
+    }
     // branchId is a nullable relation FK (onDelete: SetNull) — assigning null
     // clears the override and restores the "first active branch" fallback.
     if (dto.branchId !== undefined) {

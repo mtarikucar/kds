@@ -2,6 +2,9 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
   IsBoolean,
   IsIn,
+  IsInt,
+  Max,
+  Min,
   IsObject,
   IsOptional,
   IsString,
@@ -49,4 +52,13 @@ export class UpdatePlatformConfigDto {
   @IsOptional()
   @IsIn(["production", "sandbox"])
   environment?: "production" | "sandbox";
+
+  // Channel pricing: % added to the restaurant's own price on this platform's
+  // menu (0-100), so the restaurant's own site stays cheaper.
+  @ApiPropertyOptional({ minimum: 0, maximum: 100 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  priceMarkupPercent?: number;
 }

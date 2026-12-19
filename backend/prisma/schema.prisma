@@ -447,6 +447,9 @@ model Category {
   id           String  @id @default(uuid())
   name         String
   description  String?
+  // Name/description in other menu languages for the QR menu:
+  // { "en": { "name": "...", "description": "..." }, "ru": {...}, ... }
+  translations Json?
   displayOrder Int     @default(0)
   isActive     Boolean @default(true)
 
@@ -509,6 +512,9 @@ model Product {
   // Customer-facing "içindekiler" (contents/ingredients) shown on the QR menu.
   // Distinct from the internal Recipe (stock-item deduction, not customer-facing).
   ingredients  String?
+  // Name/description in other menu languages for the QR menu:
+  // { "en": { "name": "...", "description": "..." }, "ru": {...}, ... }
+  translations Json?
   price        Decimal     @db.Decimal(14, 2)
   // Unit COST of the finished product (what it costs to make/buy), distinct
   // from `price` (retail sell price). Drives at-cost inventory valuation,
@@ -3350,6 +3356,12 @@ model DeliveryPlatformConfig {
   // simulator stamps), so a tenant can validate the full ingest→KDS→print
   // pipeline without touching production / a live platform account.
   environment String @default("production") // "production" | "sandbox"
+
+  // Channel pricing: the menu pushed to this platform is priced this many
+  // percent above the restaurant's own price (covers the platform's
+  // commission), so ordering from the restaurant's own site/QR menu is
+  // cheaper. 0 = same price everywhere.
+  priceMarkupPercent Int @default(0)
 
   // Multi-branch routing: which branch receives this platform's orders. NULL
   // keeps the legacy "first active branch" fallback. A tenant running the same

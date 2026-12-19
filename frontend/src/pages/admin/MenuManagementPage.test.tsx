@@ -40,6 +40,7 @@ vi.mock("../../features/menu/menuApi", () => ({
   useDeleteCategory: () => ({ mutate: vi.fn() }),
   useDeleteProduct: () => ({ mutate: vi.fn() }),
   useMenuImportStatus: () => ({ data: { configured: true } }),
+  useAutoTranslateMenu: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("../../features/modifiers/modifiersApi", () => ({

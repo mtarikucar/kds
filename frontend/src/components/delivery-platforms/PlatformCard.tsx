@@ -126,6 +126,9 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
     config?.remoteRestaurantId || '',
   );
   const [autoAccept, setAutoAccept] = useState(config?.autoAccept ?? true);
+  const [priceMarkupPercent, setPriceMarkupPercent] = useState<number>(
+    config?.priceMarkupPercent ?? 0,
+  );
   const [branchId, setBranchId] = useState<string | null>(
     config?.branchId ?? null,
   );
@@ -177,6 +180,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
         autoAccept,
         branchId,
         environment,
+        priceMarkupPercent,
       });
     } else {
       if (!config.isEnabled && !hasCredentials) {
@@ -201,6 +205,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
         autoAccept,
         branchId,
         environment,
+        priceMarkupPercent,
       });
     } else {
       // Only send credentials when the operator actually edited a credential
@@ -215,6 +220,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
         autoAccept,
         branchId,
         environment,
+        priceMarkupPercent,
       });
     }
     setHasChanges(false);
@@ -430,6 +436,46 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
                 }`}
               />
             </button>
+          </div>
+
+          {/* Channel pricing — platform menu priced above the own site */}
+          <div className="py-2">
+            <label
+              htmlFor={`markup-${platform}`}
+              className="text-sm font-medium text-slate-700"
+            >
+              {t('onlineOrders.priceMarkup')}
+            </label>
+            <p className="text-xs text-slate-500">
+              {t('onlineOrders.priceMarkupDescription')}
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-sm text-slate-500">%</span>
+              <input
+                id={`markup-${platform}`}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                step={1}
+                value={priceMarkupPercent}
+                onChange={(e) => {
+                  const n = Math.round(Number(e.target.value));
+                  setPriceMarkupPercent(
+                    Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0,
+                  );
+                  setHasChanges(true);
+                }}
+                className="w-24 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+              />
+              {priceMarkupPercent > 0 && (
+                <span className="text-xs text-slate-500">
+                  {t('onlineOrders.priceMarkupExample', {
+                    price: Math.ceil(100 * (1 + priceMarkupPercent / 100) * 2) / 2,
+                  })}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Branch selector — which branch receives this platform's orders */}
