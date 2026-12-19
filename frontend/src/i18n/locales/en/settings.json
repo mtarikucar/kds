@@ -929,5 +929,34 @@
     "howTo": "Copy the link from “Ask for reviews” in your Google Business Profile. Leave empty to print no QR.",
     "preview": "QR on the receipt",
     "invalid": "The link must start with https://."
+  },
+  "customDomain": {
+    "title": "Your own domain",
+    "description": "Open your menu and ordering page on your own address, like menu.yourrestaurant.com.",
+    "inputLabel": "Domain",
+    "inputHint": "A subdomain is recommended (starting with menu. or order.). You need to own the domain at a registrar.",
+    "connect": "Connect",
+    "saved": "Domain saved. Now add the DNS record.",
+    "saveFailed": "Could not save the domain",
+    "removeConfirm": "Disconnect {{domain}}? The menu at this address will stop working.",
+    "removed": "Domain disconnected",
+    "copied": "Copied",
+    "open": "Open",
+    "status": {
+      "PENDING": "Waiting for DNS",
+      "ACTIVE": "Live",
+      "FAILED": "Failed",
+      "NONE": "Not connected"
+    },
+    "dnsIntro": "Add this record in your domain registrar's DNS settings:",
+    "colType": "Type",
+    "colName": "Name (Host)",
+    "colValue": "Value (Target)",
+    "verifyHint": "Speeds up verification, optional.",
+    "apexHint": "This is a root domain; many registrars don't allow a CNAME there. Use a subdomain like menu.yourdomain.com.",
+    "waitHint": "After the record is added, the certificate is usually issued within 5-30 minutes and the address goes live. This page refreshes itself.",
+    "notReadyHint": "Saved. The HummyTummy team enables domain connections in a final step; you can add the DNS record now and the address goes live automatically once enabled.",
+    "checkNow": "Check now",
+    "remove": "Disconnect"
   }
 }

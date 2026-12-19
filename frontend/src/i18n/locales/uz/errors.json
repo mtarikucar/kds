@@ -47,7 +47,11 @@
     "PACKAGE_REQUIRED": "Faol paketingiz yo'q. Yangi buyurtma va o'zgartirishlar uchun Do'kondan paket tanlang; ochiq hisoblarni yopishingiz mumkin.",
     "DELIVERY_LOCATION_REQUIRED": "Yetkazib berish hududini tekshirish uchun yetkazish joyingizni ulashing.",
     "DELIVERY_OUT_OF_ZONE": "Bu manzil yetkazib berish hududidan tashqarida.",
-    "WHEEL_COOLDOWN": "Siz g'ildirakni allaqachon aylantirgansiz."
+    "WHEEL_COOLDOWN": "Siz g'ildirakni allaqachon aylantirgansiz.",
+    "DOMAIN_INVALID": "To'g'ri domen kiriting (masalan menu.restoraningiz.com).",
+    "DOMAIN_PLATFORM": "hummytummy.com manzillarini bu yerda ishlatib bo'lmaydi.",
+    "DOMAIN_TOO_LONG": "Domen juda uzun.",
+    "DOMAIN_TAKEN": "Bu domen boshqa biznesga ulangan."
   },
   "errors": {
     "title": "Xatolik",

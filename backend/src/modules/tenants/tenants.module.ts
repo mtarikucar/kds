@@ -1,6 +1,9 @@
 import { SetupReminderService } from "./setup-reminder/setup-reminder.service";
 import { TrialReminderService } from "./trial-reminder/trial-reminder.service";
 import { Module } from "@nestjs/common";
+import { CustomDomainController } from "./custom-domain/custom-domain.controller";
+import { CustomDomainService } from "./custom-domain/custom-domain.service";
+import { CloudflareSaasClient } from "./custom-domain/cloudflare-saas.client";
 import { SetupProgressController } from "./setup-progress/setup-progress.controller";
 import { SetupProgressService } from "./setup-progress/setup-progress.service";
 import { TenantsService } from "./tenants.service";
@@ -10,13 +13,19 @@ import { EntitlementsModule } from "../entitlements/entitlements.module";
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
-  controllers: [TenantsController, SetupProgressController],
+  controllers: [
+    TenantsController,
+    SetupProgressController,
+    CustomDomainController,
+  ],
   providers: [
     TenantsService,
     SetupReminderService,
     TrialReminderService,
     SetupProgressService,
+    CustomDomainService,
+    CloudflareSaasClient,
   ],
-  exports: [TenantsService, SetupProgressService],
+  exports: [TenantsService, SetupProgressService, CustomDomainService],
 })
 export class TenantsModule {}

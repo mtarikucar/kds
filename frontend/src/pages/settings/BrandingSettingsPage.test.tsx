@@ -30,6 +30,9 @@ vi.mock('../../i18n/config', () => ({ default: { t: (k: string) => k } }));
 vi.mock('../../components/settings/SubdomainSettings', () => ({
   default: () => <div data-testid="subdomain-settings" />,
 }));
+vi.mock('../../components/settings/CustomDomainSettings', () => ({
+  default: () => <div data-testid="custom-domain-settings" />,
+}));
 // SettingsSection: expose the manual-save button so onSave fires.
 vi.mock('../../components/settings/SettingsSection', () => ({
   SettingsSection: ({

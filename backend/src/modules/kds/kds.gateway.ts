@@ -1,3 +1,4 @@
+import { isCustomDomainOrigin } from "../../common/net/custom-domain-origins";
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -48,11 +49,22 @@ import { BranchGuard } from "../auth/guards/branch.guard";
     // `https://a.com, https://b.com` (with a leading space on the
     // second entry) still matches — bare split keeps the space and
     // silently fails the origin check.
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : ["http://localhost:5173"],
+    // Static list, plus restaurants' own domains (guest QR sockets from
+    // menu.restoran.com) which change at runtime.
+    origin: (
+      origin: string | undefined,
+      cb: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      const list = process.env.CORS_ORIGIN
+        ? process.env.CORS_ORIGIN.split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : ["http://localhost:5173"];
+      cb(
+        null,
+        !origin || list.includes(origin) || isCustomDomainOrigin(origin),
+      );
+    },
     credentials: true,
   },
   namespace: "/kds",
