@@ -59,6 +59,7 @@ describe("EfaturaKontorOrderService", () => {
     expect(email.sendEmail).toHaveBeenCalledTimes(1);
     const arg = email.sendEmail.mock.calls[0][0];
     expect(arg.template).toBe("efatura-kontor-order");
+    expect(arg.to).toBe("admin@hummytummy.com");
     expect(arg.subject).toContain("500 kontör");
     expect(arg.context.taxId).toBe("1234567890");
     expect(arg.context.charged).toBe("2628.00 TL (KDV dahil)");
