@@ -15,6 +15,7 @@ import {
   Matches,
   ArrayMinSize,
   ArrayMaxSize,
+  IsIn,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -157,6 +158,16 @@ export class CreateCustomerOrderDto {
   @IsString()
   @MaxLength(500)
   deliveryAddress?: string;
+
+  @ApiPropertyOptional({
+    enum: ["PICKUP"],
+    description:
+      "Online gel-al: tableless order the guest collects at the counter " +
+      "(stored as TAKEAWAY). Delivery keeps using type=DELIVERY.",
+  })
+  @IsOptional()
+  @IsIn(["PICKUP"])
+  fulfillment?: "PICKUP";
 
   @ApiProperty({ type: [CreateOrderItemDto] })
   @IsArray()

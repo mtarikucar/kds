@@ -313,6 +313,103 @@ describe("CustomerOrdersService.createOrder — guards", () => {
     });
   });
 
+  describe("delivery zone (teslimat alanı)", () => {
+    const deliveryDto = {
+      ...baseDto,
+      type: "DELIVERY",
+      customerPhone: "+905551112233",
+      customerName: "Ayşe",
+      deliveryAddress: "Atatürk Cad. No:5 D:3 Çankaya",
+    };
+    const zoneSettings = {
+      enableCustomerOrdering: true,
+      enableOnlineDelivery: true,
+      onlineDeliveryRadiusKm: 3,
+    };
+
+    it("asks for the delivery location when a radius is set", async () => {
+      tenantNoGeo({ latitude: 39.9, longitude: 32.8 });
+      posSettings.findByTenant.mockResolvedValue(zoneSettings);
+      const err = await svc.createOrder(deliveryDto).catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.getResponse()).toMatchObject({
+        errorCode: "DELIVERY_LOCATION_REQUIRED",
+      });
+    });
+
+    it("refuses an address outside the radius with the distance", async () => {
+      tenantNoGeo({ latitude: 39.9, longitude: 32.8 });
+      posSettings.findByTenant.mockResolvedValue(zoneSettings);
+      // ~11 km north.
+      const err = await svc
+        .createOrder({ ...deliveryDto, latitude: 40.0, longitude: 32.8 })
+        .catch((e) => e);
+      expect(err.getResponse()).toMatchObject({
+        errorCode: "DELIVERY_OUT_OF_ZONE",
+        deliveryZone: { radiusKm: 3 },
+      });
+      expect(err.getResponse().deliveryZone.distanceKm).toBeGreaterThan(10);
+    });
+
+    it("lets an address inside the radius through", async () => {
+      tenantNoGeo({ latitude: 39.9, longitude: 32.8 });
+      posSettings.findByTenant.mockResolvedValue(zoneSettings);
+      (prisma.branch.findFirst as any).mockResolvedValue(null);
+      await expect(
+        svc.createOrder({ ...deliveryDto, latitude: 39.91, longitude: 32.8 }),
+      ).rejects.toThrow(/no active branch/);
+    });
+
+    it("ignores the radius when the restaurant has no location on file", async () => {
+      tenantNoGeo();
+      posSettings.findByTenant.mockResolvedValue(zoneSettings);
+      (prisma.branch.findFirst as any).mockResolvedValue(null);
+      await expect(svc.createOrder(deliveryDto)).rejects.toThrow(
+        /no active branch/,
+      );
+    });
+  });
+
+  describe("online pickup (gel-al)", () => {
+    const pickupDto = {
+      ...baseDto,
+      fulfillment: "PICKUP",
+      customerPhone: "+905551112233",
+      customerName: "Mehmet",
+    };
+
+    it("is refused when the business has online pickup off", async () => {
+      tenantNoGeo();
+      await expect(svc.createOrder(pickupDto)).rejects.toThrow(
+        /gel-al siparişi almıyor/,
+      );
+    });
+
+    it("needs a name and a phone", async () => {
+      tenantNoGeo();
+      posSettings.findByTenant.mockResolvedValue({
+        enableCustomerOrdering: true,
+        enableOnlinePickup: true,
+      });
+      await expect(
+        svc.createOrder({ ...pickupDto, customerName: "" }),
+      ).rejects.toThrow(/ad ve telefon/);
+    });
+
+    it("skips the geofence and the tableless switch", async () => {
+      tenantNoGeo({ latitude: 39.9, longitude: 32.8 });
+      posSettings.findByTenant.mockResolvedValue({
+        enableCustomerOrdering: true,
+        enableOnlinePickup: true,
+        enableTablelessMode: false,
+      });
+      (prisma.branch.findFirst as any).mockResolvedValue(null);
+      await expect(svc.createOrder(pickupDto)).rejects.toThrow(
+        /no active branch/,
+      );
+    });
+  });
+
   describe("branch selection", () => {
     it("throws NotFound when the supplied tableId does not belong to the tenant", async () => {
       tenantNoGeo();

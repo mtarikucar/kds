@@ -16,7 +16,10 @@ import DeliveryCheckout from "../../components/qr-menu/DeliveryCheckout";
 import {
   emptyDeliveryInfo,
   isDeliveryInfoComplete,
+  isPickupInfoComplete,
+  distanceKm,
   type DeliveryInfo,
+  type FulfillmentMode,
 } from "../../components/qr-menu/deliveryCheckoutUtils";
 
 interface SubdomainCartPageProps {
@@ -52,7 +55,16 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
   const submitLockRef = useRef(false);
   // Own online delivery: guest at home picks "Paket" and gives name, phone
   // and address; no table, no geofence.
-  const [deliveryMode, setDeliveryMode] = useState(false);
+  // Gel-al ("pickup") is the same no-table shape minus the address.
+  const [mode, setMode] = useState<FulfillmentMode>("dineIn");
+  const deliveryMode = mode === "delivery";
+  // Delivery position, asked for only when the business limits its
+  // delivery area (teslimat alanı) — never the dine-in geofence fix.
+  const [deliveryCoords, setDeliveryCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [locatingDelivery, setLocatingDelivery] = useState(false);
   const [deliveryInfo, setDeliveryInfo] =
     useState<DeliveryInfo>(emptyDeliveryInfo);
 
@@ -110,6 +122,26 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
 
       const isDelivery =
         deliveryMode && !!menuData?.enableOnlineDelivery && !effectiveTableId;
+      const isPickup =
+        mode === "pickup" &&
+        !!menuData?.enableOnlinePickup &&
+        !effectiveTableId;
+      if (isPickup && !isPickupInfoComplete(deliveryInfo)) {
+        toast.error(t("delivery.pickupIncomplete"));
+        return;
+      }
+      const radiusKm = menuData?.onlineDeliveryRadiusKm ?? 0;
+      const origin = menuData?.deliveryOrigin ?? null;
+      if (isDelivery && radiusKm > 0 && origin) {
+        if (!deliveryCoords) {
+          toast.error(t("delivery.locationNeeded"));
+          return;
+        }
+        if (distanceKm(origin, deliveryCoords) > radiusKm) {
+          toast.error(t("errors:apiCodes.DELIVERY_OUT_OF_ZONE"));
+          return;
+        }
+      }
       if (isDelivery) {
         if (!isDeliveryInfoComplete(deliveryInfo)) {
           toast.error(t("delivery.incomplete"));
@@ -125,6 +157,7 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
 
       if (
         !isDelivery &&
+        !isPickup &&
         !effectiveTableId &&
         !menuData?.enableTablelessMode
       ) {
@@ -138,7 +171,14 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
       let orderLat = latitude;
       let orderLng = longitude;
 
-      if (!isDelivery && (orderLat === null || orderLng === null)) {
+      if (isDelivery) {
+        // The server measures the delivery area from this point.
+        orderLat = deliveryCoords?.latitude ?? null;
+        orderLng = deliveryCoords?.longitude ?? null;
+      } else if (isPickup) {
+        orderLat = null;
+        orderLng = null;
+      } else if (orderLat === null || orderLng === null) {
         const position = await getCurrentPosition();
         if (position) {
           orderLat = position.latitude;
@@ -171,7 +211,13 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
                 customerPhone: deliveryInfo.phone.trim(),
                 deliveryAddress: deliveryInfo.address.trim(),
               }
-            : {}),
+            : isPickup
+              ? {
+                  fulfillment: "PICKUP",
+                  customerName: deliveryInfo.name.trim(),
+                  customerPhone: deliveryInfo.phone.trim(),
+                }
+              : {}),
           sessionId,
           // Review C4: order-level notes were captured but silently dropped.
           notes: specialNotes.trim() || undefined,
@@ -227,7 +273,7 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
     >
       {menuData && (
         <>
-          {locationBlocked && !deliveryMode && items.length > 0 && (
+          {locationBlocked && mode === "dineIn" && items.length > 0 && (
             <div
               role="alert"
               className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
@@ -260,10 +306,11 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
           {!tableId &&
             items.length > 0 &&
             (menuData.enableOnlineDelivery ||
+              menuData.enableOnlinePickup ||
               menuData.whatsappOrderNumber) && (
               <DeliveryCheckout
-                deliveryMode={deliveryMode}
-                onDeliveryModeChange={setDeliveryMode}
+                mode={mode}
+                onModeChange={setMode}
                 info={deliveryInfo}
                 onInfoChange={setDeliveryInfo}
                 minOrder={menuData.onlineDeliveryMinOrder ?? 0}
@@ -273,6 +320,29 @@ const SubdomainCartPage: React.FC<SubdomainCartPageProps> = ({ subdomain }) => {
                 currency={menuData.tenant.currency || "TRY"}
                 specialNotes={specialNotes}
                 onlineEnabled={!!menuData.enableOnlineDelivery}
+                pickupEnabled={!!menuData.enableOnlinePickup}
+                deliveryFee={menuData.onlineDeliveryFee ?? 0}
+                freeOver={menuData.onlineDeliveryFreeOver ?? 0}
+                radiusKm={menuData.onlineDeliveryRadiusKm ?? 0}
+                origin={menuData.deliveryOrigin ?? null}
+                location={deliveryCoords}
+                locating={locatingDelivery}
+                onLocate={async () => {
+                  setLocatingDelivery(true);
+                  try {
+                    const pos = await getCurrentPosition();
+                    if (pos) {
+                      setDeliveryCoords({
+                        latitude: pos.latitude,
+                        longitude: pos.longitude,
+                      });
+                    } else {
+                      toast.error(t("cart.location.unavailable"));
+                    }
+                  } finally {
+                    setLocatingDelivery(false);
+                  }
+                }}
                 primaryColor={menuData.settings.primaryColor}
               />
             )}

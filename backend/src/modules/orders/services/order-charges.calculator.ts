@@ -32,11 +32,17 @@ export interface OrderChargesInput {
   /** Requested discount (already validated or to be capped by the caller). */
   discount: number;
   settings?: ChargeSettings | null;
+  /**
+   * Teslimat ücreti already fixed on the order (own online delivery). It is a
+   * flat amount, not recomputed from settings, so editing the basket keeps it.
+   */
+  deliveryFee?: unknown;
 }
 
 export interface OrderChargesResult {
   coverCharge: number;
   serviceCharge: number;
+  deliveryFee: number;
   totalAmount: number;
   discount: number;
   finalAmount: number;
@@ -77,12 +83,19 @@ export function computeOrderCharges(
   const discountRatio = itemsTotal > 0 ? discount / itemsTotal : 0;
   const itemsTax = round2(input.itemsTax * (1 - discountRatio));
   const rate = input.settings?.chargesTaxRate ?? 10;
-  const chargesTax = includedTax(coverCharge + serviceCharge, rate);
+  const deliveryFee = round2(num(input.deliveryFee));
+  const chargesTax = includedTax(
+    coverCharge + serviceCharge + deliveryFee,
+    rate,
+  );
 
-  const totalAmount = round2(itemsTotal + coverCharge + serviceCharge);
+  const totalAmount = round2(
+    itemsTotal + coverCharge + serviceCharge + deliveryFee,
+  );
   return {
     coverCharge,
     serviceCharge,
+    deliveryFee,
     totalAmount,
     discount,
     finalAmount: round2(totalAmount - discount),
@@ -93,6 +106,7 @@ export function computeOrderCharges(
 /** Synthetic product code for charge lines on fiscal receipts and invoices. */
 export const COVER_CHARGE_CODE = "KUVER";
 export const SERVICE_CHARGE_CODE = "SERVIS";
+export const DELIVERY_FEE_CODE = "TESLIMAT";
 
 /**
  * Charge lines in the shape the fiscal builder and receipt use, so a fiş
@@ -102,6 +116,7 @@ export function chargeLines(
   order: {
     coverCharge?: unknown;
     serviceCharge?: unknown;
+    deliveryFee?: unknown;
     guestCount?: number | null;
   },
   taxRate = 10,
@@ -137,6 +152,17 @@ export function chargeLines(
       productName: "Servis ücreti",
       quantity: 1,
       unitPrice: service,
+      modifierTotal: 0,
+      taxRate,
+    });
+  }
+  const delivery = num(order.deliveryFee);
+  if (delivery > 0) {
+    out.push({
+      productId: DELIVERY_FEE_CODE,
+      productName: "Teslimat ücreti",
+      quantity: 1,
+      unitPrice: delivery,
       modifierTotal: 0,
       taxRate,
     });

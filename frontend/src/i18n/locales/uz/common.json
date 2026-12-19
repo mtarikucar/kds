@@ -1542,7 +1542,21 @@
     "minOrder": "Minimal buyurtma: {{amount}}",
     "whatsapp": "WhatsApp orqali buyurtma",
     "incomplete": "Yetkazish uchun ism, telefon va to'liq manzilni kiriting.",
-    "belowMin": "Savat summasi minimal buyurtmadan kam."
+    "belowMin": "Savat summasi minimal buyurtmadan kam.",
+    "atTable": "Stolda",
+    "pickup": "Olib ketish",
+    "pickupHint": "Buyurtmangizni tayyorlab kutamiz. Kelganingizda ismingizni aytsangiz kifoya.",
+    "pickupIncomplete": "Olib ketish buyurtmasi uchun ismingiz va telefoningizni kiriting.",
+    "fee": "Yetkazib berish narxi",
+    "feeFree": "Bepul",
+    "freeOver": "{{amount}} va undan yuqori buyurtmalarda yetkazib berish bepul.",
+    "grandTotal": "To'lanadigan jami",
+    "zoneShare": "Bu restoran {{radius}} km ichida yetkazib beradi. Manzilingiz hududda ekanini tekshirish uchun yetkazish joyingizni ulashing.",
+    "zoneInside": "Manzilingiz yetkazib berish hududida (taxminan {{distance}} km).",
+    "zoneOutside": "Bu joy yetkazib berish hududidan tashqarida: taxminan {{distance}} km, chegara {{radius}} km.",
+    "shareLocation": "Yetkazish joyimni ulashish",
+    "updateLocation": "Joyni yangilash",
+    "locationNeeded": "Yetkazib berish hududini tekshirish uchun yetkazish joyingizni ulashing."
   },
   "installApp": {
     "title": "Ilovani o'rnatish",

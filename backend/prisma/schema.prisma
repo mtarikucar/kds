@@ -1008,6 +1008,9 @@ model Order {
   guestCount    Int?
   coverCharge   Decimal @default(0) @db.Decimal(14, 2)
   serviceCharge Decimal @default(0) @db.Decimal(14, 2)
+  // Teslimat ücreti on the restaurant's own online delivery orders (KDV
+  // inclusive, folded into totalAmount like the two charges above).
+  deliveryFee   Decimal @default(0) @db.Decimal(14, 2)
 
   notes        String?
   customerName String?
@@ -1798,6 +1801,17 @@ model PosSettings {
   // WhatsApp sipariş: the restaurant's WhatsApp number (E.164) the menu's
   // "WhatsApp ile sipariş ver" button writes to. Null = button hidden.
   whatsappOrderNumber           String? @db.VarChar(20)
+  // Online gel-al: guest orders from the site and picks it up at the counter.
+  enableOnlinePickup            Boolean @default(false)
+  // Teslimat ücreti (KDV dahil) and the basket total above which it is waived
+  // (0 = never waived). Folded into Order.deliveryFee.
+  onlineDeliveryFee             Decimal @default(0) @db.Decimal(10, 2)
+  onlineDeliveryFreeOver        Decimal @default(0) @db.Decimal(10, 2)
+  // Teslimat alanı: max distance (km) from the restaurant's map location.
+  // 0 = no limit. When set, the guest must share the delivery location.
+  onlineDeliveryRadiusKm        Decimal @default(0) @db.Decimal(6, 2)
+  // Google "Bizi değerlendirin" link printed as a QR at the bottom of receipts.
+  googleReviewUrl               String? @db.VarChar(500)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

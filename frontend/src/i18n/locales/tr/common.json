@@ -1542,7 +1542,21 @@
     "minOrder": "En az sipariş tutarı: {{amount}}",
     "whatsapp": "WhatsApp ile sipariş ver",
     "incomplete": "Paket sipariş için ad, telefon ve açık adres girin.",
-    "belowMin": "Sepet tutarı en az sipariş tutarının altında."
+    "belowMin": "Sepet tutarı en az sipariş tutarının altında.",
+    "atTable": "Masada",
+    "pickup": "Gel-al",
+    "pickupHint": "Siparişinizi hazırlayıp sizi bekleyeceğiz. Gelince adınızı söylemeniz yeterli.",
+    "pickupIncomplete": "Gel-al sipariş için adınızı ve telefonunuzu girin.",
+    "fee": "Teslimat ücreti",
+    "feeFree": "Ücretsiz",
+    "freeOver": "{{amount}} ve üzeri siparişlerde teslimat ücretsiz.",
+    "grandTotal": "Ödenecek toplam",
+    "zoneShare": "Bu işletme {{radius}} km içine teslimat yapıyor. Adresinizin alanda olup olmadığını görmek için teslimat konumunuzu paylaşın.",
+    "zoneInside": "Adresiniz teslimat alanında (yaklaşık {{distance}} km).",
+    "zoneOutside": "Bu konum teslimat alanı dışında: yaklaşık {{distance}} km, sınır {{radius}} km.",
+    "shareLocation": "Teslimat konumumu paylaş",
+    "updateLocation": "Konumu yenile",
+    "locationNeeded": "Teslimat alanını kontrol etmek için teslimat konumunuzu paylaşın."
   },
   "installApp": {
     "title": "Uygulamayı yükle",

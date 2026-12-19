@@ -405,7 +405,14 @@ export class PaymentFinalizer {
   ) {
     const tenantRow = await tx.tenant.findUnique({
       where: { id: tenantId },
-      select: { id: true, name: true, currency: true },
+      select: {
+        id: true,
+        name: true,
+        currency: true,
+        // Receipt footer "Bizi değerlendirin" QR (branch row wins over the
+        // tenant-wide row). Same query, so the read count is unchanged.
+        posSettings: { select: { branchId: true, googleReviewUrl: true } },
+      },
     });
     if (!tenantRow) return null;
     const orderForSnap = await tx.order.findFirst({
@@ -433,7 +440,13 @@ export class PaymentFinalizer {
     if (!graph) return Prisma.JsonNull;
     try {
       return this.receiptSnapshotBuilder.buildReceiptSnapshot({
-        tenant: graph.tenantRow,
+        tenant: {
+          ...graph.tenantRow,
+          reviewUrl: pickReviewUrl(
+            (graph.tenantRow as any).posSettings,
+            (graph.orderForSnap as any).branchId,
+          ),
+        },
         order: ReceiptSnapshotBuilder.toBuilderOrder(graph.orderForSnap),
         payment: {
           method: paymentInputs.method,
@@ -868,4 +881,17 @@ export class PaymentFinalizer {
     if (m === "ACCOUNT" || m === "LOYALTY") return "voucher";
     return "card";
   }
+}
+
+/** Branch-level Google review link, else the tenant-wide one, else none. */
+export function pickReviewUrl(
+  rows:
+    | Array<{ branchId: string | null; googleReviewUrl: string | null }>
+    | undefined,
+  branchId: string | null | undefined,
+): string | null {
+  if (!Array.isArray(rows)) return null;
+  const own = rows.find((r) => branchId && r.branchId === branchId);
+  if (own?.googleReviewUrl) return own.googleReviewUrl;
+  return rows.find((r) => r.branchId === null)?.googleReviewUrl ?? null;
 }
