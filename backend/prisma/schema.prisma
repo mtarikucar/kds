@@ -1813,6 +1813,8 @@ model PosSettings {
   // Çarkıfelek (spin-the-wheel) rules: prizes with chances, how often a
   // guest may spin, how long a won prize stays valid. See wheel.config.ts.
   wheelSettings                 Json?
+  // Branded installable customer app (name, icon, colours, shortcuts).
+  customerAppSettings           Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
   // Kendi online paket siparişi: guests order to their address from the

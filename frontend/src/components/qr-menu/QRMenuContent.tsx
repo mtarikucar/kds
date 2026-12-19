@@ -1,5 +1,7 @@
 import { toast } from 'sonner';
 import WheelBanner from '../stampCard/WheelBanner';
+import CustomerInstallBanner from './CustomerInstallBanner';
+import { useCustomerAppInfo } from '../../features/customerApp/customerAppHead';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -60,6 +62,7 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
 
   const categoryRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
+  const customerApp = useCustomerAppInfo(tenant.id);
 
   const addItem = useCartStore(state => state.addItem);
 
@@ -274,6 +277,7 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
 
   return (
     <div ref={containerRef}>
+      {customerApp && <CustomerInstallBanner tenantId={tenant.id} app={customerApp} />}
       {/* Çarkıfelek invite (renders nothing when the business has no wheel) */}
       <WheelBanner tenantId={tenant.id} color={settings.primaryColor} />
       {/* Search Bar */}

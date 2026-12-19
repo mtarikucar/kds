@@ -958,5 +958,31 @@
     "notReadyHint": "Saved. The HummyTummy team enables domain connections in a final step; you can add the DNS record now and the address goes live automatically once enabled.",
     "checkNow": "Check now",
     "remove": "Disconnect"
+  },
+  "customerApp": {
+    "title": "Customer app",
+    "description": "Guests add your restaurant's app to their phone from the QR menu in one tap: your name and icon, no app store needed.",
+    "published": "Published",
+    "publishedHint": "When on, the QR menu offers \"Add to phone\".",
+    "publishedOk": "Your app is published",
+    "unpublishedOk": "App unpublished",
+    "name": "App name",
+    "shortName": "Short name on the home screen",
+    "shortNameHint": "Up to 12 characters.",
+    "color": "App colour",
+    "shortcuts": "Shortcuts on long-press",
+    "shortcutOrders": "My orders",
+    "shortcutLoyalty": "My points and stamp card",
+    "preview": "On the phone",
+    "uploadIcon": "Upload icon",
+    "removeIcon": "Use letter icon",
+    "iconHint": "A square logo is best (PNG/JPG, at least 512 px). Without one, your name's first letter is used.",
+    "iconSaved": "Icon updated",
+    "iconFailed": "Could not upload the icon",
+    "nameRequired": "App name is required",
+    "save": "Save",
+    "saved": "App settings saved",
+    "saveFailed": "Could not save the app settings",
+    "howItWorks": "On Android the guest taps \"Install\"; on iPhone, Safari Share > Add to Home Screen. It opens full screen straight on your menu. Changes apply to new installs at once and to installed apps when the phone refreshes them."
   }
 }

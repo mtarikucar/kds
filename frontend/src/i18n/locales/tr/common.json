@@ -1640,5 +1640,12 @@
     "bannerTitle": "Çarkı çevir, hediye kazan!",
     "bannerText": "Hemen dene, kazandığın kodu kasada göster.",
     "subtitleDaily": "Çarkı çevir, hediye kazan. Her gün bir kez çevirebilirsin."
+  },
+  "customerApp": {
+    "bannerTitle": "{{name}} uygulamasını telefonuna ekle",
+    "bannerText": "Uygulamamızı telefonuna ekle: menü, siparişlerin ve kampanyalar tek dokunuşta.",
+    "install": "Ekle",
+    "iosStep1": "Safari'de alttaki",
+    "iosStep2": "simgesine, sonra \"Ana Ekrana Ekle\"ye dokun."
   }
 }

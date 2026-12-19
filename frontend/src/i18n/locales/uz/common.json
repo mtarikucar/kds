@@ -1640,5 +1640,12 @@
     "bannerTitle": "G'ildirakni aylantiring, sovg'a yuting!",
     "bannerText": "Hozir sinab ko'ring va kodni kassada ko'rsating.",
     "subtitleDaily": "Charxni aylantiring va sovg'a yuting. Kuniga bir marta aylantirish mumkin."
+  },
+  "customerApp": {
+    "bannerTitle": "{{name}} ilovasini telefoningizga qo'shing",
+    "bannerText": "Ilovamizni telefoningizga qo'shing: menyu, buyurtmalar va aksiyalar bir bosishda.",
+    "install": "Qo'shish",
+    "iosStep1": "Safari'da pastdagi",
+    "iosStep2": "belgisini, so'ng \"Bosh ekranga qo'shish\"ni bosing."
   }
 }

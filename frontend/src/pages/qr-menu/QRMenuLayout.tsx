@@ -17,6 +17,7 @@ import { formatCurrency } from '../../lib/utils';
 import { RTL_LANGUAGES } from '../../i18n/config';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { linkStampCardToSession } from '../../features/stampCard/guestStampCard';
+import { useCustomerAppHead } from '../../features/customerApp/customerAppHead';
 import { localizeMenu } from '../../features/qr-menu/menuTranslations';
 
 // Helper to normalize image URLs
@@ -156,6 +157,8 @@ const QRMenuLayout: React.FC<QRMenuLayoutProps> = ({
 
   const isSubdomainMode = !!subdomain;
   const tenantId = menuData?.tenant?.id || urlTenantId;
+  // Restaurant's own installable app (manifest, icon, theme colour).
+  useCustomerAppHead(menuData?.tenant?.id);
 
   // Fetch menu data
   useEffect(() => {

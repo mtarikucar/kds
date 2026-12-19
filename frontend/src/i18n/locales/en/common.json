@@ -1640,5 +1640,12 @@
     "bannerTitle": "Spin the wheel, win a gift!",
     "bannerText": "Try now and show your code at the till.",
     "subtitleDaily": "Spin the wheel and win a gift. You can spin once a day."
+  },
+  "customerApp": {
+    "bannerTitle": "Add the {{name}} app to your phone",
+    "bannerText": "Add our app to your phone: menu, your orders and offers in one tap.",
+    "install": "Add",
+    "iosStep1": "In Safari tap",
+    "iosStep2": "then \"Add to Home Screen\"."
   }
 }

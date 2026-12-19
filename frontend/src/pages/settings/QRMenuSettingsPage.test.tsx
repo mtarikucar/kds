@@ -37,6 +37,9 @@ vi.mock('../../components/settings/LocationSettings', () => ({
 vi.mock('../../components/settings/WifiSocialSettings', () => ({
   default: () => <div data-testid="wifi-social-settings" />,
 }));
+vi.mock('../../components/settings/CustomerAppSettings', () => ({
+  default: () => <div data-testid="customer-app-settings" />,
+}));
 // SettingsToggle: expose a checkbox bound to label + onChange so the page's
 // toggle handler runs with real arguments.
 vi.mock('../../components/settings/SettingsToggle', () => ({
