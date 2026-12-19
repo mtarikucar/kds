@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Donanım teklif talebi</title></head>
+<body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1f2937;max-width:600px;margin:0 auto;padding:20px;">
+  <h2 style="margin:0 0 16px;">{{#if isService}}Hizmet{{else}}Donanım{{/if}} teklif talebi: {{restaurantName}}</h2>
+  <p style="margin:0 0 16px;">Bir işletme mağazadan teklif istedi. 1 iş günü içinde güncel fiyat ve teslim süresiyle dönün. Stok tutulmuyor: işletme teklifi onaylayınca tedarikçiden sipariş verin.</p>
+  <table style="border-collapse:collapse;width:100%;">
+    <tr><td style="padding:6px 0;color:#6b7280;width:160px;">Ürün</td><td style="padding:6px 0;"><strong>{{productName}}</strong> ({{sku}})</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">Adet</td><td style="padding:6px 0;">{{qty}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">İşletme</td><td style="padding:6px 0;">{{restaurantName}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">Yetkili</td><td style="padding:6px 0;">{{contactPerson}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">Telefon</td><td style="padding:6px 0;">{{phone}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">E-posta</td><td style="padding:6px 0;">{{email}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">Not</td><td style="padding:6px 0;white-space:pre-line;">{{notes}}</td></tr>
+    <tr><td style="padding:6px 0;color:#6b7280;">Zaman</td><td style="padding:6px 0;">{{requestedAt}}</td></tr>
+  </table>
+</body>
+</html>

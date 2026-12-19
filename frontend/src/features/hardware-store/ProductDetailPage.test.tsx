@@ -175,6 +175,27 @@ describe('ProductDetailPage', () => {
     expect(screen.getByText(/doğrudan satışa kapalıdır/)).toBeInTheDocument();
   });
 
+  it('shows "Price on quote" + quote form for a quote-only device, no stale list price', () => {
+    productState.data = makeProduct({ saleMode: 'QUOTE_ONLY', category: 'printer' });
+    renderPage();
+    expect(screen.getByText('Price on quote')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get Quote' })).toBeInTheDocument();
+    // GİB note only belongs to fiscal devices.
+    expect(screen.queryByText(/GİB/)).not.toBeInTheDocument();
+  });
+
+  it('shows a quote form (not add-to-cart) for an on-site quote-only service', () => {
+    productState.data = makeProduct({
+      category: 'service',
+      saleMode: 'QUOTE_ONLY',
+      serviceMeta: { serviceType: 'onsite', requiresBranch: true },
+    } as any);
+    renderPage();
+    expect(screen.getByText('Price on quote')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Get Quote' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /add to cart/i })).not.toBeInTheDocument();
+  });
+
   it('renders an outbound provider link for a PARTNER_REDIRECT product with a safe https url', () => {
     productState.data = makeProduct({
       saleMode: 'PARTNER_REDIRECT',

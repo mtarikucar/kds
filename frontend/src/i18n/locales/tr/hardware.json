@@ -78,11 +78,11 @@
     "allCategories": "Tüm kategoriler",
     "loading": "Yükleniyor…",
     "emptyCategory": "Bu kategoride ürün yok.",
-    "byoTitle": "Mevcut donanımınız var mı?",
-    "byoBody": "Elinizdeki yazarkasa POS, termal yazıcı veya KDS ekranını da entegre edebiliriz — yeni cihaz almak zorunda değilsiniz. Marka/model bilgisini destek ekibine iletmeniz yeterli.",
+    "byoTitle": "Elinizdeki cihazı kullanın.",
+    "byoBody": "Yeni cihaz almak zorunda değilsiniz: HummyTummy, çoğu işletmede zaten olan tablet, yazıcı ve okuyucularla çalışır. Mağazadaki cihazlar stoktan değil, teklifle satılır.",
     "byoDismiss": "Anladım, kapat",
     "servicesTitle": "Kurulum & Entegrasyon Hizmetleri",
-    "servicesSubtitle": "Sahaya geliyoruz veya uzaktan kuruyoruz. Tüm paketler şeffaf.",
+    "servicesSubtitle": "Uzaktan hizmetler sabit fiyatlı; yerinde kurulum ve eğitim teklifle verilir.",
     "cart": "Sepet",
     "cartEmpty": "Sepetiniz boş.",
     "rentMonthly": "Kira (aylık)",
@@ -137,7 +137,8 @@
       "recommendedEquipment": "Önerilen ekipman",
       "list": "Liste: {{price}}",
       "warranty": "{{count}} ay garanti",
-      "detailsLink": "Detaylar →"
+      "detailsLink": "Detaylar →",
+      "priceOnQuote": "Fiyat teklifle"
     },
     "service_": {
       "onsite": "Sahada",
@@ -156,6 +157,51 @@
       "service_not_purchasable": "{{name}} bir hizmet olarak satın alınamıyor.",
       "service_not_directly_purchasable": "{{name}} buradan doğrudan satın alınamıyor (teklif gerekir).",
       "unknown_service": "{{name}} bulunamadı."
+    },
+    "byoShowList": "Uyumlu cihazları göster",
+    "byoHideList": "Listeyi gizle",
+    "byoUnsure": "Cihazınızın uyumlu olup olmadığından emin değilseniz marka ve modelini teklif formunun not alanına yazın, kontrol edip dönelim.",
+    "byoList": {
+      "printer": {
+        "title": "Fiş ve mutfak yazıcısı",
+        "body": "ESC/POS destekli 58/80 mm termal yazıcılar (Epson, Star, Xprinter vb.). USB, LAN ve seri bağlantı masaüstü uygulamasıyla, Bluetooth Android uygulamasıyla; tarayıcıdan yazdırma her yazıcıda çalışır."
+      },
+      "drawer": {
+        "title": "Para çekmecesi",
+        "body": "Fiş yazıcısına RJ11 kablosuyla bağlanan standart çekmeceler; satışta yazıcı üzerinden açılır."
+      },
+      "tablet": {
+        "title": "Tablet, telefon, bilgisayar",
+        "body": "Güncel Chrome, Edge veya Safari olan her cihaz kasa, garson ve mutfak ekranı (KDS) olarak kullanılabilir."
+      },
+      "android": {
+        "title": "Android ve Sunmi POS",
+        "body": "Android 8 ve üstü cihazlarda kasa uygulaması; Sunmi cihazlarda dahili fiş yazıcısıyla."
+      },
+      "scanner": {
+        "title": "Barkod okuyucu",
+        "body": "Klavye gibi çalışan (USB HID) okuyucular, kurulum gerektirmez."
+      },
+      "rfid": {
+        "title": "RFID kart okuyucu",
+        "body": "USB HID kart okuyucular; personel kartla giriş-çıkış (Kartlı Vardiya) için."
+      },
+      "callerId": {
+        "title": "Çağrı-ID (arayan numara)",
+        "body": "USB/seri bağlantılı modem tipi Caller ID cihazları, masaüstü uygulamasıyla."
+      },
+      "tv": {
+        "title": "TV menü panosu",
+        "body": "Tarayıcısı olan her akıllı TV, HDMI çubuk ya da mini bilgisayar."
+      },
+      "cardPos": {
+        "title": "Bankanızın kart POS'u",
+        "body": "Mevcut banka POS'unuz ayrı çalışmaya devam eder; misafir QR menüden \"kartla öde\" deyince garson POS'u masaya getirir."
+      },
+      "fiscal": {
+        "title": "Yazarkasa (ÖKC)",
+        "body": "Yazarkasa entegrasyonu hazırlanıyor; şimdilik mevcut yazarkasanız ayrı kullanılır."
+      }
     }
   },
   "print3d": {
@@ -256,7 +302,6 @@
     "warranty": "{{count}} ay garanti",
     "outOfStock": "Stokta yok",
     "addToCart": "Sepete ekle",
-    "quoteListPrice": "Liste fiyatı — kesin fiyat ve kurulum teklifte netleşir.",
     "quoteGibIncluded": "(GİB aktivasyonu dahil).",
     "partnerNoUrl": "Yönlendirme için destek ekibiyle iletişime geçin.",
     "partnerContinueWith": "{{name}} ile devam et",
@@ -306,10 +351,11 @@
         "steps": "Süreç",
         "requirements": "Şartlar",
         "faq": "SSS"
-      }
+      },
+      "quoteBody": "Bu hizmet yerinde verilir ve teklifle fiyatlanır. Şubenizi ve uygun günleri not alanına yazın; 1 iş günü içinde fiyat ve tarih önerisiyle döneriz."
     },
     "quoteForm": {
-      "done": "Teklif talebiniz alındı. Ekibimiz yetkili bayi/servis süreci için en kısa sürede sizinle iletişime geçecek.",
+      "done": "Teklif talebiniz alındı. 1 iş günü içinde güncel fiyat ve teslim süresiyle size döneceğiz.",
       "contactPersonRequired": "Lütfen yetkili kişi adını girin.",
       "contactPerson": "Yetkili kişi *",
       "phone": "Telefon",
@@ -319,6 +365,7 @@
       "sending": "Gönderiliyor…",
       "getQuote": "Teklif Al",
       "sent": "Teklif talebiniz gönderildi."
-    }
+    },
+    "priceOnQuote": "Fiyat teklifle"
   }
 }

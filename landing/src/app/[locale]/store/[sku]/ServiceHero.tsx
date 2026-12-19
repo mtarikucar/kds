@@ -21,6 +21,8 @@ interface Props {
   brand: string | null;
   description: string | null;
   priceLabel: string;
+  /** Yerinde hizmet teklifle verilir: buton "Teklif iste" olur. */
+  quoted?: boolean;
   currency: string;
   serviceMeta: ServiceMeta | null;
   sku: string;
@@ -53,6 +55,7 @@ export default function ServiceHero({
   brand,
   description,
   priceLabel,
+  quoted = false,
   serviceMeta,
   sku,
   t,
@@ -105,12 +108,22 @@ export default function ServiceHero({
       <div className="flex flex-col">
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
           <div className="text-3xl font-semibold text-slate-900">{priceLabel}</div>
-          <div className="mt-1 text-xs text-slate-500">{t.oneTimeVatIncluded}</div>
+          <div className="mt-1 text-xs text-slate-500">
+            {quoted
+              ? 'Yerinde verilir; 1 iş günü içinde fiyat ve tarih önerisiyle döneriz.'
+              : t.oneTimeVatIncluded}
+          </div>
           <a
-            href={appHref(`/admin/store?sku=${encodeURIComponent(sku)}`)}
-            className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+            href={appHref(
+              quoted
+                ? `/admin/store/${encodeURIComponent(sku)}`
+                : `/admin/store?sku=${encodeURIComponent(sku)}`,
+            )}
+            className={`mt-4 inline-flex w-full items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium text-white transition-colors ${
+              quoted ? 'bg-amber-600 hover:bg-amber-700' : 'bg-slate-900 hover:bg-slate-800'
+            }`}
           >
-            {t.buy}
+            {quoted ? 'Teklif iste' : t.buy}
           </a>
         </div>
       </div>

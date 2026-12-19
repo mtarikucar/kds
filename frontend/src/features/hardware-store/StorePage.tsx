@@ -9,6 +9,7 @@ import {
   useCreateCheckoutIntent,
   formatMoney,
   SALE_MODE_DISCLAIMER_TR,
+  quoteDisclaimerTr,
   type HardwareProduct,
   type CartQuote,
   type QuoteWarning,
@@ -27,6 +28,7 @@ import { stashPendingCheckoutRef, resolvePendingCheckoutRef, clearPendingCheckou
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
 import { isPrint3dSku } from '../print3d/print3dSkus';
 import Print3dStoreCard from '../print3d/Print3dStoreCard';
+import BringYourOwnDevice from './BringYourOwnDevice';
 
 /**
  * Renders a product image but hides itself when the file is missing (404).
@@ -306,22 +308,8 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
 
   return (
     <div className="space-y-4 p-6">
-      {/* BYO disclaimer banner — dismissible. */}
-      {!byoDismissed && (
-        <div className="flex items-start justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
-          <div>
-            <strong className="font-semibold">{t('store.byoTitle')}</strong>{' '}
-            {t('store.byoBody')}
-          </div>
-          <button
-            type="button"
-            onClick={dismissByo}
-            className="text-blue-700 hover:text-blue-900 text-xs underline whitespace-nowrap"
-          >
-            {t('store.byoDismiss')}
-          </button>
-        </div>
-      )}
+      {/* Kendi cihazını getir — uyumlu cihaz listesi. Kapatılabilir. */}
+      {!byoDismissed && <BringYourOwnDevice onDismiss={dismissByo} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
@@ -646,6 +634,10 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
               "buy at this price" next to a "satışa kapalı" disclaimer. */}
           {mode === 'DIRECT_SALE' ? (
             <span className="text-lg font-medium">{formatMoney(p.priceCents, p.currency)}</span>
+          ) : mode === 'QUOTE_ONLY' ? (
+            // Teklifli cihazda stoktaki eski liste fiyatı gösterilmez; fiyat
+            // teklifte, güncel tedarik fiyatıyla verilir.
+            <span className="text-sm font-medium text-gray-600">{t('store.card.priceOnQuote')}</span>
           ) : (
             <span className="text-sm text-gray-500">
               {t('store.card.list', { price: formatMoney(p.priceCents, p.currency) })}
@@ -699,7 +691,7 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
         </div>
         {mode === 'QUOTE_ONLY' && (
           <p className="mt-2 text-[11px] leading-snug text-amber-700">
-            {SALE_MODE_DISCLAIMER_TR.QUOTE_ONLY}
+            {quoteDisclaimerTr(p.category)}
           </p>
         )}
         {mode === 'PARTNER_REDIRECT' && (
@@ -721,6 +713,8 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
 function ServiceCard({ p }: { p: HardwareProduct }) {
   const { t } = useTranslation('hardware');
   const meta = (p.serviceMeta ?? {}) as { serviceType?: string; durationHours?: number };
+  // Yerinde hizmetler (kurulum, eğitim, saha keşfi) teklifle verilir.
+  const quoted = saleModeOf(p) === 'QUOTE_ONLY';
   const serviceLabel =
     meta.serviceType === 'remote'
       ? t('store.service_.remote')
@@ -743,14 +737,20 @@ function ServiceCard({ p }: { p: HardwareProduct }) {
         <h3 className="font-semibold mt-1">{p.name}</h3>
         <p className="mt-1 line-clamp-3 text-sm text-gray-600">{p.description}</p>
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-lg font-medium">
-            {formatMoney(p.priceCents, p.currency)}
-          </span>
+          {quoted ? (
+            <span className="text-sm font-medium text-gray-600">{t('store.card.priceOnQuote')}</span>
+          ) : (
+            <span className="text-lg font-medium">
+              {formatMoney(p.priceCents, p.currency)}
+            </span>
+          )}
           <Link
             to={`/admin/store/${encodeURIComponent(p.sku)}`}
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700"
+            className={`rounded px-3 py-1.5 text-sm text-white ${
+              quoted ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'
+            }`}
           >
-            {t('store.service_.details')}
+            {quoted ? t('store.card.getQuote') : t('store.service_.details')}
           </Link>
         </div>
       </div>
