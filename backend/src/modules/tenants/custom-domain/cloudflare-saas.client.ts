@@ -35,7 +35,11 @@ export class CloudflareSaasClient {
     return !!this.token && /^[a-f0-9]{32}$/.test(this.zone);
   }
 
-  private async call<T>(method: "GET" | "POST" | "DELETE", path: string, data?: unknown): Promise<T> {
+  private async call<T>(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    data?: unknown,
+  ): Promise<T> {
     const res = await axios.request({
       method,
       url: `https://api.cloudflare.com/client/v4/zones/${this.zone}/custom_hostnames${path}`,
@@ -46,7 +50,10 @@ export class CloudflareSaasClient {
     });
     const body = res.data ?? {};
     if (res.status >= 300 || body.success === false) {
-      const msg = (body.errors ?? []).map((e: any) => e?.message).filter(Boolean).join("; ");
+      const msg = (body.errors ?? [])
+        .map((e: any) => e?.message)
+        .filter(Boolean)
+        .join("; ");
       throw new Error(msg || `Cloudflare HTTP ${res.status}`);
     }
     return body.result as T;
@@ -64,7 +71,11 @@ export class CloudflareSaasClient {
       sslStatus: String(r?.ssl?.status ?? "initializing"),
       ownership:
         own && own.name && own.value
-          ? { type: String(own.type ?? "txt").toUpperCase(), name: own.name, value: own.value }
+          ? {
+              type: String(own.type ?? "txt").toUpperCase(),
+              name: own.name,
+              value: own.value,
+            }
           : undefined,
       errors,
     };
@@ -80,9 +91,13 @@ export class CloudflareSaasClient {
 
   async get(id: string): Promise<CustomHostnameState | null> {
     try {
-      return this.toState(await this.call<any>("GET", `/${encodeURIComponent(id)}`));
+      return this.toState(
+        await this.call<any>("GET", `/${encodeURIComponent(id)}`),
+      );
     } catch (e) {
-      this.log.warn(`custom hostname ${id} lookup failed: ${(e as Error).message}`);
+      this.log.warn(
+        `custom hostname ${id} lookup failed: ${(e as Error).message}`,
+      );
       return null;
     }
   }
@@ -91,7 +106,9 @@ export class CloudflareSaasClient {
     try {
       await this.call("DELETE", `/${encodeURIComponent(id)}`);
     } catch (e) {
-      this.log.warn(`custom hostname ${id} delete failed: ${(e as Error).message}`);
+      this.log.warn(
+        `custom hostname ${id} delete failed: ${(e as Error).message}`,
+      );
     }
   }
 }

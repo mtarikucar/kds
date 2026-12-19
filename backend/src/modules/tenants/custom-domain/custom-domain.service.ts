@@ -9,7 +9,10 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { setCustomDomainOrigins } from "../../../common/net/custom-domain-origins";
-import { CloudflareSaasClient, CustomHostnameState } from "./cloudflare-saas.client";
+import {
+  CloudflareSaasClient,
+  CustomHostnameState,
+} from "./cloudflare-saas.client";
 import { isApexLike, normalizeDomain } from "./custom-domain.util";
 
 export interface DnsRecord {
@@ -51,7 +54,10 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     await this.refreshOrigins();
-    this.timer = setInterval(() => void this.refreshOrigins(), ORIGIN_REFRESH_MS);
+    this.timer = setInterval(
+      () => void this.refreshOrigins(),
+      ORIGIN_REFRESH_MS,
+    );
     this.timer.unref?.();
   }
 
@@ -62,12 +68,18 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
   async refreshOrigins(): Promise<void> {
     try {
       const rows = await this.prisma.tenant.findMany({
-        where: { customDomainStatus: "ACTIVE", customDomain: { not: null }, status: "ACTIVE" },
+        where: {
+          customDomainStatus: "ACTIVE",
+          customDomain: { not: null },
+          status: "ACTIVE",
+        },
         select: { customDomain: true },
       });
       setCustomDomainOrigins(rows.map((r) => r.customDomain as string));
     } catch (e) {
-      this.log.warn(`custom domain origin refresh failed: ${(e as Error).message}`);
+      this.log.warn(
+        `custom domain origin refresh failed: ${(e as Error).message}`,
+      );
     }
   }
 
@@ -84,7 +96,9 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
       : [];
     return {
       domain,
-      status: domain ? ((t.customDomainStatus as CustomDomainView["status"]) ?? "PENDING") : "NONE",
+      status: domain
+        ? ((t.customDomainStatus as CustomDomainView["status"]) ?? "PENDING")
+        : "NONE",
       records,
       error: t.customDomainError,
       checkedAt: t.customDomainCheckedAt,
@@ -94,7 +108,10 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  private recordsFor(domain: string, state?: CustomHostnameState | null): DnsRecord[] {
+  private recordsFor(
+    domain: string,
+    state?: CustomHostnameState | null,
+  ): DnsRecord[] {
     const recs: DnsRecord[] = [
       { type: "CNAME", name: domain, value: this.target, purpose: "route" },
     ];
@@ -105,7 +122,8 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
   }
 
   private statusFrom(state: CustomHostnameState): CustomDomainView["status"] {
-    if (state.status === "active" && state.sslStatus === "active") return "ACTIVE";
+    if (state.status === "active" && state.sslStatus === "active")
+      return "ACTIVE";
     if (["moved", "deleted", "blocked"].includes(state.status)) return "FAILED";
     return "PENDING";
   }
@@ -129,7 +147,8 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
     if (
       t.customDomain &&
       t.customDomainStatus === "PENDING" &&
-      (!t.customDomainCheckedAt || Date.now() - t.customDomainCheckedAt.getTime() > RECHECK_MS)
+      (!t.customDomainCheckedAt ||
+        Date.now() - t.customDomainCheckedAt.getTime() > RECHECK_MS)
     ) {
       return this.check(tenantId);
     }
@@ -139,7 +158,10 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
   async set(tenantId: string, input: string): Promise<CustomDomainView> {
     const parsed = normalizeDomain(input);
     if ("error" in parsed) {
-      throw new BadRequestException({ message: "Invalid domain", errorCode: parsed.error });
+      throw new BadRequestException({
+        message: "Invalid domain",
+        errorCode: parsed.error,
+      });
     }
     const domain = parsed.domain;
     const current = await this.prisma.tenant.findUniqueOrThrow({
@@ -153,10 +175,14 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
       select: { id: true },
     });
     if (owner) {
-      throw new ConflictException({ message: "Domain already in use", errorCode: "DOMAIN_TAKEN" });
+      throw new ConflictException({
+        message: "Domain already in use",
+        errorCode: "DOMAIN_TAKEN",
+      });
     }
 
-    if (current.customDomainProviderId) await this.cf.remove(current.customDomainProviderId);
+    if (current.customDomainProviderId)
+      await this.cf.remove(current.customDomainProviderId);
 
     let state: CustomHostnameState | null = null;
     let error: string | null = null;
@@ -172,16 +198,26 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
         where: { id: tenantId },
         data: {
           customDomain: domain,
-          customDomainStatus: state ? this.statusFrom(state) : error ? "FAILED" : "PENDING",
+          customDomainStatus: state
+            ? this.statusFrom(state)
+            : error
+              ? "FAILED"
+              : "PENDING",
           customDomainProviderId: state?.id ?? null,
-          customDomainRecords: this.recordsFor(domain, state) as unknown as Prisma.InputJsonValue,
+          customDomainRecords: this.recordsFor(
+            domain,
+            state,
+          ) as unknown as Prisma.InputJsonValue,
           customDomainError: error ?? (state?.errors[0]?.slice(0, 300) || null),
           customDomainCheckedAt: new Date(),
         },
       });
     } catch (e) {
       if ((e as Prisma.PrismaClientKnownRequestError).code === "P2002") {
-        throw new ConflictException({ message: "Domain already in use", errorCode: "DOMAIN_TAKEN" });
+        throw new ConflictException({
+          message: "Domain already in use",
+          errorCode: "DOMAIN_TAKEN",
+        });
       }
       throw e;
     }
@@ -202,7 +238,9 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
     if (this.cf.isConfigured()) {
       try {
         // Saved before the keys existed: register it now.
-        state = providerId ? await this.cf.get(providerId) : await this.cf.create(t.customDomain);
+        state = providerId
+          ? await this.cf.get(providerId)
+          : await this.cf.create(t.customDomain);
         if (state) {
           providerId = state.id;
           error = state.errors[0]?.slice(0, 300) || null;
@@ -211,13 +249,18 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
         error = (e as Error).message.slice(0, 300);
       }
     }
-    const status = state ? this.statusFrom(state) : t.customDomainStatus ?? "PENDING";
+    const status = state
+      ? this.statusFrom(state)
+      : (t.customDomainStatus ?? "PENDING");
     const updated = await this.prisma.tenant.update({
       where: { id: tenantId },
       data: {
         customDomainStatus: status,
         customDomainProviderId: providerId,
-        customDomainRecords: this.recordsFor(t.customDomain, state) as unknown as Prisma.InputJsonValue,
+        customDomainRecords: this.recordsFor(
+          t.customDomain,
+          state,
+        ) as unknown as Prisma.InputJsonValue,
         customDomainError: status === "ACTIVE" ? null : error,
         customDomainCheckedAt: new Date(),
       },
@@ -232,7 +275,8 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
       where: { id: tenantId },
       select: this.select,
     });
-    if (t.customDomainProviderId) await this.cf.remove(t.customDomainProviderId);
+    if (t.customDomainProviderId)
+      await this.cf.remove(t.customDomainProviderId);
     const updated = await this.prisma.tenant.update({
       where: { id: tenantId },
       data: {
@@ -254,7 +298,11 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
     const parsed = normalizeDomain(host);
     if ("error" in parsed) return null;
     const t = await this.prisma.tenant.findFirst({
-      where: { customDomain: parsed.domain, customDomainStatus: "ACTIVE", status: "ACTIVE" },
+      where: {
+        customDomain: parsed.domain,
+        customDomainStatus: "ACTIVE",
+        status: "ACTIVE",
+      },
       select: { id: true },
     });
     return t?.id ?? null;

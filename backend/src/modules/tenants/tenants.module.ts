@@ -13,7 +13,11 @@ import { EntitlementsModule } from "../entitlements/entitlements.module";
 
 @Module({
   imports: [PrismaModule, EntitlementsModule],
-  controllers: [TenantsController, SetupProgressController, CustomDomainController],
+  controllers: [
+    TenantsController,
+    SetupProgressController,
+    CustomDomainController,
+  ],
   providers: [
     TenantsService,
     SetupReminderService,

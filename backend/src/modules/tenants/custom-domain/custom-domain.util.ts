@@ -13,9 +13,14 @@ const PLATFORM_SUFFIXES = ["hummytummy.com"];
 export function normalizeDomain(
   input: string,
 ): { domain: string } | { error: DomainError } {
-  let s = String(input ?? "").trim().toLowerCase();
+  let s = String(input ?? "")
+    .trim()
+    .toLowerCase();
   // Accept a pasted URL: strip scheme, path, port and a trailing dot.
-  s = s.replace(/^[a-z]+:\/\//, "").split(/[/?#]/)[0].split(":")[0];
+  s = s
+    .replace(/^[a-z]+:\/\//, "")
+    .split(/[/?#]/)[0]
+    .split(":")[0];
   s = s.replace(/\.$/, "");
   if (s.length > 253) return { error: "DOMAIN_TOO_LONG" };
   const labels = s.split(".");

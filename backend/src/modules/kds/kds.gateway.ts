@@ -60,7 +60,10 @@ import { BranchGuard } from "../auth/guards/branch.guard";
             .map((s) => s.trim())
             .filter(Boolean)
         : ["http://localhost:5173"];
-      cb(null, !origin || list.includes(origin) || isCustomDomainOrigin(origin));
+      cb(
+        null,
+        !origin || list.includes(origin) || isCustomDomainOrigin(origin),
+      );
     },
     credentials: true,
   },

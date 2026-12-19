@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Post, Put, Request, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Post,
+  Put,
+  Request,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { IsString, MaxLength } from "class-validator";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
@@ -21,7 +30,9 @@ export class CustomDomainController {
 
   @Get()
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: "The restaurant's own domain and its DNS/certificate status" })
+  @ApiOperation({
+    summary: "The restaurant's own domain and its DNS/certificate status",
+  })
   get(@Request() req: any) {
     return this.domains.get(req.tenantId);
   }
