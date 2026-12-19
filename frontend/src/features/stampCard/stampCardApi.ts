@@ -68,3 +68,49 @@ export const redeemStampReward = async (code: string) =>
       `/stamp-card/cards/${encodeURIComponent(code)}/redeem`,
     )
   ).data;
+
+// ---------------------------------------------------------------- wheel
+
+export interface WheelSlice {
+  label: string;
+  weight: number;
+  win: boolean;
+}
+
+export interface WheelSettings {
+  enabled: boolean;
+  slices: WheelSlice[];
+  cooldownDays: number;
+  validDays: number;
+}
+
+export interface WheelPrize {
+  code: string;
+  prizeLabel: string;
+  customerName: string;
+  status: 'ISSUED' | 'REDEEMED' | 'EXPIRED' | 'NONE';
+  expiresAt: string | null;
+  redeemedAt: string | null;
+}
+
+export const useWheelSettings = (enabled = true) =>
+  useQuery<WheelSettings>({
+    queryKey: ['wheel-settings'],
+    queryFn: async () => (await api.get('/wheel/settings')).data,
+    enabled,
+    staleTime: 60_000,
+  });
+
+export const useSaveWheelSettings = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: WheelSettings) => (await api.put('/wheel/settings', v)).data as WheelSettings,
+    onSuccess: (data) => qc.setQueryData(['wheel-settings'], data),
+  });
+};
+
+export const lookupWheelPrize = async (code: string) =>
+  (await api.get<WheelPrize>(`/wheel/prizes/${encodeURIComponent(code)}`)).data;
+
+export const redeemWheelPrize = async (code: string) =>
+  (await api.post<WheelPrize>(`/wheel/prizes/${encodeURIComponent(code)}/redeem`)).data;

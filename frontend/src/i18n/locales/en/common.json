@@ -1625,5 +1625,20 @@
     "joinHint": "The card is kept on this phone; no sign-up or phone number needed. Orders you place here earn stamps.",
     "joined": "Your stamp card is ready",
     "joinFailed": "Could not create the card, try again"
+  },
+  "wheel": {
+    "title": "Spin the wheel",
+    "subtitle": "Spin the wheel and win a gift. You can spin once every {{count}} days.",
+    "spin": "Spin",
+    "spinning": "Spinning…",
+    "won": "Congratulations! You won: {{prize}}",
+    "showAtTill": "Show this code at the till. Valid until {{date}}",
+    "noLuck": "No luck this time, try next time!",
+    "nextAt": "Next spin: {{date}}",
+    "myPrizes": "Your prizes",
+    "failed": "Could not spin, try again",
+    "bannerTitle": "Spin the wheel, win a gift!",
+    "bannerText": "Try now and show your code at the till.",
+    "subtitleDaily": "Spin the wheel and win a gift. You can spin once a day."
   }
 }

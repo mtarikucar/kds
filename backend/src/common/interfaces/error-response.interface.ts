@@ -124,6 +124,7 @@ export enum ErrorCode {
   // out-of-zone refusal carries `deliveryZone` (distanceKm + radiusKm).
   DELIVERY_LOCATION_REQUIRED = "DELIVERY_LOCATION_REQUIRED",
   DELIVERY_OUT_OF_ZONE = "DELIVERY_OUT_OF_ZONE",
+  WHEEL_COOLDOWN = "WHEEL_COOLDOWN",
   // A COMBO product with no groups defined — a menu-setup fault the diner
   // can do nothing about except tell staff.
   COMBO_NOT_CONFIGURED = "COMBO_NOT_CONFIGURED",

@@ -43,6 +43,7 @@ vi.mock('../../hooks/useCurrency', async () => {
 
 vi.mock('../../components/customers/LoyaltySettingsModal', () => ({ default: () => null }));
 vi.mock('../../components/stampCard/StampCardSettingsModal', () => ({ default: () => null }));
+vi.mock('../../components/stampCard/WheelSettingsModal', () => ({ default: () => null }));
 vi.mock('../../store/authStore', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: { role: 'ADMIN' } }),
 }));

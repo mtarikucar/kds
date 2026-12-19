@@ -46,7 +46,8 @@
     "TWO_FACTOR_INVALID": "Tasdiqlash kodi noto'g'ri yoki allaqachon ishlatilgan.",
     "PACKAGE_REQUIRED": "Faol paketingiz yo'q. Yangi buyurtma va o'zgartirishlar uchun Do'kondan paket tanlang; ochiq hisoblarni yopishingiz mumkin.",
     "DELIVERY_LOCATION_REQUIRED": "Yetkazib berish hududini tekshirish uchun yetkazish joyingizni ulashing.",
-    "DELIVERY_OUT_OF_ZONE": "Bu manzil yetkazib berish hududidan tashqarida."
+    "DELIVERY_OUT_OF_ZONE": "Bu manzil yetkazib berish hududidan tashqarida.",
+    "WHEEL_COOLDOWN": "Siz g'ildirakni allaqachon aylantirgansiz."
   },
   "errors": {
     "title": "Xatolik",

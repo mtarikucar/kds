@@ -1625,5 +1625,20 @@
     "joinHint": "Karta shu telefonda saqlanadi, ro'yxatdan o'tish yoki telefon raqami kerak emas. Bu yerdan bergan buyurtmalaringiz shtamp beradi.",
     "joined": "Shtamp kartangiz tayyor",
     "joinFailed": "Kartani yaratib bo'lmadi, qayta urinib ko'ring"
+  },
+  "wheel": {
+    "title": "Omad g'ildiragi",
+    "subtitle": "Charxni aylantiring va sovg'a yuting. Har {{count}} kunda bir marta aylantirish mumkin.",
+    "spin": "Aylantirish",
+    "spinning": "Aylanmoqda…",
+    "won": "Tabriklaymiz! Yutug'ingiz: {{prize}}",
+    "showAtTill": "Bu kodni kassada ko'rsating. Amal qilish muddati: {{date}}",
+    "noLuck": "Bu safar omad kulmadi, keyingi safar!",
+    "nextAt": "Keyingi aylantirish: {{date}}",
+    "myPrizes": "Yutgan sovg'alaringiz",
+    "failed": "Aylantirib bo'lmadi, qayta urinib ko'ring",
+    "bannerTitle": "G'ildirakni aylantiring, sovg'a yuting!",
+    "bannerText": "Hozir sinab ko'ring va kodni kassada ko'rsating.",
+    "subtitleDaily": "Charxni aylantiring va sovg'a yuting. Kuniga bir marta aylantirish mumkin."
   }
 }

@@ -89,3 +89,45 @@ export async function linkStampCardToSession(tenantId: string, sessionId: string
     if (err?.response?.status === 401) forgetToken(tenantId);
   }
 }
+
+// ---------------------------------------------------------------- wheel
+
+export interface GuestWheel {
+  enabled: boolean;
+  slices?: { label: string; win: boolean }[];
+  cooldownDays?: number;
+  validDays?: number;
+  nextSpinAt?: string | null;
+  prizes?: { prizeLabel: string; code: string; expiresAt: string }[];
+}
+
+export interface SpinResult {
+  index: number;
+  label: string;
+  win: boolean;
+  code: string | null;
+  expiresAt: string | null;
+  nextSpinAt: string;
+}
+
+export async function fetchWheel(tenantId: string) {
+  const token = getStoredToken(tenantId);
+  const res = await axios.get<GuestWheel>(`${API_URL}/customer-public/wheel`, {
+    params: { tenantId, ...(token ? { token } : {}) },
+  });
+  return res.data;
+}
+
+/** Spin; creates the guest's member card first when the phone has none. */
+export async function spinWheel(tenantId: string, sessionId: string | null) {
+  let token = getStoredToken(tenantId);
+  if (!token) {
+    const joined = await joinStampCard(tenantId, '', sessionId);
+    token = joined.token;
+  }
+  const res = await axios.post<SpinResult>(`${API_URL}/customer-public/wheel/spin`, {
+    tenantId,
+    token,
+  });
+  return res.data;
+}

@@ -144,11 +144,11 @@
     "windowInvalid": "Har bir oraliq uchun kamida bitta kun tanlang, boshlanish va tugash farqli bo'lsin.",
     "saved": "Shtamp kartasi saqlandi",
     "saveFailed": "Shtamp kartasini saqlab bo'lmadi",
-    "tillButton": "Shtamp",
-    "tillTitle": "Shtamp kartasi",
+    "tillButton": "Mehmon kodi",
+    "tillTitle": "Shtamp kartasi va g'ildirak sovg'asi",
     "codeLabel": "Mehmon kodi",
     "find": "Topish",
-    "tillHint": "Mehmon telefonida \"Kodni ko'rsatish\"ni bosadi; ko'rsatilgan 6 xonali kodni yozing.",
+    "tillHint": "Mehmon telefonidagi kodni yozing: 6 raqam shtamp kartasi, harfli 6 belgi g'ildirak sovg'asi.",
     "progress": "{{stamps}}/{{required}} shtamp",
     "bonusNow": "Hozir {{count}} baravar shtamp soati",
     "addOne": "+1 shtamp",
@@ -158,5 +158,32 @@
     "addedBonus": "{{count}} shtamp qo'shildi ({{multiplier}} baravar soat)",
     "redeemed": "Sovg'a berildi: {{reward}}",
     "tillFailed": "Bajarib bo'lmadi"
+  },
+  "wheel": {
+    "open": "Omad g'ildiragi",
+    "title": "Omad g'ildiragi",
+    "intro": "Mehmon QR menyuda g'ildirakni aylantiradi, yutgan sovg'a kodini kassada ko'rsatadi, siz uni ishlatilgan deb belgilaysiz. Natijani server belgilaydi.",
+    "enabled": "Omad g'ildiragi yoqilgan",
+    "slices": "G'ildirak bo'laklari",
+    "prize": "Sovg'a",
+    "chance": "Imkoniyat",
+    "isPrize": "Sovg'ami",
+    "addSlice": "Bo'lak qo'shish",
+    "removeSlice": "Bo'lakni o'chirish",
+    "slicesHint": "Imkoniyat sonlari bir-biriga nisbatan ishlaydi. Sovg'a deb belgilanmagan bo'lak \"qayta urinib ko'ring\" degani, kod bermaydi.",
+    "cooldownDays": "Mehmon necha kunda bir aylantira oladi",
+    "validDays": "Sovg'a necha kun amal qiladi",
+    "invalid": "Kamida ikkita nomli bo'lak bo'lishi va imkoniyatlar yig'indisi 0 dan katta bo'lishi kerak.",
+    "saved": "Omad g'ildiragi saqlandi",
+    "saveFailed": "G'ildirakni saqlab bo'lmadi",
+    "prizeOf": "Yutgan: {{name}}",
+    "markUsed": "Sovg'ani berish (ishlatildi)",
+    "prizeUsed": "Sovg'a berildi: {{prize}}",
+    "status": {
+      "REDEEMED": "Bu sovg'a avval ishlatilgan",
+      "EXPIRED": "Bu sovg'aning muddati tugagan",
+      "NONE": "Bu kod bilan sovg'a yo'q",
+      "ISSUED": "Mavjud"
+    }
   }
 }

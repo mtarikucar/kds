@@ -11,6 +11,8 @@ import { ReferralService } from "./referral.service";
 import { SmsService } from "./sms.service";
 import { CustomerAccountService } from "./account/customer-account.service";
 import { StampCardService } from "./stamp-card.service";
+import { WheelService } from "./wheel.service";
+import { WheelController, WheelPublicController } from "./wheel.controller";
 import {
   StampCardController,
   StampCardPublicController,
@@ -25,6 +27,8 @@ import { CustomerAccountController } from "./account/customer-account.controller
     LoyaltySettingsController,
     StampCardController,
     StampCardPublicController,
+    WheelController,
+    WheelPublicController,
   ],
   providers: [
     CustomersService,
@@ -36,6 +40,7 @@ import { CustomerAccountController } from "./account/customer-account.controller
     SmsService,
     CustomerAccountService,
     StampCardService,
+    WheelService,
   ],
   exports: [
     CustomersService,

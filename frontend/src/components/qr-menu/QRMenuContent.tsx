@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import WheelBanner from '../stampCard/WheelBanner';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -273,6 +274,8 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
 
   return (
     <div ref={containerRef}>
+      {/* Çarkıfelek invite (renders nothing when the business has no wheel) */}
+      <WheelBanner tenantId={tenant.id} color={settings.primaryColor} />
       {/* Search Bar */}
       <div className="px-4 sm:px-6 py-4 bg-white border-b border-slate-100">
         <div className="relative">
