@@ -52,7 +52,8 @@
     "DOMAIN_PLATFORM": "hummytummy.com adresleri burada kullanılamaz; alt alan adınızı yukarıdan seçin.",
     "DOMAIN_TOO_LONG": "Alan adı çok uzun.",
     "DOMAIN_TAKEN": "Bu alan adı başka bir işletmeye bağlı.",
-    "PUSH_DAILY_LIMIT": "Günde en fazla 3 kampanya gönderilebilir; misafirleri bıktırmamak için."
+    "PUSH_DAILY_LIMIT": "Günde en fazla 3 kampanya gönderilebilir; misafirleri bıktırmamak için.",
+    "DOMAIN_LIMIT": "Şu an yeni alan adı bağlanamıyor. Lütfen destekle iletişime geçin."
   },
   "errors": {
     "title": "Hata",

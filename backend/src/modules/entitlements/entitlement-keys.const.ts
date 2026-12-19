@@ -63,6 +63,13 @@ export const FEATURE_KEYS = [
    * paid module; the ownership row and the card assignments survive.
    */
   "cardShift",
+  /**
+   * The restaurant's own domain (menu.restoran.com) for the QR menu and the
+   * order site. Granted ONLY by `custom_domain` (yearly add-on). Each domain
+   * is a Cloudflare for SaaS hostname; the first 100 are free to us, so the
+   * service also caps the platform at CUSTOM_DOMAIN_LIMIT.
+   */
+  "customDomain",
   /** Granted as a side effect of buying any delivery-platform integration. */
   "deliveryIntegration",
 ] as const;

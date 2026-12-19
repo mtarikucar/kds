@@ -184,7 +184,8 @@
       "cardShift": "Karta bilan smena (RFID bilan qayd)",
       "deliveryIntegration": "Yetkazib berish integratsiyasi",
       "externalDisplay": "Tashqi displey (hamkor displey)",
-      "posAccess": "POS kirish"
+      "posAccess": "POS kirish",
+      "customDomain": "O'z domeni"
     },
     "limitLabels": {
       "maxUsers": "Max Users",

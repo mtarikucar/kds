@@ -331,6 +331,45 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     ),
   },
   {
+    code: "custom_domain",
+    name: "Kendi Alan Adı",
+    description:
+      "QR menünüz ve online sipariş siteniz kendi alan adınızda açılır (ör. menu.restoraniniz.com). SSL sertifikası otomatik; alan adını siz alırsınız, bağlantı ayarını panel adım adım gösterir.",
+    kind: "module",
+    billing: "annual",
+    // 19 Dec 2026: the owner made the own domain a paid extra. Each domain
+    // is a Cloudflare for SaaS hostname (100 free to us, then billed), so it
+    // is sold per restaurant rather than bundled. Price is my pick, under the
+    // Caller-ID add-on; superadmin-editable.
+    priceCents: 120_000,
+    grants: { "feature.customDomain": true },
+    deps: [],
+    requiresLicense: true,
+    sortOrder: 27,
+    i18n: t(
+      [
+        "Kendi Alan Adı",
+        "QR menünüz ve online sipariş siteniz kendi alan adınızda açılır (ör. menu.restoraniniz.com). SSL otomatik; bağlantı ayarını panel adım adım gösterir.",
+      ],
+      [
+        "Own Domain",
+        "Your QR menu and online ordering site open on your own domain (e.g. menu.yourrestaurant.com). SSL is automatic; the panel walks you through the DNS setup.",
+      ],
+      [
+        "Собственный домен",
+        "QR-меню и сайт онлайн-заказов открываются на вашем домене (например, menu.vashrestoran.com). SSL автоматически; панель пошагово покажет настройку DNS.",
+      ],
+      [
+        "نطاق خاص",
+        "تفتح قائمة QR وموقع الطلب عبر الإنترنت على نطاقك الخاص (مثل menu.restaurant.com). شهادة SSL تلقائية؛ وتعرض اللوحة إعداد DNS خطوة بخطوة.",
+      ],
+      [
+        "O'z domeni",
+        "QR menyu va onlayn buyurtma saytingiz o'z domeningizda ochiladi (masalan, menu.restoraningiz.com). SSL avtomatik; panel DNS sozlamasini bosqichma-bosqich ko'rsatadi.",
+      ],
+    ),
+  },
+  {
     code: "sms_integration",
     name: "SMS Bildirimleri",
     description:

@@ -355,5 +355,10 @@
       "upgradeFrom": "الترخيص الحالي:"
     },
     "featureAiContentGeneration": "استوديو القائمة بالذكاء الاصطناعي (إنشاء الصور والفيديو)"
+  },
+  "comparison": {
+    "features": {
+      "customDomain": "نطاق خاص"
+    }
   }
 }

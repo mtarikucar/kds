@@ -15,6 +15,7 @@ function setup(configured: boolean) {
     tenant: {
       findUniqueOrThrow: jest.fn(async () => ({ ...row })),
       findFirst: jest.fn(async () => null),
+      count: jest.fn(async () => 0),
       findMany: jest.fn(async () =>
         row.customDomainStatus === "ACTIVE" ? [{ customDomain: row.customDomain }] : [],
       ),
@@ -36,7 +37,8 @@ function setup(configured: boolean) {
     get: jest.fn(async () => ({ id: "cf1", status: "active", sslStatus: "active", errors: [] })),
     remove: jest.fn(async () => undefined),
   };
-  return { svc: new CustomDomainService(prisma, cf), prisma, cf, row };
+  const email: any = { sendPlainEmail: jest.fn(async () => true) };
+  return { svc: new CustomDomainService(prisma, cf, email), prisma, cf, row, email };
 }
 
 describe("CustomDomainService", () => {
@@ -56,6 +58,41 @@ describe("CustomDomainService", () => {
     await expect(svc.set("t1", "menu.ali.com")).rejects.toMatchObject({
       response: expect.objectContaining({ errorCode: "DOMAIN_TAKEN" }),
     });
+  });
+
+  it("stops serving a domain once the paid add-on lapses", async () => {
+    const { prisma, cf } = setup(true);
+    const ent: any = {
+      getForTenant: jest.fn(async () => ({ features: { customDomain: false } })),
+    };
+    const svc = new CustomDomainService(prisma, cf, undefined, ent);
+    prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1" });
+    expect(await svc.tenantIdForHost("menu.ali.com")).toBeNull();
+    ent.getForTenant.mockResolvedValueOnce({ features: { customDomain: true } });
+    prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1" });
+    expect(await svc.tenantIdForHost("menu.ali.com")).toBe("t1");
+  });
+
+  it("stops at the free Cloudflare limit and warns before reaching it", async () => {
+    const { svc, prisma, cf, email } = setup(true);
+    prisma.tenant.count.mockResolvedValueOnce(100);
+    await expect(svc.set("t1", "menu.ali.com")).rejects.toMatchObject({
+      response: expect.objectContaining({ errorCode: "DOMAIN_LIMIT" }),
+    });
+    expect(cf.create).not.toHaveBeenCalled();
+
+    prisma.tenant.count.mockResolvedValueOnce(5);
+    await svc.set("t1", "menu.ali.com");
+    expect(email.sendPlainEmail).not.toHaveBeenCalled();
+
+    const near = setup(true);
+    near.prisma.tenant.count.mockResolvedValueOnce(89);
+    await near.svc.set("t1", "menu.veli.com");
+    expect(near.email.sendPlainEmail).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringContaining("90/100"),
+      expect.any(String),
+    );
   });
 
   it("registers with Cloudflare, shows CNAME + TXT, then goes ACTIVE on check", async () => {

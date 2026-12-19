@@ -52,7 +52,8 @@
     "DOMAIN_PLATFORM": "hummytummy.com addresses can't be used here; pick your subdomain above.",
     "DOMAIN_TOO_LONG": "The domain is too long.",
     "DOMAIN_TAKEN": "This domain is connected to another business.",
-    "PUSH_DAILY_LIMIT": "At most 3 campaigns a day, so guests don't get tired of them."
+    "PUSH_DAILY_LIMIT": "At most 3 campaigns a day, so guests don't get tired of them.",
+    "DOMAIN_LIMIT": "New domains can't be connected right now. Please contact support."
   },
   "errors": {
     "title": "Error",

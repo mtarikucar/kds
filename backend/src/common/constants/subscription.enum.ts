@@ -116,6 +116,9 @@ export enum PlanFeature {
   // @RequiresFeature OVERRIDES the class-level one (entitlement.guard.ts:62-66)
   // rather than adding to it.
   CARD_SHIFT = "cardShift",
+  // Paid add-on: custom_domain. Connecting/rechecking a restaurant's own
+  // domain, and serving the menu on it.
+  CUSTOM_DOMAIN = "customDomain",
   // Paid: set by any delivery-platform integration product. Which vendors are
   // connected lives in `integration.delivery`, not in this flag.
   DELIVERY_INTEGRATION = "deliveryIntegration",

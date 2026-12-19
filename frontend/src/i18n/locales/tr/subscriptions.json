@@ -336,5 +336,10 @@
     "featureInventoryTracking": "Stok Takibi",
     "featureKdsIntegration": "KDS Entegrasyonu",
     "featureAiContentGeneration": "Yapay Zeka Menü Stüdyosu (fotoğraf ve video üretimi)"
+  },
+  "comparison": {
+    "features": {
+      "customDomain": "Kendi alan adı"
+    }
   }
 }
