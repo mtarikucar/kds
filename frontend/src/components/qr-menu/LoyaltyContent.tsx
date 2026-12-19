@@ -4,6 +4,7 @@ import { Gift, History } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 import LoyaltyDisplay from './LoyaltyDisplay';
+import StampCardGuestPanel from '../stampCard/StampCardGuestPanel';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
 
 interface Transaction {
@@ -88,6 +89,14 @@ const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 mb-20 md:mb-0">
       <div className="max-w-2xl mx-auto">
+        {/* Damga kartı (shown only when the business runs one) */}
+        {tenantId && (
+          <StampCardGuestPanel
+            tenantId={tenantId}
+            sessionId={sessionId}
+            color={settings.primaryColor}
+          />
+        )}
         {/* Loyalty Display Component */}
         {sessionId && (
           <LoyaltyDisplay

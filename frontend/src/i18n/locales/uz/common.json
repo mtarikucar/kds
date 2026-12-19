@@ -1611,5 +1611,19 @@
     "doneBody": "U allaqachon oshxona ekraniga tushdi. Qarab ko'ring.",
     "openKitchen": "Oshxona ekranini ochish",
     "later": "Keyinroq"
+  },
+  "stampCard": {
+    "title": "Mening shtamp kartam",
+    "rule": "{{count}} shtamp to'plang: {{reward}}",
+    "bonusNow": "Hozir {{count}} baravar shtamp!",
+    "rewardReady": "Sovg'angiz tayyor: {{reward}} ({{count}}). Kassada kodingizni ko'rsating.",
+    "toGo": "Sovg'agacha {{count}} shtamp qoldi",
+    "showCode": "Kodni ko'rsatish",
+    "codeHint": "Shtamp olish uchun bu kodni kassada ko'rsating.",
+    "namePlaceholder": "Ismingiz (ixtiyoriy)",
+    "join": "Kartamni yaratish",
+    "joinHint": "Karta shu telefonda saqlanadi, ro'yxatdan o'tish yoki telefon raqami kerak emas. Bu yerdan bergan buyurtmalaringiz shtamp beradi.",
+    "joined": "Shtamp kartangiz tayyor",
+    "joinFailed": "Kartani yaratib bo'lmadi, qayta urinib ko'ring"
   }
 }

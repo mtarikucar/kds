@@ -87,10 +87,10 @@ model Tenant {
   licenseAnchorAt DateTime?
 
   /// Kurulum hatırlatma e-postaları (business signed up but never set up).
-  setupRemindersSent  Int       @default(0)
+  setupRemindersSent      Int       @default(0)
   /// Set when the tenant spent its one free onboarding menu import (photo/PDF/link → AI draft).
   welcomeMenuImportUsedAt DateTime?
-  lastSetupReminderAt DateTime?
+  lastSetupReminderAt     DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1797,6 +1797,9 @@ model PosSettings {
   // Sadakat kuralları (puan oranı, puan değeri, kademe eşik/çarpanları,
   // bonuslar). Null/eksik alanlar kod içindeki varsayılanlara düşer.
   loyaltySettings               Json?
+  // Damga kartı (stamp card) rules: enabled, stamps for a reward, reward
+  // label, which products count, double-stamp hours. See stamp-card.config.ts.
+  stampCardSettings             Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
   // Kendi online paket siparişi: guests order to their address from the
@@ -2123,6 +2126,13 @@ model Customer {
   tags          String[] @default([]) // "VIP", "Regular", "New", etc.
   notes         String?  @db.Text
 
+  // Damga kartı: current stamps on the card, the short code the guest shows
+  // at the till ("Kodu göster"), and the hash of the device token that lets
+  // the guest's phone open its own card without a login.
+  stampCount      Int     @default(0)
+  stampCode       String? @db.VarChar(12)
+  memberTokenHash String? @unique @db.VarChar(64)
+
   // Referral System
   referralCode String? @unique // Unique code for this customer to share (optional)
   referredBy   String? // Referral code that was used to sign up
@@ -2155,12 +2165,14 @@ model Customer {
   payments            Payment[]              @relation("CustomerPayments")
   sessions            CustomerSession[]
   loyaltyTransactions LoyaltyTransaction[]
+  stampTransactions   StampTransaction[]
   accountEntries      CustomerAccountEntry[]
   referralsMade       CustomerReferral[]     @relation("ReferralsMade")
   referralsReceived   CustomerReferral?      @relation("ReferralsReceived")
 
   @@unique([tenantId, email])
   @@unique([tenantId, phone])
+  @@unique([tenantId, stampCode])
   @@index([tenantId])
   @@index([email])
   @@index([phone])
@@ -2295,6 +2307,27 @@ model ScreenSession {
   @@index([tokenHash])
   @@index([partnerApiKeyId])
   @@map("screen_sessions")
+}
+
+/// Damga kartı ledger: every stamp added (order or staff) and every reward
+/// used. `delta` > 0 adds stamps, < 0 is a redeemed reward.
+model StampTransaction {
+  id           String   @id @default(uuid())
+  tenantId     String
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type         String   @db.VarChar(16) // ORDER | STAFF | REDEEM
+  delta        Int
+  balanceAfter Int
+  orderId      String?
+  userId       String? // staff who added / redeemed at the till
+  note         String?  @db.VarChar(120)
+  createdAt    DateTime @default(now())
+
+  @@unique([customerId, orderId, type])
+  @@index([tenantId, createdAt])
+  @@index([customerId])
+  @@map("stamp_transactions")
 }
 
 model LoyaltyTransaction {

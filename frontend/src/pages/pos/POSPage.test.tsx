@@ -19,6 +19,7 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useHref: (to: string) => to,
 }));
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
+vi.mock('../../components/stampCard/StampCardTillButton', () => ({ default: () => null }));
 // OrderCart: expose onProgressivePay so the progressive-modal lifecycle spec
 // can open the modal the way a cashier does.
 vi.mock('../../components/pos/DeliveryDetailsForm', () => ({ default: () => null }));

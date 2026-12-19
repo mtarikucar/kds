@@ -1611,5 +1611,19 @@
     "doneBody": "Sipariş mutfak ekranına çoktan düştü. Bir bakın.",
     "openKitchen": "Mutfak ekranını aç",
     "later": "Sonra"
+  },
+  "stampCard": {
+    "title": "Damga kartım",
+    "rule": "{{count}} damga topla: {{reward}}",
+    "bonusNow": "Şu an {{count}} kat damga saati!",
+    "rewardReady": "Ödülün hazır: {{reward}} ({{count}}). Kasada kodunu göster.",
+    "toGo": "Ödüle {{count}} damga kaldı",
+    "showCode": "Kodu göster",
+    "codeHint": "Kasada bu kodu gösterin, damganızı eklesinler.",
+    "namePlaceholder": "Adınız (isteğe bağlı)",
+    "join": "Kartımı oluştur",
+    "joinHint": "Kart bu telefonda saklanır, üyelik veya telefon numarası gerekmez. Buradan verdiğiniz siparişler damga kazandırır.",
+    "joined": "Damga kartınız hazır",
+    "joinFailed": "Kart oluşturulamadı, tekrar deneyin"
   }
 }
