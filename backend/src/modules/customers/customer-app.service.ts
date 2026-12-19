@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { createHash } from "crypto";
 import { promises as fs } from "fs";
 import * as path from "path";
@@ -40,7 +44,9 @@ export class CustomerAppService {
         data: { customerAppSettings: cfg as any },
       });
     } else {
-      await this.prisma.posSettings.create({ data: { tenantId, customerAppSettings: cfg as any } });
+      await this.prisma.posSettings.create({
+        data: { tenantId, customerAppSettings: cfg as any },
+      });
     }
   }
 
@@ -48,22 +54,34 @@ export class CustomerAppService {
   async staffView(tenantId: string) {
     const [cfg, tenant] = await Promise.all([
       this.getConfig(tenantId),
-      this.prisma.tenant.findUnique({ where: { id: tenantId }, select: { name: true } }),
+      this.prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { name: true },
+      }),
     ]);
-    return { ...cfg, restaurantName: tenant?.name ?? "", hasIcon: !!cfg.iconPath };
+    return {
+      ...cfg,
+      restaurantName: tenant?.name ?? "",
+      hasIcon: !!cfg.iconPath,
+    };
   }
 
   async saveConfig(tenantId: string, input: Record<string, unknown>) {
     const current = await this.getConfig(tenantId);
     // iconPath only changes through the upload endpoint.
-    const next = resolveCustomerAppConfig({ ...current, ...input, iconPath: current.iconPath });
+    const next = resolveCustomerAppConfig({
+      ...current,
+      ...input,
+      iconPath: current.iconPath,
+    });
     if (next.enabled && !next.name) {
       throw new BadRequestException("App name is required to publish");
     }
     if (next.enabled && (!current.enabled || !next.publishedAt)) {
       next.publishedAt = new Date().toISOString();
     }
-    if (!next.shortName && next.name) next.shortName = next.name.slice(0, 12).trim();
+    if (!next.shortName && next.name)
+      next.shortName = next.name.slice(0, 12).trim();
     await this.write(tenantId, next);
     this.iconCache.clear();
     return this.staffView(tenantId);
@@ -88,9 +106,14 @@ export class CustomerAppService {
     await fs.writeFile(path.join(ICON_DIR, file), png);
     const cfg = await this.getConfig(tenantId);
     if (cfg.iconPath) {
-      await fs.unlink(path.join(process.cwd(), cfg.iconPath)).catch(() => undefined);
+      await fs
+        .unlink(path.join(process.cwd(), cfg.iconPath))
+        .catch(() => undefined);
     }
-    await this.write(tenantId, { ...cfg, iconPath: `uploads/app-icons/${file}` });
+    await this.write(tenantId, {
+      ...cfg,
+      iconPath: `uploads/app-icons/${file}`,
+    });
     this.iconCache.clear();
     return this.staffView(tenantId);
   }
@@ -98,7 +121,9 @@ export class CustomerAppService {
   async removeIcon(tenantId: string) {
     const cfg = await this.getConfig(tenantId);
     if (cfg.iconPath) {
-      await fs.unlink(path.join(process.cwd(), cfg.iconPath)).catch(() => undefined);
+      await fs
+        .unlink(path.join(process.cwd(), cfg.iconPath))
+        .catch(() => undefined);
     }
     await this.write(tenantId, { ...cfg, iconPath: null });
     this.iconCache.clear();
@@ -108,7 +133,13 @@ export class CustomerAppService {
   private async liveConfig(tenantId: string) {
     const tenant = await this.prisma.tenant.findFirst({
       where: { id: tenantId, status: "ACTIVE" },
-      select: { id: true, name: true, subdomain: true, customDomain: true, customDomainStatus: true },
+      select: {
+        id: true,
+        name: true,
+        subdomain: true,
+        customDomain: true,
+        customDomainStatus: true,
+      },
     });
     if (!tenant) throw new NotFoundException("Restaurant not found");
     const cfg = await this.getConfig(tenantId);
@@ -120,7 +151,14 @@ export class CustomerAppService {
     const { tenant, cfg } = await this.liveConfig(tenantId);
     if (!cfg.enabled) return { enabled: false as const };
     const v = createHash("sha1")
-      .update(JSON.stringify([cfg.iconPath, cfg.themeColor, cfg.name, cfg.publishedAt]))
+      .update(
+        JSON.stringify([
+          cfg.iconPath,
+          cfg.themeColor,
+          cfg.name,
+          cfg.publishedAt,
+        ]),
+      )
       .digest("hex")
       .slice(0, 10);
     return {
@@ -137,10 +175,17 @@ export class CustomerAppService {
    * the platform address so a forged origin can't hijack start_url. */
   private resolveOrigin(
     raw: string | undefined,
-    tenant: { subdomain: string | null; customDomain: string | null; customDomainStatus: string | null },
+    tenant: {
+      subdomain: string | null;
+      customDomain: string | null;
+      customDomainStatus: string | null;
+    },
   ): { origin: string; platformRoot: boolean } {
     const fallback = {
-      origin: (process.env.FRONTEND_URL || "https://hummytummy.com").replace(/\/+$/, ""),
+      origin: (process.env.FRONTEND_URL || "https://hummytummy.com").replace(
+        /\/+$/,
+        "",
+      ),
       platformRoot: true,
     };
     let u: URL;
@@ -159,7 +204,11 @@ export class CustomerAppService {
       ) {
         return { origin, platformRoot: false };
       }
-      if (tenant.customDomain && tenant.customDomainStatus === "ACTIVE" && host === tenant.customDomain) {
+      if (
+        tenant.customDomain &&
+        tenant.customDomainStatus === "ACTIVE" &&
+        host === tenant.customDomain
+      ) {
         return { origin, platformRoot: false };
       }
     }
@@ -172,18 +221,26 @@ export class CustomerAppService {
     return fallback;
   }
 
-  async manifest(tenantId: string, rawOrigin: string | undefined, apiBase: string) {
+  async manifest(
+    tenantId: string,
+    rawOrigin: string | undefined,
+    apiBase: string,
+  ) {
     const { tenant, cfg } = await this.liveConfig(tenantId);
     if (!cfg.enabled) throw new NotFoundException("App not published");
     const { origin, platformRoot } = this.resolveOrigin(rawOrigin, tenant);
     const urls = appUrls(origin, tenantId, platformRoot);
     const info = await this.publicInfo(tenantId);
     const v = "version" in info ? info.version : "1";
-    const icon = (size: number) => `${apiBase}/customer-public/app/${tenantId}/icon-${size}.png?v=${v}`;
+    const icon = (size: number) =>
+      `${apiBase}/customer-public/app/${tenantId}/icon-${size}.png?v=${v}`;
     const name = cfg.name || tenant.name;
     const shortcuts = [
       cfg.shortcuts.orders && { name: "Siparişlerim", url: urls.orders },
-      cfg.shortcuts.loyalty && { name: "Puan ve damga kartım", url: urls.loyalty },
+      cfg.shortcuts.loyalty && {
+        name: "Puan ve damga kartım",
+        url: urls.loyalty,
+      },
     ].filter(Boolean);
     return {
       id: urls.start.replace(/\?.*$/, ""),
@@ -198,8 +255,18 @@ export class CustomerAppService {
       background_color: cfg.backgroundColor,
       theme_color: cfg.themeColor,
       icons: [
-        ...ICON_SIZES.map((s) => ({ src: icon(s), sizes: `${s}x${s}`, type: "image/png", purpose: "any" })),
-        { src: icon(512), sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ...ICON_SIZES.map((s) => ({
+          src: icon(s),
+          sizes: `${s}x${s}`,
+          type: "image/png",
+          purpose: "any",
+        })),
+        {
+          src: icon(512),
+          sizes: "512x512",
+          type: "image/png",
+          purpose: "maskable",
+        },
       ],
       shortcuts,
     };
@@ -215,11 +282,17 @@ export class CustomerAppService {
     if (hit) return hit;
     let src: Buffer | null = null;
     if (cfg.iconPath) {
-      src = await fs.readFile(path.join(process.cwd(), cfg.iconPath)).catch(() => null);
+      src = await fs
+        .readFile(path.join(process.cwd(), cfg.iconPath))
+        .catch(() => null);
     }
     const out = src
       ? await sharp(src).resize(size, size, { fit: "cover" }).png().toBuffer()
-      : await sharp(Buffer.from(letterIconSvg(cfg.name || tenant.name, cfg.themeColor, size)))
+      : await sharp(
+          Buffer.from(
+            letterIconSvg(cfg.name || tenant.name, cfg.themeColor, size),
+          ),
+        )
           .png()
           .toBuffer();
     if (this.iconCache.size > 500) this.iconCache.clear();

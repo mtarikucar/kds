@@ -30,20 +30,31 @@ export const DEFAULT_APP: CustomerAppConfig = {
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, max) : "";
+  typeof v === "string"
+    ? v
+        .replace(/[\u0000-\u001f<>]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, max)
+    : "";
 
 export function resolveCustomerAppConfig(raw: unknown): CustomerAppConfig {
   const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
-  const sc = (s.shortcuts && typeof s.shortcuts === "object" ? s.shortcuts : {}) as Record<string, unknown>;
+  const sc = (
+    s.shortcuts && typeof s.shortcuts === "object" ? s.shortcuts : {}
+  ) as Record<string, unknown>;
   const iconPath =
-    typeof s.iconPath === "string" && /^uploads\/app-icons\/[\w.-]+\.png$/.test(s.iconPath)
+    typeof s.iconPath === "string" &&
+    /^uploads\/app-icons\/[\w.-]+\.png$/.test(s.iconPath)
       ? s.iconPath
       : null;
   return {
     enabled: s.enabled === true,
     name: clean(s.name, 45),
     shortName: clean(s.shortName, 12),
-    themeColor: HEX.test(s.themeColor) ? s.themeColor.toUpperCase() : DEFAULT_APP.themeColor,
+    themeColor: HEX.test(s.themeColor)
+      ? s.themeColor.toUpperCase()
+      : DEFAULT_APP.themeColor,
     backgroundColor: HEX.test(s.backgroundColor)
       ? s.backgroundColor.toUpperCase()
       : DEFAULT_APP.backgroundColor,
@@ -69,7 +80,11 @@ export function appUrls(
 }
 
 /** Letter icon (first letter of the name) as SVG, rendered to PNG by sharp. */
-export function letterIconSvg(name: string, color: string, size: number): string {
+export function letterIconSvg(
+  name: string,
+  color: string,
+  size: number,
+): string {
   const letter = (name.trim()[0] || "H").toLocaleUpperCase("tr-TR");
   const esc = letter.replace(/[&<>"']/g, "");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><rect width="100" height="100" fill="${color}"/><text x="50" y="52" font-family="Inter, Arial, sans-serif" font-size="56" font-weight="700" fill="#FFFFFF" text-anchor="middle" dominant-baseline="central">${esc}</text></svg>`;

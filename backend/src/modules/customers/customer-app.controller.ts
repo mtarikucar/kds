@@ -17,7 +17,12 @@ import {
   UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiOperation,
+  ApiTags,
+} from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Type } from "class-transformer";
 import {
@@ -48,7 +53,10 @@ class CustomerAppDto {
   @IsOptional() @IsString() @MaxLength(12) shortName?: string;
   @Matches(/^#[0-9a-fA-F]{6}$/) themeColor: string;
   @IsOptional() @Matches(/^#[0-9a-fA-F]{6}$/) backgroundColor?: string;
-  @IsOptional() @ValidateNested() @Type(() => ShortcutsDto) shortcuts?: ShortcutsDto;
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ShortcutsDto)
+  shortcuts?: ShortcutsDto;
 }
 
 @ApiTags("customer-app")
@@ -69,7 +77,10 @@ export class CustomerAppController {
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @ApiOperation({ summary: "Save / publish the branded customer app" })
   save(@Request() req: any, @Body() dto: CustomerAppDto) {
-    return this.app.saveConfig(req.tenantId, dto as unknown as Record<string, unknown>);
+    return this.app.saveConfig(
+      req.tenantId,
+      dto as unknown as Record<string, unknown>,
+    );
   }
 
   @Post("icon")
@@ -119,7 +130,9 @@ export class CustomerAppPublicController {
     @Req() req: ExpressRequest,
     @Res() res: Response,
   ) {
-    const proto = String(req.headers["x-forwarded-proto"] ?? req.protocol).split(",")[0];
+    const proto = String(
+      req.headers["x-forwarded-proto"] ?? req.protocol,
+    ).split(",")[0];
     const apiBase = `${proto}://${req.get("host")}/api`;
     const body = await this.app.manifest(tenantId, origin, apiBase);
     res
@@ -137,6 +150,9 @@ export class CustomerAppPublicController {
     @Res() res: Response,
   ) {
     const png = await this.app.iconPng(tenantId, Number(size));
-    res.type("image/png").set("Cache-Control", "public, max-age=86400").send(png);
+    res
+      .type("image/png")
+      .set("Cache-Control", "public, max-age=86400")
+      .send(png);
   }
 }
