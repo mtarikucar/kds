@@ -21,6 +21,7 @@ const ENCRYPTED_FIELDS = [
   "logoPassword",
   "foribaPassword",
   "nilveraApiKey",
+  "nesApiKey",
 ] as const;
 
 function encryptDto<T extends Record<string, any>>(dto: T): T {
@@ -185,6 +186,7 @@ export class AccountingSettingsService {
       logoPassword,
       foribaPassword,
       nilveraApiKey,
+      nesApiKey,
       ...safe
     } = settings;
     return {
@@ -196,6 +198,7 @@ export class AccountingSettingsService {
       hasForibaCredentials: !!(foribaPassword && settings.foribaUsername),
       // Nilvera'da kullanıcı adı yok — statik API anahtarı tek başına yeter.
       hasNilveraCredentials: !!nilveraApiKey,
+      hasNesCredentials: !!nesApiKey,
     };
   }
 

@@ -762,6 +762,11 @@
     "nilveraApiKey": "مفتاح API الخاص بـ Nilvera",
     "nilveraApiUrlHint": "اتركه فارغًا لاستخدام العنوان الفعلي (https://api.nilvera.com). لمفتاح الاختبار أدخل https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "مفتاح ثابت يتم إنشاؤه من لوحة Nilvera (رمز وصول دائم).",
+    "providerNes": "NES Bilgi (الفاتورة الإلكترونية)",
+    "nesApiUrl": "عنوان API الخاص بـ NES",
+    "nesApiKey": "مفتاح API الخاص بـ NES",
+    "nesApiUrlHint": "اتركه فارغًا لاستخدام العنوان المباشر (https://api.nes.com.tr). لمفتاح تجريبي أدخل https://apitest.nes.com.tr.",
+    "nesApiKeyHint": "المفتاح الذي أنشأته في بوابة NES ضمن لوحة الإدارة > تعريفات API.",
     "credentialStored": "محفوظ — أدخل قيمة جديدة للاستبدال"
   },
   "emailChannel": {

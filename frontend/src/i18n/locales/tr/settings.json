@@ -762,6 +762,11 @@
     "nilveraApiKey": "Nilvera API Anahtarı",
     "nilveraApiUrlHint": "Boş bırakırsanız canlı adres (https://api.nilvera.com) kullanılır. Test anahtarı için https://apitest.nilvera.com yazın.",
     "nilveraApiKeyHint": "Nilvera panelinizden üretilen sabit anahtar (Persisted Access Token).",
+    "providerNes": "NES Bilgi (e-Fatura)",
+    "nesApiUrl": "NES API Adresi",
+    "nesApiKey": "NES API Anahtarı",
+    "nesApiUrlHint": "Boş bırakırsanız canlı adres (https://api.nes.com.tr) kullanılır. Test anahtarı için https://apitest.nes.com.tr yazın.",
+    "nesApiKeyHint": "NES portalında Yönetim Paneli > API Tanımları ekranından ürettiğiniz anahtar.",
     "credentialStored": "Kayıtlı — değiştirmek için yeni değer girin"
   },
   "emailChannel": {

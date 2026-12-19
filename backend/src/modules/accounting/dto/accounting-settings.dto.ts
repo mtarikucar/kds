@@ -44,7 +44,7 @@ export class UpdateAccountingSettingsDto {
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
-  @IsIn(["NONE", "PARASUT", "LOGO", "FORIBA", "NILVERA"])
+  @IsIn(["NONE", "PARASUT", "LOGO", "FORIBA", "NILVERA", "NES"])
   provider?: string;
   @ApiPropertyOptional()
   @StringToBoolean()
@@ -111,6 +111,24 @@ export class UpdateAccountingSettingsDto {
   @IsString()
   @IsOptional()
   nilveraApiKey?: string;
+
+  // NES Bilgi: Nilvera ile aynı statik API-anahtarı modeli. apiUrl https ve
+  // nes.com.tr host'una kilitli (anahtar sızdırma/SSRF koruması); boşsa
+  // adapter canlı host api.nes.com.tr'yi kullanır.
+  @ApiPropertyOptional({
+    description: "NES API host (https, *.nes.com.tr)",
+  })
+  @IsString()
+  @IsOptional()
+  @Matches(/^https:\/\/([a-z0-9-]+\.)*nes\.com\.tr(\/|$)/i, {
+    message: "nesApiUrl must be an https URL on the nes.com.tr domain",
+  })
+  nesApiUrl?: string;
+  @ApiPropertyOptional()
+  @EmptyStringToUndefined()
+  @IsString()
+  @IsOptional()
+  nesApiKey?: string;
 
   @ApiPropertyOptional() @IsString() @IsOptional() invoicePrefix?: string;
   @ApiPropertyOptional()
