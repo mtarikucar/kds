@@ -762,11 +762,11 @@
     "nilveraApiKey": "Nilvera API kaliti",
     "nilveraApiUrlHint": "Bo'sh qoldirsangiz, asosiy manzil (https://api.nilvera.com) ishlatiladi. Test kaliti uchun https://apitest.nilvera.com kiriting.",
     "nilveraApiKeyHint": "Nilvera panelida yaratilgan doimiy kalit (Persisted Access Token).",
-    "providerNes": "NES Bilgi",
-    "nesApiUrl": "NES API URL",
-    "nesApiKey": "NES API Key",
-    "nesApiUrlHint": "Leave empty to use the live address (https://api.nes.com.tr). For a test key, enter https://apitest.nes.com.tr.",
-    "nesApiKeyHint": "Key generated in the NES portal under Management Panel > API Definitions.",
+    "providerNes": "NES Bilgi (e-Faktura)",
+    "nesApiUrl": "NES API manzili",
+    "nesApiKey": "NES API kaliti",
+    "nesApiUrlHint": "Boʻsh qoldirsangiz, jonli manzil (https://api.nes.com.tr) ishlatiladi. Test kaliti uchun https://apitest.nes.com.tr kiriting.",
+    "nesApiKeyHint": "NES portalida Boshqaruv paneli > API taʼriflari boʻlimida yaratilgan kalit.",
     "credentialStored": "Saqlangan — almashtirish uchun yangi qiymat kiriting"
   },
   "emailChannel": {

@@ -762,7 +762,7 @@
     "nilveraApiKey": "Nilvera API Key",
     "nilveraApiUrlHint": "Leave empty to use the live address (https://api.nilvera.com). For a test key, enter https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "Static key generated in your Nilvera panel (Persisted Access Token).",
-    "providerNes": "NES Bilgi",
+    "providerNes": "NES Bilgi (e-Invoice)",
     "nesApiUrl": "NES API URL",
     "nesApiKey": "NES API Key",
     "nesApiUrlHint": "Leave empty to use the live address (https://api.nes.com.tr). For a test key, enter https://apitest.nes.com.tr.",
