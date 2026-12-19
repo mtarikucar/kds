@@ -5393,8 +5393,23 @@ model TenantInvoice {
 
   pdfUrl String?
 
+  /// Legal e-document issued for this sale through HummyTummy's own NES
+  /// account (PlatformEDocumentService). null = not yet attempted.
+  /// SENDING | SENT | FAILED | SKIPPED
+  eDocumentStatus    String?
+  /// EFATURA | EARSIVFATURA
+  eDocumentType      String?
+  /// GİB-format number, e.g. HTA2026000000001.
+  eDocumentNumber    String?   @unique
+  eDocumentUuid      String?
+  eDocumentError     String?
+  eDocumentAttempts  Int       @default(0)
+  eDocumentSentAt    DateTime?
+  eDocumentClaimedAt DateTime?
+
   lines TenantInvoiceLine[]
 
+  @@index([eDocumentStatus])
   @@index([tenantId, issuedAt])
   @@index([status])
   @@index([renewalCycleId])

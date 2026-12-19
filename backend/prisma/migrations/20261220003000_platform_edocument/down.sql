@@ -1,0 +1,10 @@
+DROP INDEX IF EXISTS "tenant_invoices_eDocumentStatus_idx";
+DROP INDEX IF EXISTS "tenant_invoices_eDocumentNumber_key";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentClaimedAt";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentSentAt";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentAttempts";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentError";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentUuid";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentNumber";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentType";
+ALTER TABLE "tenant_invoices" DROP COLUMN IF EXISTS "eDocumentStatus";
