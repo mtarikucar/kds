@@ -546,6 +546,150 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
   },
 
   // --------------------------------------------------------------- SERVICE
+  // NES e-Fatura kontör packs (19 Dec 2026). Credits live at NES, not here:
+  // a purchase emails ops (EfaturaKontorOrderService) to load them onto the
+  // restaurant's NES account. kind 'service' so the same pack can be bought
+  // again (the duplicate guard skips services).
+  {
+    code: "efatura_kontor_100",
+    name: "100 e-Fatura Kontörü",
+    description:
+      "NES Bilgi üzerinden 100 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+    kind: "service",
+    billing: "oneTime",
+    priceCents: 82_800,
+    grants: {},
+    deps: [],
+    requiresLicense: false,
+    sortOrder: 61,
+    i18n: t(
+      [
+        "100 e-Fatura Kontörü",
+        "NES Bilgi üzerinden 100 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+      ],
+      [
+        "100 e-Invoice Credits",
+        "100 e-Invoice / e-Archive documents via NES Bilgi. Each sent or received document uses 1 credit; credits are valid for 1 year. Loaded onto your NES account within 1 business day of purchase.",
+      ],
+      [
+        "100 кредитов электронных счетов",
+        "100 электронных счетов / e-Arşiv через NES Bilgi. Каждый отправленный или полученный документ — 1 кредит, срок действия 1 год. Зачисляются на ваш аккаунт NES в течение 1 рабочего дня после покупки.",
+      ],
+      [
+        "100 رصيد فاتورة إلكترونية",
+        "100 مستند فاتورة إلكترونية / أرشيف إلكتروني عبر NES Bilgi. كل مستند مُرسل أو مُستلم يستهلك رصيدًا واحدًا، وصلاحية الرصيد سنة واحدة. يُحمَّل على حساب NES الخاص بك خلال يوم عمل واحد من الشراء.",
+      ],
+      [
+        "100 ta e-Faktura krediti",
+        "NES Bilgi orqali 100 ta e-Faktura / e-Arxiv hujjati. Har bir yuborilgan yoki qabul qilingan hujjat 1 kredit, kredit 1 yil amal qiladi. Xariddan keyin 1 ish kuni ichida NES hisobingizga yuklanadi.",
+      ],
+    ),
+  },
+  {
+    code: "efatura_kontor_500",
+    name: "500 e-Fatura Kontörü",
+    description:
+      "NES Bilgi üzerinden 500 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+    kind: "service",
+    billing: "oneTime",
+    priceCents: 262_800,
+    grants: {},
+    deps: [],
+    requiresLicense: false,
+    sortOrder: 62,
+    i18n: t(
+      [
+        "500 e-Fatura Kontörü",
+        "NES Bilgi üzerinden 500 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+      ],
+      [
+        "500 e-Invoice Credits",
+        "500 e-Invoice / e-Archive documents via NES Bilgi. Each sent or received document uses 1 credit; credits are valid for 1 year. Loaded onto your NES account within 1 business day of purchase.",
+      ],
+      [
+        "500 кредитов электронных счетов",
+        "500 электронных счетов / e-Arşiv через NES Bilgi. Каждый отправленный или полученный документ — 1 кредит, срок действия 1 год. Зачисляются на ваш аккаунт NES в течение 1 рабочего дня после покупки.",
+      ],
+      [
+        "500 رصيد فاتورة إلكترونية",
+        "500 مستند فاتورة إلكترونية / أرشيف إلكتروني عبر NES Bilgi. كل مستند مُرسل أو مُستلم يستهلك رصيدًا واحدًا، وصلاحية الرصيد سنة واحدة. يُحمَّل على حساب NES الخاص بك خلال يوم عمل واحد من الشراء.",
+      ],
+      [
+        "500 ta e-Faktura krediti",
+        "NES Bilgi orqali 500 ta e-Faktura / e-Arxiv hujjati. Har bir yuborilgan yoki qabul qilingan hujjat 1 kredit, kredit 1 yil amal qiladi. Xariddan keyin 1 ish kuni ichida NES hisobingizga yuklanadi.",
+      ],
+    ),
+  },
+  {
+    code: "efatura_kontor_1000",
+    name: "1.000 e-Fatura Kontörü",
+    description:
+      "NES Bilgi üzerinden 1.000 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+    kind: "service",
+    billing: "oneTime",
+    priceCents: 442_800,
+    grants: {},
+    deps: [],
+    requiresLicense: false,
+    sortOrder: 63,
+    i18n: t(
+      [
+        "1.000 e-Fatura Kontörü",
+        "NES Bilgi üzerinden 1.000 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+      ],
+      [
+        "1.000 e-Invoice Credits",
+        "1.000 e-Invoice / e-Archive documents via NES Bilgi. Each sent or received document uses 1 credit; credits are valid for 1 year. Loaded onto your NES account within 1 business day of purchase.",
+      ],
+      [
+        "1.000 кредитов электронных счетов",
+        "1.000 электронных счетов / e-Arşiv через NES Bilgi. Каждый отправленный или полученный документ — 1 кредит, срок действия 1 год. Зачисляются на ваш аккаунт NES в течение 1 рабочего дня после покупки.",
+      ],
+      [
+        "1.000 رصيد فاتورة إلكترونية",
+        "1.000 مستند فاتورة إلكترونية / أرشيف إلكتروني عبر NES Bilgi. كل مستند مُرسل أو مُستلم يستهلك رصيدًا واحدًا، وصلاحية الرصيد سنة واحدة. يُحمَّل على حساب NES الخاص بك خلال يوم عمل واحد من الشراء.",
+      ],
+      [
+        "1.000 ta e-Faktura krediti",
+        "NES Bilgi orqali 1.000 ta e-Faktura / e-Arxiv hujjati. Har bir yuborilgan yoki qabul qilingan hujjat 1 kredit, kredit 1 yil amal qiladi. Xariddan keyin 1 ish kuni ichida NES hisobingizga yuklanadi.",
+      ],
+    ),
+  },
+  {
+    code: "efatura_kontor_5000",
+    name: "5.000 e-Fatura Kontörü",
+    description:
+      "NES Bilgi üzerinden 5.000 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+    kind: "service",
+    billing: "oneTime",
+    priceCents: 1_548_000,
+    grants: {},
+    deps: [],
+    requiresLicense: false,
+    sortOrder: 64,
+    i18n: t(
+      [
+        "5.000 e-Fatura Kontörü",
+        "NES Bilgi üzerinden 5.000 e-Fatura / e-Arşiv belgesi. Gönderilen ya da alınan her belge 1 kontördür, kontör 1 yıl geçerlidir. Satın alımdan sonra en geç 1 iş günü içinde NES hesabınıza yüklenir.",
+      ],
+      [
+        "5.000 e-Invoice Credits",
+        "5.000 e-Invoice / e-Archive documents via NES Bilgi. Each sent or received document uses 1 credit; credits are valid for 1 year. Loaded onto your NES account within 1 business day of purchase.",
+      ],
+      [
+        "5.000 кредитов электронных счетов",
+        "5.000 электронных счетов / e-Arşiv через NES Bilgi. Каждый отправленный или полученный документ — 1 кредит, срок действия 1 год. Зачисляются на ваш аккаунт NES в течение 1 рабочего дня после покупки.",
+      ],
+      [
+        "5.000 رصيد فاتورة إلكترونية",
+        "5.000 مستند فاتورة إلكترونية / أرشيف إلكتروني عبر NES Bilgi. كل مستند مُرسل أو مُستلم يستهلك رصيدًا واحدًا، وصلاحية الرصيد سنة واحدة. يُحمَّل على حساب NES الخاص بك خلال يوم عمل واحد من الشراء.",
+      ],
+      [
+        "5.000 ta e-Faktura krediti",
+        "NES Bilgi orqali 5.000 ta e-Faktura / e-Arxiv hujjati. Har bir yuborilgan yoki qabul qilingan hujjat 1 kredit, kredit 1 yil amal qiladi. Xariddan keyin 1 ish kuni ichida NES hisobingizga yuklanadi.",
+      ],
+    ),
+  },
   {
     code: "onsite_install_full",
     name: "Yerinde Kurulum & Eğitim",
