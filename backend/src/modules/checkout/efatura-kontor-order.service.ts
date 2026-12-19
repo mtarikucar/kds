@@ -99,7 +99,9 @@ export class EfaturaKontorOrderService implements OnModuleInit {
     const admin = tenant.users[0];
     const qty = payload.quantity || 1;
     const sent = await this.email.sendEmail({
-      to: process.env.ADMIN_EMAIL || "contact@hummytummy.com",
+      // admin@ is the mailbox the business reads and uses for NES (owner
+      // rule, 19 Dec 2026); not ADMIN_EMAIL, which other notices still use.
+      to: process.env.EFATURA_ORDER_EMAIL || "admin@hummytummy.com",
       subject: `NES kontör siparişi: ${tenant.name} — ${units * qty} kontör`,
       template: "efatura-kontor-order",
       context: {
