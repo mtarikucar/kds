@@ -579,7 +579,9 @@ export class CatalogService {
         },
       });
       if (!sent) {
-        this.logger.warn(`Hardware quote email NOT sent sku=${snap.product.sku}`);
+        this.logger.warn(
+          `Hardware quote email NOT sent sku=${snap.product.sku}`,
+        );
       }
     } catch (err) {
       this.logger.error(

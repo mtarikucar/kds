@@ -309,7 +309,11 @@ export const PRODUCTS = [
     description:
       "Masaüstü 13.56 MHz (Mifare) USB kart okuyucu. Bilgisayara klavye gibi bağlanır, sürücü gerektirmez: kartı okuttuğunuzda numarayı ekrandaki alana yazar. Kartlı Vardiya modülü ile personel giriş-çıkışı için 10 adet personel kartı dahildir.",
     specs: {
-      headlineSpecs: ["13.56 MHz Mifare", "USB HID — sürücüsüz", "10 kart dahil"],
+      headlineSpecs: [
+        "13.56 MHz Mifare",
+        "USB HID — sürücüsüz",
+        "10 kart dahil",
+      ],
     },
     compat: { requiredAddOn: ["module_personnel_card_shift"] },
     priceCents: 129_000,
@@ -821,7 +825,10 @@ const HARDWARE_DETAILS: Record<string, { details: any; specs?: any }> = {
       // the fiscal-yazarkasa framing this SKU no longer carries (it's a
       // bank/PSP terminal, not a YN ÖKC device; see the category-fix
       // comment above the PRODUCTS entry).
-      requirements: ["Banka/PSP üye işyeri (merchant) sözleşmesi", "WiFi veya Ethernet"],
+      requirements: [
+        "Banka/PSP üye işyeri (merchant) sözleşmesi",
+        "WiFi veya Ethernet",
+      ],
       faq: [
         {
           q: "Hangi banka işyerlerine uygun?",
@@ -1007,7 +1014,10 @@ async function main() {
   // they folded into the licence, and v3.6.8 added the three per-platform
   // delivery SKUs when they folded into `delivery_platforms`.
   const retired = await prisma.marketplaceAddOn.updateMany({
-    where: { code: { in: [...RETIRED_ADDON_CODES] }, status: { not: "archived" } },
+    where: {
+      code: { in: [...RETIRED_ADDON_CODES] },
+      status: { not: "archived" },
+    },
     data: { status: "archived" },
   });
 
