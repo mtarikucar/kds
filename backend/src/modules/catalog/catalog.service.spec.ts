@@ -207,9 +207,9 @@ describe('CatalogService — saleMode (regulatory tiers)', () => {
     expect(captured.saleMode).toBe('QUOTE_ONLY');
   });
 
-  it('defaults a printer to DIRECT_SALE when saleMode is omitted', async () => {
+  it('defaults a printer to QUOTE_ONLY when saleMode is omitted (no stock held, Dec 2026)', async () => {
     await svc.create({ sku: 'pr-x', category: 'printer', ...base });
-    expect(captured.saleMode).toBe('DIRECT_SALE');
+    expect(captured.saleMode).toBe('QUOTE_ONLY');
   });
 
   it('coerces a docless scale to RECOMMENDED_ONLY (publishable, never directly sold)', async () => {
@@ -237,7 +237,7 @@ describe('CatalogService — saleMode (regulatory tiers)', () => {
 
   it('blocks publishing a DIRECT_SALE product without compliance docs', async () => {
     await expect(
-      svc.create({ sku: 'pr-y', category: 'printer', ...base, status: 'published' }),
+      svc.create({ sku: 'pr-y', category: 'printer', ...base, saleMode: 'DIRECT_SALE', status: 'published' }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -247,6 +247,7 @@ describe('CatalogService — saleMode (regulatory tiers)', () => {
       sku: 'pr-z',
       category: 'printer',
       ...base,
+      saleMode: 'DIRECT_SALE',
       status: 'published',
       complianceDocs: { warrantyCertUrl: '/docs/w.pdf' },
     });
@@ -344,5 +345,42 @@ describe('CatalogService — requestQuote', () => {
     expect(ev.payload.contactPerson).toBe('Ali');
     expect(ev.payload.notes).toContain('yk-x');
     expect(ev.payload.notes).toContain('× 2');
+  });
+
+  it('emails the request to admin@hummytummy.com', async () => {
+    const email = { sendEmail: jest.fn().mockResolvedValue(true) };
+    svc = new CatalogService(prisma, outbox, email as any);
+    prisma.hardwareProduct.findUnique.mockResolvedValue(
+      row({ sku: 'printer-x', name: 'Fiş yazıcı', category: 'printer' }),
+    );
+    await svc.requestQuote('t1', {
+      sku: 'printer-x',
+      qty: 3,
+      contactPerson: 'Ali',
+      phone: '+905551112233',
+      notes: 'LAN olsun',
+    });
+    const mail = email.sendEmail.mock.calls[0][0];
+    expect(mail.to).toBe('admin@hummytummy.com');
+    expect(mail.template).toBe('hardware-quote-request');
+    expect(mail.subject).toContain('Acme Cafe');
+    expect(mail.subject).toContain('Fiş yazıcı × 3');
+    expect(mail.context).toMatchObject({
+      sku: 'printer-x',
+      qty: 3,
+      phone: '+905551112233',
+      notes: 'LAN olsun',
+      email: '—',
+      isService: false,
+    });
+  });
+
+  it('still succeeds when the email fails', async () => {
+    const email = { sendEmail: jest.fn().mockRejectedValue(new Error('smtp down')) };
+    svc = new CatalogService(prisma, outbox, email as any);
+    prisma.hardwareProduct.findUnique.mockResolvedValue(row());
+    const out: any = await svc.requestQuote('t1', { sku: 'yk-x', contactPerson: 'Ali' });
+    expect(out.ok).toBe(true);
+    expect(outbox.append).toHaveBeenCalled();
   });
 });

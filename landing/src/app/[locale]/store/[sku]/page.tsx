@@ -196,7 +196,12 @@ export default async function ProductDetailPage(
               name={product.name}
               brand={product.brand ?? null}
               description={product.description}
-              priceLabel={formatPrice(product.priceCents, product.currency)}
+              priceLabel={
+                mode === 'QUOTE_ONLY'
+                  ? 'Fiyat teklifle'
+                  : formatPrice(product.priceCents, product.currency)
+              }
+              quoted={mode === 'QUOTE_ONLY'}
               currency={product.currency}
               serviceMeta={product.serviceMeta as any}
               sku={product.sku}
@@ -239,7 +244,9 @@ export default async function ProductDetailPage(
 
                 <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
                   <div className="text-3xl font-semibold text-slate-900">
-                    {formatPrice(product.priceCents, product.currency)}
+                    {mode === 'QUOTE_ONLY'
+                      ? 'Fiyat teklifle'
+                      : formatPrice(product.priceCents, product.currency)}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
                     {t('warrantyMonths', { months: product.warrantyMonths })}
@@ -259,16 +266,17 @@ export default async function ProductDetailPage(
                     </a>
                   ) : mode === 'QUOTE_ONLY' ? (
                     <>
-                      <Link
-                        href="/contact"
+                      {/* Teklif formu panelde: talep admin@hummytummy.com'a düşer. */}
+                      <a
+                        href={appHref(`/admin/store/${encodeURIComponent(product.sku)}`)}
                         className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-amber-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-amber-700"
                       >
-                        Teklif Al
-                      </Link>
+                        Teklif iste
+                      </a>
                       <p className="mt-3 text-xs leading-snug text-amber-700">
-                        Bu ürün doğrudan satışa kapalıdır. Yetkili bayi/servis üzerinden teklif ve
-                        kurulum süreci başlatılır (GİB aktivasyonu dahil). Yukarıdaki fiyat liste
-                        fiyatıdır; kesin fiyat teklifte netleşir.
+                        {product.category === 'yazarkasa'
+                          ? 'Bu ürün doğrudan satışa kapalıdır. Yetkili bayi/servis üzerinden teklif ve kurulum süreci başlatılır (GİB aktivasyonu dahil); fiyat teklifte netleşir.'
+                          : 'Bu ürün teklifle satılır; doğrudan satışa kapalıdır. Talebinizi alır, güncel fiyat ve teslim süresiyle 1 iş günü içinde döneriz. Ödeme, teklifi onayladığınızda alınır.'}
                       </p>
                     </>
                   ) : mode === 'PARTNER_REDIRECT' ? (

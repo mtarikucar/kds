@@ -2,11 +2,14 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../outbox/outbox.service";
+import { EmailService } from "../../common/services/email.service";
 import {
   CATEGORY_DEFAULT_SALE_MODE,
   SaleMode,
@@ -25,10 +28,15 @@ const HARDWARE_QUOTE_EVENT = "marketing.lead.hardware_quote.v1";
  */
 @Injectable()
 export class CatalogService {
+  private readonly logger = new Logger(CatalogService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     // OutboxModule is @Global, so OutboxService injects without a module import.
     private readonly outbox: OutboxService,
+    // CommonModule is @Global. Optional so unit specs can build the service
+    // with just prisma + outbox.
+    @Optional() private readonly email?: EmailService,
   ) {}
 
   async listPublic(filters?: { category?: string }) {
@@ -439,7 +447,9 @@ export class CatalogService {
   }
 
   /**
-   * "Teklif Al" for a QUOTE_ONLY device (yazarkasa / YN ÖKC). These can't be
+   * "Teklif Al" for a QUOTE_ONLY row: yazarkasa / YN ÖKC, and since Dec 2026
+   * every physical device and on-site service (sold on quote, no stock held,
+   * supplier drop-ships after the buyer accepts). These can't be
    * bought directly (the checkout guard blocks them), so the request is
    * recorded as a marketing Lead (source=HARDWARE_QUOTE) for a rep to run the
    * authorized-dealer/service + GİB offer/installation process.
@@ -529,7 +539,53 @@ export class CatalogService {
         occurredAt: new Date().toISOString(),
       },
     });
+    // Hardware is sold on quote (no stock is held, Dec 2026): a person must
+    // see every request, so it also goes straight to the business mailbox.
+    // The lead above is the record; a failed email never fails the request.
+    await this.notifyQuoteByEmail(productSnapshot);
     return { ok: true };
+  }
+
+  private async notifyQuoteByEmail(snap: {
+    capturedAt: string;
+    tenantName: string | null;
+    product: { sku: string; name: string; category: string | null };
+    request: {
+      qty: number;
+      contactPerson: string;
+      phone: string | null;
+      email: string | null;
+      notes: string | null;
+    };
+  }) {
+    if (!this.email) return;
+    try {
+      const sent = await this.email.sendEmail({
+        // admin@ is the mailbox the business reads (owner rule, 19 Dec 2026).
+        to: process.env.HARDWARE_QUOTE_EMAIL || "admin@hummytummy.com",
+        subject: `Donanım teklif talebi: ${snap.tenantName ?? snap.request.contactPerson} — ${snap.product.name} × ${snap.request.qty}`,
+        template: "hardware-quote-request",
+        context: {
+          restaurantName: snap.tenantName ?? "—",
+          productName: snap.product.name,
+          sku: snap.product.sku,
+          isService: snap.product.category === "service",
+          qty: snap.request.qty,
+          contactPerson: snap.request.contactPerson,
+          phone: snap.request.phone || "—",
+          email: snap.request.email || "—",
+          notes: snap.request.notes || "—",
+          requestedAt: snap.capturedAt,
+        },
+      });
+      if (!sent) {
+        this.logger.warn(`Hardware quote email NOT sent sku=${snap.product.sku}`);
+      }
+    } catch (err) {
+      this.logger.error(
+        `Hardware quote email failed sku=${snap.product.sku}: ${(err as Error).message}`,
+      );
+    }
   }
 
   /**

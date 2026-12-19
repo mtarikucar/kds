@@ -348,7 +348,8 @@ function HardwareCard({ p, t }: { p: HardwareProduct; t: any }) {
         )}
         <div className="mt-auto">
           <div className="mb-1 text-xl font-medium text-slate-900">
-            {formatPrice(p.priceCents, p.currency)}
+            {/* Teklifli cihazda eski liste fiyatı gösterilmez (Aralık 2026). */}
+            {mode === 'QUOTE_ONLY' ? 'Fiyat teklifle' : formatPrice(p.priceCents, p.currency)}
           </div>
           <div className="mb-3 text-xs text-slate-500">
             {t('warrantyMonths', { months: p.warrantyMonths })}
@@ -368,12 +369,13 @@ function HardwareCard({ p, t }: { p: HardwareProduct; t: any }) {
                 {t('buy')}
               </a>
             ) : mode === 'QUOTE_ONLY' ? (
-              <Link
-                href="/contact"
+              // Teklif formu panelde: talep admin@hummytummy.com'a düşer.
+              <a
+                href={appHref(`/admin/store/${encodeURIComponent(p.sku)}`)}
                 className="flex-1 rounded-md bg-amber-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-amber-700"
               >
-                Teklif Al
-              </Link>
+                Teklif iste
+              </a>
             ) : mode === 'PARTNER_REDIRECT' ? (
               partnerUrl ? (
                 <a
@@ -410,7 +412,9 @@ function HardwareCard({ p, t }: { p: HardwareProduct; t: any }) {
           </div>
           {mode === 'QUOTE_ONLY' && (
             <p className="mt-2 text-[11px] leading-snug text-amber-700">
-              Bu ürün doğrudan satışa kapalıdır; yetkili bayi/servis üzerinden teklif ve kurulum süreci başlatılır.
+              {p.category === 'yazarkasa'
+                ? 'Bu ürün doğrudan satışa kapalıdır; yetkili bayi/servis üzerinden teklif ve kurulum süreci başlatılır.'
+                : 'Bu ürün teklifle satılır; doğrudan satışa kapalıdır. Talebinizi alır, güncel fiyat ve teslim süresiyle 1 iş günü içinde döneriz. Ödeme, teklifi onayladığınızda alınır.'}
             </p>
           )}
           {mode === 'PARTNER_REDIRECT' && (
@@ -461,7 +465,7 @@ function ServiceCard({ p, t }: { p: HardwareProduct; t: any }) {
         )}
         <div className="mt-auto">
           <div className="mb-3 text-xl font-medium text-slate-900">
-            {formatPrice(p.priceCents, p.currency)}
+            {mode === 'QUOTE_ONLY' ? 'Fiyat teklifle' : formatPrice(p.priceCents, p.currency)}
           </div>
           <div className="flex items-center gap-2">
             {mode === 'DIRECT_SALE' ? (
@@ -472,17 +476,17 @@ function ServiceCard({ p, t }: { p: HardwareProduct; t: any }) {
                 {t('buy')}
               </a>
             ) : (
-              <Link
-                href="/contact"
+              <a
+                href={appHref(`/admin/store/${encodeURIComponent(p.sku)}`)}
                 className="flex-1 rounded-md bg-amber-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-amber-700"
               >
-                Teklif Al
-              </Link>
+                Teklif iste
+              </a>
             )}
           </div>
           {mode !== 'DIRECT_SALE' && (
             <p className="mt-2 text-[11px] leading-snug text-amber-700">
-              Bu hizmet doğrudan satışa kapalıdır; yetkili bayi/servis üzerinden teklif süreci başlatılır.
+              Bu hizmet yerinde verilir ve teklifle fiyatlanır; 1 iş günü içinde fiyat ve tarih önerisiyle döneriz.
             </p>
           )}
           <Link

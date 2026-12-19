@@ -301,14 +301,45 @@ describe('StorePage', () => {
     expect(arg.buyer.email).toBe('op@x.com');
   });
 
-  it('dismisses the BYO banner when "Got it, close" is clicked', () => {
+  it('shows the bring-your-own-device list and dismisses it', () => {
     products.data = [makeProduct()];
     window.localStorage.removeItem('hardware-store-byo-dismiss-v1');
     renderStore();
-    expect(screen.getByText('Already have hardware?')).toBeInTheDocument();
+    expect(screen.getByText('Use the devices you already have.')).toBeInTheDocument();
+    // The compatibility list is collapsed until asked for.
+    expect(screen.queryByText('Receipt and kitchen printer')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show compatible devices' }));
+    expect(screen.getByText('Receipt and kitchen printer')).toBeInTheDocument();
+    expect(screen.getByText('Fiscal cash register (ÖKC)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Got it, close' }));
-    expect(screen.queryByText('Already have hardware?')).not.toBeInTheDocument();
+    expect(screen.queryByText('Use the devices you already have.')).not.toBeInTheDocument();
     expect(window.localStorage.getItem('hardware-store-byo-dismiss-v1')).toBe('1');
+  });
+
+  it('hides the stale list price on a quote-only device and shows "Price on quote"', () => {
+    products.data = [makeProduct({ saleMode: 'QUOTE_ONLY', category: 'printer', sku: 'PR-1' })];
+    renderStore();
+    expect(screen.getByText('Price on quote')).toBeInTheDocument();
+    expect(screen.queryByText(/List:/)).not.toBeInTheDocument();
+    // Generic (non-fiscal) quote copy: reply within a business day.
+    expect(screen.getByText(/1 iş günü/)).toBeInTheDocument();
+  });
+
+  it('routes an on-site quote-only service to its quote form, without a fixed price', () => {
+    products.data = [
+      makeProduct({
+        id: 's-1',
+        sku: 'install-full-pos',
+        category: 'service',
+        name: 'Tam POS kurulumu',
+        saleMode: 'QUOTE_ONLY',
+        serviceMeta: { serviceType: 'onsite' },
+      } as any),
+    ];
+    renderStore();
+    const link = screen.getByRole('link', { name: 'Get Quote' });
+    expect(link).toHaveAttribute('href', '/admin/store/install-full-pos');
+    expect(screen.getByText('Price on quote')).toBeInTheDocument();
   });
 
   describe('quote-before-pay lock', () => {

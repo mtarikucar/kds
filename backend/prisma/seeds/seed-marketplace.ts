@@ -1053,8 +1053,14 @@ async function main() {
     // array shape unchanged while still seeding `details` + headlineSpecs.
     const overlay = HARDWARE_DETAILS[p.sku];
     // Per-entry override wins, else the shared category→tier map, else direct.
+    // Dec 2026: on-site services are quoted, not sold — there is no
+    // installer on staff, so a fixed price + date can't be promised.
+    const isOnsiteService =
+      p.category === "service" &&
+      (p as any).serviceMeta?.serviceType === "onsite";
     const saleMode =
       (p as any).saleMode ??
+      (isOnsiteService ? "QUOTE_ONLY" : undefined) ??
       CATEGORY_DEFAULT_SALE_MODE[p.category] ??
       "DIRECT_SALE";
     const sharedData = {

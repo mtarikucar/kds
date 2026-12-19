@@ -43,21 +43,25 @@ export type SaleMode = (typeof SALE_MODES)[number];
 // Per-product override is always allowed — saleMode is a real column, so this
 // map is only the default, not a hard constraint. Single source of truth: the
 // storefront reads saleMode off the product payload (no duplicate FE copy).
+// Dec 2026: HummyTummy holds no hardware stock and wants no upfront spend, so
+// every physical device is sold on quote ("Teklif iste"): the request reaches
+// admin@, a price is quoted, and the supplier drop-ships after the buyer says
+// yes. DIRECT_SALE stays available per row for anything really in stock.
 export const CATEGORY_DEFAULT_SALE_MODE: Record<string, SaleMode> = {
   yazarkasa: "QUOTE_ONLY", // Tier 1 — fiscal
   pos_terminal: "PARTNER_REDIRECT", // Tier 2 — bank/payment terminal
-  printer: "DIRECT_SALE",
-  kds_screen: "DIRECT_SALE",
-  tablet: "DIRECT_SALE",
-  scanner: "DIRECT_SALE",
-  card_reader: "DIRECT_SALE", // Tier 3 — not a fiscal device, sold outright
-  caller_id: "DIRECT_SALE",
-  cash_drawer: "DIRECT_SALE",
-  bridge: "DIRECT_SALE",
+  printer: "QUOTE_ONLY",
+  kds_screen: "QUOTE_ONLY",
+  tablet: "QUOTE_ONLY",
+  scanner: "QUOTE_ONLY",
+  card_reader: "QUOTE_ONLY",
+  caller_id: "QUOTE_ONLY",
+  cash_drawer: "QUOTE_ONLY",
+  bridge: "QUOTE_ONLY",
   scale: "RECOMMENDED_ONLY", // Tier 4 — safe default; admin overrides to DIRECT_SALE only with docs
-  cable: "DIRECT_SALE",
-  accessory: "DIRECT_SALE",
-  service: "DIRECT_SALE", // fiscal-install services overridden per-row to QUOTE_ONLY
+  cable: "QUOTE_ONLY",
+  accessory: "QUOTE_ONLY",
+  service: "DIRECT_SALE", // remote services; on-site ones overridden per-row to QUOTE_ONLY (no installer on staff)
 };
 
 export class CreateHardwareProductDto {

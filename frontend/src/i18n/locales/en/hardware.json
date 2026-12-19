@@ -78,11 +78,11 @@
     "allCategories": "All categories",
     "loading": "Loading…",
     "emptyCategory": "No products in this category.",
-    "byoTitle": "Already have hardware?",
-    "byoBody": "We can integrate your existing fiscal POS, thermal printer, or KDS screen too — you don't have to buy a new device. Just share the brand/model with our support team.",
+    "byoTitle": "Use the devices you already have.",
+    "byoBody": "You don't have to buy new hardware: HummyTummy works with the tablets, printers and readers most businesses already own. Devices in the store are sold on quote, not from stock.",
     "byoDismiss": "Got it, close",
     "servicesTitle": "Installation & Integration Services",
-    "servicesSubtitle": "We come on-site or set up remotely. All packages are transparent.",
+    "servicesSubtitle": "Remote services have a fixed price; on-site installation and training are quoted.",
     "cart": "Cart",
     "cartEmpty": "Your cart is empty.",
     "rentMonthly": "Rent (monthly)",
@@ -137,7 +137,8 @@
       "recommendedEquipment": "Recommended equipment",
       "list": "List: {{price}}",
       "warranty": "{{count}} month warranty",
-      "detailsLink": "Details →"
+      "detailsLink": "Details →",
+      "priceOnQuote": "Price on quote"
     },
     "service_": {
       "onsite": "On-site",
@@ -156,6 +157,51 @@
       "service_not_purchasable": "{{name}} can't be purchased as a service.",
       "service_not_directly_purchasable": "{{name}} can't be bought directly here (quote required).",
       "unknown_service": "{{name}} could not be found."
+    },
+    "byoShowList": "Show compatible devices",
+    "byoHideList": "Hide list",
+    "byoUnsure": "Not sure your device is compatible? Write its brand and model in the quote form's note and we'll check.",
+    "byoList": {
+      "printer": {
+        "title": "Receipt and kitchen printer",
+        "body": "ESC/POS 58/80 mm thermal printers (Epson, Star, Xprinter, etc.). USB, LAN and serial via the desktop app, Bluetooth via the Android app; browser printing works with any printer."
+      },
+      "drawer": {
+        "title": "Cash drawer",
+        "body": "Standard drawers connected to the receipt printer with an RJ11 cable; opened through the printer on a sale."
+      },
+      "tablet": {
+        "title": "Tablet, phone, computer",
+        "body": "Any device with a current Chrome, Edge or Safari works as a till, waiter device or kitchen display (KDS)."
+      },
+      "android": {
+        "title": "Android and Sunmi POS",
+        "body": "The till app runs on Android 8+; on Sunmi devices it uses the built-in receipt printer."
+      },
+      "scanner": {
+        "title": "Barcode scanner",
+        "body": "Scanners that act as a keyboard (USB HID), no setup needed."
+      },
+      "rfid": {
+        "title": "RFID card reader",
+        "body": "USB HID card readers, for staff card clock-in (Card Shift)."
+      },
+      "callerId": {
+        "title": "Caller ID",
+        "body": "USB/serial modem-type Caller ID devices, via the desktop app."
+      },
+      "tv": {
+        "title": "TV menu board",
+        "body": "Any smart TV with a browser, an HDMI stick or a mini PC."
+      },
+      "cardPos": {
+        "title": "Your bank's card terminal",
+        "body": "Your bank terminal keeps working on its own; when a guest picks \"pay by card\" in the QR menu, the waiter brings it to the table."
+      },
+      "fiscal": {
+        "title": "Fiscal cash register (ÖKC)",
+        "body": "Fiscal register integration is in progress; for now your register is used separately."
+      }
     }
   },
   "print3d": {
@@ -256,7 +302,6 @@
     "warranty": "{{count}} month warranty",
     "outOfStock": "Out of stock",
     "addToCart": "Add to cart",
-    "quoteListPrice": "List price — exact price and installation are finalized in the quote.",
     "quoteGibIncluded": "(GİB activation included).",
     "partnerNoUrl": "Contact the support team for redirection.",
     "partnerContinueWith": "Continue with {{name}}",
@@ -306,10 +351,11 @@
         "steps": "Process",
         "requirements": "Requirements",
         "faq": "FAQ"
-      }
+      },
+      "quoteBody": "This service is delivered on site and priced by quote. Write your branch and suitable days in the note; we will reply within 1 business day with a price and a date."
     },
     "quoteForm": {
-      "done": "Your quote request has been received. Our team will contact you as soon as possible for the authorized dealer/service process.",
+      "done": "Your quote request has been received. We will get back to you within 1 business day with a current price and delivery time.",
       "contactPersonRequired": "Please enter the contact person's name.",
       "contactPerson": "Contact person *",
       "phone": "Phone",
@@ -319,6 +365,7 @@
       "sending": "Sending…",
       "getQuote": "Get Quote",
       "sent": "Your quote request has been sent."
-    }
+    },
+    "priceOnQuote": "Price on quote"
   }
 }

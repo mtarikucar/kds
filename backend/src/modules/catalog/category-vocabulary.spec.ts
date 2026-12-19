@@ -43,7 +43,7 @@ describe('category-vocabulary', () => {
     // tier — which the DIRECT_SALE publish gate then fails, silently, at
     // create time.
     expect(CATEGORY_VALUES).toContain('card_reader');
-    expect(CATEGORY_DEFAULT_SALE_MODE['card_reader']).toBe('DIRECT_SALE');
+    expect(CATEGORY_DEFAULT_SALE_MODE['card_reader']).toBe('QUOTE_ONLY');
   });
 
   it('gives every vocabulary value a default sale mode', () => {

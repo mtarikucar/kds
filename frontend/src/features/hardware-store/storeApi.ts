@@ -69,12 +69,26 @@ export function formatMoney(cents: number, currency: string): string {
 export const SALE_MODE_DISCLAIMER_TR: Record<SaleMode, string | null> = {
   DIRECT_SALE: null,
   QUOTE_ONLY:
-    'Bu ürün doğrudan satışa kapalıdır; yetkili bayi/servis üzerinden teklif ve kurulum süreci başlatılır.',
+    'Bu ürün teklifle satılır; doğrudan satışa kapalıdır. Talebinizi alır, güncel fiyat ve teslim süresiyle 1 iş günü içinde döneriz. Ödeme, teklifi onayladığınızda alınır.',
   PARTNER_REDIRECT:
     'POS hizmeti HummyTummy tarafından değil, anlaşmalı banka/ödeme kuruluşu tarafından sağlanır.',
   RECOMMENDED_ONLY:
     'Bu ekipman yalnızca önerilen ekipman olarak listelenmiştir; doğrudan satışı yapılmamaktadır.',
 };
+
+/**
+ * Yazarkasa / YN ÖKC teklifleri yetkili bayi + GİB sürecinden geçer; diğer
+ * teklifli cihaz ve hizmetler (Aralık 2026'dan beri tüm donanım) genel
+ * teklif metnini kullanır.
+ */
+export const FISCAL_QUOTE_DISCLAIMER_TR =
+  'Bu ürün doğrudan satışa kapalıdır; yetkili bayi/servis üzerinden teklif ve kurulum süreci başlatılır.';
+
+export function quoteDisclaimerTr(category: string | undefined | null): string {
+  return category === 'yazarkasa'
+    ? FISCAL_QUOTE_DISCLAIMER_TR
+    : (SALE_MODE_DISCLAIMER_TR.QUOTE_ONLY as string);
+}
 
 export interface CartItem {
   type: 'plan' | 'addon' | 'hardware' | 'service';
@@ -178,9 +192,9 @@ export const useGetProductBySku = (sku: string | undefined) =>
     enabled: Boolean(sku),
   });
 
-// "Teklif Al" for a QUOTE_ONLY device (yazarkasa / YN ÖKC). These can't be
-// bought directly — the request lands in the marketing lead board so a rep
-// runs the authorized-dealer/service + GİB offer/installation process.
+// "Teklif Al" for a QUOTE_ONLY row (yazarkasa, and since Dec 2026 every
+// device + on-site service). These can't be bought directly — the request
+// lands in the lead board and is emailed to admin@hummytummy.com.
 export interface HardwareQuoteRequest {
   sku: string;
   qty?: number;

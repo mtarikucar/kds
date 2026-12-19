@@ -7,6 +7,7 @@ import {
   useRequestQuote,
   formatMoney,
   SALE_MODE_DISCLAIMER_TR,
+  quoteDisclaimerTr,
   type HardwareProduct,
 } from './storeApi';
 import { useCartStore } from './cartStore';
@@ -241,12 +242,12 @@ function HardwareDetail({
             </div>
           ) : mode === 'QUOTE_ONLY' ? (
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5">
-              <div className="text-3xl font-semibold text-gray-900">{fmt(product.priceCents)}</div>
-              <div className="text-xs text-amber-800">
-                {t('productDetail.quoteListPrice')}
-              </div>
+              {/* Stoktaki eski liste fiyatı gösterilmez: fiyat teklifte,
+                  güncel tedarik fiyatıyla verilir. */}
+              <div className="text-xl font-semibold text-gray-900">{t('productDetail.priceOnQuote')}</div>
               <p className="text-sm text-amber-900">
-                {SALE_MODE_DISCLAIMER_TR.QUOTE_ONLY} {t('productDetail.quoteGibIncluded')}
+                {quoteDisclaimerTr(product.category)}
+                {product.category === 'yazarkasa' ? ` ${t('productDetail.quoteGibIncluded')}` : ''}
               </p>
               <QuoteRequestForm sku={product.sku} />
             </div>
@@ -355,6 +356,9 @@ function ServiceDetail({
     requiresBranch?: boolean;
   };
   const requiresBranch = Boolean(meta.requiresBranch);
+  // Yerinde hizmetler (kurulum, eğitim, saha keşfi) teklifle verilir:
+  // kadrolu kurulumcu yok, sabit fiyat ve tarih sözü verilemez.
+  const quoted = product.saleMode === 'QUOTE_ONLY';
 
   const [branchId, setBranchId] = useState<string>('');
   const [date1, setDate1] = useState('');
@@ -427,6 +431,13 @@ function ServiceDetail({
         </div>
 
         <aside className="space-y-3">
+          {quoted ? (
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5">
+            <div className="text-xl font-semibold text-gray-900">{t('productDetail.priceOnQuote')}</div>
+            <p className="text-sm text-amber-900">{t('productDetail.service.quoteBody')}</p>
+            <QuoteRequestForm sku={product.sku} />
+          </div>
+          ) : (
           <div className="rounded-xl border bg-white p-5">
             <div className="text-3xl font-semibold text-gray-900">{fmt(product.priceCents)}</div>
             <div className="mt-1 text-xs text-gray-500">{t('productDetail.service.oneTimeInclVat')}</div>
@@ -501,6 +512,7 @@ function ServiceDetail({
               {t('productDetail.service.addToCart')}
             </button>
           </div>
+          )}
         </aside>
       </div>
 
@@ -647,10 +659,10 @@ function CompatBlock({ compat }: { compat: Record<string, unknown> | null }) {
   );
 }
 
-// "Teklif Al" form for a QUOTE_ONLY device (yazarkasa / YN ÖKC). Posts to the
-// catalog quote-request endpoint, which records a marketing Lead
-// (source=HARDWARE_QUOTE) for a rep to run the dealer/installation + GİB
-// process. Prefills from the signed-in tenant user.
+// "Teklif Al" form for a QUOTE_ONLY row (yazarkasa, and since Dec 2026 every
+// device + on-site service). Posts to the catalog quote-request endpoint,
+// which records a Lead and emails admin@hummytummy.com. Prefills from the
+// signed-in tenant user.
 function QuoteRequestForm({ sku }: { sku: string }) {
   const { t } = useTranslation('hardware');
   const user = useAuthStore((s) => s.user);
