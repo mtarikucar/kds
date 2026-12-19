@@ -355,5 +355,10 @@
       "upgradeFrom": "Joriy litsenziya:"
     },
     "featureAiContentGeneration": "AI menyu studiyasi (surat va video yaratish)"
+  },
+  "comparison": {
+    "features": {
+      "customDomain": "O'z domeni"
+    }
   }
 }

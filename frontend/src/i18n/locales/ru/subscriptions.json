@@ -355,5 +355,10 @@
       "upgradeFrom": "Текущая лицензия:"
     },
     "featureAiContentGeneration": "ИИ-студия меню (генерация фото и видео)"
+  },
+  "comparison": {
+    "features": {
+      "customDomain": "Собственный домен"
+    }
   }
 }

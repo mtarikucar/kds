@@ -16,6 +16,8 @@ import { RolesGuard } from "../../auth/guards/roles.guard";
 import { Roles } from "../../auth/decorators/roles.decorator";
 import { UserRole } from "../../../common/constants/roles.enum";
 import { CustomDomainService } from "./custom-domain.service";
+import { RequiresFeature } from "../../subscriptions/decorators/requires-feature.decorator";
+import { PlanFeature } from "../../../common/constants/subscription.enum";
 
 class SetDomainDto {
   @IsString() @MaxLength(300) domain: string;
@@ -39,6 +41,7 @@ export class CustomDomainController {
 
   @Put()
   @Roles(UserRole.ADMIN)
+  @RequiresFeature(PlanFeature.CUSTOM_DOMAIN)
   @ApiOperation({ summary: "Connect (or change) the restaurant's own domain" })
   set(@Request() req: any, @Body() dto: SetDomainDto) {
     return this.domains.set(req.tenantId, dto.domain);
@@ -46,6 +49,7 @@ export class CustomDomainController {
 
   @Post("check")
   @Roles(UserRole.ADMIN)
+  @RequiresFeature(PlanFeature.CUSTOM_DOMAIN)
   @ApiOperation({ summary: "Re-check DNS and certificate now" })
   check(@Request() req: any) {
     return this.domains.check(req.tenantId);

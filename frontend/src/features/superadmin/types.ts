@@ -215,6 +215,7 @@ export interface SubscriptionPlan {
   // Card Shift (RFID clock-in) gate. Optional so older cached payloads
   // without the field still typecheck.
   cardShift?: boolean;
+  customDomain?: boolean;
   isActive: boolean;
   discountPercentage?: number;
   discountLabel?: string;

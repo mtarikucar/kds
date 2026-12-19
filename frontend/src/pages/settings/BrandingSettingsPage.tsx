@@ -12,6 +12,8 @@ import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsGroup } from '../../components/settings/SettingsSection';
 import SubdomainSettings from '../../components/settings/SubdomainSettings';
 import CustomDomainSettings from '../../components/settings/CustomDomainSettings';
+import FeatureGate from '../../components/subscriptions/FeatureGate';
+import UpsellCard from '../../components/subscriptions/UpsellCard';
 import { getApiErrorMessage } from '../../lib/api-error';
 
 const BrandingSettingsPage = () => {
@@ -157,7 +159,12 @@ const BrandingSettingsPage = () => {
         <SubdomainSettings />
 
         {/* Restaurant's own domain (menu.restoran.com) */}
-        <CustomDomainSettings />
+        <FeatureGate
+          feature="customDomain"
+          fallback={<UpsellCard addOnCode="custom_domain" featureKey="customDomain" />}
+        >
+          <CustomDomainSettings />
+        </FeatureGate>
       </div>
     </div>
   );

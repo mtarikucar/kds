@@ -55,6 +55,7 @@ const FEATURE_LABELS: Record<string, string> = {
   reservationSystem: 'Reservation System',
   personnelManagement: 'Personnel Management',
   cardShift: 'Card Shift (RFID clock-in)',
+  customDomain: 'Own domain',
   deliveryIntegration: 'Delivery Integration',
   externalDisplay: 'External Display (Partner Display)',
   posAccess: 'POS Access',

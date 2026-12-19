@@ -5,9 +5,12 @@ import {
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { EmailService } from "../../../common/services/email.service";
+import { EntitlementService } from "../../entitlements/entitlement.service";
 import { setCustomDomainOrigins } from "../../../common/net/custom-domain-origins";
 import {
   CloudflareSaasClient,
@@ -45,7 +48,53 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cf: CloudflareSaasClient,
+    @Optional() private readonly email?: EmailService,
+    @Optional() private readonly entitlements?: EntitlementService,
   ) {}
+
+  /** Own domain is the paid `custom_domain` add-on (feature.customDomain). */
+  private async entitled(tenantId: string): Promise<boolean> {
+    if (!this.entitlements) return true;
+    try {
+      const set = await this.entitlements.getForTenant(tenantId);
+      return !!set.features?.customDomain;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Cloudflare for SaaS includes 100 custom hostnames for free; past that
+   * each one is billed. We never cross the limit on our own: new domains
+   * are refused at the limit and the team is emailed as it gets close.
+   */
+  get limit(): number {
+    const n = Number(process.env.CUSTOM_DOMAIN_LIMIT);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 100;
+  }
+
+  private async enforceLimit(): Promise<void> {
+    const used = await this.prisma.tenant.count({
+      where: { customDomain: { not: null } },
+    });
+    if (used >= this.limit) {
+      throw new ConflictException({
+        message: "Custom domain limit reached",
+        errorCode: "DOMAIN_LIMIT",
+      });
+    }
+    const after = used + 1;
+    const warnAt = Math.max(1, this.limit - 10);
+    if (after >= warnAt && this.email) {
+      void this.email
+        .sendPlainEmail(
+          process.env.ADMIN_EMAIL || "contact@hummytummy.com",
+          `Kendi alan adı sınırına yaklaşıldı (${after}/${this.limit})`,
+          `${after} işletme kendi alan adını bağladı. Cloudflare for SaaS ilk ${this.limit} alan adında ücretsiz; sınıra ulaşınca yeni alan adı kabul edilmez. Sınırı CUSTOM_DOMAIN_LIMIT ile yükseltmeden önce Cloudflare ücretini kontrol edin.`,
+        )
+        .catch(() => undefined);
+    }
+  }
 
   /** Where the restaurant's CNAME must point (our Cloudflare fallback origin). */
   get target(): string {
@@ -73,9 +122,13 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
           customDomain: { not: null },
           status: "ACTIVE",
         },
-        select: { customDomain: true },
+        select: { id: true, customDomain: true },
       });
-      setCustomDomainOrigins(rows.map((r) => r.customDomain as string));
+      const live: string[] = [];
+      for (const r of rows) {
+        if (await this.entitled(r.id)) live.push(r.customDomain as string);
+      }
+      setCustomDomainOrigins(live);
     } catch (e) {
       this.log.warn(
         `custom domain origin refresh failed: ${(e as Error).message}`,
@@ -180,6 +233,8 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
         errorCode: "DOMAIN_TAKEN",
       });
     }
+
+    if (!current.customDomain) await this.enforceLimit();
 
     if (current.customDomainProviderId)
       await this.cf.remove(current.customDomainProviderId);
@@ -305,6 +360,7 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
       },
       select: { id: true },
     });
-    return t?.id ?? null;
+    if (!t || !(await this.entitled(t.id))) return null;
+    return t.id;
   }
 }

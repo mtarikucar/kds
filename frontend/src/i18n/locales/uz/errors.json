@@ -52,7 +52,8 @@
     "DOMAIN_PLATFORM": "hummytummy.com manzillarini bu yerda ishlatib bo'lmaydi.",
     "DOMAIN_TOO_LONG": "Domen juda uzun.",
     "DOMAIN_TAKEN": "Bu domen boshqa biznesga ulangan.",
-    "PUSH_DAILY_LIMIT": "Kuniga ko'pi bilan 3 ta kampaniya, mehmonlar zerikmasligi uchun."
+    "PUSH_DAILY_LIMIT": "Kuniga ko'pi bilan 3 ta kampaniya, mehmonlar zerikmasligi uchun.",
+    "DOMAIN_LIMIT": "Hozir yangi domen ulab bo'lmaydi. Qo'llab-quvvatlash xizmatiga murojaat qiling."
   },
   "errors": {
     "title": "Xatolik",

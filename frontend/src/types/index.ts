@@ -1174,6 +1174,8 @@ export interface PlanFeatures {
    *  one-time). RFID card clock-in; rides ON TOP of personnelManagement, so
    *  both flags must be live for the card surfaces to open. */
   cardShift: boolean;
+  /** Paid add-on — own domain for the QR menu (`custom_domain`, yearly). */
+  customDomain?: boolean;
   /** Paid — set by any delivery-platform integration product (Yemeksepeti,
    *  Getir, Trendyol Yemek). Which vendors are actually connected lives in
    *  `EffectiveFeatures.integrations.delivery`, not here. */

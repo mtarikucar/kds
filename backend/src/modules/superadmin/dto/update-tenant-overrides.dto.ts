@@ -85,6 +85,11 @@ export class FeatureOverridesDto {
   @IsOptional()
   @IsBoolean()
   cardShift?: boolean | null;
+
+  @StringToBoolean()
+  @IsOptional()
+  @IsBoolean()
+  customDomain?: boolean | null;
 }
 
 /**

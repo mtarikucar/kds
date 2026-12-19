@@ -4,6 +4,7 @@ import {
   Param,
   Query,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import {
   ApiTags,
@@ -16,6 +17,7 @@ import { Throttle } from "@nestjs/throttler";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { MenuQueryService } from "../services/menu-query.service";
 import { Public } from "../../auth/decorators/public.decorator";
+import { EntitlementService } from "../../entitlements/entitlement.service";
 
 @ApiTags("qr-menu")
 @Controller("qr-menu")
@@ -23,6 +25,7 @@ export class QrMenuController {
   constructor(
     private prisma: PrismaService,
     private menuQueryService: MenuQueryService,
+    @Optional() private entitlements?: EntitlementService,
   ) {}
 
   @Public()
@@ -64,6 +67,14 @@ export class QrMenuController {
 
     if (!tenant) {
       throw new NotFoundException("Restaurant not found");
+    }
+    // Own domain is a paid add-on: once it lapses the domain stops serving
+    // (the subdomain keeps working).
+    if (host.includes(".") && this.entitlements) {
+      const set = await this.entitlements.getForTenant(tenant.id);
+      if (!set.features?.customDomain) {
+        throw new NotFoundException("Restaurant not found");
+      }
     }
 
     return this.menuQueryService.getPublicMenu(tenant.id, { tableId });

@@ -336,5 +336,10 @@
     "featureInventoryTracking": "Inventory Tracking",
     "featureKdsIntegration": "KDS Integration",
     "featureAiContentGeneration": "AI Menu Studio (photo & video generation)"
+  },
+  "comparison": {
+    "features": {
+      "customDomain": "Own domain"
+    }
   }
 }
