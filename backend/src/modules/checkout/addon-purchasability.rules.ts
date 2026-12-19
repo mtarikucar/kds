@@ -119,9 +119,11 @@ export function evaluatePurchasability(
     return null; // no ownership/redundancy checks apply to the licence
   }
 
-  // 3) Credit packs are consumable, not entitlements: buying a second pack is
-  // always meaningful.
-  if (addOn.kind === "credit") return null;
+  // 3) Credit packs and one-time services are consumable, not entitlements:
+  // buying a second pack (or a second NES e-Fatura kontör pack) is always
+  // meaningful. A service grants nothing, so the coverage check below would
+  // otherwise call it "already active" vacuously.
+  if (addOn.kind === "credit" || addOn.kind === "service") return null;
 
   // 4) Already covered by the tenant's effective entitlements — paying again
   // buys nothing (DEF-1). A renewal is the one case where paying for something

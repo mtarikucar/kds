@@ -61,6 +61,7 @@ const FOLLOW_UP_SQL = [
   "20260820160000_card_shift_catalog/migration.sql",
   "20261218230000_three_tier_packages/migration.sql",
   "20261218240000_starter_package/migration.sql",
+  "20261220001000_efatura_kontor_packs/migration.sql",
 ].map((rel) => join(__dirname, "../../../prisma/migrations", rel));
 
 // Addressed BY NAME, never by index. `FOLLOW_UP_SQL[1]` points at a different
@@ -144,7 +145,8 @@ function parseArchived(sql: string): string[] {
   for (const stmt of updateStatements(sql)) {
     if (!/SET\s+"status"\s*=\s*'archived'/.test(stmt)) continue;
     const list = /"code"\s+IN\s*\(([^)]*)\)/.exec(stmt);
-    if (list) codes.push(...[...list[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]));
+    if (list)
+      codes.push(...[...list[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]));
   }
   return codes;
 }

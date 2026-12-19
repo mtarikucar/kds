@@ -15,6 +15,7 @@ import { HardwareOrdersController } from "./hardware-orders.controller";
 import { CheckoutIntentService } from "./checkout-intent.service";
 import { CheckoutSettlementService } from "./checkout-settlement.service";
 import { CheckoutNotificationsService } from "./checkout-notifications.service";
+import { EfaturaKontorOrderService } from "./efatura-kontor-order.service";
 import { AddonPurchasabilityService } from "./addon-purchasability.service";
 import { TenantInvoiceService } from "./tenant-invoice.service";
 
@@ -48,6 +49,7 @@ import { TenantInvoiceService } from "./tenant-invoice.service";
     CheckoutSettlementService,
     // v2.8.86: order-placed email listener — subscribes on init.
     CheckoutNotificationsService,
+    EfaturaKontorOrderService,
     // Task 1 — tahsilat-önü guard: included/owned/deps-tier/redundant-limit
     // checks BEFORE createIntent ever mints a CheckoutIntent row.
     AddonPurchasabilityService,

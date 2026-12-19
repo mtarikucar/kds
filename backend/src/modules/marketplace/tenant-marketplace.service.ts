@@ -425,15 +425,20 @@ export class TenantMarketplaceService {
         }
       }
 
-      // Tenant-scope duplicate guard.
-      const dup = await tx.tenantAddOn.findFirst({
-        where: {
-          tenantId,
-          addOnId: addOn.id,
-          branchId: input.branchId ?? null,
-          status: "active",
-        },
-      });
+      // Tenant-scope duplicate guard. One-time SERVICES are consumables
+      // (e.g. an NES e-Fatura kontör pack bought again when it runs out):
+      // every purchase is its own row, so they skip the guard.
+      const dup =
+        addOn.kind === "service"
+          ? null
+          : await tx.tenantAddOn.findFirst({
+              where: {
+                tenantId,
+                addOnId: addOn.id,
+                branchId: input.branchId ?? null,
+                status: "active",
+              },
+            });
       if (dup) {
         // CAPACITY is quantity-based: buying a third branch when you own two
         // must ADD one, not fail. Pre-3.3 this threw "change quantity
