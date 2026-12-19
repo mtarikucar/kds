@@ -88,7 +88,7 @@ export class CustomDomainService implements OnModuleInit, OnModuleDestroy {
     if (after >= warnAt && this.email) {
       void this.email
         .sendPlainEmail(
-          process.env.ADMIN_EMAIL || "contact@hummytummy.com",
+          process.env.CUSTOM_DOMAIN_ALERT_EMAIL || "admin@hummytummy.com",
           `Kendi alan adı sınırına yaklaşıldı (${after}/${this.limit})`,
           `${after} işletme kendi alan adını bağladı. Cloudflare for SaaS ilk ${this.limit} alan adında ücretsiz; sınıra ulaşınca yeni alan adı kabul edilmez. Sınırı CUSTOM_DOMAIN_LIMIT ile yükseltmeden önce Cloudflare ücretini kontrol edin.`,
         )
