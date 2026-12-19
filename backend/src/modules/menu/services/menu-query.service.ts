@@ -404,7 +404,7 @@ export class MenuQueryService {
       },
       settings: {
         primaryColor: settings?.primaryColor ?? "#3B82F6",
-        secondaryColor: settings?.secondaryColor ?? "#F3F4F6",
+        secondaryColor: settings?.secondaryColor ?? "#1F2937",
         backgroundColor: settings?.backgroundColor ?? "#FFFFFF",
         fontFamily: settings?.fontFamily ?? "Inter",
         logoUrl: settings?.logoUrl ?? null,
