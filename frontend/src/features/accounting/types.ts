@@ -14,6 +14,7 @@ export interface AccountingSettings {
   hasLogoCredentials: boolean;
   hasForibaCredentials: boolean;
   hasNilveraCredentials: boolean;
+  hasNesCredentials?: boolean;
   // Non-secret provider credential fields — returned by sanitize() so the
   // settings form can hydrate them (secrets are never returned).
   parasutCompanyId?: string;
@@ -26,6 +27,7 @@ export interface AccountingSettings {
   foribaUsername?: string;
   foribaServiceType?: string;
   nilveraApiUrl?: string;
+  nesApiUrl?: string;
   invoicePrefix: string;
   nextInvoiceNumber: number;
   defaultPaymentTermDays: number;

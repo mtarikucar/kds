@@ -83,6 +83,7 @@ export const INTEGRATION_GROUPS: IntegrationGroup[] = [
     icon: FileText,
     brands: [
       { name: "Nilvera", status: "entegre" },
+      { name: "NES Bilgi", status: "entegre" },
       { name: "Paraşüt", status: "entegre", logo: "/brand/logos/parasut.png" },
       { name: "Foriba", status: "entegre", logo: "/brand/logos/foriba.png" },
       { name: "Logo", status: "entegre" },

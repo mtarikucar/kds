@@ -33,7 +33,7 @@ export const FAQ: QA[] = [
   },
   {
     q: "e-Fatura kesebiliyor muyum?",
-    a: "HummyTummy, Nilvera, Paraşüt, Foriba ve Logo ile entegredir ve kendi entegratör hesabınızla çalışır: mevcut hesabınızı bağlarız, kontörü yeniden ödemezsiniz. Hesabınızın API anahtarını girdiğinizde ödenen siparişler için e-Fatura / e-Arşiv otomatik kesilir. Bağlantı Standart ve Pro paketlere dahildir; kontör entegratörünüzden alınır. Entegratörünüz yoksa hesap açılışında yardımcı oluruz.",
+    a: "HummyTummy, Nilvera, NES Bilgi, Paraşüt, Foriba ve Logo ile entegredir ve kendi entegratör hesabınızla çalışır: mevcut hesabınızı bağlarız, kontörü yeniden ödemezsiniz. Hesabınızın API anahtarını girdiğinizde ödenen siparişler için e-Fatura / e-Arşiv otomatik kesilir. Bağlantı Standart ve Pro paketlere dahildir; kontör entegratörünüzden alınır. Entegratörünüz yoksa hesap açılışında yardımcı oluruz.",
   },
   {
     q: "Verilerim güvende mi?",

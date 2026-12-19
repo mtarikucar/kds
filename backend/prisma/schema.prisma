@@ -4745,6 +4745,10 @@ model AccountingSettings {
   nilveraApiUrl String?
   nilveraApiKey String?
 
+  // NES Bilgi (statik API-anahtarı modeli). apiKey şifreli saklanır.
+  nesApiUrl String?
+  nesApiKey String?
+
   invoicePrefix          String @default("FTR")
   nextInvoiceNumber      Int    @default(1)
   defaultPaymentTermDays Int    @default(0)

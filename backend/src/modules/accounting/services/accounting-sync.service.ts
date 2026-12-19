@@ -18,6 +18,7 @@ import { ParasutAdapter } from "../adapters/parasut.adapter";
 import { ForibaEfaturaAdapter } from "../adapters/foriba-efatura.adapter";
 import { LogoAdapter } from "../adapters/logo.adapter";
 import { NilveraAdapter } from "../adapters/nilvera.adapter";
+import { NesAdapter } from "../adapters/nes.adapter";
 import {
   AccountingProvider,
   STUCK_SYNCING_THRESHOLD_MS,
@@ -240,6 +241,8 @@ export class AccountingSyncService {
         adapter.setApiBase(((creds ?? settings) as any).foribaApiUrl || "");
       } else if (adapter instanceof NilveraAdapter) {
         adapter.setApiBase(((creds ?? settings) as any).nilveraApiUrl || "");
+      } else if (adapter instanceof NesAdapter) {
+        adapter.setApiBase(((creds ?? settings) as any).nesApiUrl || "");
       }
       const token = await this.getToken(tenantId, creds ?? settings, adapter);
       const companyId = this.getCompanyId(creds ?? settings);
@@ -402,6 +405,8 @@ export class AccountingSyncService {
           adapter.setApiBase(((creds ?? settings) as any).foribaApiUrl || "");
         } else if (adapter instanceof NilveraAdapter) {
           adapter.setApiBase(((creds ?? settings) as any).nilveraApiUrl || "");
+        } else if (adapter instanceof NesAdapter) {
+          adapter.setApiBase(((creds ?? settings) as any).nesApiUrl || "");
         }
         const token = await this.getToken(
           tenantId,
@@ -464,6 +469,9 @@ export class AccountingSyncService {
         // undeclared-namespace element that corrupts the XML — and a real one
         // would double-sign what Nilvera seals itself.
         return new NilveraAdapter();
+      case AccountingProvider.NES:
+        // NES also seals server-side with its own mali mühür — no local signer.
+        return new NesAdapter();
       default:
         return null;
     }
@@ -481,11 +489,14 @@ export class AccountingSyncService {
     settings: any,
     taxId: string,
   ): Promise<boolean | null> {
-    if (!(adapter instanceof NilveraAdapter)) return null;
+    if (!(adapter instanceof NilveraAdapter) && !(adapter instanceof NesAdapter))
+      return null;
     try {
       const credentials = this.getCredentials(
         settings,
-        AccountingProvider.NILVERA,
+        adapter instanceof NesAdapter
+          ? AccountingProvider.NES
+          : AccountingProvider.NILVERA,
       );
       if (!credentials.apiKey) return null;
       return await adapter.isRegisteredEFaturaUser(
@@ -562,6 +573,11 @@ export class AccountingSyncService {
         return {
           apiUrl: settings.nilveraApiUrl || "",
           apiKey: settings.nilveraApiKey || "",
+        };
+      case AccountingProvider.NES:
+        return {
+          apiUrl: settings.nesApiUrl || "",
+          apiKey: settings.nesApiKey || "",
         };
       default:
         return {};

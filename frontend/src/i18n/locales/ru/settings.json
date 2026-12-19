@@ -762,6 +762,11 @@
     "nilveraApiKey": "API-ключ Nilvera",
     "nilveraApiUrlHint": "Оставьте пустым, чтобы использовать рабочий адрес (https://api.nilvera.com). Для тестового ключа укажите https://apitest.nilvera.com.",
     "nilveraApiKeyHint": "Статический ключ из панели Nilvera (Persisted Access Token).",
+    "providerNes": "NES Bilgi",
+    "nesApiUrl": "NES API URL",
+    "nesApiKey": "NES API Key",
+    "nesApiUrlHint": "Leave empty to use the live address (https://api.nes.com.tr). For a test key, enter https://apitest.nes.com.tr.",
+    "nesApiKeyHint": "Key generated in the NES portal under Management Panel > API Definitions.",
     "credentialStored": "Сохранено — введите новое значение для замены"
   },
   "emailChannel": {

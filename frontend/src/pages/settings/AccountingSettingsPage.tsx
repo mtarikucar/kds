@@ -40,6 +40,8 @@ interface AccountingSettingsState {
   foribaServiceType: string;
   nilveraApiUrl: string;
   nilveraApiKey: string;
+  nesApiUrl: string;
+  nesApiKey: string;
 }
 
 // Copied verbatim from UpdateAccountingSettingsDto.nilveraApiUrl @Matches.
@@ -48,6 +50,8 @@ interface AccountingSettingsState {
 // hard-400s — and since saveSettings PATCHes the full state, that 400 used
 // to fail EVERY autosave on the page. Values that don't match are held back.
 const NILVERA_API_URL_RE = /^https:\/\/([a-z0-9-]+\.)*nilvera\.com(\/|$)/i;
+// Same idea for UpdateAccountingSettingsDto.nesApiUrl.
+const NES_API_URL_RE = /^https:\/\/([a-z0-9-]+\.)*nes\.com\.tr(\/|$)/i;
 
 const defaultSettings: AccountingSettingsState = {
   autoGenerateInvoice: false,
@@ -77,6 +81,8 @@ const defaultSettings: AccountingSettingsState = {
   foribaServiceType: '',
   nilveraApiUrl: '',
   nilveraApiKey: '',
+  nesApiUrl: '',
+  nesApiKey: '',
 };
 
 // Reusable settings body (no page chrome) so both the standalone route AND
@@ -92,13 +98,14 @@ export const AccountingSettingsPanel = () => {
   const [settings, setSettings] = useState<AccountingSettingsState>(defaultSettings);
 
   const storedNilveraApiUrl = accountingSettings?.nilveraApiUrl || '';
+  const storedNesApiUrl = accountingSettings?.nesApiUrl || '';
   const saveSettings = useCallback(
     async (newSettings: AccountingSettingsState) => {
       // Don't send empty credential fields (they would wipe stored values)
       const payload: Partial<AccountingSettingsState> = { ...newSettings };
       const credentialFields = [
         'parasutClientSecret', 'parasutPassword',
-        'logoPassword', 'foribaPassword', 'nilveraApiKey',
+        'logoPassword', 'foribaPassword', 'nilveraApiKey', 'nesApiKey',
       ] as const;
       for (const field of credentialFields) {
         if (!payload[field]) {
@@ -137,9 +144,17 @@ export const AccountingSettingsPanel = () => {
       ) {
         delete payload.nilveraApiUrl;
       }
+      if (payload.nesApiUrl === '' && storedNesApiUrl) {
+        (payload as Record<string, unknown>).nesApiUrl = null;
+      } else if (
+        payload.nesApiUrl !== undefined &&
+        !NES_API_URL_RE.test(payload.nesApiUrl)
+      ) {
+        delete payload.nesApiUrl;
+      }
       await updateSettings(payload);
     },
-    [updateSettings, taxIdRules, storedNilveraApiUrl]
+    [updateSettings, taxIdRules, storedNilveraApiUrl, storedNesApiUrl]
   );
 
   const {
@@ -193,6 +208,7 @@ export const AccountingSettingsPanel = () => {
         foribaUsername: data.foribaUsername || '',
         foribaServiceType: data.foribaServiceType || '',
         nilveraApiUrl: data.nilveraApiUrl || '',
+        nesApiUrl: data.nesApiUrl || '',
       }));
     },
     { skipWhile: isDirty || saveStatus === 'saving' }
@@ -372,6 +388,7 @@ export const AccountingSettingsPanel = () => {
                 { value: 'LOGO', label: t('accounting.providerLogo') },
                 { value: 'FORIBA', label: t('accounting.providerForiba') },
                 { value: 'NILVERA', label: t('accounting.providerNilvera') },
+                { value: 'NES', label: t('accounting.providerNes') },
               ]}
             />
 
@@ -530,6 +547,33 @@ export const AccountingSettingsPanel = () => {
                     value={settings.nilveraApiKey}
                     onChange={(e) => handleChange('nilveraApiKey', e.target.value)}
                     placeholder={accountingSettings?.hasNilveraCredentials && !settings.nilveraApiKey ? t('accounting.credentialStored') : undefined}
+                    className="flex-shrink-0 min-w-[140px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                  />
+                </div>
+              </>
+            )}
+
+            {/* NES Credentials — statik API anahtarı (Yönetim Paneli > API Tanımları) */}
+            {settings.provider === 'NES' && (
+              <>
+                <SettingsDivider />
+                <SettingsInput
+                  label={t('accounting.nesApiUrl')}
+                  description={t('accounting.nesApiUrlHint')}
+                  value={settings.nesApiUrl}
+                  onChange={(val) => handleChange('nesApiUrl', val)}
+                />
+                <SettingsDivider />
+                <div className="flex items-start justify-between gap-4 py-3 px-1">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-slate-900">{t('accounting.nesApiKey')}</p>
+                    <p className="text-sm text-slate-500 mt-0.5">{t('accounting.nesApiKeyHint')}</p>
+                  </div>
+                  <input
+                    type="password"
+                    value={settings.nesApiKey}
+                    onChange={(e) => handleChange('nesApiKey', e.target.value)}
+                    placeholder={accountingSettings?.hasNesCredentials && !settings.nesApiKey ? t('accounting.credentialStored') : undefined}
                     className="flex-shrink-0 min-w-[140px] px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
                   />
                 </div>

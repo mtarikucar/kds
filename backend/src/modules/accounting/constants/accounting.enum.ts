@@ -34,6 +34,7 @@ export enum AccountingProvider {
   LOGO = "LOGO",
   FORIBA = "FORIBA",
   NILVERA = "NILVERA",
+  NES = "NES",
 }
 
 export enum InvoiceType {
