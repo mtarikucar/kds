@@ -173,7 +173,7 @@ export class CustomerAppService {
 
   /** Which origin the guest installs from; anything unknown falls back to
    * the platform address so a forged origin can't hijack start_url. */
-  private resolveOrigin(
+  resolveOrigin(
     raw: string | undefined,
     tenant: {
       subdomain: string | null;

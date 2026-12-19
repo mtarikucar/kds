@@ -24,12 +24,14 @@ model Tenant {
   // Restaurant's own web address for the QR menu/order site, e.g.
   // menu.restoran.com (Cloudflare for SaaS custom hostname). Status:
   // PENDING (waiting for DNS/certificate) | ACTIVE | FAILED.
-  customDomain           String?   @unique @db.VarChar(253)
-  customDomainStatus     String?   @db.VarChar(16)
-  customDomainProviderId String?   @db.VarChar(64)
+  customDomain           String?            @unique @db.VarChar(253)
+  customDomainStatus     String?            @db.VarChar(16)
+  customDomainProviderId String?            @db.VarChar(64)
   customDomainRecords    Json?
-  customDomainError      String?   @db.VarChar(300)
+  customDomainError      String?            @db.VarChar(300)
   customDomainCheckedAt  DateTime?
+  pushSubscriptions      PushSubscription[]
+  pushCampaigns          PushCampaign[]
 
   // Subscription details
   currentPlanId    String?
@@ -2182,6 +2184,7 @@ model Customer {
   loyaltyTransactions LoyaltyTransaction[]
   stampTransactions   StampTransaction[]
   wheelSpins          WheelSpin[]
+  pushSubscriptions   PushSubscription[]
   accountEntries      CustomerAccountEntry[]
   referralsMade       CustomerReferral[]     @relation("ReferralsMade")
   referralsReceived   CustomerReferral?      @relation("ReferralsReceived")
@@ -6573,4 +6576,60 @@ model HappyHourRule {
 
   @@index([tenantId])
   @@map("happy_hour_rules")
+}
+
+// ========================================
+// WEB PUSH (guest notifications + campaigns)
+// ========================================
+
+/// Platform VAPID key pair for Web Push, generated on first use.
+model PushVapidKey {
+  id         String   @id @default("default")
+  publicKey  String
+  /// encryptString()-sealed private key.
+  privateKey String
+  createdAt  DateTime @default(now())
+
+  @@map("push_vapid_keys")
+}
+
+/// One guest device that allowed notifications from a restaurant.
+model PushSubscription {
+  id            String    @id @default(uuid())
+  tenantId      String
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  endpoint      String    @unique @db.VarChar(1000)
+  p256dh        String    @db.VarChar(200)
+  auth          String    @db.VarChar(100)
+  /// Where the guest subscribed (menu link in notifications goes back there).
+  origin        String    @db.VarChar(300)
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+  failures      Int       @default(0)
+
+  @@index([tenantId])
+  @@map("push_subscriptions")
+}
+
+/// A notification campaign: sent now or at a scheduled time.
+model PushCampaign {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title       String    @db.VarChar(60)
+  body        String    @db.VarChar(200)
+  /// SCHEDULED | SENDING | SENT | CANCELLED
+  status      String    @default("SCHEDULED") @db.VarChar(12)
+  scheduledAt DateTime
+  sentAt      DateTime?
+  sentCount   Int       @default(0)
+  failedCount Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+  @@index([tenantId, createdAt])
+  @@map("push_campaigns")
 }

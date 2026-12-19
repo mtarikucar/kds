@@ -51,7 +51,8 @@
     "DOMAIN_INVALID": "Enter a valid domain (e.g. menu.yourrestaurant.com).",
     "DOMAIN_PLATFORM": "hummytummy.com addresses can't be used here; pick your subdomain above.",
     "DOMAIN_TOO_LONG": "The domain is too long.",
-    "DOMAIN_TAKEN": "This domain is connected to another business."
+    "DOMAIN_TAKEN": "This domain is connected to another business.",
+    "PUSH_DAILY_LIMIT": "At most 3 campaigns a day, so guests don't get tired of them."
   },
   "errors": {
     "title": "Error",

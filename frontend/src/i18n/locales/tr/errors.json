@@ -51,7 +51,8 @@
     "DOMAIN_INVALID": "Geçerli bir alan adı yazın (ör. menu.restoraniniz.com).",
     "DOMAIN_PLATFORM": "hummytummy.com adresleri burada kullanılamaz; alt alan adınızı yukarıdan seçin.",
     "DOMAIN_TOO_LONG": "Alan adı çok uzun.",
-    "DOMAIN_TAKEN": "Bu alan adı başka bir işletmeye bağlı."
+    "DOMAIN_TAKEN": "Bu alan adı başka bir işletmeye bağlı.",
+    "PUSH_DAILY_LIMIT": "Günde en fazla 3 kampanya gönderilebilir; misafirleri bıktırmamak için."
   },
   "errors": {
     "title": "Hata",

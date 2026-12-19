@@ -51,7 +51,8 @@
     "DOMAIN_INVALID": "To'g'ri domen kiriting (masalan menu.restoraningiz.com).",
     "DOMAIN_PLATFORM": "hummytummy.com manzillarini bu yerda ishlatib bo'lmaydi.",
     "DOMAIN_TOO_LONG": "Domen juda uzun.",
-    "DOMAIN_TAKEN": "Bu domen boshqa biznesga ulangan."
+    "DOMAIN_TAKEN": "Bu domen boshqa biznesga ulangan.",
+    "PUSH_DAILY_LIMIT": "Kuniga ko'pi bilan 3 ta kampaniya, mehmonlar zerikmasligi uchun."
   },
   "errors": {
     "title": "Xatolik",

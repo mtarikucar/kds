@@ -6,6 +6,7 @@ import axios from 'axios';
 import LoyaltyDisplay from './LoyaltyDisplay';
 import StampCardGuestPanel from '../stampCard/StampCardGuestPanel';
 import SpinWheel from '../stampCard/SpinWheel';
+import PushOptIn from '../push/PushOptIn';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
 
 interface Transaction {
@@ -90,6 +91,8 @@ const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 mb-20 md:mb-0">
       <div className="max-w-2xl mx-auto">
+        {/* Campaign notifications (when the business published its app) */}
+        {tenantId && <PushOptIn tenantId={tenantId} color={settings.primaryColor} />}
         {/* Damga kartı (shown only when the business runs one) */}
         {tenantId && (
           <StampCardGuestPanel

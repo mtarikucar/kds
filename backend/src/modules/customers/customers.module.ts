@@ -13,6 +13,12 @@ import { CustomerAccountService } from "./account/customer-account.service";
 import { StampCardService } from "./stamp-card.service";
 import { WheelService } from "./wheel.service";
 import { CustomerAppService } from "./customer-app.service";
+import { PushService } from "./push/push.service";
+import { PushCampaignService } from "./push/push-campaign.service";
+import {
+  PushCampaignController,
+  PushPublicController,
+} from "./push/push.controller";
 import {
   CustomerAppController,
   CustomerAppPublicController,
@@ -36,10 +42,14 @@ import { CustomerAccountController } from "./account/customer-account.controller
     WheelPublicController,
     CustomerAppController,
     CustomerAppPublicController,
+    PushCampaignController,
+    PushPublicController,
   ],
   providers: [
     CustomersService,
     CustomerAppService,
+    PushService,
+    PushCampaignService,
     LoyaltyService,
     BirthdayBonusService,
     CustomerSessionService,

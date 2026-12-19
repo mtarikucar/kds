@@ -51,7 +51,8 @@
     "DOMAIN_INVALID": "أدخل نطاقًا صالحًا (مثل menu.restaurant.com).",
     "DOMAIN_PLATFORM": "لا يمكن استخدام عناوين hummytummy.com هنا.",
     "DOMAIN_TOO_LONG": "النطاق طويل جدًا.",
-    "DOMAIN_TAKEN": "هذا النطاق مرتبط بنشاط آخر."
+    "DOMAIN_TAKEN": "هذا النطاق مرتبط بنشاط آخر.",
+    "PUSH_DAILY_LIMIT": "3 حملات يوميًا كحد أقصى حتى لا يمل الضيوف."
   },
   "errors": {
     "title": "خطأ",

@@ -1647,5 +1647,17 @@
     "install": "Add",
     "iosStep1": "In Safari tap",
     "iosStep2": "then \"Add to Home Screen\"."
+  },
+  "push": {
+    "title": "Get our offers",
+    "offText": "Get discounts and quiet-hour deals as notifications.",
+    "onText": "Notifications are on. Turn them off any time.",
+    "deniedText": "Notifications are blocked in this browser; allow them in the browser settings.",
+    "needsInstall": "On iPhone, first add the {{name}} app to your home screen and open it from there.",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "enabled": "Notifications on",
+    "denied": "Notification permission was not given",
+    "failed": "Could not change notifications, try again"
   }
 }

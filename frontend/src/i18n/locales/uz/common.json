@@ -1647,5 +1647,17 @@
     "install": "Qo'shish",
     "iosStep1": "Safari'da pastdagi",
     "iosStep2": "belgisini, so'ng \"Bosh ekranga qo'shish\"ni bosing."
+  },
+  "push": {
+    "title": "Aksiyalardan xabardor bo'ling",
+    "offText": "Chegirmalar va tinch soat takliflari bildirishnoma bo'lib kelsin.",
+    "onText": "Bildirishnomalar yoqilgan. Istalgan payt o'chirishingiz mumkin.",
+    "deniedText": "Bildirishnomalar brauzerda bloklangan; sozlamalardan ruxsat bering.",
+    "needsInstall": "iPhone'da avval {{name}} ilovasini bosh ekranga qo'shing va undan oching.",
+    "turnOn": "Yoqish",
+    "turnOff": "O'chirish",
+    "enabled": "Bildirishnomalar yoqildi",
+    "denied": "Ruxsat berilmadi",
+    "failed": "Bildirishnomani o'zgartirib bo'lmadi, qayta urinib ko'ring"
   }
 }
