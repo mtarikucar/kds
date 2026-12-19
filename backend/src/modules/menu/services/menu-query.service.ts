@@ -168,6 +168,7 @@ export class MenuQueryService {
             name: true,
             description: true,
             ingredients: true,
+            translations: true,
             price: true,
             image: true,
             categoryId: true,
@@ -287,6 +288,8 @@ export class MenuQueryService {
           name: product.name,
           description: product.description,
           ingredients: product.ingredients,
+          // Name/description in other menu languages (null = none).
+          translations: product.translations ?? null,
           // `price` is the CHARGED (effective) price so shown == charged; the
           // pre-discount catalog price is exposed as `listPrice` for strikethrough.
           price: effectivePrice,

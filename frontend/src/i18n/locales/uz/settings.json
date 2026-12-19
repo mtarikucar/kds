@@ -201,7 +201,10 @@
       "disablePlatform": "{{name}} integratsiyasini o'chirish",
       "enableAutoAccept": "{{name}} uchun avtomatik qabulni yoqish",
       "disableAutoAccept": "{{name}} uchun avtomatik qabulni o'chirish"
-    }
+    },
+    "priceMarkup": "Platforma narx ustamasi",
+    "priceMarkupDescription": "Bu platformadagi menyu narxlari shu foizga yuqori yuboriladi. O'z saytingiz yoki QR menyudan buyurtma bergan mehmon arzonroq to'laydi.",
+    "priceMarkupExample": "₺100 lik mahsulot platformada ₺{{price}}"
   },
   "autoSave": {
     "idle": "O'zgarishlar yo'q",

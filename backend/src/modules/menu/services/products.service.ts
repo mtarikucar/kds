@@ -1,3 +1,4 @@
+import { sanitizeMenuTranslations } from "./menu-translations.util";
 import {
   Optional,
   BadRequestException,
@@ -125,6 +126,9 @@ export class ProductsService {
         name: createProductDto.name,
         description: createProductDto.description,
         ingredients: createProductDto.ingredients,
+        translations: (sanitizeMenuTranslations(
+          createProductDto.translations,
+        ) ?? undefined) as any,
         price: createProductDto.price,
         costPrice: createProductDto.costPrice ?? null,
         image: createProductDto.image,
@@ -473,14 +477,19 @@ export class ProductsService {
 
     // Extract relation-shaped fields (combo groups, collections) and imageIds
     // — none are Product columns, so they must not reach product.updateMany.
-    const { imageIds, comboGroups, collectionIds, ...productData } =
+    const { imageIds, comboGroups, collectionIds, translations, ...rest } =
       updateProductDto;
+    const productData: Record<string, unknown> = { ...rest };
+    if (translations !== undefined) {
+      productData.translations =
+        sanitizeMenuTranslations(translations) ?? Prisma.DbNull;
+    }
 
     // Defence-in-depth: tenantId in the WHERE so a regression of the
     // pre-check above can't expose cross-tenant writes (B41-B45 pattern).
     const claim = await this.prisma.product.updateMany({
       where: { id, tenantId },
-      data: productData,
+      data: productData as Prisma.ProductUpdateManyMutationInput,
     });
     if (claim.count === 0) {
       throw new BadRequestException("Product not found");

@@ -47,6 +47,7 @@ export const useCreatePlatformConfig = () => {
       autoAccept?: boolean;
       branchId?: string | null;
       environment?: 'production' | 'sandbox';
+      priceMarkupPercent?: number;
     }) => {
       const response = await api.post('/delivery-platforms/configs', data);
       return response.data;
@@ -78,6 +79,7 @@ export const useUpdatePlatformConfig = () => {
       notifySound?: string;
       branchId?: string | null;
       environment?: 'production' | 'sandbox';
+      priceMarkupPercent?: number;
     }) => {
       const response = await api.patch(
         `/delivery-platforms/configs/${platform}`,

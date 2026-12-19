@@ -201,7 +201,10 @@
       "disablePlatform": "تعطيل {{name}}",
       "enableAutoAccept": "تفعيل القبول التلقائي لـ {{name}}",
       "disableAutoAccept": "تعطيل القبول التلقائي لـ {{name}}"
-    }
+    },
+    "priceMarkup": "زيادة سعر المنصة",
+    "priceMarkupDescription": "تُرسل أسعار قائمتك إلى هذه المنصة أعلى بهذه النسبة. يدفع الضيف الذي يطلب من موقعك أو قائمة QR أقل.",
+    "priceMarkupExample": "منتج بسعر 100 ₺ يظهر على المنصة بسعر {{price}} ₺"
   },
   "autoSave": {
     "idle": "لا تغييرات",

@@ -201,7 +201,10 @@
       "disablePlatform": "Disable {{name}}",
       "enableAutoAccept": "Enable auto-accept for {{name}}",
       "disableAutoAccept": "Disable auto-accept for {{name}}"
-    }
+    },
+    "priceMarkup": "Platform price markup",
+    "priceMarkupDescription": "Your menu is sent to this platform at prices this much higher. Guests ordering from your own site or QR menu pay less.",
+    "priceMarkupExample": "A ₺100 item shows as ₺{{price}} on the platform"
   },
   "autoSave": {
     "idle": "No changes",
