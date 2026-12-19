@@ -12,6 +12,11 @@ import { SmsService } from "./sms.service";
 import { CustomerAccountService } from "./account/customer-account.service";
 import { StampCardService } from "./stamp-card.service";
 import { WheelService } from "./wheel.service";
+import { CustomerAppService } from "./customer-app.service";
+import {
+  CustomerAppController,
+  CustomerAppPublicController,
+} from "./customer-app.controller";
 import { WheelController, WheelPublicController } from "./wheel.controller";
 import {
   StampCardController,
@@ -29,9 +34,12 @@ import { CustomerAccountController } from "./account/customer-account.controller
     StampCardPublicController,
     WheelController,
     WheelPublicController,
+    CustomerAppController,
+    CustomerAppPublicController,
   ],
   providers: [
     CustomersService,
+    CustomerAppService,
     LoyaltyService,
     BirthdayBonusService,
     CustomerSessionService,

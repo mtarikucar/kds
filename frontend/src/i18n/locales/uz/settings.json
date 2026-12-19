@@ -958,5 +958,31 @@
     "notReadyHint": "Saqlandi. Domen ulanishini HummyTummy jamoasi oxirgi bosqichda yoqadi; DNS yozuvini hozir qo'shishingiz mumkin.",
     "checkNow": "Hozir tekshirish",
     "remove": "Uzish"
+  },
+  "customerApp": {
+    "title": "Mijoz ilovasi",
+    "description": "Mehmonlar QR menyudan bir bosishda ilovangizni telefonga qo'shadi: o'z nomingiz va belgingiz bilan, do'konsiz.",
+    "published": "E'lon qilingan",
+    "publishedHint": "Yoqilganda QR menyuda \"Telefonga qo'shish\" chiqadi.",
+    "publishedOk": "Ilovangiz e'lon qilindi",
+    "unpublishedOk": "Ilova e'londan olindi",
+    "name": "Ilova nomi",
+    "shortName": "Asosiy ekrandagi qisqa nom",
+    "shortNameHint": "Ko'pi bilan 12 belgi.",
+    "color": "Ilova rangi",
+    "shortcuts": "Uzoq bosilganda yorliqlar",
+    "shortcutOrders": "Buyurtmalarim",
+    "shortcutLoyalty": "Ballarim va shtamp kartam",
+    "preview": "Telefonda ko'rinishi",
+    "uploadIcon": "Belgi yuklash",
+    "removeIcon": "Harf belgisiga qaytish",
+    "iconHint": "Kvadrat logotip tavsiya etiladi (PNG/JPG, kamida 512 px). Bo'lmasa, nomning birinchi harfi ishlatiladi.",
+    "iconSaved": "Belgi yangilandi",
+    "iconFailed": "Belgini yuklab bo'lmadi",
+    "nameRequired": "Ilova nomi kerak",
+    "save": "Saqlash",
+    "saved": "Ilova sozlamalari saqlandi",
+    "saveFailed": "Sozlamalarni saqlab bo'lmadi",
+    "howItWorks": "Android'da mehmon \"O'rnatish\"ni bosadi; iPhone'da Safari'da Ulashish > Bosh ekranga qo'shish. Ilova to'liq ekranda menyuda ochiladi."
   }
 }

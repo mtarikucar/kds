@@ -958,5 +958,31 @@
     "notReadyHint": "Kaydınız alındı. Alan adı bağlantısını HummyTummy ekibi son adımda açıyor; DNS kaydını şimdiden ekleyebilirsiniz, açıldığında adresiniz kendiliğinden yayına girer.",
     "checkNow": "Şimdi kontrol et",
     "remove": "Bağlantıyı kaldır"
+  },
+  "customerApp": {
+    "title": "Müşteri uygulaması",
+    "description": "Misafirleriniz QR menüden tek dokunuşla işletmenizin uygulamasını telefonlarına ekler: kendi adınız ve simgenizle, uygulama mağazası gerekmeden.",
+    "published": "Yayında",
+    "publishedHint": "Açıkken QR menüde \"Telefonuna ekle\" çıkar.",
+    "publishedOk": "Uygulamanız yayında",
+    "unpublishedOk": "Uygulama yayından kaldırıldı",
+    "name": "Uygulama adı",
+    "shortName": "Ana ekranda görünen kısa ad",
+    "shortNameHint": "En fazla 12 karakter.",
+    "color": "Uygulama rengi",
+    "shortcuts": "Simgeye basılı tutunca çıkan kısayollar",
+    "shortcutOrders": "Siparişlerim",
+    "shortcutLoyalty": "Puan ve damga kartım",
+    "preview": "Telefonda görünüşü",
+    "uploadIcon": "Simge yükle",
+    "removeIcon": "Harf simgesine dön",
+    "iconHint": "Kare logo önerilir (PNG/JPG, en az 512 px). Yüklemezseniz adınızın ilk harfi kullanılır.",
+    "iconSaved": "Simge güncellendi",
+    "iconFailed": "Simge yüklenemedi",
+    "nameRequired": "Uygulama adı gerekli",
+    "save": "Kaydet",
+    "saved": "Uygulama ayarları kaydedildi",
+    "saveFailed": "Uygulama ayarları kaydedilemedi",
+    "howItWorks": "Android'de misafir \"Yükle\"ye basar; iPhone'da Safari'de Paylaş > Ana Ekrana Ekle. Uygulama tam ekran açılır, doğrudan menünüze gider. Değişiklikler yeni yüklemelerde hemen, yüklü uygulamalarda telefonun güncellemesiyle görünür."
   }
 }

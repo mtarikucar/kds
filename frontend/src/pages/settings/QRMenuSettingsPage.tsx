@@ -7,6 +7,7 @@ import { useAutoSave } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
 import { SettingsToggle } from '../../components/settings/SettingsToggle';
+import CustomerAppSettings from '../../components/settings/CustomerAppSettings';
 import LocationSettings from '../../components/settings/LocationSettings';
 import WifiSocialSettings from '../../components/settings/WifiSocialSettings';
 
@@ -110,6 +111,9 @@ const QRMenuSettingsPage = () => {
 
         {/* WiFi & Social Settings */}
         <WifiSocialSettings />
+
+        {/* Restaurant's own installable app */}
+        <CustomerAppSettings />
       </div>
     </div>
   );
