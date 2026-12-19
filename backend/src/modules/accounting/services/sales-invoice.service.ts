@@ -129,9 +129,9 @@ export class SalesInvoiceService {
 
     // The discount applies to the items only; kuver / servis ücreti sit on
     // top of the items inside totalAmount, so apportion against the items.
-    const orderCharges = D((order as any).coverCharge ?? 0).add(
-      D((order as any).serviceCharge ?? 0),
-    );
+    const orderCharges = D((order as any).coverCharge ?? 0)
+      .add(D((order as any).serviceCharge ?? 0))
+      .add(D((order as any).deliveryFee ?? 0));
     const orderGross = D(order.totalAmount).sub(orderCharges);
     const orderDiscount = D(order.discount);
     // Guard div-by-zero: a fully-comped (gross 0) order with a discount is

@@ -297,6 +297,16 @@ mod app {
         #[allow(dead_code)]
         #[serde(rename = "printedAt")]
         printed_at: String,
+        /// "Bizi değerlendirin" footer: Google review link printed as a QR.
+        #[serde(default)]
+        review: Option<SnapshotReview>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct SnapshotReview {
+        url: String,
+        #[serde(default)]
+        label: String,
     }
 
     #[derive(serde::Deserialize)]
@@ -445,6 +455,22 @@ mod app {
         cmds.push(PrinterCommand::Feed(1));
         cmds.push(PrinterCommand::Align(1));
         cmds.push(PrinterCommand::TextLine("Thank you!".to_string()));
+        if let Some(review) = &r.review {
+            if !review.url.is_empty() {
+                cmds.push(PrinterCommand::TextLine(SEPARATOR.to_string()));
+                cmds.push(PrinterCommand::Bold(true));
+                cmds.push(PrinterCommand::TextLine(if review.label.is_empty() {
+                    "Bizi değerlendirin".to_string()
+                } else {
+                    review.label.clone()
+                }));
+                cmds.push(PrinterCommand::Bold(false));
+                cmds.push(PrinterCommand::QRCode(review.url.clone()));
+                cmds.push(PrinterCommand::TextLine(
+                    "Telefonunuzla okutup yorum bırakın".to_string(),
+                ));
+            }
+        }
         cmds.push(PrinterCommand::Feed(3));
         cmds.push(PrinterCommand::Cut);
 

@@ -907,6 +907,24 @@
     "linkCopied": "Havola nusxalandi",
     "save": "Saqlash",
     "minInvalid": "Minimal summa noto'g'ri",
-    "whatsappInvalid": "WhatsApp raqami noto'g'ri. Masalan, +90 555 111 22 33"
+    "whatsappInvalid": "WhatsApp raqami noto'g'ri. Masalan, +90 555 111 22 33",
+    "pickup": "Onlayn olib ketish buyurtmalari",
+    "pickupDesc": "Mehmon saytingizdan buyurtma beradi va tayyor bo'lganda olib ketadi. Ism va telefon so'raladi, stol va joylashuv so'ralmaydi.",
+    "fee": "Yetkazib berish narxi (QQS bilan)",
+    "freeOver": "Bepul yetkazib berish chegarasi",
+    "freeOverDesc": "Savat shu summaga yetsa, yetkazib berish uchun to'lov olinmaydi. 0 qoldirsangiz, har doim olinadi.",
+    "radius": "Yetkazib berish hududi",
+    "radiusValue": "{{km}} km ichida",
+    "radiusNone": "Cheklov yo'q",
+    "radiusNeedsLocation": "Yetkazib berish hududi uchun avval QR menyu sozlamalarida restoraningizni xaritada belgilang.",
+    "feeInvalid": "Yetkazib berish narxi yoki bepul yetkazish summasi noto'g'ri."
+  },
+  "reviewQr": {
+    "title": "Chekda “Bizni baholang” QR kodi",
+    "description": "Google sharh havolangizni kiriting; har bir chek ostida QR kod bosiladi va mehmon telefonidan sharh qoldiradi.",
+    "link": "Google sharh havolasi",
+    "howTo": "Google biznes profilingizdagi “Sharh so'rash” bo'limidagi havolani nusxalang. Bo'sh qoldirsangiz, QR bosilmaydi.",
+    "preview": "Chekdagi QR",
+    "invalid": "Havola https:// bilan boshlanishi kerak."
   }
 }

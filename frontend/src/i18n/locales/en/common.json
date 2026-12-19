@@ -1542,7 +1542,20 @@
     "minOrder": "Minimum order: {{amount}}",
     "whatsapp": "Order on WhatsApp",
     "incomplete": "Enter your name, phone and full address for delivery.",
-    "belowMin": "Your cart is below the minimum order amount."
+    "belowMin": "Your cart is below the minimum order amount.",
+    "atTable": "At the table",
+    "pickup": "Pick up",
+    "pickupHint": "We will prepare your order and keep it ready. Just give your name when you arrive.",
+    "pickupIncomplete": "Enter your name and phone for a pick-up order.",
+    "fee": "Delivery fee",
+    "feeFree": "Free",
+    "freeOver": "Free delivery on orders of {{amount}} or more.",
+    "zoneShare": "This restaurant delivers within {{radius}} km. Share your delivery location to check that your address is in the area.",
+    "zoneInside": "Your address is in the delivery area (about {{distance}} km).",
+    "zoneOutside": "This location is outside the delivery area: about {{distance}} km, the limit is {{radius}} km.",
+    "shareLocation": "Share my delivery location",
+    "updateLocation": "Update location",
+    "locationNeeded": "Share your delivery location so we can check the delivery area."
   },
   "installApp": {
     "title": "Install app",

@@ -1,3 +1,4 @@
+import { isValidCoordinates } from "../../../common/utils/geolocation.util";
 import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { applyPriceRules } from "../../price-rules/price-rules";
@@ -137,6 +138,8 @@ export class MenuQueryService {
         socialTiktok: true,
         socialYoutube: true,
         socialWhatsapp: true,
+        latitude: true,
+        longitude: true,
       },
     });
 
@@ -374,6 +377,7 @@ export class MenuQueryService {
 
     // Get POS settings to check if customer ordering is enabled
     const posSettings = await this.posSettingsService.findByTenant(tenantId);
+    const hasCoords = isValidCoordinates(tenant.latitude, tenant.longitude);
 
     return {
       tenant: {
@@ -415,6 +419,18 @@ export class MenuQueryService {
       onlineDeliveryMinOrder: Number(posSettings.onlineDeliveryMinOrder ?? 0),
       onlineDeliveryNote: posSettings.onlineDeliveryNote ?? null,
       whatsappOrderNumber: posSettings.whatsappOrderNumber ?? null,
+      enableOnlinePickup: !!posSettings.enableOnlinePickup,
+      onlineDeliveryFee: Number(posSettings.onlineDeliveryFee ?? 0),
+      onlineDeliveryFreeOver: Number(posSettings.onlineDeliveryFreeOver ?? 0),
+      // The zone only applies when the restaurant's location is on file (the
+      // same rule the order endpoint enforces), so only then is it public.
+      onlineDeliveryRadiusKm: hasCoords
+        ? Number(posSettings.onlineDeliveryRadiusKm ?? 0)
+        : 0,
+      deliveryOrigin:
+        hasCoords && Number(posSettings.onlineDeliveryRadiusKm ?? 0) > 0
+          ? { latitude: tenant.latitude, longitude: tenant.longitude }
+          : null,
       // Self-pay shows only when the restaurant connected its own
       // PayTR/iyzico account (money never goes through HummyTummy).
       enableCustomerSelfPay:

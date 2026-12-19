@@ -191,7 +191,13 @@
     "reject": "Rad etish",
     "approve": "Tasdiqlash",
     "confirmReject": "Bu buyurtmani rad etishni xohlaysizmi?",
-    "totalAmount": "Umumiy summa"
+    "totalAmount": "Umumiy summa",
+    "onlineDelivery": "Onlayn yetkazib berish",
+    "onlinePickup": "Onlayn olib ketish",
+    "deliveryFee": "Yetkazib berish narxi",
+    "alarmOn": "Qo'ng'iroq yoqiq",
+    "alarmOff": "Qo'ng'iroq o'chiq",
+    "alarmHint": "Tasdiq kutayotgan buyurtma bor ekan, bu qurilma qo'ng'iroq chaladi. Qabul qilish yoki rad etishda to'xtaydi."
   },
   "waiterRequests": {
     "title": "Ofitsiant so'rovlari",

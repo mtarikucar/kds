@@ -1,3 +1,6 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import QRCode from 'react-qr-code';
 import type { KitchenTicketSnapshot, ReceiptSnapshot } from '../types/hardware';
 import { encodeKitchenTicket, encodeReceipt, toBase64 } from './escposEncoder';
 
@@ -79,6 +82,19 @@ function page(title: string, body: string, width: PaperWidth): string {
 </style></head><body>${body}</body></html>`;
 }
 
+/** "Bizi değerlendirin" + QR of the business's Google review link. */
+function reviewBlock(r: ReceiptSnapshot): string {
+  if (!r.review?.url) return '';
+  const svg = renderToStaticMarkup(
+    createElement(QRCode, { value: r.review.url, size: 120, level: 'M' }),
+  );
+  return `
+<hr>
+<div class="c b">${esc(r.review.label || 'Bizi değerlendirin')}</div>
+<div class="c">${svg}</div>
+<div class="c">Telefonunuzla okutup yorum bırakın</div>`;
+}
+
 export function renderReceiptHtml(r: ReceiptSnapshot, width: PaperWidth = '80mm'): string {
   const cur = r.restaurant?.currency ?? 'TRY';
   const rows = (r.items ?? [])
@@ -109,7 +125,7 @@ ${Number(r.totals?.tax ?? 0) > 0 ? `<tr><td>KDV</td><td class="p">${money(r.tota
 <div>Ödeme: ${esc(PAYMENT_METHOD_TR[r.payment?.method] ?? r.payment?.method)}</div>
 <hr>
 <div class="c">Bilgi fişidir, mali değeri yoktur.</div>
-<div class="c">Afiyet olsun!</div>`;
+<div class="c">Afiyet olsun!</div>${reviewBlock(r)}`;
   return page(`Fiş #${r.order?.orderNumber ?? ''}`, body, width);
 }
 

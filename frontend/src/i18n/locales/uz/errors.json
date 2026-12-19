@@ -44,7 +44,9 @@
     "COMBO_ITEM_UNAVAILABLE": "Ushbu kombo uchun tanlagan mahsulotlaringizdan biri hozir mavjud emas.",
     "TWO_FACTOR_REQUIRED": "Ikki bosqichli tasdiqlash kodini kiriting.",
     "TWO_FACTOR_INVALID": "Tasdiqlash kodi noto'g'ri yoki allaqachon ishlatilgan.",
-    "PACKAGE_REQUIRED": "Faol paketingiz yo'q. Yangi buyurtma va o'zgartirishlar uchun Do'kondan paket tanlang; ochiq hisoblarni yopishingiz mumkin."
+    "PACKAGE_REQUIRED": "Faol paketingiz yo'q. Yangi buyurtma va o'zgartirishlar uchun Do'kondan paket tanlang; ochiq hisoblarni yopishingiz mumkin.",
+    "DELIVERY_LOCATION_REQUIRED": "Yetkazib berish hududini tekshirish uchun yetkazish joyingizni ulashing.",
+    "DELIVERY_OUT_OF_ZONE": "Bu manzil yetkazib berish hududidan tashqarida."
   },
   "errors": {
     "title": "Xatolik",

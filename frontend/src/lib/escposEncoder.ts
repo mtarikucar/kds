@@ -57,6 +57,16 @@ class Job {
     });
     return this;
   }
+  /** GS ( k model-2 QR (error level M, module size 6), printed centred. */
+  qr(data: string) {
+    const bytes = Array.from(new TextEncoder().encode(data));
+    const len = bytes.length + 3;
+    this.raw(GS, 0x28, 0x6b, 4, 0, 0x31, 0x41, 0x32, 0x00); // model 2
+    this.raw(GS, 0x28, 0x6b, 3, 0, 0x31, 0x43, 6); // module size
+    this.raw(GS, 0x28, 0x6b, 3, 0, 0x31, 0x45, 0x31); // EC level M
+    this.raw(GS, 0x28, 0x6b, len & 0xff, (len >> 8) & 0xff, 0x31, 0x50, 0x30, ...bytes);
+    return this.raw(GS, 0x28, 0x6b, 3, 0, 0x31, 0x51, 0x30); // print
+  }
   cut() {
     return this.raw(0x0a, 0x0a, 0x0a, GS, 0x56, 0x42, 0x00);
   }
@@ -128,6 +138,10 @@ export function encodeReceipt(r: ReceiptSnapshot, width: PaperWidth = '80mm'): U
   j.rule();
   j.line('Ödeme: ' + (METHOD[r.payment?.method] ?? r.payment?.method ?? ''));
   j.align('c').line('Bilgi fişidir, mali değeri yoktur.').line('Afiyet olsun!');
+  if (r.review?.url) {
+    j.rule().bold(true).line(r.review.label || 'Bizi değerlendirin').bold(false);
+    j.qr(r.review.url).line('Telefonunuzla okutup yorum bırakın');
+  }
   return j.cut().build();
 }
 

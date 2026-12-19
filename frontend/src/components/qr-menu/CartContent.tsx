@@ -42,6 +42,8 @@ interface CartContentProps {
   // captured here and silently discarded on submit.
   specialNotes: string;
   onSpecialNotesChange: (notes: string) => void;
+  /** Order-level fee added on top of the items (e.g. teslimat ücreti). */
+  extraFee?: { label: string; amount: number } | null;
 }
 
 // A visible gap between the last cart row and the summary panel, matching the
@@ -89,6 +91,7 @@ const CartContent: React.FC<CartContentProps> = ({
   subdomain,
   specialNotes,
   onSpecialNotesChange,
+  extraFee = null,
 }) => {
   const { t } = useTranslation('common');
   const navigate = useNavigate();
@@ -363,10 +366,16 @@ const CartContent: React.FC<CartContentProps> = ({
                 <span>{t('cart.subtotal', 'Subtotal')}</span>
                 <AnimatedNumber value={getSubtotal()} currency={currency} />
               </div>
+              {extraFee && extraFee.amount > 0 && (
+                <div className="flex justify-between text-sm text-slate-600">
+                  <span>{extraFee.label}</span>
+                  <AnimatedNumber value={extraFee.amount} currency={currency} />
+                </div>
+              )}
               <div className="flex justify-between items-center pt-2 border-t border-slate-100">
                 <span className="font-bold text-slate-900">{t('cart.total', 'Total')}</span>
                 <AnimatedNumber
-                  value={getTotal()}
+                  value={getTotal() + (extraFee?.amount ?? 0)}
                   currency={currency}
                   className="text-xl font-black"
                   style={{ color: settings.primaryColor }}

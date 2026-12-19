@@ -907,6 +907,24 @@
     "linkCopied": "Link kopyalandı",
     "save": "Kaydet",
     "minInvalid": "En az sipariş tutarı geçersiz",
-    "whatsappInvalid": "WhatsApp numarası geçersiz. Örn. 0555 111 22 33"
+    "whatsappInvalid": "WhatsApp numarası geçersiz. Örn. 0555 111 22 33",
+    "pickup": "Online gel-al siparişi",
+    "pickupDesc": "Müşteri sitenizden sipariş verir, hazır olunca gelip alır. Ad ve telefon istenir, masa ve konum istenmez.",
+    "fee": "Teslimat ücreti (KDV dahil)",
+    "freeOver": "Ücretsiz teslimat alt sınırı",
+    "freeOverDesc": "Sepet bu tutara ulaşınca teslimat ücreti alınmaz. 0 bırakırsanız ücret her zaman alınır.",
+    "radius": "Teslimat alanı",
+    "radiusValue": "{{km}} km içi",
+    "radiusNone": "Sınır yok",
+    "radiusNeedsLocation": "Teslimat alanı için önce QR Menü ayarlarından işletmenizin konumunu haritada işaretleyin.",
+    "feeInvalid": "Teslimat ücreti veya ücretsiz teslimat tutarı geçersiz."
+  },
+  "reviewQr": {
+    "title": "Fişte “Bizi değerlendirin” QR'ı",
+    "description": "Google yorum bağlantınızı girin; her fişin altına okutulabilir bir QR basılır, müşteri telefonundan yorum bırakır.",
+    "link": "Google yorum bağlantısı",
+    "howTo": "Google İşletme Profilinizde “Yorum iste” bölümündeki bağlantıyı kopyalayın. Boş bırakırsanız QR basılmaz.",
+    "preview": "Fişteki QR",
+    "invalid": "Bağlantı https:// ile başlamalı."
   }
 }

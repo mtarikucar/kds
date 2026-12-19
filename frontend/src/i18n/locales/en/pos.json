@@ -191,7 +191,13 @@
     "reject": "Reject",
     "approve": "Approve",
     "confirmReject": "Are you sure you want to reject this order?",
-    "totalAmount": "Total Amount"
+    "totalAmount": "Total Amount",
+    "onlineDelivery": "Online delivery",
+    "onlinePickup": "Online pick-up",
+    "deliveryFee": "Delivery fee",
+    "alarmOn": "Bell on",
+    "alarmOff": "Bell off",
+    "alarmHint": "This device rings while any order is waiting for approval. It stops once you accept or reject."
   },
   "waiterRequests": {
     "title": "Waiter Requests",
