@@ -173,6 +173,8 @@ export class StampCardPublicController {
     return res;
   }
 
+  // Repeated here (class is already @Public) so per-method route audits see it.
+  @Public()
   @Get("me")
   @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: "The guest's own card (device token)" })
