@@ -20,6 +20,16 @@ export interface SubdomainInfo {
 // Reserved subdomains that should not be treated as restaurant subdomains
 const RESERVED_SUBDOMAINS = ['www', 'app', 'api', 'admin', 'staging', 'mail', 'smtp', 'ftp'];
 
+const PLATFORM_DOMAINS = ['hummytummy.com'];
+
+/** True for a public hostname that isn't ours (and isn't a dev/IP host). */
+export function isCustomDomainHost(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (!h.includes('.') || /^[\d.]+$/.test(h) || h.includes(':')) return false;
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) return false;
+  return !PLATFORM_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
 export function detectSubdomain(): SubdomainInfo {
   const hostname = window.location.hostname;
   const parts = hostname.split('.');
@@ -27,6 +37,12 @@ export function detectSubdomain(): SubdomainInfo {
   // Local development - no subdomain detection
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname.includes('localhost')) {
     return { subdomain: null, isSubdomainAccess: false };
+  }
+
+  // A restaurant's own domain (menu.restoran.com, connected in Settings).
+  // The whole hostname is the key; the API resolves only ACTIVE domains.
+  if (isCustomDomainHost(hostname)) {
+    return { subdomain: hostname.toLowerCase(), isSubdomainAccess: true };
   }
 
   const isStaging = parts.includes('staging');

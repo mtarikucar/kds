@@ -47,7 +47,11 @@
     "PACKAGE_REQUIRED": "لا توجد لديك باقة نشطة. اختر باقة من المتجر لاستقبال طلبات جديدة وإجراء التغييرات؛ لا يزال بإمكانك إغلاق الحسابات المفتوحة.",
     "DELIVERY_LOCATION_REQUIRED": "شارك موقع التوصيل لنتحقق من نطاق التوصيل.",
     "DELIVERY_OUT_OF_ZONE": "هذا العنوان خارج نطاق التوصيل.",
-    "WHEEL_COOLDOWN": "لقد أدرت العجلة بالفعل."
+    "WHEEL_COOLDOWN": "لقد أدرت العجلة بالفعل.",
+    "DOMAIN_INVALID": "أدخل نطاقًا صالحًا (مثل menu.restaurant.com).",
+    "DOMAIN_PLATFORM": "لا يمكن استخدام عناوين hummytummy.com هنا.",
+    "DOMAIN_TOO_LONG": "النطاق طويل جدًا.",
+    "DOMAIN_TAKEN": "هذا النطاق مرتبط بنشاط آخر."
   },
   "errors": {
     "title": "خطأ",

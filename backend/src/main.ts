@@ -1,4 +1,5 @@
 import { NestFactory } from "@nestjs/core";
+import { isCustomDomainOrigin } from "./common/net/custom-domain-origins";
 import { ValidationPipe } from "@nestjs/common";
 import { SwaggerModule, DocumentBuilder } from "@nestjs/swagger";
 import { AppModule } from "./app.module";
@@ -227,6 +228,8 @@ async function bootstrap() {
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       if (isAllowedTenantOrigin(origin)) return callback(null, true);
+      // Restaurants' own domains (ACTIVE only), kept fresh by CustomDomainService.
+      if (isCustomDomainOrigin(origin)) return callback(null, true);
       return callback(new Error("Not allowed by CORS"), false);
     },
     credentials: true,

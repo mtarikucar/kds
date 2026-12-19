@@ -11,6 +11,7 @@ import type { AutoSaveStatus } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsGroup } from '../../components/settings/SettingsSection';
 import SubdomainSettings from '../../components/settings/SubdomainSettings';
+import CustomDomainSettings from '../../components/settings/CustomDomainSettings';
 import { getApiErrorMessage } from '../../lib/api-error';
 
 const BrandingSettingsPage = () => {
@@ -154,6 +155,9 @@ const BrandingSettingsPage = () => {
 
         {/* Subdomain Settings (PRO) */}
         <SubdomainSettings />
+
+        {/* Restaurant's own domain (menu.restoran.com) */}
+        <CustomDomainSettings />
       </div>
     </div>
   );

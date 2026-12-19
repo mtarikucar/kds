@@ -929,5 +929,34 @@
     "howTo": "Google İşletme Profilinizde “Yorum iste” bölümündeki bağlantıyı kopyalayın. Boş bırakırsanız QR basılmaz.",
     "preview": "Fişteki QR",
     "invalid": "Bağlantı https:// ile başlamalı."
+  },
+  "customDomain": {
+    "title": "Kendi alan adınız",
+    "description": "Menü ve sipariş sayfanız menu.restoraniniz.com gibi kendi adresinizde açılsın.",
+    "inputLabel": "Alan adı",
+    "inputHint": "Alt alan adı önerilir (menu. veya siparis. ile başlayan). Alan adını bir firmadan (GoDaddy, Natro, İsimtescil vb.) almış olmanız gerekir.",
+    "connect": "Bağla",
+    "saved": "Alan adı kaydedildi. Şimdi DNS kaydını ekleyin.",
+    "saveFailed": "Alan adı kaydedilemedi",
+    "removeConfirm": "{{domain}} bağlantısı kaldırılsın mı? Bu adresteki menü çalışmayı bırakır.",
+    "removed": "Alan adı bağlantısı kaldırıldı",
+    "copied": "Kopyalandı",
+    "open": "Aç",
+    "status": {
+      "PENDING": "Bağlantı bekleniyor",
+      "ACTIVE": "Yayında",
+      "FAILED": "Bağlanamadı",
+      "NONE": "Bağlı değil"
+    },
+    "dnsIntro": "Alan adınızı aldığınız firmanın panelinde (DNS ayarları) şu kaydı ekleyin:",
+    "colType": "Tür",
+    "colName": "Ad (Host)",
+    "colValue": "Değer (Hedef)",
+    "verifyHint": "Doğrulamayı hızlandırır, isteğe bağlı.",
+    "apexHint": "Bu bir ana alan adı; birçok firma ana alan adına CNAME eklemeye izin vermez. menu.alanadiniz.com gibi bir alt alan adı kullanmanız önerilir.",
+    "waitHint": "Kayıt eklendikten sonra genellikle 5-30 dakika içinde güvenlik sertifikası alınır ve adres açılır. Bu sayfa kendini yeniler.",
+    "notReadyHint": "Kaydınız alındı. Alan adı bağlantısını HummyTummy ekibi son adımda açıyor; DNS kaydını şimdiden ekleyebilirsiniz, açıldığında adresiniz kendiliğinden yayına girer.",
+    "checkNow": "Şimdi kontrol et",
+    "remove": "Bağlantıyı kaldır"
   }
 }

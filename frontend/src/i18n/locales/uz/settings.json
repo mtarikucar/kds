@@ -929,5 +929,34 @@
     "howTo": "Google biznes profilingizdagi “Sharh so'rash” bo'limidagi havolani nusxalang. Bo'sh qoldirsangiz, QR bosilmaydi.",
     "preview": "Chekdagi QR",
     "invalid": "Havola https:// bilan boshlanishi kerak."
+  },
+  "customDomain": {
+    "title": "O'z domeningiz",
+    "description": "Menyu va buyurtma sahifangiz menu.restoraningiz.com kabi o'z manzilingizda ochilsin.",
+    "inputLabel": "Domen",
+    "inputHint": "Subdomen tavsiya etiladi (menu. yoki order. bilan boshlanadi). Domen sizga tegishli bo'lishi kerak.",
+    "connect": "Ulash",
+    "saved": "Domen saqlandi. Endi DNS yozuvini qo'shing.",
+    "saveFailed": "Domenni saqlab bo'lmadi",
+    "removeConfirm": "{{domain}} uzilsinmi? Bu manzildagi menyu ishlamay qoladi.",
+    "removed": "Domen uzildi",
+    "copied": "Nusxalandi",
+    "open": "Ochish",
+    "status": {
+      "PENDING": "DNS kutilmoqda",
+      "ACTIVE": "Ishlamoqda",
+      "FAILED": "Ulanmadi",
+      "NONE": "Ulanmagan"
+    },
+    "dnsIntro": "Domen ro'yxatdan o'tkazuvchingizning DNS sozlamalarida ushbu yozuvni qo'shing:",
+    "colType": "Turi",
+    "colName": "Nomi (Host)",
+    "colValue": "Qiymat",
+    "verifyHint": "Tekshiruvni tezlashtiradi, ixtiyoriy.",
+    "apexHint": "Bu asosiy domen; ko'pchilik CNAME ga ruxsat bermaydi. menu.domeningiz.com kabi subdomendan foydalaning.",
+    "waitHint": "Yozuv qo'shilgach, sertifikat odatda 5-30 daqiqada beriladi. Sahifa o'zi yangilanadi.",
+    "notReadyHint": "Saqlandi. Domen ulanishini HummyTummy jamoasi oxirgi bosqichda yoqadi; DNS yozuvini hozir qo'shishingiz mumkin.",
+    "checkNow": "Hozir tekshirish",
+    "remove": "Uzish"
   }
 }

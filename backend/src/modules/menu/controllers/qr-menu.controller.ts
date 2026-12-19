@@ -53,8 +53,13 @@ export class QrMenuController {
     // SUSPENDED/DELETED tenant — operationally wrong (suspended tenants
     // should appear offline) and a small leak (the public QR menu
     // proves the subdomain exists). Mirrors the by-tenantId path.
+    // A value with a dot is the restaurant's own domain (menu.restoran.com):
+    // the SPA served there passes its hostname. Only ACTIVE domains resolve.
+    const host = String(subdomain ?? "").toLowerCase();
     const tenant = await this.prisma.tenant.findFirst({
-      where: { subdomain, status: "ACTIVE" },
+      where: host.includes(".")
+        ? { customDomain: host, customDomainStatus: "ACTIVE", status: "ACTIVE" }
+        : { subdomain, status: "ACTIVE" },
     });
 
     if (!tenant) {

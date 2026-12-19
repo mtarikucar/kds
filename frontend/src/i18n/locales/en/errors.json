@@ -47,7 +47,11 @@
     "PACKAGE_REQUIRED": "You have no active package. Pick one in the Store to take new orders and make changes; you can still close open bills.",
     "DELIVERY_LOCATION_REQUIRED": "Share your delivery location so we can check the delivery area.",
     "DELIVERY_OUT_OF_ZONE": "This address is outside the delivery area.",
-    "WHEEL_COOLDOWN": "You already spun the wheel."
+    "WHEEL_COOLDOWN": "You already spun the wheel.",
+    "DOMAIN_INVALID": "Enter a valid domain (e.g. menu.yourrestaurant.com).",
+    "DOMAIN_PLATFORM": "hummytummy.com addresses can't be used here; pick your subdomain above.",
+    "DOMAIN_TOO_LONG": "The domain is too long.",
+    "DOMAIN_TAKEN": "This domain is connected to another business."
   },
   "errors": {
     "title": "Error",

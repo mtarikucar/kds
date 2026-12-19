@@ -21,6 +21,16 @@ model Tenant {
   subdomain String? @unique
   status    String  @default("ACTIVE") // ACTIVE, SUSPENDED, DELETED
 
+  // Restaurant's own web address for the QR menu/order site, e.g.
+  // menu.restoran.com (Cloudflare for SaaS custom hostname). Status:
+  // PENDING (waiting for DNS/certificate) | ACTIVE | FAILED.
+  customDomain           String?   @unique @db.VarChar(253)
+  customDomainStatus     String?   @db.VarChar(16)
+  customDomainProviderId String?   @db.VarChar(64)
+  customDomainRecords    Json?
+  customDomainError      String?   @db.VarChar(300)
+  customDomainCheckedAt  DateTime?
+
   // Subscription details
   currentPlanId    String?
   // Legacy "ever used any trial" flag. Kept for backward-compat with

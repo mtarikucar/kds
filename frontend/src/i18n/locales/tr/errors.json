@@ -47,7 +47,11 @@
     "PACKAGE_REQUIRED": "Aktif paketiniz yok. Yeni sipariş ve değişiklik için Mağaza'dan bir paket seçin; açık hesapları yine kapatabilirsiniz.",
     "DELIVERY_LOCATION_REQUIRED": "Teslimat alanını kontrol etmek için teslimat konumunuzu paylaşın.",
     "DELIVERY_OUT_OF_ZONE": "Bu adres teslimat alanının dışında.",
-    "WHEEL_COOLDOWN": "Çarkı bugün zaten çevirdiniz."
+    "WHEEL_COOLDOWN": "Çarkı bugün zaten çevirdiniz.",
+    "DOMAIN_INVALID": "Geçerli bir alan adı yazın (ör. menu.restoraniniz.com).",
+    "DOMAIN_PLATFORM": "hummytummy.com adresleri burada kullanılamaz; alt alan adınızı yukarıdan seçin.",
+    "DOMAIN_TOO_LONG": "Alan adı çok uzun.",
+    "DOMAIN_TAKEN": "Bu alan adı başka bir işletmeye bağlı."
   },
   "errors": {
     "title": "Hata",
