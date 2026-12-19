@@ -134,7 +134,8 @@
       "recommendedEquipment": "Recommended equipment",
       "list": "List: {{price}}",
       "warranty": "{{count}} month warranty",
-      "detailsLink": "Details →"
+      "detailsLink": "Details →",
+      "priceOnQuote": "Цена по запросу"
     },
     "service_": {
       "onsite": "On-site",
@@ -153,6 +154,54 @@
       "service_not_purchasable": "{{name}} нельзя приобрести как услугу.",
       "service_not_directly_purchasable": "{{name}} нельзя купить напрямую здесь (нужен запрос цены).",
       "unknown_service": "{{name}} не найдено."
+    },
+    "byoTitle": "Используйте уже имеющиеся устройства.",
+    "byoBody": "Покупать новое оборудование не обязательно: HummyTummy работает с планшетами, принтерами и считывателями, которые есть у большинства заведений. Устройства в магазине продаются по запросу цены, а не со склада.",
+    "servicesSubtitle": "Удалённые услуги — по фиксированной цене; выездная установка и обучение — по запросу цены.",
+    "byoShowList": "Показать совместимые устройства",
+    "byoHideList": "Скрыть список",
+    "byoUnsure": "Не уверены, что устройство совместимо? Укажите марку и модель в примечании к запросу, и мы проверим.",
+    "byoList": {
+      "printer": {
+        "title": "Принтер чеков и кухни",
+        "body": "Термопринтеры 58/80 мм с ESC/POS (Epson, Star, Xprinter и др.). USB, LAN и COM — через настольное приложение, Bluetooth — через Android-приложение; печать из браузера работает с любым принтером."
+      },
+      "drawer": {
+        "title": "Денежный ящик",
+        "body": "Стандартные ящики, подключаемые к принтеру чеков кабелем RJ11; открываются через принтер при продаже."
+      },
+      "tablet": {
+        "title": "Планшет, телефон, компьютер",
+        "body": "Любое устройство с актуальным Chrome, Edge или Safari работает как касса, устройство официанта или кухонный экран (KDS)."
+      },
+      "android": {
+        "title": "Android и Sunmi POS",
+        "body": "Кассовое приложение работает на Android 8+; на Sunmi использует встроенный принтер."
+      },
+      "scanner": {
+        "title": "Сканер штрихкодов",
+        "body": "Сканеры, работающие как клавиатура (USB HID), без настройки."
+      },
+      "rfid": {
+        "title": "RFID-считыватель карт",
+        "body": "USB HID считыватели, для отметки персонала картой (Смена по карте)."
+      },
+      "callerId": {
+        "title": "Определитель номера",
+        "body": "USB/COM модемные устройства Caller ID, через настольное приложение."
+      },
+      "tv": {
+        "title": "ТВ-меню",
+        "body": "Любой смарт-ТВ с браузером, HDMI-стик или мини-ПК."
+      },
+      "cardPos": {
+        "title": "Банковский POS-терминал",
+        "body": "Ваш банковский терминал продолжает работать отдельно; когда гость выбирает «оплата картой» в QR-меню, официант приносит его к столу."
+      },
+      "fiscal": {
+        "title": "Фискальный регистратор (ÖKC)",
+        "body": "Интеграция с фискальным регистратором в разработке; пока он используется отдельно."
+      }
     }
   },
   "print3d": {
@@ -302,10 +351,11 @@
         "steps": "Process",
         "requirements": "Requirements",
         "faq": "FAQ"
-      }
+      },
+      "quoteBody": "Эта услуга оказывается на месте, цена определяется по запросу. Укажите филиал и удобные дни в примечании; мы ответим в течение 1 рабочего дня с ценой и датой."
     },
     "quoteForm": {
-      "done": "Your quote request has been received. Our team will contact you as soon as possible for the authorized dealer/service process.",
+      "done": "Ваш запрос получен. Мы ответим в течение 1 рабочего дня с актуальной ценой и сроком поставки.",
       "contactPersonRequired": "Please enter the contact person's name.",
       "contactPerson": "Contact person *",
       "phone": "Phone",
@@ -315,6 +365,7 @@
       "sending": "Sending…",
       "getQuote": "Get Quote",
       "sent": "Your quote request has been sent."
-    }
+    },
+    "priceOnQuote": "Цена по запросу"
   }
 }

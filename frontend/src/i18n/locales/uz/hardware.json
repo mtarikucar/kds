@@ -134,7 +134,8 @@
       "recommendedEquipment": "Recommended equipment",
       "list": "List: {{price}}",
       "warranty": "{{count}} month warranty",
-      "detailsLink": "Details →"
+      "detailsLink": "Details →",
+      "priceOnQuote": "Narx so'rov bo'yicha"
     },
     "service_": {
       "onsite": "On-site",
@@ -153,6 +154,54 @@
       "service_not_purchasable": "{{name}} xizmat sifatida sotib olinmaydi.",
       "service_not_directly_purchasable": "{{name}} bu yerdan to‘g‘ridan-to‘g‘ri sotib olinmaydi (narx so‘rovi kerak).",
       "unknown_service": "{{name}} topilmadi."
+    },
+    "byoTitle": "Mavjud qurilmalaringizdan foydalaning.",
+    "byoBody": "Yangi qurilma sotib olish shart emas: HummyTummy ko'pchilik korxonalarda bor planshet, printer va o'quvchilar bilan ishlaydi. Do'kondagi qurilmalar ombordan emas, narx so'rovi orqali sotiladi.",
+    "servicesSubtitle": "Masofaviy xizmatlar qat'iy narxda; joyida o'rnatish va o'qitish narx so'rovi orqali.",
+    "byoShowList": "Mos qurilmalarni ko'rsatish",
+    "byoHideList": "Ro'yxatni yashirish",
+    "byoUnsure": "Qurilmangiz mosligiga ishonchingiz komil emasmi? Marka va modelini so'rov formasidagi izohga yozing, tekshirib beramiz.",
+    "byoList": {
+      "printer": {
+        "title": "Chek va oshxona printeri",
+        "body": "ESC/POS qo'llaydigan 58/80 mm termal printerlar (Epson, Star, Xprinter va boshq.). USB, LAN va ketma-ket port — ish stoli ilovasi orqali, Bluetooth — Android ilovasi orqali; brauzerdan chop etish har qanday printerda ishlaydi."
+      },
+      "drawer": {
+        "title": "Pul qutisi",
+        "body": "Chek printeriga RJ11 kabeli bilan ulanadigan standart qutilar; savdoda printer orqali ochiladi."
+      },
+      "tablet": {
+        "title": "Planshet, telefon, kompyuter",
+        "body": "Zamonaviy Chrome, Edge yoki Safari bo'lgan har qanday qurilma kassa, ofitsiant qurilmasi yoki oshxona ekrani (KDS) bo'la oladi."
+      },
+      "android": {
+        "title": "Android va Sunmi POS",
+        "body": "Kassa ilovasi Android 8+ da ishlaydi; Sunmi qurilmalarida ichki printerdan foydalanadi."
+      },
+      "scanner": {
+        "title": "Shtrix-kod skaneri",
+        "body": "Klaviatura kabi ishlaydigan (USB HID) skanerlar, sozlash shart emas."
+      },
+      "rfid": {
+        "title": "RFID karta o'quvchi",
+        "body": "USB HID o'quvchilar, xodimlarning karta bilan kelib-ketishi uchun (Karta bilan smena)."
+      },
+      "callerId": {
+        "title": "Qo'ng'iroq qiluvchi raqami",
+        "body": "USB/ketma-ket portli modem turidagi Caller ID qurilmalari, ish stoli ilovasi orqali."
+      },
+      "tv": {
+        "title": "TV menyu taxtasi",
+        "body": "Brauzerli har qanday aqlli TV, HDMI tayoqcha yoki mini kompyuter."
+      },
+      "cardPos": {
+        "title": "Bankingizning POS terminali",
+        "body": "Bank terminalingiz alohida ishlashda davom etadi; mehmon QR menyuda «karta bilan to'lash»ni tanlasa, ofitsiant uni stolga olib keladi."
+      },
+      "fiscal": {
+        "title": "Fiskal kassa (ÖKC)",
+        "body": "Fiskal kassa integratsiyasi tayyorlanmoqda; hozircha kassangiz alohida ishlatiladi."
+      }
     }
   },
   "print3d": {
@@ -302,10 +351,11 @@
         "steps": "Process",
         "requirements": "Requirements",
         "faq": "FAQ"
-      }
+      },
+      "quoteBody": "Bu xizmat joyida ko'rsatiladi va narxi so'rov orqali belgilanadi. Filial va qulay kunlarni izohga yozing; 1 ish kuni ichida narx va sana bilan javob beramiz."
     },
     "quoteForm": {
-      "done": "Your quote request has been received. Our team will contact you as soon as possible for the authorized dealer/service process.",
+      "done": "So'rovingiz qabul qilindi. 1 ish kuni ichida joriy narx va yetkazib berish muddati bilan javob beramiz.",
       "contactPersonRequired": "Please enter the contact person's name.",
       "contactPerson": "Contact person *",
       "phone": "Phone",
@@ -315,6 +365,7 @@
       "sending": "Sending…",
       "getQuote": "Get Quote",
       "sent": "Your quote request has been sent."
-    }
+    },
+    "priceOnQuote": "Narx so'rov bo'yicha"
   }
 }

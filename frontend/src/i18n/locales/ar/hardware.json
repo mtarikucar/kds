@@ -134,7 +134,8 @@
       "recommendedEquipment": "Recommended equipment",
       "list": "List: {{price}}",
       "warranty": "{{count}} month warranty",
-      "detailsLink": "Details →"
+      "detailsLink": "Details →",
+      "priceOnQuote": "السعر بعرض سعر"
     },
     "service_": {
       "onsite": "On-site",
@@ -153,6 +154,54 @@
       "service_not_purchasable": "لا يمكن شراء {{name}} كخدمة.",
       "service_not_directly_purchasable": "لا يمكن شراء {{name}} مباشرة من هنا (يلزم عرض سعر).",
       "unknown_service": "تعذّر العثور على {{name}}."
+    },
+    "byoTitle": "استخدم الأجهزة الموجودة لديك.",
+    "byoBody": "لست مضطرًا لشراء أجهزة جديدة: يعمل HummyTummy مع الأجهزة اللوحية والطابعات والقارئات الموجودة لدى معظم المنشآت. تُباع الأجهزة في المتجر بعرض سعر وليس من المخزون.",
+    "servicesSubtitle": "الخدمات عن بُعد بسعر ثابت؛ التركيب والتدريب في الموقع بعرض سعر.",
+    "byoShowList": "عرض الأجهزة المتوافقة",
+    "byoHideList": "إخفاء القائمة",
+    "byoUnsure": "لست متأكدًا من توافق جهازك؟ اكتب العلامة التجارية والطراز في ملاحظة نموذج العرض وسنتحقق.",
+    "byoList": {
+      "printer": {
+        "title": "طابعة الإيصالات والمطبخ",
+        "body": "طابعات حرارية 58/80 مم تدعم ESC/POS (Epson وStar وXprinter وغيرها). USB وLAN والمنفذ التسلسلي عبر تطبيق سطح المكتب، وBluetooth عبر تطبيق Android؛ الطباعة من المتصفح تعمل مع أي طابعة."
+      },
+      "drawer": {
+        "title": "درج النقود",
+        "body": "أدراج قياسية تتصل بطابعة الإيصالات بكابل RJ11؛ تُفتح عبر الطابعة عند البيع."
+      },
+      "tablet": {
+        "title": "جهاز لوحي، هاتف، حاسوب",
+        "body": "أي جهاز بمتصفح Chrome أو Edge أو Safari حديث يعمل كصندوق دفع أو جهاز نادل أو شاشة مطبخ (KDS)."
+      },
+      "android": {
+        "title": "Android وأجهزة Sunmi",
+        "body": "يعمل تطبيق الصندوق على Android 8 وما فوق؛ وعلى Sunmi يستخدم الطابعة المدمجة."
+      },
+      "scanner": {
+        "title": "قارئ الباركود",
+        "body": "قارئات تعمل كلوحة مفاتيح (USB HID) دون إعداد."
+      },
+      "rfid": {
+        "title": "قارئ بطاقات RFID",
+        "body": "قارئات USB HID لتسجيل حضور الموظفين بالبطاقة (الوردية بالبطاقة)."
+      },
+      "callerId": {
+        "title": "معرّف المتصل",
+        "body": "أجهزة Caller ID من نوع المودم عبر USB/المنفذ التسلسلي، عبر تطبيق سطح المكتب."
+      },
+      "tv": {
+        "title": "لوحة قائمة على التلفاز",
+        "body": "أي تلفاز ذكي بمتصفح، أو عصا HDMI، أو حاسوب صغير."
+      },
+      "cardPos": {
+        "title": "جهاز POS البنكي الخاص بك",
+        "body": "يستمر جهاز البنك بالعمل بشكل مستقل؛ عندما يختار الضيف «الدفع بالبطاقة» من قائمة QR يحضره النادل إلى الطاولة."
+      },
+      "fiscal": {
+        "title": "آلة تسجيل النقد (ÖKC)",
+        "body": "تكامل آلة تسجيل النقد قيد الإعداد؛ تُستخدم حاليًا بشكل منفصل."
+      }
     }
   },
   "print3d": {
@@ -302,10 +351,11 @@
         "steps": "Process",
         "requirements": "Requirements",
         "faq": "FAQ"
-      }
+      },
+      "quoteBody": "تُقدَّم هذه الخدمة في الموقع ويُحدَّد سعرها بعرض سعر. اكتب الفرع والأيام المناسبة في الملاحظة؛ سنرد خلال يوم عمل واحد بسعر وموعد."
     },
     "quoteForm": {
-      "done": "Your quote request has been received. Our team will contact you as soon as possible for the authorized dealer/service process.",
+      "done": "تم استلام طلب عرض السعر. سنرد خلال يوم عمل واحد بالسعر الحالي ومدة التسليم.",
       "contactPersonRequired": "Please enter the contact person's name.",
       "contactPerson": "Contact person *",
       "phone": "Phone",
@@ -315,6 +365,7 @@
       "sending": "Sending…",
       "getQuote": "Get Quote",
       "sent": "Your quote request has been sent."
-    }
+    },
+    "priceOnQuote": "السعر بعرض سعر"
   }
 }
