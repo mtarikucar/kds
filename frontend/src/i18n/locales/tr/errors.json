@@ -46,7 +46,8 @@
     "TWO_FACTOR_INVALID": "Doğrulama kodu hatalı ya da daha önce kullanıldı.",
     "PACKAGE_REQUIRED": "Aktif paketiniz yok. Yeni sipariş ve değişiklik için Mağaza'dan bir paket seçin; açık hesapları yine kapatabilirsiniz.",
     "DELIVERY_LOCATION_REQUIRED": "Teslimat alanını kontrol etmek için teslimat konumunuzu paylaşın.",
-    "DELIVERY_OUT_OF_ZONE": "Bu adres teslimat alanının dışında."
+    "DELIVERY_OUT_OF_ZONE": "Bu adres teslimat alanının dışında.",
+    "WHEEL_COOLDOWN": "Çarkı bugün zaten çevirdiniz."
   },
   "errors": {
     "title": "Hata",

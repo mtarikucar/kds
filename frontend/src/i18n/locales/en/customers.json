@@ -144,11 +144,11 @@
     "windowInvalid": "Pick at least one day for each time range, with different start and end.",
     "saved": "Stamp card saved",
     "saveFailed": "Could not save the stamp card",
-    "tillButton": "Stamp",
-    "tillTitle": "Stamp card",
+    "tillButton": "Guest code",
+    "tillTitle": "Stamp card and wheel prize",
     "codeLabel": "Guest's code",
     "find": "Find",
-    "tillHint": "The guest taps \"Show code\" on their phone; type the 6-digit code shown.",
+    "tillHint": "Type the code on the guest's phone: 6 digits is a stamp card, 6 characters with letters is a wheel prize.",
     "progress": "{{stamps}}/{{required}} stamps",
     "bonusNow": "{{count}}x stamp hours now",
     "addOne": "+1 stamp",
@@ -158,5 +158,32 @@
     "addedBonus": "{{count}} stamps added ({{multiplier}}x hours)",
     "redeemed": "Reward given: {{reward}}",
     "tillFailed": "Could not complete"
+  },
+  "wheel": {
+    "open": "Prize wheel",
+    "title": "Prize wheel",
+    "intro": "Guests spin the wheel in the QR menu; they show the prize code at the till and you mark it used. The server decides the result.",
+    "enabled": "Prize wheel on",
+    "slices": "Wheel slices",
+    "prize": "Prize",
+    "chance": "Chance",
+    "isPrize": "Is a prize",
+    "addSlice": "Add slice",
+    "removeSlice": "Remove slice",
+    "slicesHint": "Chances are relative to each other. A slice not marked as a prize means \"try again\" and gives no code.",
+    "cooldownDays": "Guest can spin every … days",
+    "validDays": "Prize valid for … days",
+    "invalid": "Add at least two named slices with a total chance above 0.",
+    "saved": "Prize wheel saved",
+    "saveFailed": "Could not save the prize wheel",
+    "prizeOf": "Won by {{name}}",
+    "markUsed": "Give the prize (mark used)",
+    "prizeUsed": "Prize given: {{prize}}",
+    "status": {
+      "REDEEMED": "This prize was already used",
+      "EXPIRED": "This prize has expired",
+      "NONE": "No prize with this code",
+      "ISSUED": "Available"
+    }
   }
 }

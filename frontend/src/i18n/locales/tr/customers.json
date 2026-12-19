@@ -144,11 +144,11 @@
     "windowInvalid": "Her saat aralığında en az bir gün seçin ve başlangıç ile bitiş farklı olsun.",
     "saved": "Damga kartı kaydedildi",
     "saveFailed": "Damga kartı kaydedilemedi",
-    "tillButton": "Damga",
-    "tillTitle": "Damga kartı",
+    "tillButton": "Kod okut",
+    "tillTitle": "Damga kartı ve çark hediyesi",
     "codeLabel": "Misafirin kodu",
     "find": "Bul",
-    "tillHint": "Misafir telefonunda \"Kodu göster\"e basar, ekrandaki 6 haneli kodu yazın.",
+    "tillHint": "Misafirin telefonundaki kodu yazın: 6 rakam damga kartı, harfli 6 karakter çark hediyesidir.",
     "progress": "{{stamps}}/{{required}} damga",
     "bonusNow": "Şu an {{count}} kat damga saati",
     "addOne": "+1 damga",
@@ -158,5 +158,32 @@
     "addedBonus": "{{count}} damga eklendi ({{multiplier}} kat saat)",
     "redeemed": "Ödül verildi: {{reward}}",
     "tillFailed": "İşlem yapılamadı"
+  },
+  "wheel": {
+    "open": "Çarkıfelek",
+    "title": "Çarkıfelek",
+    "intro": "Misafir QR menüde çarkı çevirir; kazandığı hediyenin kodunu kasada gösterir, siz kullanıldı olarak işaretlersiniz. Sonucu sunucu belirler.",
+    "enabled": "Çarkıfelek açık",
+    "slices": "Çark dilimleri",
+    "prize": "Hediye",
+    "chance": "Şans",
+    "isPrize": "Hediye mi",
+    "addSlice": "Dilim ekle",
+    "removeSlice": "Dilimi sil",
+    "slicesHint": "Şans sayıları birbirine oranla çalışır. \"Hediye mi\" işaretsiz dilim \"Tekrar dene\" demektir, kod vermez.",
+    "cooldownDays": "Misafir kaç günde bir çevirebilir",
+    "validDays": "Hediye kaç gün geçerli",
+    "invalid": "En az iki dilim olmalı, her dilimin adı olmalı ve şansların toplamı 0'dan büyük olmalı.",
+    "saved": "Çarkıfelek kaydedildi",
+    "saveFailed": "Çarkıfelek kaydedilemedi",
+    "prizeOf": "{{name}} kazandı",
+    "markUsed": "Hediyeyi ver (kullanıldı)",
+    "prizeUsed": "Hediye verildi: {{prize}}",
+    "status": {
+      "REDEEMED": "Bu hediye daha önce kullanıldı",
+      "EXPIRED": "Bu hediyenin süresi dolmuş",
+      "NONE": "Bu kodla hediye yok",
+      "ISSUED": "Kullanılabilir"
+    }
   }
 }

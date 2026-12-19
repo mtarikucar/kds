@@ -8,9 +8,13 @@ import { getApiErrorMessage } from '../../lib/api-error';
 import {
   addStamps,
   lookupStampCard,
+  lookupWheelPrize,
   redeemStampReward,
+  redeemWheelPrize,
   useStampCardSettings,
+  useWheelSettings,
   type StaffCardLookup,
+  type WheelPrize,
 } from '../../features/stampCard/stampCardApi';
 import StampDots from './StampDots';
 
@@ -22,17 +26,25 @@ import StampDots from './StampDots';
 export default function StampCardTillButton() {
   const { t } = useTranslation('customers');
   const { data: settings } = useStampCardSettings();
+  const { data: wheel } = useWheelSettings();
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
   const [card, setCard] = useState<StaffCardLookup | null>(null);
+  const [prize, setPrize] = useState<WheelPrize | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!settings?.enabled) return null;
+  if (!settings?.enabled && !wheel?.enabled) return null;
+
+  // 6 digits = a stamp card; 6 letters/digits with a letter = a wheel prize.
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const isCardCode = /^\d{6}$/.test(clean);
+  const isPrizeCode = /^[A-Z0-9]{6}$/.test(clean) && /[A-Z]/.test(clean);
 
   const close = () => {
     setOpen(false);
     setCode('');
     setCard(null);
+    setPrize(null);
   };
 
   const run = async (fn: () => Promise<void>) => {
@@ -48,7 +60,17 @@ export default function StampCardTillButton() {
 
   const find = () =>
     run(async () => {
-      setCard(await lookupStampCard(code.replace(/\D/g, '')));
+      setCard(null);
+      setPrize(null);
+      if (isCardCode) setCard(await lookupStampCard(clean));
+      else if (isPrizeCode) setPrize(await lookupWheelPrize(clean));
+    });
+
+  const markPrizeUsed = () =>
+    run(async () => {
+      if (!prize) return;
+      setPrize(await redeemWheelPrize(prize.code));
+      toast.success(t('wheel.prizeUsed', { prize: prize.prizeLabel }));
     });
 
   const add = (n: number) =>
@@ -93,22 +115,40 @@ export default function StampCardTillButton() {
           >
             <input
               autoFocus
-              inputMode="numeric"
+              autoCapitalize="characters"
               maxLength={7}
-              placeholder="123456"
+              placeholder="123456 / K7Q4M2"
               aria-label={t('stampCard.codeLabel')}
               value={code}
               onChange={(e) => {
-                setCode(e.target.value.replace(/[^\d ]/g, ''));
+                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g, ''));
                 setCard(null);
+                setPrize(null);
               }}
               className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-center text-xl tracking-[0.3em]"
             />
-            <Button type="submit" disabled={busy || code.replace(/\D/g, '').length !== 6}>
+            <Button type="submit" disabled={busy || (!isCardCode && !isPrizeCode)}>
               {t('stampCard.find')}
             </Button>
           </form>
           <p className="text-xs text-slate-500">{t('stampCard.tillHint')}</p>
+
+          {prize && (
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <p className="text-sm text-slate-500">{t('wheel.prizeOf', { name: prize.customerName })}</p>
+              <p className="text-lg font-semibold text-slate-900">{prize.prizeLabel}</p>
+              {prize.status === 'ISSUED' ? (
+                <Button type="button" className="w-full" disabled={busy} onClick={markPrizeUsed}>
+                  <Gift className="mr-2 h-4 w-4" />
+                  {t('wheel.markUsed')}
+                </Button>
+              ) : (
+                <p className="rounded-md bg-red-50 px-2 py-1 text-sm font-medium text-red-700">
+                  {t(`wheel.status.${prize.status}`)}
+                </p>
+              )}
+            </div>
+          )}
 
           {card && (
             <div className="space-y-3 rounded-xl border border-slate-200 p-4">

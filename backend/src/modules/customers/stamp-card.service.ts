@@ -15,6 +15,7 @@ import {
   resolveStampCardConfig,
   StampCardConfig,
 } from "./stamp-card.config";
+import { resolveWheelConfig } from "./wheel.config";
 
 export const hashMemberToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -125,8 +126,14 @@ export class StampCardService {
    * look a card up, so nobody can open someone else's card by phone).
    */
   async join(tenantId: string, name?: string) {
-    const cfg = await this.getConfig(tenantId);
-    if (!cfg.enabled) {
+    // The member token is shared by the stamp card and the çarkıfelek: either
+    // program being on lets a guest create one.
+    const row = await this.prisma.posSettings.findFirst({
+      where: { tenantId, branchId: null },
+      select: { stampCardSettings: true, wheelSettings: true },
+    });
+    const cfg = resolveStampCardConfig(row?.stampCardSettings);
+    if (!cfg.enabled && !resolveWheelConfig(row?.wheelSettings).enabled) {
       throw new BadRequestException("This business has no stamp card");
     }
     const token = randomBytes(24).toString("hex");

@@ -1800,6 +1800,9 @@ model PosSettings {
   // Damga kartı (stamp card) rules: enabled, stamps for a reward, reward
   // label, which products count, double-stamp hours. See stamp-card.config.ts.
   stampCardSettings             Json?
+  // Çarkıfelek (spin-the-wheel) rules: prizes with chances, how often a
+  // guest may spin, how long a won prize stays valid. See wheel.config.ts.
+  wheelSettings                 Json?
   // KDV rate both charges carry on receipts and fiscal lines.
   chargesTaxRate                Int     @default(10)
   // Kendi online paket siparişi: guests order to their address from the
@@ -2166,6 +2169,7 @@ model Customer {
   sessions            CustomerSession[]
   loyaltyTransactions LoyaltyTransaction[]
   stampTransactions   StampTransaction[]
+  wheelSpins          WheelSpin[]
   accountEntries      CustomerAccountEntry[]
   referralsMade       CustomerReferral[]     @relation("ReferralsMade")
   referralsReceived   CustomerReferral?      @relation("ReferralsReceived")
@@ -2328,6 +2332,28 @@ model StampTransaction {
   @@index([tenantId, createdAt])
   @@index([customerId])
   @@map("stamp_transactions")
+}
+
+/// One spin of the çarkıfelek. A win carries a short code the guest shows
+/// at the till; staff marks it used (once) before it expires.
+model WheelSpin {
+  id         String    @id @default(uuid())
+  tenantId   String
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  prizeLabel String    @db.VarChar(60)
+  isWin      Boolean
+  code       String?   @db.VarChar(12)
+  status     String    @default("ISSUED") @db.VarChar(12) // ISSUED | REDEEMED | NONE
+  expiresAt  DateTime?
+  redeemedAt DateTime?
+  redeemedBy String?
+  createdAt  DateTime  @default(now())
+
+  @@unique([tenantId, code])
+  @@index([customerId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("wheel_spins")
 }
 
 model LoyaltyTransaction {

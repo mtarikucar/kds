@@ -1625,5 +1625,20 @@
     "joinHint": "Kart bu telefonda saklanır, üyelik veya telefon numarası gerekmez. Buradan verdiğiniz siparişler damga kazandırır.",
     "joined": "Damga kartınız hazır",
     "joinFailed": "Kart oluşturulamadı, tekrar deneyin"
+  },
+  "wheel": {
+    "title": "Çarkıfelek",
+    "subtitle": "Çarkı çevir, hediye kazan. {{count}} günde bir kez çevirebilirsin.",
+    "spin": "Çarkı çevir",
+    "spinning": "Dönüyor…",
+    "won": "Tebrikler! Kazandın: {{prize}}",
+    "showAtTill": "Bu kodu kasada göster. Son kullanım: {{date}}",
+    "noLuck": "Bu sefer olmadı, bir dahaki sefere!",
+    "nextAt": "Bir sonraki çevirme: {{date}}",
+    "myPrizes": "Kazandığın hediyeler",
+    "failed": "Çark çevrilemedi, tekrar deneyin",
+    "bannerTitle": "Çarkı çevir, hediye kazan!",
+    "bannerText": "Hemen dene, kazandığın kodu kasada göster.",
+    "subtitleDaily": "Çarkı çevir, hediye kazan. Her gün bir kez çevirebilirsin."
   }
 }

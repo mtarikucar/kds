@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import LoyaltyDisplay from './LoyaltyDisplay';
 import StampCardGuestPanel from '../stampCard/StampCardGuestPanel';
+import SpinWheel from '../stampCard/SpinWheel';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
 
 interface Transaction {
@@ -92,6 +93,14 @@ const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
         {/* Damga kartı (shown only when the business runs one) */}
         {tenantId && (
           <StampCardGuestPanel
+            tenantId={tenantId}
+            sessionId={sessionId}
+            color={settings.primaryColor}
+          />
+        )}
+        {/* Çarkıfelek (shown only when the business runs one) */}
+        {tenantId && (
+          <SpinWheel
             tenantId={tenantId}
             sessionId={sessionId}
             color={settings.primaryColor}

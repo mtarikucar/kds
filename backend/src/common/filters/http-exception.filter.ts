@@ -32,6 +32,8 @@ const ACTIONABLE_KEYS = [
   "geofence",
   // Own-delivery area refusal: { distanceKm, radiusKm }.
   "deliveryZone",
+  // Çarkıfelek cooldown: when the guest can spin again (ISO time).
+  "nextSpinAt",
   // Numbers a localized refusal quotes, e.g. the credit limit's balance,
   // amount and limit.
   "params",
