@@ -15,6 +15,7 @@ import {
   OrderStatus,
 } from "../../../common/constants/order-status.enum";
 import { TableStatus } from "../../tables/dto/create-table.dto";
+import { StampCardService } from "../../customers/stamp-card.service";
 import { LoyaltyService } from "../../customers/loyalty.service";
 import * as Sentry from "@sentry/node";
 import { SalesInvoiceService } from "../../accounting/services/sales-invoice.service";
@@ -67,6 +68,9 @@ export class PaymentFinalizer {
     // metrics write (the source of truth is the Order/Payment rows).
     @Optional()
     private tableAnalyticsProducer?: TableAnalyticsProducerService,
+    // Damga kartı stamps on paid orders; absent in bare unit specs.
+    @Optional()
+    private stampCardService?: StampCardService,
   ) {}
 
   /**
@@ -323,6 +327,17 @@ export class PaymentFinalizer {
     orderId: string,
     tenantId: string,
   ): Promise<void> {
+    // Damga kartı: stamps for a paid order linked to a card holder.
+    // Independent of points (own idempotency per customer+order).
+    if (this.stampCardService) {
+      await this.stampCardService
+        .creditOrder(orderId, tenantId)
+        .catch((err: any) =>
+          this.logger.warn(
+            `stampCard.creditOrder failed for order=${orderId}: ${err?.message ?? err}`,
+          ),
+        );
+    }
     try {
       const order = await this.prisma.order.findUnique({
         where: { id: orderId },

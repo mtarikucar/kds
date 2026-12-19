@@ -1611,5 +1611,19 @@
     "doneBody": "It has already reached the kitchen screen. Take a look.",
     "openKitchen": "Open kitchen screen",
     "later": "Later"
+  },
+  "stampCard": {
+    "title": "My stamp card",
+    "rule": "Collect {{count}} stamps: {{reward}}",
+    "bonusNow": "{{count}}x stamps right now!",
+    "rewardReady": "Your reward is ready: {{reward}} ({{count}}). Show your code at the till.",
+    "toGo": "{{count}} more stamps to your reward",
+    "showCode": "Show code",
+    "codeHint": "Show this code at the till to get your stamp.",
+    "namePlaceholder": "Your name (optional)",
+    "join": "Create my card",
+    "joinHint": "The card is kept on this phone; no sign-up or phone number needed. Orders you place here earn stamps.",
+    "joined": "Your stamp card is ready",
+    "joinFailed": "Could not create the card, try again"
   }
 }

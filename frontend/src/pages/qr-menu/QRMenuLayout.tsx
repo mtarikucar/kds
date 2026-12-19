@@ -16,6 +16,7 @@ import { buildQRMenuUrl } from '../../utils/subdomain';
 import { formatCurrency } from '../../lib/utils';
 import { RTL_LANGUAGES } from '../../i18n/config';
 import { getApiErrorMessage } from '../../lib/api-error';
+import { linkStampCardToSession } from '../../features/stampCard/guestStampCard';
 
 // Helper to normalize image URLs
 const normalizeImageUrl = (url: string | null | undefined): string | null => {
@@ -211,6 +212,14 @@ const QRMenuLayout: React.FC<QRMenuLayoutProps> = ({
       onSessionIdChange(sessionId);
     }
   }, [sessionId, onSessionIdChange]);
+
+  // Guest with a stamp card on this phone: tie it to the visit so paid
+  // orders earn stamps automatically (no-op without a stored card).
+  useEffect(() => {
+    if (sessionId && tenantId) {
+      linkStampCardToSession(tenantId, sessionId);
+    }
+  }, [sessionId, tenantId]);
 
   // Waiter call cooldown timer
   useEffect(() => {

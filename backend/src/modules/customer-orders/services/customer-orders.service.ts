@@ -362,8 +362,12 @@ export class CustomerOrdersService {
       includedTax(deliveryFee, posSettings.chargesTaxRate ?? 10),
     );
 
-    let customerId: string | null = null;
-    if (dto.customerPhone) {
+    // A guest who opened their stamp card (or identified) in this visit is
+    // already linked to the session; their order counts towards that card.
+    // Otherwise a phone typed for delivery/pickup finds/creates the customer
+    // (the phone itself stays on the order as its contact either way).
+    let customerId: string | null = (session as any).customerId ?? null;
+    if (!customerId && dto.customerPhone) {
       const customer = await this.customersService.findOrCreateByPhone(
         dto.customerPhone,
         tenantId,

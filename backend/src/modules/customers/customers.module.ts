@@ -10,6 +10,11 @@ import { PhoneVerificationService } from "./phone-verification.service";
 import { ReferralService } from "./referral.service";
 import { SmsService } from "./sms.service";
 import { CustomerAccountService } from "./account/customer-account.service";
+import { StampCardService } from "./stamp-card.service";
+import {
+  StampCardController,
+  StampCardPublicController,
+} from "./stamp-card.controller";
 import { CustomerAccountController } from "./account/customer-account.controller";
 
 @Module({
@@ -18,6 +23,8 @@ import { CustomerAccountController } from "./account/customer-account.controller
     CustomerPublicController,
     CustomerAccountController,
     LoyaltySettingsController,
+    StampCardController,
+    StampCardPublicController,
   ],
   providers: [
     CustomersService,
@@ -28,6 +35,7 @@ import { CustomerAccountController } from "./account/customer-account.controller
     ReferralService,
     SmsService,
     CustomerAccountService,
+    StampCardService,
   ],
   exports: [
     CustomersService,
@@ -37,6 +45,7 @@ import { CustomerAccountController } from "./account/customer-account.controller
     ReferralService,
     SmsService,
     CustomerAccountService,
+    StampCardService,
   ],
 })
 export class CustomersModule {}

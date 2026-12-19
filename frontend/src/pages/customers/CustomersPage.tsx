@@ -8,8 +8,9 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import Modal from '../../components/ui/Modal';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import { Customer } from '../../types';
-import { Users, DollarSign, ShoppingBag, Star, AlertTriangle, Plus, Gift } from 'lucide-react';
+import { Users, DollarSign, ShoppingBag, Star, AlertTriangle, Plus, Gift, Stamp } from 'lucide-react';
 import LoyaltySettingsModal from '../../components/customers/LoyaltySettingsModal';
+import StampCardSettingsModal from '../../components/stampCard/StampCardSettingsModal';
 import { useAuthStore } from '../../store/authStore';
 import { useCurrency, SUPPORTED_CURRENCIES } from '../../hooks/useCurrency';
 
@@ -26,6 +27,7 @@ const CustomersPage = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
   const [loyaltyOpen, setLoyaltyOpen] = useState(false);
+  const [stampOpen, setStampOpen] = useState(false);
   const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN');
 
   // Format currency based on tenant settings
@@ -110,6 +112,12 @@ const CustomersPage = () => {
           <Button variant="outline" onClick={() => setLoyaltyOpen(true)}>
             <Gift className="h-4 w-4 mr-2" />
             {t('loyaltySettings.open')}
+          </Button>
+        )}
+        {isAdmin && (
+          <Button variant="outline" onClick={() => setStampOpen(true)}>
+            <Stamp className="h-4 w-4 mr-2" />
+            {t('stampCard.open')}
           </Button>
         )}
         <Button onClick={handleAddCustomer}>
@@ -344,6 +352,7 @@ const CustomersPage = () => {
         </div>
       </Modal>
       <LoyaltySettingsModal isOpen={loyaltyOpen} onClose={() => setLoyaltyOpen(false)} />
+      <StampCardSettingsModal isOpen={stampOpen} onClose={() => setStampOpen(false)} />
     </div>
   );
 };

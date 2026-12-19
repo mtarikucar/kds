@@ -15,6 +15,7 @@ import DeliveryInboxButton from '../../components/pos/DeliveryInboxButton';
 import NotificationBar from '../../components/pos/NotificationBar';
 import AwaitingPaymentSection from '../../components/pos/AwaitingPaymentSection';
 import PendingOrdersPanel from '../../components/pos/PendingOrdersPanel';
+import StampCardTillButton from '../../components/stampCard/StampCardTillButton';
 import WaiterRequestsPanel from '../../components/pos/WaiterRequestsPanel';
 import BillRequestsPanel from '../../components/pos/BillRequestsPanel';
 import { useCreateOrder, useUpdateOrder, useFireHeldItems, useOrders, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
@@ -1195,6 +1196,7 @@ const POSPage = () => {
                   itself at 0 pending counts, but accepted delivery orders
                   (PREPARING/READY) still need a way into the panel. */}
               <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+              <StampCardTillButton />
               {customerDisplayButton}
               {/* Grid / live-map view toggle */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
@@ -1420,6 +1422,7 @@ const POSPage = () => {
               </button>
             )}
             <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
+            <StampCardTillButton />
             {customerDisplayButton}
             {/* Cart pill for mobile (only when the side cart is hidden). Now
                 surfaces the running TOTAL alongside the count so the cashier
