@@ -119,6 +119,11 @@ export enum ErrorCode {
   // locationRadius. The body carries `geofence` (distance + radius, metres)
   // so the client can tell them how far off they are.
   LOCATION_OUT_OF_RANGE = "LOCATION_OUT_OF_RANGE",
+  // Own online delivery: the tenant limits delivery to a radius, and the
+  // guest sent no delivery location / a location outside it. The body of the
+  // out-of-zone refusal carries `deliveryZone` (distanceKm + radiusKm).
+  DELIVERY_LOCATION_REQUIRED = "DELIVERY_LOCATION_REQUIRED",
+  DELIVERY_OUT_OF_ZONE = "DELIVERY_OUT_OF_ZONE",
   // A COMBO product with no groups defined — a menu-setup fault the diner
   // can do nothing about except tell staff.
   COMBO_NOT_CONFIGURED = "COMBO_NOT_CONFIGURED",

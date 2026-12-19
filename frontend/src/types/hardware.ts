@@ -224,6 +224,8 @@ export interface ReceiptSnapshot {
     paidAt: string;
   };
   printedAt: string;
+  /** Google review link printed as a QR under the totals (optional). */
+  review?: { url: string; label: string } | null;
 }
 
 /**

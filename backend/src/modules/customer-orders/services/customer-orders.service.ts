@@ -37,12 +37,15 @@ import {
   OrderType,
 } from "../../../common/constants/order-status.enum";
 import {
+  calculateDistance,
   isLocationWithinRange,
   isValidCoordinates,
 } from "../../../common/utils/geolocation.util";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { ErrorCode } from "../../../common/interfaces/error-response.interface";
+import { includedTax } from "../../orders/services/order-charges.calculator";
+import { computeOnlineDeliveryFee } from "./online-delivery.util";
 
 @Injectable()
 export class CustomerOrdersService {
@@ -148,6 +151,24 @@ export class CustomerOrdersService {
     // Kendi online paket siparişi: the guest is at home, so no table and no
     // geofence; name, phone and address are required instead.
     const isDelivery = dto.type === OrderType.DELIVERY && !opts.kiosk;
+    // Online gel-al: same "guest is not at a table" shape as delivery, minus
+    // the address. Stored as a TAKEAWAY order with the guest's name/phone.
+    const isPickup = dto.fulfillment === "PICKUP" && !opts.kiosk && !isDelivery;
+    if (isPickup) {
+      if (!posSettings.enableOnlinePickup) {
+        throw new ForbiddenException(
+          "Bu işletme şu an online gel-al siparişi almıyor.",
+        );
+      }
+      if (dto.tableId) {
+        throw new BadRequestException("Gel-al siparişte masa seçilmez.");
+      }
+      if (!dto.customerPhone || (dto.customerName ?? "").trim().length < 2) {
+        throw new BadRequestException(
+          "Gel-al sipariş için ad ve telefon gerekli.",
+        );
+      }
+    }
     if (isDelivery) {
       if (!posSettings.enableOnlineDelivery) {
         throw new ForbiddenException(
@@ -166,9 +187,49 @@ export class CustomerOrdersService {
           "Paket sipariş için ad, telefon ve açık adres gerekli.",
         );
       }
+      // Teslimat alanı: only enforceable when the restaurant's own map
+      // location is on file; the settings screen says so.
+      const radiusKm = Number(posSettings.onlineDeliveryRadiusKm ?? 0);
+      if (
+        radiusKm > 0 &&
+        isValidCoordinates(tenant.latitude, tenant.longitude)
+      ) {
+        if (!isValidCoordinates(dto.latitude, dto.longitude)) {
+          throw new BadRequestException({
+            statusCode: 400,
+            error: "Delivery Location Required",
+            errorCode: ErrorCode.DELIVERY_LOCATION_REQUIRED,
+            message:
+              "Teslimat alanını kontrol etmek için teslimat konumunu paylaşın.",
+          });
+        }
+        const distanceKm =
+          calculateDistance(
+            dto.latitude!,
+            dto.longitude!,
+            tenant.latitude!,
+            tenant.longitude!,
+          ) / 1000;
+        if (distanceKm > radiusKm) {
+          throw new BadRequestException({
+            statusCode: 400,
+            error: "Delivery Out Of Zone",
+            errorCode: ErrorCode.DELIVERY_OUT_OF_ZONE,
+            deliveryZone: {
+              distanceKm: Math.round(distanceKm * 10) / 10,
+              radiusKm,
+            },
+            message: `Bu adres teslimat alanı dışında (${(Math.round(distanceKm * 10) / 10).toFixed(1)} km, sınır ${radiusKm} km).`,
+          });
+        }
+      }
     }
 
-    if (!isDelivery && isValidCoordinates(tenant.latitude, tenant.longitude)) {
+    if (
+      !isDelivery &&
+      !isPickup &&
+      isValidCoordinates(tenant.latitude, tenant.longitude)
+    ) {
       if (!isValidCoordinates(dto.latitude, dto.longitude)) {
         // A guest reads this on their own phone, in their own language. The
         // object body carries the machine-readable code the SPA localizes
@@ -224,12 +285,17 @@ export class CustomerOrdersService {
       orderType = dto.type || OrderType.DINE_IN;
       branchId = table.branchId;
     } else {
-      if (!posSettings.enableTablelessMode && !opts.kiosk && !isDelivery) {
+      if (
+        !posSettings.enableTablelessMode &&
+        !opts.kiosk &&
+        !isDelivery &&
+        !isPickup
+      ) {
         throw new BadRequestException(
           "Tableless ordering is not enabled. Please scan a table QR code to place your order.",
         );
       }
-      orderType = dto.type || OrderType.COUNTER;
+      orderType = isPickup ? OrderType.TAKEAWAY : dto.type || OrderType.COUNTER;
       // A branch-bound caller (e.g. a partner display screen) can pin the
       // branch explicitly. Validate it belongs to the tenant + is active
       // (tenant-scoped, so no cross-tenant routing); otherwise fall back to
@@ -280,9 +346,21 @@ export class CustomerOrdersService {
       );
     }
     const discount = new Prisma.Decimal(0);
-    const finalAmount = totalAmount.sub(discount);
+    // Teslimat ücreti (flat, KDV-inclusive), waived above the free-delivery
+    // basket. Folded into the order totals the same way kuver/servis are.
+    const deliveryFee = isDelivery
+      ? computeOnlineDeliveryFee(
+          totalAmount.toNumber(),
+          posSettings.onlineDeliveryFee,
+          posSettings.onlineDeliveryFreeOver,
+        )
+      : 0;
+    const grandTotal = totalAmount.add(deliveryFee);
+    const finalAmount = grandTotal.sub(discount);
     // QR rail now persists per-order KDV (was 0 → Z-report undercounted QR).
-    const taxAmount = priced.totalTaxAmount;
+    const taxAmount = new Prisma.Decimal(priced.totalTaxAmount).add(
+      includedTax(deliveryFee, posSettings.chargesTaxRate ?? 10),
+    );
 
     let customerId: string | null = null;
     if (dto.customerPhone) {
@@ -322,7 +400,8 @@ export class CustomerOrdersService {
           status: OrderStatus.PENDING_APPROVAL,
           requiresApproval: true,
           type: orderType,
-          totalAmount,
+          totalAmount: grandTotal,
+          deliveryFee,
           discount,
           finalAmount,
           taxAmount,
@@ -333,6 +412,7 @@ export class CustomerOrdersService {
                 deliveryAddress: dto.deliveryAddress!.trim(),
               }
             : {}),
+          ...(isPickup ? { customerName: dto.customerName!.trim() } : {}),
           orderItems: { create: priced.topLevel },
         };
         if (priced.comboChildren.length === 0) {

@@ -86,6 +86,14 @@ export interface MenuData {
   onlineDeliveryNote?: string | null;
   /** E.164 number; shows "order on WhatsApp" in the cart when set. */
   whatsappOrderNumber?: string | null;
+  /** Online gel-al: guest orders from the site and collects it. */
+  enableOnlinePickup?: boolean;
+  /** Teslimat ücreti (KDV dahil); waived from onlineDeliveryFreeOver up. */
+  onlineDeliveryFee?: number;
+  onlineDeliveryFreeOver?: number;
+  /** Teslimat alanı in km (0 = no limit) and the point it is measured from. */
+  onlineDeliveryRadiusKm?: number;
+  deliveryOrigin?: { latitude: number; longitude: number } | null;
   categories: any[];
   // Menu collections (classification) — each references product ids that also
   // live in `categories`. Rendered as horizontal strips above the categories.

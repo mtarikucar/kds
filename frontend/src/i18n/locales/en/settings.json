@@ -910,6 +910,24 @@
     "linkCopied": "Link copied",
     "save": "Save",
     "minInvalid": "Minimum order amount is invalid",
-    "whatsappInvalid": "WhatsApp number is invalid. E.g. +90 555 111 22 33"
+    "whatsappInvalid": "WhatsApp number is invalid. E.g. +90 555 111 22 33",
+    "pickup": "Online pick-up orders",
+    "pickupDesc": "Guests order on your site and collect it when it's ready. Name and phone are asked; no table or location.",
+    "fee": "Delivery fee (incl. VAT)",
+    "freeOver": "Free delivery from",
+    "freeOverDesc": "No delivery fee once the basket reaches this amount. Leave 0 to always charge it.",
+    "radius": "Delivery area",
+    "radiusValue": "Within {{km}} km",
+    "radiusNone": "No limit",
+    "radiusNeedsLocation": "To use a delivery area, first mark your restaurant on the map in the QR Menu settings.",
+    "feeInvalid": "The delivery fee or the free-delivery amount is not valid."
+  },
+  "reviewQr": {
+    "title": "“Rate us” QR on receipts",
+    "description": "Enter your Google review link; a scannable QR is printed at the bottom of every receipt so guests can leave a review from their phone.",
+    "link": "Google review link",
+    "howTo": "Copy the link from “Ask for reviews” in your Google Business Profile. Leave empty to print no QR.",
+    "preview": "QR on the receipt",
+    "invalid": "The link must start with https://."
   }
 }

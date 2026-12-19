@@ -119,4 +119,47 @@ export class UpdatePosSettingsDto {
   @IsOptional()
   @Matches(/^\+[1-9]\d{7,14}$/)
   whatsappOrderNumber?: string | null;
+
+  @ApiPropertyOptional({
+    description: "Let guests order from the site and pick it up (gel-al)",
+  })
+  @IsBoolean()
+  @IsOptional()
+  enableOnlinePickup?: boolean;
+
+  @ApiPropertyOptional({ description: "Delivery fee (KDV incl.), 0 = free" })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000)
+  @IsOptional()
+  onlineDeliveryFee?: number;
+
+  @ApiPropertyOptional({
+    description: "Basket total from which delivery is free (0 = never)",
+  })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100000)
+  @IsOptional()
+  onlineDeliveryFreeOver?: number;
+
+  @ApiPropertyOptional({
+    description: "Delivery radius in km from the restaurant (0 = no limit)",
+  })
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  onlineDeliveryRadiusKm?: number;
+
+  @ApiPropertyOptional({
+    description: "Google review link printed as a QR on receipts",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  @Matches(/^https:\/\/[^\s]+$/, {
+    message: "googleReviewUrl must be an https:// link",
+  })
+  googleReviewUrl?: string | null;
 }

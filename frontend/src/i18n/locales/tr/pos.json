@@ -191,7 +191,13 @@
     "reject": "Reddet",
     "approve": "Onayla",
     "confirmReject": "Bu siparişi reddetmek istediğinizden emin misiniz?",
-    "totalAmount": "Toplam Tutar"
+    "totalAmount": "Toplam Tutar",
+    "onlineDelivery": "Online paket",
+    "onlinePickup": "Online gel-al",
+    "deliveryFee": "Teslimat ücreti",
+    "alarmOn": "Zil açık",
+    "alarmOff": "Zil kapalı",
+    "alarmHint": "Onay bekleyen sipariş olduğu sürece bu cihaz zil çalar. Kabul ya da red edince durur."
   },
   "waiterRequests": {
     "title": "Garson Çağrıları",

@@ -1627,6 +1627,7 @@ export class OrdersService {
         itemsTax: totalTaxAmount,
         discount: rawDiscount,
         settings: await this.loadChargeSettings(scope.tenantId),
+        deliveryFee: (order as any).deliveryFee,
       });
 
       updateData.orderItems = {
@@ -1652,11 +1653,13 @@ export class OrdersService {
       if (
         Number((order as any).coverCharge ?? 0) > 0 ||
         Number((order as any).serviceCharge ?? 0) > 0 ||
+        Number((order as any).deliveryFee ?? 0) > 0 ||
         updateOrderDto.guestCount !== undefined
       ) {
         const oldCharges =
           Number((order as any).coverCharge ?? 0) +
-          Number((order as any).serviceCharge ?? 0);
+          Number((order as any).serviceCharge ?? 0) +
+          Number((order as any).deliveryFee ?? 0);
         const itemsTotal =
           Math.round((Number(order.totalAmount) - oldCharges) * 100) / 100;
         const settings = await this.loadChargeSettings(scope.tenantId);
@@ -1680,6 +1683,7 @@ export class OrdersService {
           itemsTax: Math.max(0, itemsTax),
           discount: totalsDiscount,
           settings,
+          deliveryFee: (order as any).deliveryFee,
         });
         updateData.totalAmount = charges.totalAmount;
         updateData.discount = charges.discount;
@@ -2364,6 +2368,7 @@ export class OrdersService {
         itemsTax: grossTax.toNumber(),
         discount: new Prisma.Decimal(order.discount).toNumber(),
         settings: await this.loadChargeSettings(scope.tenantId),
+        deliveryFee: (order as any).deliveryFee,
       });
 
       const updated = await tx.order.update({

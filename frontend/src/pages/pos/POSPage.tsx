@@ -28,6 +28,7 @@ import ManualLockDialog from '../../components/pos/ManualLockDialog';
 import { useTables, useUpdateTableStatus, useMergeTables, useUnmergeTable, useUnmergeAll } from '../../features/tables/tablesApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
+import { usePendingOrderAlarm } from '../../features/pos/pendingOrderAlarm';
 import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, ComboSelectionInput, RoomChargeTarget, type OrderItem } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
 import { useHref } from 'react-router-dom';
@@ -178,6 +179,8 @@ const POSPage = () => {
   // Fetch tables and notifications for table selection screen
   const { data: tables, isLoading: isLoadingTables } = useTables();
   const { data: pendingOrders = [] } = usePendingOrders();
+  // Zil: rings until every guest order waiting for approval is handled.
+  usePendingOrderAlarm(pendingOrders.length);
   const { data: waiterRequests = [] } = useWaiterRequests();
   const { data: billRequests = [] } = useBillRequests();
 

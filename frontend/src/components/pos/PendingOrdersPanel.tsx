@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { X, Check, Clock, Phone, MapPin, Inbox } from 'lucide-react';
+import { X, Check, Clock, Phone, MapPin, Inbox, Bell, BellOff, Bike, ShoppingBag, User } from 'lucide-react';
+import { usePendingAlarmEnabled } from '../../features/pos/pendingOrderAlarm';
 import {
   useOrders,
   useApproveOrder,
@@ -37,6 +38,7 @@ const STATUS_PILL: Record<string, string> = {
 const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
   const { t } = useTranslation('pos');
   const { t: td } = useTranslation('deliveryOrders');
+  const [alarmOn, setAlarmOn] = usePendingAlarmEnabled();
   const formatPrice = useFormatCurrency();
   const [platform, setPlatform] = useState<string>('ALL');
 
@@ -126,12 +128,24 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setAlarmOn(!alarmOn)}
+              className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold hover:bg-white/20 transition-colors"
+              aria-pressed={alarmOn}
+              title={t('pendingOrders.alarmHint')}
+            >
+              {alarmOn ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+              {alarmOn ? t('pendingOrders.alarmOn') : t('pendingOrders.alarmOff')}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -303,10 +317,35 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
                             </span>
                           </div>
                         )}
+                        {!order.table &&
+                          (order.type === 'DELIVERY' || order.type === 'TAKEAWAY') && (
+                            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                              {order.type === 'DELIVERY' ? (
+                                <Bike className="h-3.5 w-3.5" />
+                              ) : (
+                                <ShoppingBag className="h-3.5 w-3.5" />
+                              )}
+                              {order.type === 'DELIVERY'
+                                ? t('pendingOrders.onlineDelivery')
+                                : t('pendingOrders.onlinePickup')}
+                            </span>
+                          )}
+                        {order.customerName && (
+                          <div className="flex items-center gap-1.5 text-sm text-slate-600">
+                            <User className="h-3.5 w-3.5" />
+                            <span>{order.customerName}</span>
+                          </div>
+                        )}
                         {order.customerPhone && (
                           <div className="flex items-center gap-1.5 text-sm text-slate-600">
                             <Phone className="h-3.5 w-3.5" />
                             <span>{order.customerPhone}</span>
+                          </div>
+                        )}
+                        {order.deliveryAddress && (
+                          <div className="flex items-start gap-1.5 text-sm text-slate-600">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                            <span>{order.deliveryAddress}</span>
                           </div>
                         )}
                       </div>
@@ -335,6 +374,12 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
                             </div>
                           ))}
                         </div>
+                        {Number((order as any).deliveryFee ?? 0) > 0 && (
+                          <div className="mb-2 flex justify-between text-sm text-slate-600">
+                            <span>{t('pendingOrders.deliveryFee')}</span>
+                            <span>{formatPrice(Number((order as any).deliveryFee))}</span>
+                          </div>
+                        )}
                         <div className="border-t border-slate-100 pt-4 flex justify-between items-center">
                           <span className="font-bold text-slate-900">
                             {t('pendingOrders.totalAmount')}

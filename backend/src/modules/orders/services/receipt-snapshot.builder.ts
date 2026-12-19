@@ -61,6 +61,11 @@ export interface ReceiptSnapshotV1 {
     paidAt: string;
   };
   printedAt: string;
+  /**
+   * "Bizi değerlendirin" footer: the business's Google review link, printed
+   * as a QR under the totals. Absent when the business set no link.
+   */
+  review?: { url: string; label: string } | null;
 }
 
 export interface KitchenTicketSnapshotV1 {
@@ -85,6 +90,8 @@ interface TenantInput {
   id: string;
   name: string;
   currency: string;
+  /** Google review link for the receipt footer QR (optional). */
+  reviewUrl?: string | null;
 }
 
 interface OrderItemInput {
@@ -114,6 +121,7 @@ interface OrderInput {
   guestCount?: number | null;
   coverCharge?: DecimalLike | null;
   serviceCharge?: DecimalLike | null;
+  deliveryFee?: DecimalLike | null;
 }
 
 interface PaymentInput {
@@ -225,6 +233,9 @@ export class ReceiptSnapshotBuilder {
         paidAt: (payment.paidAt ?? new Date()).toISOString(),
       },
       printedAt: new Date().toISOString(),
+      ...(tenant.reviewUrl
+        ? { review: { url: tenant.reviewUrl, label: "Bizi değerlendirin" } }
+        : {}),
     };
   }
 

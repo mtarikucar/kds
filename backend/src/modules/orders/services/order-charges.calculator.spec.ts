@@ -22,6 +22,7 @@ describe("computeOrderCharges", () => {
     expect(r).toEqual({
       coverCharge: 0,
       serviceCharge: 0,
+      deliveryFee: 0,
       totalAmount: 200,
       discount: 20,
       finalAmount: 180,
@@ -144,5 +145,47 @@ describe("fiscal lines with charges", () => {
     ];
     const { netCents } = buildFiscalLines(items, r.discount);
     expect(netCents).toBe(Math.round(r.finalAmount * 100));
+  });
+});
+
+describe("delivery fee", () => {
+  it("folds a flat delivery fee into the totals and its KDV", () => {
+    const r = computeOrderCharges({
+      orderType: "DELIVERY",
+      itemsTotal: 200,
+      itemsTax: 18.18,
+      discount: 0,
+      settings: { chargesTaxRate: 10 },
+      deliveryFee: 30,
+    });
+    expect(r.deliveryFee).toBe(30);
+    expect(r.totalAmount).toBe(230);
+    expect(r.finalAmount).toBe(230);
+    expect(r.taxAmount).toBeCloseTo(18.18 + 2.73, 2);
+  });
+
+  it("keeps the fee out of the discount base", () => {
+    const r = computeOrderCharges({
+      orderType: "DELIVERY",
+      itemsTotal: 100,
+      itemsTax: 9.09,
+      discount: 500,
+      settings: null,
+      deliveryFee: 25,
+    });
+    expect(r.discount).toBe(100);
+    expect(r.finalAmount).toBe(25);
+  });
+
+  it("prints a Teslimat ücreti line", () => {
+    const lines = chargeLines({ deliveryFee: 40 });
+    expect(lines).toEqual([
+      expect.objectContaining({
+        productId: "TESLIMAT",
+        productName: "Teslimat ücreti",
+        unitPrice: 40,
+        quantity: 1,
+      }),
+    ]);
   });
 });
