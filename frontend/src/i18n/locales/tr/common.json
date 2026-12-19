@@ -1550,7 +1550,6 @@
     "fee": "Teslimat ücreti",
     "feeFree": "Ücretsiz",
     "freeOver": "{{amount}} ve üzeri siparişlerde teslimat ücretsiz.",
-    "grandTotal": "Ödenecek toplam",
     "zoneShare": "Bu işletme {{radius}} km içine teslimat yapıyor. Adresinizin alanda olup olmadığını görmek için teslimat konumunuzu paylaşın.",
     "zoneInside": "Adresiniz teslimat alanında (yaklaşık {{distance}} km).",
     "zoneOutside": "Bu konum teslimat alanı dışında: yaklaşık {{distance}} km, sınır {{radius}} km.",

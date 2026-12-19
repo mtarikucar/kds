@@ -1550,7 +1550,6 @@
     "fee": "Delivery fee",
     "feeFree": "Free",
     "freeOver": "Free delivery on orders of {{amount}} or more.",
-    "grandTotal": "Total to pay",
     "zoneShare": "This restaurant delivers within {{radius}} km. Share your delivery location to check that your address is in the area.",
     "zoneInside": "Your address is in the delivery area (about {{distance}} km).",
     "zoneOutside": "This location is outside the delivery area: about {{distance}} km, the limit is {{radius}} km.",

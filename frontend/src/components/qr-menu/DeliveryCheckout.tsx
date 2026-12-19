@@ -249,12 +249,6 @@ const DeliveryCheckout: React.FC<Props> = ({
                   })}
                 </p>
               )}
-              {fee > 0 && (
-                <div className="mt-1 flex justify-between border-t border-gray-100 pt-1 font-semibold text-gray-900">
-                  <span>{t("delivery.grandTotal")}</span>
-                  <span>{formatCurrency(subtotal + fee, currency)}</span>
-                </div>
-              )}
             </div>
           )}
           {!isPickup && whatsappNumber && items.length > 0 && (

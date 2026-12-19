@@ -30,6 +30,8 @@ const ACTIONABLE_KEYS = [
   // guest how far away they are. `details` is not an option — it is
   // development-only.
   "geofence",
+  // Own-delivery area refusal: { distanceKm, radiusKm }.
+  "deliveryZone",
   // Numbers a localized refusal quotes, e.g. the credit limit's balance,
   // amount and limit.
   "params",

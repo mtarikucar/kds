@@ -17,6 +17,7 @@ import {
   isDeliveryInfoComplete,
   isPickupInfoComplete,
   distanceKm,
+  deliveryFeeFor,
   type DeliveryInfo,
   type FulfillmentMode,
 } from "../../components/qr-menu/deliveryCheckoutUtils";
@@ -352,6 +353,18 @@ const CartPage = () => {
             tableId={tableId}
             specialNotes={specialNotes}
             onSpecialNotesChange={setSpecialNotes}
+            extraFee={
+              mode === "delivery" && menuData.enableOnlineDelivery
+                ? {
+                    label: t("delivery.fee"),
+                    amount: deliveryFeeFor(
+                      items.reduce((sum, i) => sum + i.itemTotal, 0),
+                      menuData.onlineDeliveryFee,
+                      menuData.onlineDeliveryFreeOver,
+                    ),
+                  }
+                : null
+            }
           />
           {isShowingTableSelection && (
             <TableSelectionModal
