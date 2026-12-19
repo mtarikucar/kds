@@ -40,7 +40,8 @@ import {
 } from "./menuManagement/menuSchemas";
 import { getImageUrl } from "./menuManagement/imageUrl";
 import { useCountryProfile } from "../../hooks/useCountryProfile";
-import type { Product, ProductImage, ComboGroupInput } from "../../types";
+import type { Product, ProductImage, ComboGroupInput, MenuTextTranslations } from "../../types";
+import MenuTranslationsEditor from "../../components/menu/MenuTranslationsEditor";
 
 // ISO <-> <input type="datetime-local"> (local-time) conversion for campaign
 // windows. datetime-local has no timezone; interpreting it in local time on
@@ -150,6 +151,7 @@ export default function ProductEditorPage({
   const draftRef = useRef<Promise<string | null> | null>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
+  const [translations, setTranslations] = useState<MenuTextTranslations>(null);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [selectedModifierGroupIds, setSelectedModifierGroupIds] = useState<
     string[]
@@ -207,6 +209,7 @@ export default function ProductEditorPage({
         ? fetchedProduct.collections.map((c) => c.id)
         : [],
     );
+    setTranslations(fetchedProduct.translations ?? null);
     productForm.reset({
       name: fetchedProduct.name,
       description: fetchedProduct.description || "",
@@ -273,6 +276,8 @@ export default function ProductEditorPage({
       // back to standard clears its slots.
       comboGroups: productType === "COMBO" ? comboGroups : [],
       collectionIds: selectedCollectionIds,
+      // Other menu languages; the backend drops empty entries.
+      translations: translations ?? null,
       // Campaign: null clears; a positive price + window sets it.
       campaignPrice: cp,
       campaignLabel: data.campaignLabel?.trim() ? data.campaignLabel.trim() : null,
@@ -530,6 +535,11 @@ export default function ProductEditorPage({
                     {...productForm.register("ingredients")}
                   />
                 </div>
+
+                <MenuTranslationsEditor
+                  value={translations}
+                  onChange={setTranslations}
+                />
 
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-700">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, ReactNode } from 'react';
+import React, { useState, useEffect, useMemo, ReactNode } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
@@ -16,6 +16,7 @@ import { buildQRMenuUrl } from '../../utils/subdomain';
 import { formatCurrency } from '../../lib/utils';
 import { RTL_LANGUAGES } from '../../i18n/config';
 import { getApiErrorMessage } from '../../lib/api-error';
+import { localizeMenu } from '../../features/qr-menu/menuTranslations';
 
 // Helper to normalize image URLs
 const normalizeImageUrl = (url: string | null | undefined): string | null => {
@@ -135,7 +136,13 @@ const QRMenuLayout: React.FC<QRMenuLayoutProps> = ({
   // the id, shareable links carry no credential at all.
   const sessionId = storeSessionId;
 
-  const [menuData, setMenuData] = useState<MenuData | null>(null);
+  const [rawMenuData, setMenuData] = useState<MenuData | null>(null);
+  // Product/category names in the guest's menu language (falls back to the
+  // original text when the restaurant has no translation for it).
+  const menuData = useMemo(
+    () => (rawMenuData ? localizeMenu(rawMenuData, i18n.language) : null),
+    [rawMenuData, i18n.language],
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);

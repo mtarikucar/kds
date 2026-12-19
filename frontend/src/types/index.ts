@@ -119,10 +119,16 @@ export interface UpdateTenantDto extends Partial<CreateTenantDto> {
 }
 
 // Category Types
+export type MenuTextTranslations = Record<
+  string,
+  { name?: string; description?: string } | undefined
+> | null;
+
 export interface Category {
   id: string;
   name: string;
   description: string | null;
+  translations?: MenuTextTranslations;
   displayOrder: number;
   isActive: boolean;
   tenantId: string;
@@ -169,6 +175,8 @@ export interface Product {
   name: string;
   description: string | null;
   ingredients?: string | null; // customer-facing "içindekiler" (contents)
+  // Name/description in other QR menu languages (en, ru, uz, ar, tr).
+  translations?: MenuTextTranslations;
   price: number;
   image: string | null; // Legacy field, kept for backwards compatibility
   images?: ProductImage[]; // New multi-image support
@@ -785,6 +793,8 @@ export interface DeliveryPlatformConfig {
   // "production" routes to the live platform; "sandbox" routes to the
   // platform's test endpoints and enables the built-in test-order simulator.
   environment?: 'production' | 'sandbox';
+  // Channel pricing: % added to own price on this platform's menu.
+  priceMarkupPercent?: number;
   // Branch that receives this platform's orders. null = "first active branch".
   branchId?: string | null;
   tenantId: string;

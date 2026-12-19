@@ -365,5 +365,19 @@
     "saveFailed": "Brendni saqlab bo'lmadi",
     "categoryBrand": "Brend",
     "mainBrand": "Asosiy brend"
+  },
+  "translations": {
+    "title": "Boshqa tillarda",
+    "filled": "{{count}}/{{total}} til",
+    "hint": "QR menyuda shu tilni tanlagan mehmon bu nomni ko'radi. Bo'sh tilda asl nom ko'rinadi.",
+    "nameIn": "Nomi ({{lang}})",
+    "descriptionIn": "Tavsif ({{lang}})",
+    "namePlaceholder": "Nomi",
+    "descriptionPlaceholder": "Tavsif (ixtiyoriy)",
+    "autoButton": "Menyuni tarjima qilish",
+    "autoRunning": "Tarjima qilinmoqda…",
+    "autoHint": "Mahsulot va kategoriya nomlarini QR menyu tillariga (ingliz, rus, o'zbek, arab) avtomatik tarjima qiladi. Qo'lda yozgan tarjimalaringiz o'zgarmaydi.",
+    "autoDone": "Tarjima qilindi: {{products}} mahsulot, {{categories}} kategoriya",
+    "autoFailed": "Menyuni tarjima qilib bo'lmadi, birozdan so'ng qayta urinib ko'ring."
   }
 }

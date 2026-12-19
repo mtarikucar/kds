@@ -8,6 +8,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { resolveEffectivePrice } from "../../orders/services/combo-pricing";
+import { applyChannelMarkup } from "../utils/channel-price";
 import { AdapterFactory } from "../adapters/adapter-factory";
 import { DeliveryLogService } from "./delivery-log.service";
 import { DeliveryAuthService } from "./delivery-auth.service";
@@ -108,12 +109,17 @@ export class DeliveryMenuSyncService {
       });
 
       // Push the EFFECTIVE price (active campaign price when its window is
-      // open) so the delivery menu matches what the QR/POS charge.
+      // open), raised by the platform's channel markup when the restaurant
+      // set one (own site stays cheaper than the platform).
       const now = new Date();
+      const markup = (config as any).priceMarkupPercent ?? 0;
       const items = mappings.map((m) => ({
         externalItemId: m.externalItemId,
         name: m.product.name,
-        price: resolveEffectivePrice(m.product as any, now),
+        price: applyChannelMarkup(
+          resolveEffectivePrice(m.product as any, now),
+          markup,
+        ),
         isAvailable: m.product.isAvailable && m.isActive,
       }));
 

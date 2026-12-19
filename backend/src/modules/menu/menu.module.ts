@@ -11,6 +11,8 @@ import { MenuSourceFetcher } from "./services/menu-source-fetcher.service";
 import { Product3dService } from "./services/product-3d.service";
 import { ProductMediaService } from "./services/product-media.service";
 import { MenuAiQuotaService } from "./services/menu-ai-quota.service";
+import { MenuTranslationService } from "./services/menu-translation.service";
+import { MenuTranslationController } from "./controllers/menu-translation.controller";
 import { CategoriesController } from "./controllers/categories.controller";
 import { ProductsController } from "./controllers/products.controller";
 import { QrMenuController } from "./controllers/qr-menu.controller";
@@ -36,6 +38,7 @@ import { UploadModule } from "../upload/upload.module";
     Product3dController,
     ProductMediaController,
     MenuCollectionsController,
+    MenuTranslationController,
   ],
   providers: [
     CategoriesService,
@@ -50,6 +53,7 @@ import { UploadModule } from "../upload/upload.module";
     ProductMediaService,
     MenuAiQuotaService,
     WelcomeMenuImportService,
+    MenuTranslationService,
   ],
   exports: [CategoriesService, ProductsService, MenuQueryService],
 })

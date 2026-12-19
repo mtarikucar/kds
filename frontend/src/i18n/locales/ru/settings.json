@@ -201,7 +201,10 @@
       "disablePlatform": "Отключить {{name}}",
       "enableAutoAccept": "Включить автоприём для {{name}}",
       "disableAutoAccept": "Отключить автоприём для {{name}}"
-    }
+    },
+    "priceMarkup": "Наценка для платформы",
+    "priceMarkupDescription": "Меню на этой платформе отправляется с такой наценкой. Гости, заказывающие на вашем сайте или через QR-меню, платят меньше.",
+    "priceMarkupExample": "Товар за ₺100 на платформе стоит ₺{{price}}"
   },
   "autoSave": {
     "idle": "Нет изменений",

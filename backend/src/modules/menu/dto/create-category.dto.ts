@@ -1,4 +1,4 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   IsString,
   IsNotEmpty,
@@ -8,6 +8,7 @@ import {
   MaxLength,
   Min,
   IsUUID,
+  IsObject,
 } from "class-validator";
 
 export class CreateCategoryDto {
@@ -44,4 +45,10 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsUUID()
   virtualBrandId?: string | null;
+
+  // Name/description in other QR menu languages (sanitised in the service).
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsObject()
+  translations?: Record<string, { name?: string; description?: string }> | null;
 }

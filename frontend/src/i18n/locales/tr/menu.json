@@ -365,5 +365,19 @@
     "saveFailed": "Marka kaydedilemedi",
     "categoryBrand": "Marka",
     "mainBrand": "Ana marka"
+  },
+  "translations": {
+    "title": "Diğer dillerde",
+    "filled": "{{count}}/{{total}} dil",
+    "hint": "QR menüde misafir bu dili seçince bu ad görünür. Boş bırakılan dilde asıl ad görünür.",
+    "nameIn": "{{lang}} ad",
+    "descriptionIn": "{{lang}} açıklama",
+    "namePlaceholder": "Ad",
+    "descriptionPlaceholder": "Açıklama (isteğe bağlı)",
+    "autoButton": "Menüyü çevir",
+    "autoRunning": "Çevriliyor…",
+    "autoHint": "Ürün ve kategori adlarını QR menü dillerine (İngilizce, Rusça, Özbekçe, Arapça) otomatik çevirir. Elle yazdığınız çeviriler değişmez.",
+    "autoDone": "Çeviri tamam: {{products}} ürün, {{categories}} kategori",
+    "autoFailed": "Menü çevrilemedi, biraz sonra tekrar deneyin."
   }
 }

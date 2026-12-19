@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { CreateCategoryDto } from "../dto/create-category.dto";
 import { UpdateCategoryDto } from "../dto/update-category.dto";
+import { sanitizeMenuTranslations } from "./menu-translations.util";
 import { sanitizePage } from "../../../common/dto/list-query.dto";
 
 @Injectable()
@@ -36,6 +37,9 @@ export class CategoriesService {
         displayOrder: createCategoryDto.displayOrder ?? 0,
         isActive: createCategoryDto.isActive ?? true,
         virtualBrandId: createCategoryDto.virtualBrandId ?? null,
+        translations: (sanitizeMenuTranslations(
+          createCategoryDto.translations,
+        ) ?? undefined) as any,
         tenantId,
       },
     });
@@ -95,9 +99,15 @@ export class CategoriesService {
     await this.assertBrand(tenantId, updateCategoryDto.virtualBrandId);
 
     // Compound WHERE — IDOR guard (B41-B45 pattern).
+    const { translations, ...rest } = updateCategoryDto;
+    const data: Record<string, unknown> = { ...rest };
+    if (translations !== undefined) {
+      data.translations =
+        sanitizeMenuTranslations(translations) ?? Prisma.DbNull;
+    }
     const claim = await this.prisma.category.updateMany({
       where: { id, tenantId },
-      data: updateCategoryDto,
+      data: data as Prisma.CategoryUpdateManyMutationInput,
     });
     if (claim.count === 0) {
       throw new ConflictException("Category not found");

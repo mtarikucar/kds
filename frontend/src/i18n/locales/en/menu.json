@@ -365,5 +365,19 @@
     "saveFailed": "Could not save the brand",
     "categoryBrand": "Brand",
     "mainBrand": "Main brand"
+  },
+  "translations": {
+    "title": "In other languages",
+    "filled": "{{count}}/{{total}} languages",
+    "hint": "Guests who pick this language in the QR menu see this name. Empty languages show the original name.",
+    "nameIn": "Name in {{lang}}",
+    "descriptionIn": "Description in {{lang}}",
+    "namePlaceholder": "Name",
+    "descriptionPlaceholder": "Description (optional)",
+    "autoButton": "Translate menu",
+    "autoRunning": "Translating…",
+    "autoHint": "Automatically translates product and category names into the QR menu languages (English, Russian, Uzbek, Arabic). Translations you typed stay as they are.",
+    "autoDone": "Translated: {{products}} products, {{categories}} categories",
+    "autoFailed": "Could not translate the menu, try again shortly."
   }
 }
