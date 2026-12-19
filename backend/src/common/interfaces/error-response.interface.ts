@@ -129,6 +129,7 @@ export enum ErrorCode {
   DOMAIN_PLATFORM = "DOMAIN_PLATFORM",
   DOMAIN_TOO_LONG = "DOMAIN_TOO_LONG",
   DOMAIN_TAKEN = "DOMAIN_TAKEN",
+  PUSH_DAILY_LIMIT = "PUSH_DAILY_LIMIT",
   // A COMBO product with no groups defined — a menu-setup fault the diner
   // can do nothing about except tell staff.
   COMBO_NOT_CONFIGURED = "COMBO_NOT_CONFIGURED",

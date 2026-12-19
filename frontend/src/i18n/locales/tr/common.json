@@ -1647,5 +1647,17 @@
     "install": "Ekle",
     "iosStep1": "Safari'de alttaki",
     "iosStep2": "simgesine, sonra \"Ana Ekrana Ekle\"ye dokun."
+  },
+  "push": {
+    "title": "Kampanyalardan haberdar ol",
+    "offText": "İndirim ve sakin saat fırsatları telefonuna bildirim olarak gelsin.",
+    "onText": "Bildirimler açık. İstediğin zaman kapatabilirsin.",
+    "deniedText": "Bildirimler bu tarayıcıda engelli; tarayıcı ayarlarından izin verebilirsin.",
+    "needsInstall": "iPhone'da bildirim için önce {{name}} uygulamasını ana ekrana ekle, sonra oradan aç.",
+    "turnOn": "Aç",
+    "turnOff": "Kapat",
+    "enabled": "Bildirimler açıldı",
+    "denied": "Bildirim izni verilmedi",
+    "failed": "Bildirim ayarı yapılamadı, tekrar deneyin"
   }
 }
