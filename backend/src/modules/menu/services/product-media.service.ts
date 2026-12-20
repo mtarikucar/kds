@@ -21,6 +21,20 @@ const CF_API = "https://api.cloudflare.com/client/v4";
     (20 Dec) it drew Turkish dishes noticeably closer than the 4B model.
     The 4B model (~$0.0012/image) is the cheap choice for bulk runs. */
 const CF_DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
+const CF_DEFAULT_BULK_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+/** Most products one bulk run will photograph. */
+const BULK_MAX = 100;
+/** A Cloudflare job is synchronous; one still IN_PROGRESS after this was
+    orphaned by a restart and is failed (refunded) by the sweep. */
+const CF_STALE_MS = 15 * 60_000;
+
+export interface BulkPhotoRun {
+  running: boolean;
+  total: number;
+  done: number;
+  failed: number;
+  startedAt: string | null;
+}
 const MAX_POLL_ATTEMPTS = 40; // ~20 min at 30s ticks → FAILED (timeout)
 
 /**
@@ -87,6 +101,14 @@ export class ProductMediaService {
       CF_DEFAULT_IMAGE_MODEL
     );
   }
+  private get cfBulkModel(): string {
+    return (
+      this.config.get<string>("CLOUDFLARE_AI_BULK_IMAGE_MODEL") ||
+      CF_DEFAULT_BULK_MODEL
+    );
+  }
+  /** Bulk runs per tenant (in-memory: a run lives in this process). */
+  private readonly bulkRuns = new Map<string, BulkPhotoRun>();
   /** Workers AI wired for PHOTO/FRAME. */
   private get useCloudflareImages(): boolean {
     return !!this.cfToken && !!this.cfAccount;
@@ -161,32 +183,11 @@ export class ProductMediaService {
     });
     if (!product) throw new NotFoundException("Product not found");
 
-    const ingredientNames = this.parseIngredientNames(product.ingredients).join(
-      ", ",
-    );
-    // Image models know "Cheeseburger" but not "Künefe" or "Adana Kebap":
-    // a short English description of how the dish LOOKS (from Claude, when
-    // configured) keeps regional dishes recognisable.
-    const looks = opts.prompt?.trim()
-      ? null
-      : await this.describeDishLooks(
-          product.name,
-          product.description,
-          ingredientNames,
-        );
-    const prompt =
-      opts.prompt?.trim() ||
-      `A realistic, appetising photograph of the dish "${product.name}"${
-        looks
-          ? `: ${looks}`
-          : `${product.description ? `, ${product.description}` : ""}${
-              ingredientNames ? `, made with ${ingredientNames}` : ""
-            }`
-      }, professionally plated, restaurant menu food photography, natural soft light, 45-degree angle, high detail, no text, no watermark`;
+    const prompt = await this.photoPrompt(product, opts.prompt);
     const count = this.clampCount(opts.count);
 
-    // Atomic quota claim BEFORE any fal traffic; submitImageJob refunds it
-    // if the submit never becomes a job.
+    // Atomic quota claim BEFORE any provider traffic; submitImageJob refunds
+    // it if the submit never becomes a job.
     const usageId = await this.quota.claim(tenantId, "PHOTO", count);
     return this.submitImageJob(
       "PHOTO",
@@ -196,6 +197,139 @@ export class ProductMediaService {
       count,
       usageId,
     );
+  }
+
+  /** The dish-photo prompt: the operator's direction verbatim, else the dish
+      name + what it looks like. Image models know "Cheeseburger" but not
+      "Künefe" or "Adana Kebap": a short English description of how the dish
+      LOOKS (from Claude, when configured) keeps regional dishes
+      recognisable; without it, name + description + ingredients. */
+  private async photoPrompt(
+    product: {
+      name: string;
+      description: string | null;
+      ingredients: string | null;
+    },
+    operatorPrompt?: string,
+  ): Promise<string> {
+    if (operatorPrompt?.trim()) return operatorPrompt.trim();
+    const ingredientNames = this.parseIngredientNames(product.ingredients).join(
+      ", ",
+    );
+    const looks = await this.describeDishLooks(
+      product.name,
+      product.description,
+      ingredientNames,
+    );
+    return `A realistic, appetising photograph of the dish "${product.name}"${
+      looks
+        ? `: ${looks}`
+        : `${product.description ? `, ${product.description}` : ""}${
+            ingredientNames ? `, made with ${ingredientNames}` : ""
+          }`
+    }, professionally plated, restaurant menu food photography, natural soft light, 45-degree angle, high detail, no text, no watermark`;
+  }
+
+  // ── BULK PHOTO (every product without a photo) ─────────────────────────────
+  /** Products that have no photo at all (no primary, no gallery image). */
+  private missingPhotoWhere(tenantId: string) {
+    return {
+      tenantId,
+      OR: [{ image: null }, { image: "" }],
+      productImages: { none: {} },
+    };
+  }
+
+  async getBulkPhotoStatus(tenantId: string) {
+    const missing = await this.prisma.product.count({
+      where: this.missingPhotoWhere(tenantId),
+    });
+    const run = this.bulkRuns.get(tenantId) ?? {
+      running: false,
+      total: 0,
+      done: 0,
+      failed: 0,
+      startedAt: null,
+    };
+    return { available: this.isImageConfigured(), missing, run };
+  }
+
+  /** Start one photo per product that has none, on the cheap bulk model.
+      Credits are claimed per product as the run goes, so a run stops cleanly
+      when the balance hits zero and each failure refunds its own credit.
+      Returns at once; progress via getBulkPhotoStatus. */
+  async startBulkPhotos(tenantId: string) {
+    this.assertConfigured("image");
+    if (this.bulkRuns.get(tenantId)?.running) {
+      throw new BadRequestException("A bulk photo run is already in progress.");
+    }
+    const products = await this.prisma.product.findMany({
+      where: this.missingPhotoWhere(tenantId),
+      select: { id: true, name: true, description: true, ingredients: true },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
+      take: BULK_MAX,
+    });
+    if (products.length === 0) {
+      throw new BadRequestException("Every product already has a photo.");
+    }
+    const run: BulkPhotoRun = {
+      running: true,
+      total: products.length,
+      done: 0,
+      failed: 0,
+      startedAt: new Date().toISOString(),
+    };
+    this.bulkRuns.set(tenantId, run);
+    void this.runBulk(tenantId, products, run);
+    return run;
+  }
+
+  private async runBulk(
+    tenantId: string,
+    products: {
+      id: string;
+      name: string;
+      description: string | null;
+      ingredients: string | null;
+    }[],
+    run: BulkPhotoRun,
+  ): Promise<void> {
+    try {
+      for (const product of products) {
+        let usageId: string;
+        try {
+          usageId = await this.quota.claim(tenantId, "PHOTO", 1);
+        } catch (e) {
+          // Out of credits (or the ledger is down): stop, don't burn retries.
+          this.logger.warn(
+            `bulk photos ${tenantId} stopped at ${run.done}/${run.total}: ${(e as Error).message}`,
+          );
+          run.total = run.done + run.failed;
+          break;
+        }
+        try {
+          const prompt = await this.photoPrompt(product);
+          const job = await this.submitImageJob(
+            "PHOTO",
+            product.id,
+            tenantId,
+            prompt,
+            1,
+            usageId,
+            this.cfBulkModel,
+          );
+          if (job.status === "FAILED") run.failed++;
+          else run.done++;
+        } catch (e) {
+          run.failed++;
+          this.logger.warn(
+            `bulk photo ${product.id} failed: ${(e as Error).message}`,
+          );
+        }
+      }
+    } finally {
+      run.running = false;
+    }
   }
 
   // ── FRAME (ingredients last frame) ──────────────────────────────────────────
@@ -268,6 +402,7 @@ export class ProductMediaService {
     prompt: string,
     count: number,
     usageId: string,
+    cfModel?: string,
   ) {
     let job: { id: string } | null = null;
     try {
@@ -279,6 +414,7 @@ export class ProductMediaService {
           prompt,
           count,
           usageId,
+          cfModel,
         );
       }
       if (!this.key && this.simulator) {
@@ -343,6 +479,7 @@ export class ProductMediaService {
     prompt: string,
     count: number,
     usageId: string,
+    cfModel?: string,
   ) {
     const job = await this.createLinkedJob(usageId, {
       productId,
@@ -359,7 +496,7 @@ export class ProductMediaService {
       // Sequential: Workers AI rate-limits per model, and 1-4 images at a
       // few seconds each keeps the request well under a minute.
       for (let i = 0; i < count; i++) {
-        const bytes = await this.cloudflareImage(prompt);
+        const bytes = await this.cloudflareImage(prompt, cfModel);
         files.push(
           await this.storeBytes(
             bytes,
@@ -382,13 +519,16 @@ export class ProductMediaService {
 
   /** One text-to-image call. FLUX.2 models take multipart form data even for
       a prompt-only request; the response carries the image as base64. */
-  private async cloudflareImage(prompt: string): Promise<Buffer> {
+  private async cloudflareImage(
+    prompt: string,
+    model: string = this.cfImageModel,
+  ): Promise<Buffer> {
     const form = new FormData();
     form.append("prompt", prompt.slice(0, 2048));
     form.append("width", "1024");
     form.append("height", "1024");
     const res = await axios.post(
-      `${CF_API}/accounts/${this.cfAccount}/ai/run/${this.cfImageModel}`,
+      `${CF_API}/accounts/${this.cfAccount}/ai/run/${model}`,
       form,
       {
         headers: { Authorization: `Bearer ${this.cfToken}` },
@@ -528,6 +668,32 @@ export class ProductMediaService {
       data: { image: img.url },
     });
     return { productId, imageUrl: img.url, imageId: img.id };
+  }
+
+  // ── sweep: orphaned synchronous (Cloudflare) jobs ───────────────────────────
+  /** A Cloudflare job runs inside one request/bulk loop; if the process
+      restarts mid-way the row stays IN_PROGRESS forever. Fail + refund it. */
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async sweepStaleSyncJobs(): Promise<void> {
+    const stale = await this.prisma.productMediaJob.findMany({
+      where: {
+        status: { in: ["IN_QUEUE", "IN_PROGRESS"] },
+        falRequestId: null,
+        kind: { in: ["PHOTO", "FRAME"] },
+        createdAt: { lt: new Date(Date.now() - CF_STALE_MS) },
+      },
+      take: 50,
+    });
+    for (const job of stale) {
+      const claim = await this.prisma.productMediaJob.updateMany({
+        where: { id: job.id, status: { in: ["IN_QUEUE", "IN_PROGRESS"] } },
+        data: { status: "FINALIZING" },
+      });
+      if (claim.count !== 1) continue;
+      await this.failJob(job, "Zaman aşımı — tekrar deneyin.").catch((e) =>
+        this.logger.warn(`stale job ${job.id}: ${(e as Error).message}`),
+      );
+    }
   }
 
   // ── poll cron: all in-flight jobs ───────────────────────────────────────────

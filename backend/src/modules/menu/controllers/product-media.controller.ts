@@ -54,6 +54,27 @@ export class ProductMediaController {
     };
   }
 
+  // Declared before ":id" so "bulk-photos" is not read as a product id.
+  @Get("bulk-photos")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({
+    summary: "How many products lack a photo + the running bulk run",
+  })
+  bulkStatus(@Request() req) {
+    return this.media.getBulkPhotoStatus(req.tenantId);
+  }
+
+  @Post("bulk-photos")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @RequiresFeature(PlanFeature.AI_CONTENT_GENERATION)
+  @ApiOperation({
+    summary:
+      "Generate one photo for every product without one (cheap model, 1 credit each)",
+  })
+  startBulk(@Request() req) {
+    return this.media.startBulkPhotos(req.tenantId);
+  }
+
   @Get(":id")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @ApiOperation({ summary: "Media + in-flight job status for a product" })

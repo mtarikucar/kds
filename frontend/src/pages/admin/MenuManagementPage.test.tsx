@@ -29,6 +29,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("../../components/priceRules/HappyHoursModal", () => ({ default: () => null }));
 vi.mock("../../components/virtualBrands/VirtualBrandsModal", () => ({ default: () => null }));
+vi.mock("../../components/product/BulkAiPhotosButton", () => ({ default: () => null }));
 vi.mock("../../features/virtualBrands/virtualBrandsApi", () => ({
   useVirtualBrands: () => ({ data: [] }),
 }));
