@@ -114,6 +114,7 @@ function ProductMediaPanelInner({
   const videoJob = latestJob(state, "VIDEO");
   const photoQuotaLeft = hasQuotaLeft(config?.photos);
   const videoQuotaLeft = hasQuotaLeft(config?.videos);
+  const videoAvailable = config?.videoConfigured !== false;
   // The claim is all-or-nothing (4 variations with 2 left → the whole request
   // 402s), so variation options beyond the remaining allowance are disabled
   // and the submitted count is clamped as a stale-state safety net.
@@ -392,7 +393,8 @@ function ProductMediaPanelInner({
                   !hasDishPhoto ||
                   !state?.ingredientsImageUrl ||
                   videoBusy ||
-                  !videoQuotaLeft
+                  !videoQuotaLeft ||
+                  !videoAvailable
                 }
               >
                 <Clapperboard className="mr-2 h-4 w-4" />
@@ -400,6 +402,14 @@ function ProductMediaPanelInner({
                   ? t("media.regenVideo", "Videoyu yeniden oluştur")
                   : t("media.genVideo", "Videoyu oluştur")}
               </Button>
+              {!videoAvailable && (
+                <p className="text-xs text-gray-500">
+                  {t(
+                    "media.videoUnavailable",
+                    "Video üretimi şu an kullanılamıyor. Fotoğraf ve son kare üretimi çalışıyor.",
+                  )}
+                </p>
+              )}
               {!videoQuotaLeft && (
                 <QuotaExhaustedNote
                   text={t(

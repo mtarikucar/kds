@@ -400,6 +400,10 @@ jobs:
           # them domains are recorded but not provisioned at Cloudflare.
           CLOUDFLARE_SAAS_API_TOKEN: ${{ secrets.CLOUDFLARE_SAAS_API_TOKEN }}
           CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+          # Menu AI photos via Cloudflare Workers AI (FLUX.2 klein 4B). Optional:
+          # without both, photos fall back to fal (FAL_KEY) or stay inert.
+          CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           cat > .env.production.rendered <<ENV
@@ -505,6 +509,10 @@ jobs:
           # Restaurant custom domains (Cloudflare for SaaS, zone hummytummy.com).
           CLOUDFLARE_SAAS_API_TOKEN=${CLOUDFLARE_SAAS_API_TOKEN}
           CLOUDFLARE_ZONE_ID=${CLOUDFLARE_ZONE_ID}
+
+          # Menu AI photos (Cloudflare Workers AI). Empty ⇒ fal fallback.
+          CLOUDFLARE_AI_API_TOKEN=${CLOUDFLARE_AI_API_TOKEN}
+          CLOUDFLARE_ACCOUNT_ID=${CLOUDFLARE_ACCOUNT_ID}
           ENV
           # scp will rename it on landing; keep the local name verbose
           # so accidental commits get caught by .gitignore patterns.

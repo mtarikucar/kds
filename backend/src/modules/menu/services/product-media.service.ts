@@ -15,6 +15,10 @@ import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 import { MenuAiQuotaService } from "./menu-ai-quota.service";
 
 const FAL_QUEUE = "https://queue.fal.run";
+const CF_API = "https://api.cloudflare.com/client/v4";
+/** Workers AI FLUX.2 [klein] 4B (Apache 2.0): ~$0.0012 per 1024² image and
+    covered by the account's free 10k neurons/day (~96 images) first. */
+const CF_DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const MAX_POLL_ATTEMPTS = 40; // ~20 min at 30s ticks → FAILED (timeout)
 
 /**
@@ -28,8 +32,14 @@ const MAX_POLL_ATTEMPTS = 40; // ~20 min at 30s ticks → FAILED (timeout)
  * finalises per kind. Committed outputs land on Product.image /
  * ingredientsImageUrl / videoUrl + the ProductImage library.
  *
- * Ships INERT: no FAL_KEY (and simulator off) → clear "not configured".
- * FAL_SIMULATOR=true finishes jobs inline with sample assets (no real fal).
+ * PHOTO/FRAME prefer Cloudflare Workers AI when CLOUDFLARE_AI_API_TOKEN +
+ * CLOUDFLARE_ACCOUNT_ID are set: generation is synchronous (a few seconds per
+ * image), so the job finishes inline like the simulator. fal stays the
+ * fallback for images and the only VIDEO provider.
+ *
+ * Ships INERT: no image/video provider key (and simulator off) → clear
+ * "not configured". FAL_SIMULATOR=true finishes jobs inline with sample
+ * assets (no real fal).
  */
 @Injectable()
 export class ProductMediaService {
@@ -62,7 +72,33 @@ export class ProductMediaService {
     );
   }
 
+  private get cfToken(): string | undefined {
+    return this.config.get<string>("CLOUDFLARE_AI_API_TOKEN") || undefined;
+  }
+  private get cfAccount(): string | undefined {
+    const id = this.config.get<string>("CLOUDFLARE_ACCOUNT_ID");
+    return id && /^[a-f0-9]{32}$/.test(id) ? id : undefined;
+  }
+  private get cfImageModel(): string {
+    return (
+      this.config.get<string>("CLOUDFLARE_AI_IMAGE_MODEL") ||
+      CF_DEFAULT_IMAGE_MODEL
+    );
+  }
+  /** Workers AI wired for PHOTO/FRAME. */
+  private get useCloudflareImages(): boolean {
+    return !!this.cfToken && !!this.cfAccount;
+  }
+
+  /** Any AI media provider is live (the studio panel renders). */
   isConfigured(): boolean {
+    return this.isImageConfigured() || this.isVideoConfigured();
+  }
+  isImageConfigured(): boolean {
+    return this.useCloudflareImages || !!this.key || this.simulator;
+  }
+  /** VIDEO is fal-only (Kling image-to-video). */
+  isVideoConfigured(): boolean {
     return !!this.key || this.simulator;
   }
 
@@ -116,7 +152,7 @@ export class ProductMediaService {
     tenantId: string,
     opts: { prompt?: string; count?: number } = {},
   ) {
-    this.assertConfigured();
+    this.assertConfigured("image");
     const product = await this.prisma.product.findFirst({
       where: { id: productId, tenantId },
       select: { id: true, name: true, description: true, ingredients: true },
@@ -154,7 +190,7 @@ export class ProductMediaService {
     tenantId: string,
     opts: { prompt?: string; count?: number } = {},
   ) {
-    this.assertConfigured();
+    this.assertConfigured("image");
     const product = await this.prisma.product.findFirst({
       where: { id: productId, tenantId },
       select: { id: true, name: true, description: true, ingredients: true },
@@ -221,6 +257,16 @@ export class ProductMediaService {
   ) {
     let job: { id: string } | null = null;
     try {
+      if (this.useCloudflareImages) {
+        return await this.runCloudflareImageJob(
+          kind,
+          productId,
+          tenantId,
+          prompt,
+          count,
+          usageId,
+        );
+      }
       if (!this.key && this.simulator) {
         const files = await Promise.all(
           Array.from({ length: count }, (_, i) =>
@@ -272,13 +318,90 @@ export class ProductMediaService {
     }
   }
 
+  /** Cloudflare Workers AI path: synchronous, so the job row is created
+      IN_PROGRESS (linked to the claim), the images are generated + stored
+      inline, and the job is finalized or failed (refunding the claim) before
+      returning. */
+  private async runCloudflareImageJob(
+    kind: "PHOTO" | "FRAME",
+    productId: string,
+    tenantId: string,
+    prompt: string,
+    count: number,
+    usageId: string,
+  ) {
+    const job = await this.createLinkedJob(usageId, {
+      productId,
+      tenantId,
+      kind,
+      status: "IN_PROGRESS",
+      prompt,
+      count,
+      percent: 0,
+    });
+    try {
+      const stamp = Date.now();
+      const files: string[] = [];
+      // Sequential: Workers AI rate-limits per model, and 1-4 images at a
+      // few seconds each keeps the request well under a minute.
+      for (let i = 0; i < count; i++) {
+        const bytes = await this.cloudflareImage(prompt);
+        files.push(
+          await this.storeBytes(
+            bytes,
+            `${productId}-${kind.toLowerCase()}-cf${stamp}-${i}.${this.imageExt(bytes)}`,
+          ),
+        );
+      }
+      await this.finalizeImageJob(
+        job,
+        files.map((f) => this.hosted(f)),
+      );
+    } catch (e) {
+      this.logger.error(
+        `cloudflare ${kind} job ${job.id} failed: ${(e as Error).message}`,
+      );
+      await this.failJob(job, "Görsel üretilemedi — tekrar deneyin.");
+    }
+    return this.jobView(await this.reload(job.id));
+  }
+
+  /** One text-to-image call. FLUX.2 models take multipart form data even for
+      a prompt-only request; the response carries the image as base64. */
+  private async cloudflareImage(prompt: string): Promise<Buffer> {
+    const form = new FormData();
+    form.append("prompt", prompt.slice(0, 2048));
+    form.append("width", "1024");
+    form.append("height", "1024");
+    const res = await axios.post(
+      `${CF_API}/accounts/${this.cfAccount}/ai/run/${this.cfImageModel}`,
+      form,
+      {
+        headers: { Authorization: `Bearer ${this.cfToken}` },
+        timeout: 90_000,
+      },
+    );
+    const b64 = res.data?.result?.image;
+    if (typeof b64 !== "string" || b64.length === 0) {
+      const errs = JSON.stringify(res.data?.errors ?? []).slice(0, 200);
+      throw new Error(`no image in Workers AI response ${errs}`);
+    }
+    return Buffer.from(b64, "base64");
+  }
+
+  private imageExt(bytes: Buffer): "png" | "jpg" | "webp" {
+    if (bytes[0] === 0x89 && bytes[1] === 0x50) return "png";
+    if (bytes[0] === 0x52 && bytes[1] === 0x49) return "webp";
+    return "jpg";
+  }
+
   // ── VIDEO ──────────────────────────────────────────────────────────────────
   async generateIngredientsVideo(
     productId: string,
     tenantId: string,
     opts: { prompt?: string } = {},
   ) {
-    this.assertConfigured();
+    this.assertConfigured("video");
     const product = await this.prisma.product.findFirst({
       where: { id: productId, tenantId },
       include: {
@@ -550,14 +673,18 @@ export class ProductMediaService {
       select: { name: true, image: true },
     });
     const label = job.kind === "PHOTO" ? "AI Fotoğraf" : "İçindekiler";
+    const ext = (u: string) => (u.match(/\.(png|jpe?g|webp)$/i)?.[1] ?? "png").toLowerCase();
+    const mimeOf = (u: string) =>
+      ({ jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" })[ext(u)] ??
+      "image/png";
     const imageIds: string[] = [];
     for (const url of hostedUrls) {
       const size = await this.sizeOf(url);
       const img = await this.attachMediaToLibrary(
         job.tenantId,
         url,
-        `${product?.name ?? "Ürün"} — ${label}.png`,
-        "image/png",
+        `${product?.name ?? "Ürün"} — ${label}.${ext(url)}`,
+        mimeOf(url),
         size,
       );
       imageIds.push(img.id);
@@ -765,6 +892,12 @@ export class ProductMediaService {
     return filename;
   }
 
+  private async storeBytes(bytes: Buffer, filename: string): Promise<string> {
+    await fs.mkdir(this.mediaDir, { recursive: true });
+    await fs.writeFile(path.join(this.mediaDir, filename), bytes);
+    return filename;
+  }
+
   private hosted(filename: string): string {
     return `${this.baseUrl}/uploads/media/${filename}`;
   }
@@ -782,10 +915,14 @@ export class ProductMediaService {
     return this.prisma.productMediaJob.findUnique({ where: { id: jobId } });
   }
 
-  private assertConfigured() {
-    if (!this.isConfigured()) {
+  private assertConfigured(kind: "image" | "video") {
+    const ok =
+      kind === "image" ? this.isImageConfigured() : this.isVideoConfigured();
+    if (!ok) {
       throw new ServiceUnavailableException(
-        "AI media generation is not configured (FAL_KEY missing).",
+        kind === "image"
+          ? "AI media generation is not configured (no image provider key)."
+          : "AI media generation is not configured (FAL_KEY missing).",
       );
     }
   }
