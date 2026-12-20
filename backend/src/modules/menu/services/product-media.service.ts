@@ -673,7 +673,8 @@ export class ProductMediaService {
       select: { name: true, image: true },
     });
     const label = job.kind === "PHOTO" ? "AI Fotoğraf" : "İçindekiler";
-    const ext = (u: string) => (u.match(/\.(png|jpe?g|webp)$/i)?.[1] ?? "png").toLowerCase();
+    const ext = (u: string) =>
+      (u.match(/\.(png|jpe?g|webp)$/i)?.[1] ?? "png").toLowerCase();
     const mimeOf = (u: string) =>
       ({ jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" })[ext(u)] ??
       "image/png";

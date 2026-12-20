@@ -74,7 +74,9 @@ describe("ProductMediaService", () => {
     attachJob: jest.fn().mockResolvedValue(undefined),
     voidUsage: jest.fn().mockResolvedValue(undefined),
     voidByJob: jest.fn().mockResolvedValue(undefined),
-    getUsage: jest.fn().mockResolvedValue({ used: 0, limit: -1, remaining: -1 }),
+    getUsage: jest
+      .fn()
+      .mockResolvedValue({ used: 0, limit: -1, remaining: -1 }),
   });
 
   const CF = {
@@ -87,7 +89,11 @@ describe("ProductMediaService", () => {
   );
 
   const make = (over: Record<string, string> = {}) =>
-    new ProductMediaService(prisma as any, cfg(over) as any, quotaStub() as any);
+    new ProductMediaService(
+      prisma as any,
+      cfg(over) as any,
+      quotaStub() as any,
+    );
 
   describe("gate", () => {
     it("throws when not configured", async () => {
@@ -112,14 +118,16 @@ describe("ProductMediaService", () => {
         image: "/x.png",
         ingredientsImageUrl: "/f.png",
       });
-      await expect(
-        svc.generateIngredientsVideo("p1", TENANT),
-      ).rejects.toThrow(/FAL_KEY/);
+      await expect(svc.generateIngredientsVideo("p1", TENANT)).rejects.toThrow(
+        /FAL_KEY/,
+      );
     });
     it("Cloudflare needs a valid account id", () => {
       expect(
-        make({ CLOUDFLARE_AI_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "nope" })
-          .isImageConfigured(),
+        make({
+          CLOUDFLARE_AI_API_TOKEN: "t",
+          CLOUDFLARE_ACCOUNT_ID: "nope",
+        }).isImageConfigured(),
       ).toBe(false);
     });
   });
@@ -192,7 +200,11 @@ describe("ProductMediaService", () => {
 
     it("Cloudflare: failure fails the job and refunds the claim", async () => {
       const quota = quotaStub();
-      svc = new ProductMediaService(prisma as any, cfg(CF) as any, quota as any);
+      svc = new ProductMediaService(
+        prisma as any,
+        cfg(CF) as any,
+        quota as any,
+      );
       (axios.post as any).mockRejectedValue(new Error("429"));
       (prisma.productMediaJob.findUnique as any).mockResolvedValue({
         id: "job1",
