@@ -201,3 +201,72 @@ export const useSetPrimaryImage = () =>
     );
     return res.data;
   });
+
+// ── Bulk: one AI photo for every product that has none ──────────────────────
+export interface BulkPhotoRun {
+  running: boolean;
+  total: number;
+  done: number;
+  failed: number;
+  startedAt: string | null;
+}
+
+export interface BulkPhotoStatus {
+  available: boolean;
+  missing: number;
+  run: BulkPhotoRun;
+}
+
+/** Products without a photo + the running bulk run; polls every 3s while a
+    run is going, and refreshes the product list as photos land. */
+export const useBulkPhotoStatus = (enabled = true) => {
+  const qc = useQueryClient();
+  const query = useQuery({
+    queryKey: ["product-media-bulk"],
+    enabled,
+    queryFn: async () => {
+      const res = await api.get<BulkPhotoStatus>(
+        "/menu/product-media/bulk-photos",
+      );
+      return res.data;
+    },
+    refetchInterval: (q) =>
+      (q.state.data as BulkPhotoStatus | undefined)?.run.running ? 3000 : false,
+  });
+  const done = query.data?.run.done ?? 0;
+  const running = !!query.data?.run.running;
+  const prev = useRef({ done, running });
+  useEffect(() => {
+    if (prev.current.done !== done || prev.current.running !== running) {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product-media-config"] });
+    }
+    prev.current = { done, running };
+  }, [done, running, qc]);
+  return query;
+};
+
+export const useStartBulkPhotos = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.post<BulkPhotoRun>(
+        "/menu/product-media/bulk-photos",
+      );
+      return res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["product-media-bulk"] });
+    },
+    onError: (err) =>
+      toast.error(
+        getApiErrorMessage(
+          err,
+          i18n.t(
+            "menu:media.bulkFailed",
+            "Toplu fotoğraf üretimi başlatılamadı.",
+          ),
+        ),
+      ),
+  });
+};

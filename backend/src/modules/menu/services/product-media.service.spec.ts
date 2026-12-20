@@ -281,6 +281,111 @@ describe("ProductMediaService", () => {
     });
   });
 
+  describe("bulk photos", () => {
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+    beforeEach(() => {
+      (prisma.product.findMany as any).mockResolvedValue([
+        { id: "p1", name: "Adana", description: null, ingredients: null },
+        { id: "p2", name: "Künefe", description: null, ingredients: null },
+      ]);
+      (prisma.product.count as any).mockResolvedValue(2);
+    });
+
+    it("photographs every product without a photo on the bulk model", async () => {
+      const quota = quotaStub();
+      svc = new ProductMediaService(
+        prisma as any,
+        cfg(CF) as any,
+        quota as any,
+      );
+      (axios.post as any).mockResolvedValue({
+        data: { success: true, result: { image: JPEG_B64 } },
+      });
+      const run = await svc.startBulkPhotos(TENANT);
+      expect(run).toMatchObject({ running: true, total: 2 });
+      for (let i = 0; i < 20 && run.running; i++) await flush();
+      expect(run).toMatchObject({ running: false, done: 2, failed: 0 });
+      expect(quota.claim).toHaveBeenCalledTimes(2);
+      expect(quota.claim).toHaveBeenCalledWith(TENANT, "PHOTO", 1);
+      const urls = (axios.post as any).mock.calls.map((c: any[]) => c[0]);
+      expect(urls.every((u: string) => u.endsWith("flux-2-klein-4b"))).toBe(
+        true,
+      );
+      const where = (prisma.product.findMany as any).mock.calls[0][0].where;
+      expect(where).toMatchObject({
+        tenantId: TENANT,
+        productImages: { none: {} },
+      });
+    });
+
+    it("stops when credits run out", async () => {
+      const quota = quotaStub();
+      quota.claim
+        .mockResolvedValueOnce("u1")
+        .mockRejectedValueOnce(new Error("402 no credits"));
+      svc = new ProductMediaService(
+        prisma as any,
+        cfg(CF) as any,
+        quota as any,
+      );
+      (axios.post as any).mockResolvedValue({
+        data: { success: true, result: { image: JPEG_B64 } },
+      });
+      const run = await svc.startBulkPhotos(TENANT);
+      for (let i = 0; i < 20 && run.running; i++) await flush();
+      expect(run).toMatchObject({ running: false, done: 1, total: 1 });
+      expect(axios.post).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a second run while one is going", async () => {
+      svc = make(CF);
+      (axios.post as any).mockImplementation(() => new Promise(() => {}));
+      await svc.startBulkPhotos(TENANT);
+      await expect(svc.startBulkPhotos(TENANT)).rejects.toThrow(
+        /already in progress/,
+      );
+    });
+
+    it("refuses when every product has a photo", async () => {
+      svc = make(CF);
+      (prisma.product.findMany as any).mockResolvedValue([]);
+      await expect(svc.startBulkPhotos(TENANT)).rejects.toThrow(
+        /already has a photo/,
+      );
+    });
+
+    it("status reports missing count and availability", async () => {
+      svc = make(CF);
+      await expect(svc.getBulkPhotoStatus(TENANT)).resolves.toMatchObject({
+        available: true,
+        missing: 2,
+        run: { running: false },
+      });
+    });
+  });
+
+  describe("sweepStaleSyncJobs", () => {
+    it("fails and refunds an orphaned Cloudflare job", async () => {
+      const quota = quotaStub();
+      svc = new ProductMediaService(
+        prisma as any,
+        cfg(CF) as any,
+        quota as any,
+      );
+      (prisma.productMediaJob.findMany as any).mockResolvedValue([
+        { id: "j9", kind: "PHOTO", productId: "p1", status: "IN_PROGRESS" },
+      ]);
+      await svc.sweepStaleSyncJobs();
+      expect(prisma.productMediaJob.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "j9" },
+          data: expect.objectContaining({ status: "FAILED" }),
+        }),
+      );
+      expect(quota.voidByJob).toHaveBeenCalledWith("j9");
+    });
+  });
+
   describe("generateIngredientsFrame", () => {
     it("requires ingredients", async () => {
       svc = make({ FAL_KEY: "k" });

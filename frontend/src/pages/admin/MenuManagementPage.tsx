@@ -69,6 +69,7 @@ import { useVirtualBrands } from "../../features/virtualBrands/virtualBrandsApi"
 import ProductEditorPage from "./ProductEditorPage";
 import MenuImportTab from "./menuManagement/MenuImportTab";
 import MenuSourceTab from "./menuManagement/MenuSourceTab";
+import BulkAiPhotosButton from "../../components/product/BulkAiPhotosButton";
 import Spinner from "../../components/ui/Spinner";
 import { ErrorState } from "../../components/ui/ErrorState";
 import UpgradePrompt from "../../components/subscriptions/UpgradePrompt";
@@ -443,6 +444,7 @@ const MenuManagementPage = () => {
                 : t("translations.autoButton")}
             </Button>
           )}
+          <BulkAiPhotosButton />
           <Button variant="outline" onClick={() => setHappyOpen(true)}>
             <Clock className="mr-1.5 h-4 w-4" />
             {t("priceRules.happyOpen")}
