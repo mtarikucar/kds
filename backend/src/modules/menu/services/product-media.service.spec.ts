@@ -443,7 +443,7 @@ describe("ProductMediaService", () => {
       );
     });
 
-    it("submits a VIDEO queue job from the reviewed frame", async () => {
+    it("submits a VIDEO queue job to the cheap MiniMax model by default", async () => {
       svc = make({ FAL_KEY: "k" });
       (prisma.product.findFirst as any).mockResolvedValue(product);
       (axios.post as any).mockResolvedValue({ data: { request_id: "req-3" } });
@@ -451,7 +451,31 @@ describe("ProductMediaService", () => {
         prompt: "yavaş geçiş",
       });
       expect(axios.post).toHaveBeenCalledWith(
-        expect.stringContaining("queue.fal.run/"),
+        "https://queue.fal.run/minimax/h3-max-turbo/image-to-video",
+        {
+          prompt: "yavaş geçiş",
+          image_url: "https://api.test/uploads/products/dish.jpg",
+          end_image_url: "https://api.test/uploads/media/frame.png",
+          duration: 5,
+          resolution: "768P",
+        },
+        expect.anything(),
+      );
+      expect(out.kind).toBe("VIDEO");
+    });
+
+    it("keeps Kling O1 field names when FAL_VIDEO_MODEL points back to it", async () => {
+      svc = make({
+        FAL_KEY: "k",
+        FAL_VIDEO_MODEL: "fal-ai/kling-video/o1/standard/image-to-video",
+      });
+      (prisma.product.findFirst as any).mockResolvedValue(product);
+      (axios.post as any).mockResolvedValue({ data: { request_id: "req-3" } });
+      const out = await svc.generateIngredientsVideo("p1", TENANT, {
+        prompt: "yavaş geçiş",
+      });
+      expect(axios.post).toHaveBeenCalledWith(
+        expect.stringContaining("kling-video/o1"),
         expect.objectContaining({
           start_image_url: "https://api.test/uploads/products/dish.jpg",
           end_image_url: "https://api.test/uploads/media/frame.png",
