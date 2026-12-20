@@ -198,6 +198,42 @@ describe("ProductMediaService", () => {
       expect(out.status).toBe("COMPLETED");
     });
 
+    it("adds Claude's description of how the dish looks to the prompt", async () => {
+      svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
+      (axios.post as any).mockImplementation(async (url: string) =>
+        url.includes("anthropic")
+          ? {
+              data: {
+                content: [{ text: "minced lamb along one long skewer" }],
+              },
+            }
+          : { data: { success: true, result: { image: JPEG_B64 } } },
+      );
+      await svc.generatePhoto("p1", TENANT);
+      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
+        String(c[0]).includes("cloudflare"),
+      );
+      const prompt = (cfCall[1] as FormData).get("prompt") as string;
+      expect(prompt).toContain('"Adana": minced lamb along one long skewer');
+      expect(prompt).not.toContain("made with");
+    });
+
+    it("falls back to name + ingredients when the description fails", async () => {
+      svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
+      (axios.post as any).mockImplementation(async (url: string) => {
+        if (url.includes("anthropic")) throw new Error("down");
+        return { data: { success: true, result: { image: JPEG_B64 } } };
+      });
+      const out = await svc.generatePhoto("p1", TENANT);
+      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
+        String(c[0]).includes("cloudflare"),
+      );
+      expect((cfCall[1] as FormData).get("prompt")).toContain(
+        "made with dana kıyma",
+      );
+      expect(out.status).toBe("COMPLETED");
+    });
+
     it("Cloudflare: failure fails the job and refunds the claim", async () => {
       const quota = quotaStub();
       svc = new ProductMediaService(
