@@ -30,6 +30,17 @@ model Tenant {
   customDomainRecords    Json?
   customDomainError      String?            @db.VarChar(300)
   customDomainCheckedAt  DateTime?
+  // A domain bought through HummyTummy (Cloudflare Registrar, `domain_registration`
+  // yearly add-on). Status: RESERVED (chosen, not paid) | REGISTERING |
+  // REGISTERED | FAILED. Registered in HummyTummy's Cloudflare account.
+  registeredDomain          String?   @unique @db.VarChar(253)
+  registeredDomainStatus    String?   @db.VarChar(16)
+  registeredDomainError     String?   @db.VarChar(300)
+  registeredDomainCostCents Int?
+  registeredDomainAt        DateTime?
+  registeredDomainExpiresAt DateTime?
+  registeredDomainAutoRenew Boolean   @default(false)
+  registeredDomainUpdatedAt DateTime?
   pushSubscriptions      PushSubscription[]
   pushCampaigns          PushCampaign[]
 

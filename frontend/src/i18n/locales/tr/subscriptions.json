@@ -339,7 +339,8 @@
   },
   "comparison": {
     "features": {
-      "customDomain": "Kendi alan adı"
+      "customDomain": "Kendi alan adı",
+      "registeredDomain": "Satın alınan alan adı"
     }
   }
 }

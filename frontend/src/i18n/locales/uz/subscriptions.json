@@ -358,7 +358,8 @@
   },
   "comparison": {
     "features": {
-      "customDomain": "O'z domeni"
+      "customDomain": "O'z domeni",
+      "registeredDomain": "Sotib olingan domen"
     }
   }
 }

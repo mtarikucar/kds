@@ -1176,6 +1176,8 @@ export interface PlanFeatures {
   cardShift: boolean;
   /** Paid add-on — own domain for the QR menu (`custom_domain`, yearly). */
   customDomain?: boolean;
+  /** Paid add-on — domain bought through HummyTummy (`domain_registration`). */
+  registeredDomain?: boolean;
   /** Paid — set by any delivery-platform integration product (Yemeksepeti,
    *  Getir, Trendyol Yemek). Which vendors are actually connected lives in
    *  `EffectiveFeatures.integrations.delivery`, not here. */

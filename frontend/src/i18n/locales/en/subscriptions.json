@@ -339,7 +339,8 @@
   },
   "comparison": {
     "features": {
-      "customDomain": "Own domain"
+      "customDomain": "Own domain",
+      "registeredDomain": "Purchased domain"
     }
   }
 }

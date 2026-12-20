@@ -70,6 +70,13 @@ export const FEATURE_KEYS = [
    * service also caps the platform at CUSTOM_DOMAIN_LIMIT.
    */
   "customDomain",
+  /**
+   * A domain name bought through HummyTummy (Cloudflare Registrar). Granted
+   * ONLY by `domain_registration` (yearly, depends on `custom_domain`). While
+   * it is live the domain auto-renews at Cloudflare; when it lapses the
+   * renewal is switched off so we never pay for a domain nobody pays for.
+   */
+  "registeredDomain",
   /** Granted as a side effect of buying any delivery-platform integration. */
   "deliveryIntegration",
 ] as const;

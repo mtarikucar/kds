@@ -370,6 +370,46 @@ export const ALACARTE_CATALOG: AlaCarteProduct[] = [
     ),
   },
   {
+    code: "domain_registration",
+    name: "Alan Adı (yıllık)",
+    description:
+      "Kendi alan adınızı panelden arayıp satın alın (.com, .net, .org, .xyz, .app). Kayıt, DNS ve SSL otomatik yapılır; QR menünüz ve sipariş siteniz doğrudan bu adreste açılır. Kendi Alan Adı eki gerekir.",
+    kind: "module",
+    billing: "annual",
+    // 20 Dec 2026: the owner asked for domain purchase as a paid extra.
+    // Registered at cost through Cloudflare Registrar ($5-15/yr for the
+    // offered extensions, charged to us only after the customer pays).
+    // Price is my pick; superadmin-editable.
+    priceCents: 99_000,
+    grants: { "feature.registeredDomain": true },
+    deps: ["custom_domain"],
+    requiresLicense: true,
+    maxQuantity: 1,
+    sortOrder: 28,
+    i18n: t(
+      [
+        "Alan Adı (yıllık)",
+        "Kendi alan adınızı panelden arayıp satın alın (.com, .net, .org, .xyz, .app). Kayıt, DNS ve SSL otomatik; QR menünüz ve sipariş siteniz doğrudan bu adreste açılır. Kendi Alan Adı eki gerekir.",
+      ],
+      [
+        "Domain Name (yearly)",
+        "Search and buy your own domain from the panel (.com, .net, .org, .xyz, .app). Registration, DNS and SSL are automatic; your QR menu and order site open right on it. Requires the Own Domain add-on.",
+      ],
+      [
+        "Доменное имя (годовое)",
+        "Найдите и купите свой домен прямо в панели (.com, .net, .org, .xyz, .app). Регистрация, DNS и SSL автоматически; QR-меню и сайт заказов открываются на нём. Нужно дополнение «Собственный домен».",
+      ],
+      [
+        "اسم نطاق (سنوي)",
+        "ابحث عن نطاقك واشتره من اللوحة (.com و.net و.org و.xyz و.app). التسجيل وDNS وSSL تلقائية؛ وتفتح قائمة QR وموقع الطلب عليه مباشرة. يتطلب إضافة النطاق الخاص.",
+      ],
+      [
+        "Domen nomi (yillik)",
+        "O'z domeningizni paneldan qidirib sotib oling (.com, .net, .org, .xyz, .app). Ro'yxatdan o'tkazish, DNS va SSL avtomatik; QR menyu va buyurtma saytingiz shu manzilda ochiladi. O'z domeni qo'shimchasi kerak.",
+      ],
+    ),
+  },
+  {
     code: "sms_integration",
     name: "SMS Bildirimleri",
     description:

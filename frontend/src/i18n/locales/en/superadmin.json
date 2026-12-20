@@ -185,7 +185,8 @@
       "deliveryIntegration": "Delivery Integration",
       "externalDisplay": "External Display (Partner Display)",
       "posAccess": "POS Access",
-      "customDomain": "Own domain"
+      "customDomain": "Own domain",
+      "registeredDomain": "Purchased domain"
     },
     "limitLabels": {
       "maxUsers": "Max Users",

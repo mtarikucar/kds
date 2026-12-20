@@ -12,6 +12,7 @@ import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsGroup } from '../../components/settings/SettingsSection';
 import SubdomainSettings from '../../components/settings/SubdomainSettings';
 import CustomDomainSettings from '../../components/settings/CustomDomainSettings';
+import DomainPurchaseSettings from '../../components/settings/DomainPurchaseSettings';
 import FeatureGate from '../../components/subscriptions/FeatureGate';
 import UpsellCard from '../../components/subscriptions/UpsellCard';
 import { getApiErrorMessage } from '../../lib/api-error';
@@ -165,6 +166,10 @@ const BrandingSettingsPage = () => {
         >
           <CustomDomainSettings />
         </FeatureGate>
+
+        {/* Buy a domain through HummyTummy (paid yearly add-on). Open to
+            everyone: picking a name comes before paying for it. */}
+        <DomainPurchaseSettings />
       </div>
     </div>
   );

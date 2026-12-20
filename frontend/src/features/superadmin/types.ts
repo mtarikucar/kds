@@ -216,6 +216,7 @@ export interface SubscriptionPlan {
   // without the field still typecheck.
   cardShift?: boolean;
   customDomain?: boolean;
+  registeredDomain?: boolean;
   isActive: boolean;
   discountPercentage?: number;
   discountLabel?: string;
