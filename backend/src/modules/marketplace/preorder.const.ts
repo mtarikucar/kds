@@ -23,7 +23,19 @@ export const PREORDER_ADDON_CODES: ReadonlySet<string> = new Set([
   "onsite_install_full",
 ]);
 
+/**
+ * `domain_registration` is sellable only while Cloudflare Registrar is
+ * actually usable (keys set and the token allowed to register). The
+ * DomainRegistrationService probes that and flips this flag; until then the
+ * store takes a pre-order instead of money for a domain we cannot buy.
+ */
+let domainSalesOpen = false;
+export function setDomainSalesOpen(open: boolean): void {
+  domainSalesOpen = open;
+}
+
 export function isPreorderOnly(code: string): boolean {
+  if (code === "domain_registration") return !domainSalesOpen;
   return PREORDER_ADDON_CODES.has(code);
 }
 

@@ -185,7 +185,8 @@
       "deliveryIntegration": "Интеграция доставки",
       "externalDisplay": "Внешний дисплей (партнёрский)",
       "posAccess": "Доступ к POS",
-      "customDomain": "Собственный домен"
+      "customDomain": "Собственный домен",
+      "registeredDomain": "Купленный домен"
     },
     "limitLabels": {
       "maxUsers": "Max Users",

@@ -119,6 +119,8 @@ export enum PlanFeature {
   // Paid add-on: custom_domain. Connecting/rechecking a restaurant's own
   // domain, and serving the menu on it.
   CUSTOM_DOMAIN = "customDomain",
+  // Paid add-on: domain_registration (a domain bought through HummyTummy).
+  REGISTERED_DOMAIN = "registeredDomain",
   // Paid: set by any delivery-platform integration product. Which vendors are
   // connected lives in `integration.delivery`, not in this flag.
   DELIVERY_INTEGRATION = "deliveryIntegration",

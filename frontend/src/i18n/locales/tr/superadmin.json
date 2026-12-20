@@ -185,7 +185,8 @@
       "deliveryIntegration": "Teslimat Entegrasyonu",
       "externalDisplay": "Harici Ekran (Partner Display)",
       "posAccess": "POS Erişimi",
-      "customDomain": "Kendi alan adı"
+      "customDomain": "Kendi alan adı",
+      "registeredDomain": "Satın alınan alan adı"
     },
     "limitLabels": {
       "maxUsers": "Maks. Kullanıcı",

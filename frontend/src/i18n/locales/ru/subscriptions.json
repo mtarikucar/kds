@@ -358,7 +358,8 @@
   },
   "comparison": {
     "features": {
-      "customDomain": "Собственный домен"
+      "customDomain": "Собственный домен",
+      "registeredDomain": "Купленный домен"
     }
   }
 }

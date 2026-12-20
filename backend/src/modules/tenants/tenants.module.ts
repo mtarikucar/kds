@@ -4,6 +4,8 @@ import { Module } from "@nestjs/common";
 import { CustomDomainController } from "./custom-domain/custom-domain.controller";
 import { CustomDomainService } from "./custom-domain/custom-domain.service";
 import { CloudflareSaasClient } from "./custom-domain/cloudflare-saas.client";
+import { CloudflareRegistrarClient } from "./custom-domain/cloudflare-registrar.client";
+import { DomainRegistrationService } from "./custom-domain/domain-registration.service";
 import { SetupProgressController } from "./setup-progress/setup-progress.controller";
 import { SetupProgressService } from "./setup-progress/setup-progress.service";
 import { TenantsService } from "./tenants.service";
@@ -25,6 +27,8 @@ import { EntitlementsModule } from "../entitlements/entitlements.module";
     SetupProgressService,
     CustomDomainService,
     CloudflareSaasClient,
+    CloudflareRegistrarClient,
+    DomainRegistrationService,
   ],
   exports: [TenantsService, SetupProgressService, CustomDomainService],
 })

@@ -358,7 +358,8 @@
   },
   "comparison": {
     "features": {
-      "customDomain": "نطاق خاص"
+      "customDomain": "نطاق خاص",
+      "registeredDomain": "نطاق مشترى"
     }
   }
 }

@@ -185,7 +185,8 @@
       "deliveryIntegration": "Yetkazib berish integratsiyasi",
       "externalDisplay": "Tashqi displey (hamkor displey)",
       "posAccess": "POS kirish",
-      "customDomain": "O'z domeni"
+      "customDomain": "O'z domeni",
+      "registeredDomain": "Sotib olingan domen"
     },
     "limitLabels": {
       "maxUsers": "Max Users",

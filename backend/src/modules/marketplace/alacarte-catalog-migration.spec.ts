@@ -63,6 +63,7 @@ const FOLLOW_UP_SQL = [
   "20261218240000_starter_package/migration.sql",
   "20261220001000_efatura_kontor_packs/migration.sql",
   "20261220020000_custom_domain_addon/migration.sql",
+  "20261220050000_domain_registration_addon/migration.sql",
 ].map((rel) => join(__dirname, "../../../prisma/migrations", rel));
 
 // Addressed BY NAME, never by index. `FOLLOW_UP_SQL[1]` points at a different

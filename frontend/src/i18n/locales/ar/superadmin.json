@@ -185,7 +185,8 @@
       "deliveryIntegration": "تكامل التوصيل",
       "externalDisplay": "شاشة خارجية (شاشة الشريك)",
       "posAccess": "وصول نقطة البيع",
-      "customDomain": "نطاق خاص"
+      "customDomain": "نطاق خاص",
+      "registeredDomain": "نطاق مشترى"
     },
     "limitLabels": {
       "maxUsers": "Max Users",
