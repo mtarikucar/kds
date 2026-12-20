@@ -15,6 +15,12 @@ import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 import { MenuAiQuotaService } from "./menu-ai-quota.service";
 
 const FAL_QUEUE = "https://queue.fal.run";
+/**
+ * Default VIDEO model: MiniMax H3 Max Turbo first+last-frame at 768p,
+ * $0.04/s → ~$0.20 per 5 s clip (Kling O1 standard was $0.084/s → $0.42).
+ * Set FAL_VIDEO_MODEL=fal-ai/kling-video/o1/standard/image-to-video to go back.
+ */
+const FAL_DEFAULT_VIDEO_MODEL = "minimax/h3-max-turbo/image-to-video";
 const CF_API = "https://api.cloudflare.com/client/v4";
 /** Workers AI FLUX.2 [klein] 9B for one-off product photos: ~$0.015 per
     1024² image (≈7/day inside the free 10k neurons). In side-by-side tests
@@ -83,8 +89,7 @@ export class ProductMediaService {
   }
   private get videoModel(): string {
     return (
-      this.config.get<string>("FAL_VIDEO_MODEL") ||
-      "fal-ai/kling-video/o1/standard/image-to-video"
+      this.config.get<string>("FAL_VIDEO_MODEL") || FAL_DEFAULT_VIDEO_MODEL
     );
   }
 
@@ -607,11 +612,10 @@ export class ProductMediaService {
         return this.jobView(await this.reload(job.id));
       }
 
-      const requestId = await this.submitQueue(this.videoModel, {
-        prompt,
-        start_image_url: dishPhoto,
-        end_image_url: endFrame,
-      });
+      const requestId = await this.submitQueue(
+        this.videoModel,
+        this.videoInput(this.videoModel, prompt, dishPhoto, endFrame),
+      );
       job = await this.createLinkedJob(usageId, {
         productId,
         tenantId,
@@ -965,6 +969,32 @@ export class ProductMediaService {
   private clampCount(count?: number): number {
     const n = Number(count) || 1;
     return Math.min(4, Math.max(1, Math.round(n)));
+  }
+
+  /**
+   * Each fal video family names its first/last-frame fields differently:
+   * MiniMax (image_url/end_image_url), Kling 2.x (image_url/tail_image_url),
+   * Kling O1/O3 and others (start_image_url/end_image_url).
+   */
+  private videoInput(
+    model: string,
+    prompt: string,
+    start: string,
+    end: string,
+  ): Record<string, unknown> {
+    if (model.startsWith("minimax/")) {
+      return {
+        prompt,
+        image_url: start,
+        end_image_url: end,
+        duration: 5,
+        resolution: "768P",
+      };
+    }
+    if (/^fal-ai\/kling-video\/v\d/.test(model)) {
+      return { prompt, image_url: start, tail_image_url: end, duration: "5" };
+    }
+    return { prompt, start_image_url: start, end_image_url: end };
   }
 
   private async submitQueue(
