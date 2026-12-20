@@ -230,6 +230,7 @@
     "genVideo": "Generate video",
     "regenVideo": "Regenerate video",
     "videoNeeds": "The video needs a start photo and a last frame.",
+    "videoUnavailable": "Video generation is not available right now. Photo and last-frame generation work.",
     "finalizing": "Downloading / saving…",
     "quotaPhotos": "Photos",
     "quotaVideos": "Videos",

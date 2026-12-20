@@ -38,14 +38,20 @@ export class ProductMediaController {
   @Get("status")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @ApiOperation({
-    summary: "fal.ai config + the tenant's monthly AI quota usage",
+    summary: "AI media provider config + the tenant's AI credit usage",
   })
   async status(@Request() req) {
     const [photos, videos] = await Promise.all([
       this.quota.getUsage(req.tenantId, "PHOTO"),
       this.quota.getUsage(req.tenantId, "VIDEO"),
     ]);
-    return { configured: this.media.isConfigured(), photos, videos };
+    return {
+      configured: this.media.isConfigured(),
+      imageConfigured: this.media.isImageConfigured(),
+      videoConfigured: this.media.isVideoConfigured(),
+      photos,
+      videos,
+    };
   }
 
   @Get(":id")

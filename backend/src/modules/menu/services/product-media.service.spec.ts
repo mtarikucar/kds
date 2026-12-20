@@ -74,11 +74,26 @@ describe("ProductMediaService", () => {
     attachJob: jest.fn().mockResolvedValue(undefined),
     voidUsage: jest.fn().mockResolvedValue(undefined),
     voidByJob: jest.fn().mockResolvedValue(undefined),
-    getUsage: jest.fn().mockResolvedValue({ used: 0, limit: -1, remaining: -1 }),
+    getUsage: jest
+      .fn()
+      .mockResolvedValue({ used: 0, limit: -1, remaining: -1 }),
   });
 
+  const CF = {
+    CLOUDFLARE_AI_API_TOKEN: "cf-token",
+    CLOUDFLARE_ACCOUNT_ID: "0b827a0cc786faa26b6c7c3d6496a9f5",
+  };
+  // A tiny JPEG header is enough: the service sniffs the extension.
+  const JPEG_B64 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString(
+    "base64",
+  );
+
   const make = (over: Record<string, string> = {}) =>
-    new ProductMediaService(prisma as any, cfg(over) as any, quotaStub() as any);
+    new ProductMediaService(
+      prisma as any,
+      cfg(over) as any,
+      quotaStub() as any,
+    );
 
   describe("gate", () => {
     it("throws when not configured", async () => {
@@ -92,6 +107,28 @@ describe("ProductMediaService", () => {
     it("configured with a key / simulator", () => {
       expect(make({ FAL_KEY: "k" }).isConfigured()).toBe(true);
       expect(make({ FAL_SIMULATOR: "true" }).isConfigured()).toBe(true);
+    });
+    it("Cloudflare alone enables images but not video", async () => {
+      svc = make(CF);
+      expect(svc.isConfigured()).toBe(true);
+      expect(svc.isImageConfigured()).toBe(true);
+      expect(svc.isVideoConfigured()).toBe(false);
+      (prisma.product.findFirst as any).mockResolvedValue({
+        id: "p1",
+        image: "/x.png",
+        ingredientsImageUrl: "/f.png",
+      });
+      await expect(svc.generateIngredientsVideo("p1", TENANT)).rejects.toThrow(
+        /FAL_KEY/,
+      );
+    });
+    it("Cloudflare needs a valid account id", () => {
+      expect(
+        make({
+          CLOUDFLARE_AI_API_TOKEN: "t",
+          CLOUDFLARE_ACCOUNT_ID: "nope",
+        }).isImageConfigured(),
+      ).toBe(false);
     });
   });
 
@@ -125,6 +162,113 @@ describe("ProductMediaService", () => {
       await svc.generatePhoto("p1", TENANT, { prompt: "koyu arka plan" });
       expect((axios.post as any).mock.calls[0][1].prompt).toContain(
         "koyu arka plan",
+      );
+    });
+
+    it("Cloudflare: generates inline, stores JPEGs, COMPLETED, no fal", async () => {
+      svc = make({ ...CF, FAL_KEY: "k" });
+      (axios.post as any).mockResolvedValue({
+        data: { success: true, result: { image: JPEG_B64 } },
+      });
+      const out = await svc.generatePhoto("p1", TENANT, { count: 2 });
+      expect(axios.post).toHaveBeenCalledTimes(2);
+      const [url, body, opts] = (axios.post as any).mock.calls[0];
+      expect(url).toBe(
+        "https://api.cloudflare.com/client/v4/accounts/0b827a0cc786faa26b6c7c3d6496a9f5/ai/run/@cf/black-forest-labs/flux-2-klein-9b",
+      );
+      expect(body).toBeInstanceOf(FormData);
+      expect((body as FormData).get("prompt")).toContain("Adana");
+      expect((body as FormData).get("width")).toBe("1024");
+      expect(opts.headers).toEqual({ Authorization: "Bearer cf-token" });
+      expect(prisma.productMediaJob.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ status: "IN_PROGRESS", count: 2 }),
+      });
+      expect(prisma.productImage.create).toHaveBeenCalledTimes(2);
+      expect(
+        (prisma.productImage.create as any).mock.calls[0][0].data,
+      ).toMatchObject({ mimeType: "image/jpeg" });
+      expect(
+        (prisma.productImage.create as any).mock.calls[0][0].data.url,
+      ).toMatch(/-photo-cf\d+-0\.jpg$/);
+      expect(prisma.product.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { image: expect.stringMatching(/\.jpg$/) },
+        }),
+      );
+      expect(out.status).toBe("COMPLETED");
+    });
+
+    it("adds Claude's description of how the dish looks to the prompt", async () => {
+      svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
+      (axios.post as any).mockImplementation(async (url: string) =>
+        url.includes("anthropic")
+          ? {
+              data: {
+                content: [{ text: "minced lamb along one long skewer" }],
+              },
+            }
+          : { data: { success: true, result: { image: JPEG_B64 } } },
+      );
+      await svc.generatePhoto("p1", TENANT);
+      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
+        String(c[0]).includes("cloudflare"),
+      );
+      const prompt = (cfCall[1] as FormData).get("prompt") as string;
+      expect(prompt).toContain('"Adana": minced lamb along one long skewer');
+      expect(prompt).not.toContain("made with");
+    });
+
+    it("falls back to name + ingredients when the description fails", async () => {
+      svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
+      (axios.post as any).mockImplementation(async (url: string) => {
+        if (url.includes("anthropic")) throw new Error("down");
+        return { data: { success: true, result: { image: JPEG_B64 } } };
+      });
+      const out = await svc.generatePhoto("p1", TENANT);
+      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
+        String(c[0]).includes("cloudflare"),
+      );
+      expect((cfCall[1] as FormData).get("prompt")).toContain(
+        "made with dana kıyma",
+      );
+      expect(out.status).toBe("COMPLETED");
+    });
+
+    it("Cloudflare: failure fails the job and refunds the claim", async () => {
+      const quota = quotaStub();
+      svc = new ProductMediaService(
+        prisma as any,
+        cfg(CF) as any,
+        quota as any,
+      );
+      (axios.post as any).mockRejectedValue(new Error("429"));
+      (prisma.productMediaJob.findUnique as any).mockResolvedValue({
+        id: "job1",
+        kind: "PHOTO",
+        status: "FAILED",
+        error: "Görsel üretilemedi — tekrar deneyin.",
+      });
+      const out = await svc.generatePhoto("p1", TENANT);
+      expect(prisma.productMediaJob.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: "FAILED" }),
+        }),
+      );
+      expect(quota.voidByJob).toHaveBeenCalledWith("job1");
+      expect(prisma.productImage.create).not.toHaveBeenCalled();
+      expect(out.status).toBe("FAILED");
+    });
+
+    it("Cloudflare: empty response counts as a failure", async () => {
+      svc = make(CF);
+      (axios.post as any).mockResolvedValue({
+        data: { success: false, errors: [{ message: "x" }], result: null },
+      });
+      await svc.generatePhoto("p1", TENANT);
+      expect(prisma.productMediaJob.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: "FAILED" }),
+        }),
       );
     });
 

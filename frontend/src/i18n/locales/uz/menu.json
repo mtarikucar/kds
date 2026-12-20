@@ -231,6 +231,7 @@
     "genVideo": "Video yaratish",
     "regenVideo": "Videoni qayta yaratish",
     "videoNeeds": "Video uchun boshlang'ich rasm va oxirgi kadr kerak.",
+    "videoUnavailable": "Video yaratish hozircha mavjud emas. Rasm va oxirgi kadr yaratish ishlaydi.",
     "quotaPhotos": "Suratlar",
     "quotaVideos": "Videolar",
     "quotaExhaustedPhotos": "AI rasm krediti tugadi. Do'kondan 100 ta rasmlik kredit paketini sotib olishingiz mumkin (690 ₺, bir martalik, QQS ichida) — kreditlar muddatsiz, tugaguncha amal qiladi.",

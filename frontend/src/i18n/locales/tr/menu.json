@@ -230,6 +230,7 @@
     "genVideo": "Videoyu oluştur",
     "regenVideo": "Videoyu yeniden oluştur",
     "videoNeeds": "Video için başlangıç fotoğrafı ve son kare gerekli.",
+    "videoUnavailable": "Video üretimi şu an kullanılamıyor. Fotoğraf ve son kare üretimi çalışıyor.",
     "finalizing": "İndiriliyor / kaydediliyor…",
     "quotaPhotos": "Fotoğraf",
     "quotaVideos": "Video",

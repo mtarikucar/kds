@@ -57,6 +57,10 @@ export interface AiQuotaUsage {
 
 export interface ProductMediaConfig {
   configured: boolean;
+  /** Photo/frame provider live (Cloudflare Workers AI or fal). */
+  imageConfigured?: boolean;
+  /** Video provider live (fal only). Absent on older backends = assume yes. */
+  videoConfigured?: boolean;
   photos: AiQuotaUsage;
   videos: AiQuotaUsage;
 }
