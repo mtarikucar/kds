@@ -174,7 +174,7 @@ describe("ProductMediaService", () => {
       expect(axios.post).toHaveBeenCalledTimes(2);
       const [url, body, opts] = (axios.post as any).mock.calls[0];
       expect(url).toBe(
-        "https://api.cloudflare.com/client/v4/accounts/0b827a0cc786faa26b6c7c3d6496a9f5/ai/run/@cf/black-forest-labs/flux-2-klein-4b",
+        "https://api.cloudflare.com/client/v4/accounts/0b827a0cc786faa26b6c7c3d6496a9f5/ai/run/@cf/black-forest-labs/flux-2-klein-9b",
       );
       expect(body).toBeInstanceOf(FormData);
       expect((body as FormData).get("prompt")).toContain("Adana");

@@ -400,7 +400,7 @@ jobs:
           # them domains are recorded but not provisioned at Cloudflare.
           CLOUDFLARE_SAAS_API_TOKEN: ${{ secrets.CLOUDFLARE_SAAS_API_TOKEN }}
           CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
-          # Menu AI photos via Cloudflare Workers AI (FLUX.2 klein 4B). Optional:
+          # Menu AI photos via Cloudflare Workers AI (FLUX.2 klein 9B). Optional:
           # without both, photos fall back to fal (FAL_KEY) or stay inert.
           CLOUDFLARE_AI_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

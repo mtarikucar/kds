@@ -16,9 +16,11 @@ import { MenuAiQuotaService } from "./menu-ai-quota.service";
 
 const FAL_QUEUE = "https://queue.fal.run";
 const CF_API = "https://api.cloudflare.com/client/v4";
-/** Workers AI FLUX.2 [klein] 4B (Apache 2.0): ~$0.0012 per 1024² image and
-    covered by the account's free 10k neurons/day (~96 images) first. */
-const CF_DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+/** Workers AI FLUX.2 [klein] 9B for one-off product photos: ~$0.015 per
+    1024² image (≈7/day inside the free 10k neurons). In side-by-side tests
+    (20 Dec) it drew Turkish dishes noticeably closer than the 4B model.
+    The 4B model (~$0.0012/image) is the cheap choice for bulk runs. */
+const CF_DEFAULT_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 const MAX_POLL_ATTEMPTS = 40; // ~20 min at 30s ticks → FAILED (timeout)
 
 /**
@@ -32,7 +34,7 @@ const MAX_POLL_ATTEMPTS = 40; // ~20 min at 30s ticks → FAILED (timeout)
  * finalises per kind. Committed outputs land on Product.image /
  * ingredientsImageUrl / videoUrl + the ProductImage library.
  *
- * PHOTO/FRAME prefer Cloudflare Workers AI when CLOUDFLARE_AI_API_TOKEN +
+ * PHOTO/FRAME prefer Cloudflare Workers AI (FLUX.2 klein 9B) when CLOUDFLARE_AI_API_TOKEN +
  * CLOUDFLARE_ACCOUNT_ID are set: generation is synchronous (a few seconds per
  * image), so the job finishes inline like the simulator. fal stays the
  * fallback for images and the only VIDEO provider.
