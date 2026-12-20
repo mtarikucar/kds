@@ -12,9 +12,9 @@ import axios from "axios";
  *                                   when that token carries these too.
  *   CLOUDFLARE_ACCOUNT_ID           the account that owns the registrations;
  *                                   defaults to the owner of CLOUDFLARE_ZONE_ID
- *   CLOUDFLARE_REGISTRAR_CONTACT    optional JSON registrant contact; when
- *                                   unset Cloudflare uses the account's
- *                                   default address-book entry
+ *   CLOUDFLARE_REGISTRAR_CONTACT    optional JSON registrant contact;
+ *                                   defaults to HUMMYTUMMY_REGISTRANT (never
+ *                                   the account's shared default entry)
  *
  * Registration is billable and non-refundable: it charges the account's
  * default payment method. Callers only register after the customer paid.
@@ -37,6 +37,23 @@ export interface RegistrationResult {
   expiresAt: Date | null;
   error: string | null;
 }
+
+/** Seller of record (refund-policy.tr.md), mail to the business inbox. */
+export const HUMMYTUMMY_REGISTRANT = {
+  email: "admin@hummytummy.com",
+  phone: "+90.8508407303",
+  postal_info: {
+    name: "Beyza Uçar",
+    organization: "HummyTummy",
+    address: {
+      street: "Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1",
+      city: "Ereğli",
+      state: "Konya",
+      postal_code: "42310",
+      country_code: "TR",
+    },
+  },
+} as const;
 
 @Injectable()
 export class CloudflareRegistrarClient {
@@ -159,15 +176,25 @@ export class CloudflareRegistrarClient {
     }));
   }
 
-  private contact(): Record<string, unknown> | undefined {
+  /**
+   * Registrant for every domain we register. Always sent explicitly: the
+   * Cloudflare account is shared with the owner's other businesses, whose
+   * default address-book entry must never end up on a HummyTummy domain.
+   * Defaults to the seller on HummyTummy's legal pages (tax certificate);
+   * CLOUDFLARE_REGISTRAR_CONTACT (JSON) overrides it.
+   */
+  private contact(): Record<string, unknown> {
     const raw = process.env.CLOUDFLARE_REGISTRAR_CONTACT;
-    if (!raw) return undefined;
-    try {
-      return { registrant: JSON.parse(raw) };
-    } catch {
-      this.log.warn("CLOUDFLARE_REGISTRAR_CONTACT is not valid JSON; ignored");
-      return undefined;
+    if (raw) {
+      try {
+        return { registrant: JSON.parse(raw) };
+      } catch {
+        this.log.warn(
+          "CLOUDFLARE_REGISTRAR_CONTACT is not valid JSON; ignored",
+        );
+      }
     }
+    return { registrant: HUMMYTUMMY_REGISTRANT };
   }
 
   private toResult(r: any): RegistrationResult {
@@ -192,7 +219,7 @@ export class CloudflareRegistrarClient {
         years: 1,
         auto_renew: true,
         privacy_mode: "redaction",
-        ...(contacts ? { contacts } : {}),
+        contacts,
       },
     );
     return this.toResult(result);
