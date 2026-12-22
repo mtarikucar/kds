@@ -1,4 +1,11 @@
-import { getTenantMidnight, getTenantDayBounds } from "./timezone.helper";
+import {
+  calendarDayRange,
+  getTenantDateKey,
+  getTenantDayBounds,
+  getTenantMidnight,
+  rangeEnd,
+  rangeStart,
+} from "./timezone.helper";
 
 /**
  * Long-tail spec for tenant-local day boundaries. The load-bearing
@@ -44,6 +51,34 @@ describe("timezone.helper", () => {
       const { start, end } = getTenantDayBounds("2026-06-14", "Europe/Istanbul");
       expect(start.toISOString()).toBe("2026-06-13T21:00:00.000Z");
       expect(end.toISOString()).toBe("2026-06-14T21:00:00.000Z");
+    });
+  });
+
+  describe("report windows", () => {
+    it.each([
+      ["Europe/Istanbul", "2026-12-21T21:00:00.000Z", "2026-12-22T20:59:59.999Z"],
+      ["America/New_York", "2026-12-22T05:00:00.000Z", "2026-12-23T04:59:59.999Z"],
+      ["Pacific/Auckland", "2026-12-21T11:00:00.000Z", "2026-12-22T10:59:59.999Z"],
+    ])("a bare day covers that whole day in %s", (tz, start, end) => {
+      expect(rangeStart("2026-12-22", tz).toISOString()).toBe(start);
+      expect(rangeEnd("2026-12-22", tz).toISOString()).toBe(end);
+      expect(getTenantDateKey(new Date(start), tz)).toBe("2026-12-22");
+      expect(getTenantDateKey(new Date(end), tz)).toBe("2026-12-22");
+      expect(
+        calendarDayRange({ start: new Date(start), end: new Date(end) }, tz),
+      ).toEqual({
+        gte: new Date("2026-12-22T00:00:00.000Z"),
+        lte: new Date("2026-12-22T23:59:59.999Z"),
+      });
+    });
+
+    it("returns an Invalid Date for garbage", () => {
+      expect(rangeStart("nope", "UTC").getTime()).toBeNaN();
+      expect(rangeEnd("2026-13-45", "UTC").getTime()).toBeNaN();
+    });
+
+    it("does not throw on an unknown timezone", () => {
+      expect(rangeStart("2026-12-22", "Not/AZone").getTime()).not.toBeNaN();
     });
   });
 });

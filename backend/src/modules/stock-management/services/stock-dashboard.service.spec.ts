@@ -34,6 +34,7 @@ describe('StockDashboardService.getMovementSummary (iter-95)', () => {
   beforeEach(() => {
     prisma = {
       ingredientMovement: { groupBy: jest.fn().mockResolvedValue([]) },
+      tenant: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Europe/Istanbul' }) },
     };
     stockAlerts = {} as any;
     svc = new StockDashboardService(prisma, stockAlerts);
@@ -70,6 +71,14 @@ describe('StockDashboardService.getMovementSummary (iter-95)', () => {
     expect(where.createdAt.lte).toEqual(new Date('2026-02-01T00:00:00Z'));
     expect(where.tenantId).toBe('t1');
     expect(where.branchId).toBe('b1');
+  });
+
+  it('covers whole restaurant-local days when the screen sends bare dates', async () => {
+    await svc.getMovementSummary(SCOPE, '2026-12-15', '2026-12-22');
+    expect(prisma.ingredientMovement.groupBy.mock.calls[0][0].where.createdAt).toEqual({
+      gte: new Date('2026-12-14T21:00:00.000Z'),
+      lte: new Date('2026-12-22T20:59:59.999Z'),
+    });
   });
 
   it('omits createdAt when no dates supplied but still fences by branch', async () => {
@@ -156,6 +165,7 @@ describe('StockDashboardService.getUsageVariance', () => {
     prisma = {
       ingredientMovement: { groupBy: jest.fn() },
       stockItem: { findMany: jest.fn() },
+      tenant: { findUnique: jest.fn().mockResolvedValue({ timezone: 'Europe/Istanbul' }) },
     };
     svc = new StockDashboardService(prisma, {} as any);
   });

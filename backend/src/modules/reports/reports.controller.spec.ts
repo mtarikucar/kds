@@ -3,7 +3,7 @@ import { ReportsService } from "./reports.service";
 
 /**
  * Long-tail forwarding spec for ReportsController. Load-bearing contracts:
- * ISO date query strings are parsed to Date (undefined when absent), the
+ * date query strings are forwarded untouched (undefined when absent), the
  * tenantId comes off req, branchId is threaded through, and the
  * top-products limit defaults to 10 when omitted.
  */
@@ -30,7 +30,7 @@ describe("ReportsController", () => {
     ctrl = new ReportsController(svc as unknown as ReportsService);
   });
 
-  it("getSalesSummary parses dates and forwards tenantId + branchId", async () => {
+  it("getSalesSummary forwards the raw date strings (the service owns the timezone) and forwards tenantId + branchId", async () => {
     await ctrl.getSalesSummary(req, {
       startDate: "2026-04-01",
       endDate: "2026-04-30",
@@ -39,8 +39,8 @@ describe("ReportsController", () => {
     const [tenantId, start, end, branchId] =
       svc.getSalesSummary.mock.calls[0];
     expect(tenantId).toBe("t1");
-    expect(start).toBeInstanceOf(Date);
-    expect(end).toBeInstanceOf(Date);
+    expect(start).toBe("2026-04-01");
+    expect(end).toBe("2026-04-30");
     expect(branchId).toBe("b1");
   });
 
@@ -65,11 +65,11 @@ describe("ReportsController", () => {
     expect(svc.getTopProducts.mock.calls[0][3]).toBe(25);
   });
 
-  it("getOrdersByHour parses the single date and threads branchId", async () => {
+  it("getOrdersByHour forwards the single date and threads branchId", async () => {
     await ctrl.getOrdersByHour(req, { date: "2026-04-15", branchId: "b2" });
     const [tenantId, date, branchId] = svc.getOrdersByHour.mock.calls[0];
     expect(tenantId).toBe("t1");
-    expect(date).toBeInstanceOf(Date);
+    expect(date).toBe("2026-04-15");
     expect(branchId).toBe("b2");
   });
 

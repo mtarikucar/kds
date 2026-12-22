@@ -135,6 +135,7 @@ describe("TenantProvisioningService", () => {
       const data = (prisma.tenant.create as jest.Mock).mock.calls[0][0].data;
       expect(data.countryCode).toBe("TR");
       expect(data.currency).toBe("TRY");
+      expect(data.timezone).toBe("Europe/Istanbul");
     });
 
     it("writes the command's countryCode and derives currency from the profile", async () => {
@@ -142,6 +143,7 @@ describe("TenantProvisioningService", () => {
       const data = (prisma.tenant.create as jest.Mock).mock.calls[0][0].data;
       expect(data.countryCode).toBe("UZ");
       expect(data.currency).toBe("UZS");
+      expect(data.timezone).toBe("Asia/Tashkent");
     });
 
     it("falls back to TR/TRY for an unrecognized countryCode rather than writing garbage", async () => {

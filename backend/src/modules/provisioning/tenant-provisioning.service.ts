@@ -168,6 +168,7 @@ export class TenantProvisioningService implements CoreProvisioningPort {
             subdomain,
             countryCode: countryProfile.code,
             currency: countryProfile.currency,
+            timezone: countryProfile.defaultTimezone,
             // v3.3.0 — provisioning no longer seeds featureOverrides.
             //
             // It used to mirror the plan's TRUE flags so PlanFeatureGuard's
@@ -202,7 +203,7 @@ export class TenantProvisioningService implements CoreProvisioningPort {
             tenantId: tenant.id,
             name: "Main",
             status: "active",
-            timezone: "UTC",
+            timezone: countryProfile.defaultTimezone,
             // The first branch is the tenant's Merkez/HQ (central-device home).
             isHeadquarters: true,
           },

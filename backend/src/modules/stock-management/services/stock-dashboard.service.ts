@@ -3,6 +3,11 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { StockAlertsService } from "./stock-alerts.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
+import {
+  getTenantTimezone,
+  rangeEnd,
+  rangeStart,
+} from "../../../common/helpers/timezone.helper";
 
 // Iter-95: same window cap reasoning as iter-92 (waste-logs +
 // ingredient-movements) and iter-89 (analytics). 366 days covers
@@ -12,6 +17,7 @@ const STOCK_DASHBOARD_MAX_RANGE_DAYS = 366;
 const MILLIS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function parseWindow(
+  timezone: string,
   startDate?: string,
   endDate?: string,
 ): { gte?: Date; lte?: Date } {
@@ -19,14 +25,14 @@ function parseWindow(
   let start: Date | undefined;
   let end: Date | undefined;
   if (startDate) {
-    start = new Date(startDate);
+    start = rangeStart(startDate, timezone);
     if (Number.isNaN(start.getTime())) {
       throw new BadRequestException("startDate must be a valid ISO-8601 date");
     }
     window.gte = start;
   }
   if (endDate) {
-    end = new Date(endDate);
+    end = rangeEnd(endDate, timezone);
     if (Number.isNaN(end.getTime())) {
       throw new BadRequestException("endDate must be a valid ISO-8601 date");
     }
@@ -212,7 +218,8 @@ export class StockDashboardService {
     endDate?: string,
   ) {
     const where: any = { ...branchScope(scope) };
-    const window = parseWindow(startDate, endDate);
+    const tz = await getTenantTimezone(this.prisma, scope.tenantId);
+    const window = parseWindow(tz, startDate, endDate);
     if (window.gte || window.lte) where.createdAt = window;
     where.type = {
       in: ["ORDER_DEDUCTION", "ORDER_REVERSAL", "WASTE", "COUNT_ADJUSTMENT"],
@@ -312,7 +319,8 @@ export class StockDashboardService {
     endDate?: string,
   ) {
     const where: any = { ...branchScope(scope) };
-    const window = parseWindow(startDate, endDate);
+    const tz = await getTenantTimezone(this.prisma, scope.tenantId);
+    const window = parseWindow(tz, startDate, endDate);
     if (window.gte || window.lte) where.createdAt = window;
 
     const byType = await this.prisma.ingredientMovement.groupBy({

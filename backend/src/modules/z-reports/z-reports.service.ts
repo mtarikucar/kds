@@ -11,6 +11,9 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { EmailService } from "../../common/services/email.service";
 import {
   getTenantDayBounds,
+  getTenantTimezone,
+  rangeEnd,
+  rangeStart,
   getTenantMidnight,
 } from "../../common/helpers/timezone.helper";
 import { CreateZReportDto } from "./dto/create-z-report.dto";
@@ -394,12 +397,16 @@ export class ZReportsService {
     const where: any = { ...branchScope(scope) };
 
     if (query.startDate || query.endDate) {
+      // Automatic reports are stamped with the local midnight of their day
+      // (21:00 UTC the day before in Istanbul), manual ones with 00:00 UTC;
+      // the local-day window holds both.
+      const tz = await getTenantTimezone(this.prisma, scope.tenantId);
       where.reportDate = {};
       if (query.startDate) {
-        where.reportDate.gte = new Date(query.startDate);
+        where.reportDate.gte = rangeStart(query.startDate, tz);
       }
       if (query.endDate) {
-        where.reportDate.lte = new Date(query.endDate);
+        where.reportDate.lte = rangeEnd(query.endDate, tz);
       }
     }
 

@@ -2,7 +2,13 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OrderStatus } from "../../common/constants/order-status.enum";
-import { getTenantMidnight } from "../../common/helpers/timezone.helper";
+import {
+  calendarDayRange,
+  getTenantDateKey,
+  getTenantTimezone,
+  rangeEnd,
+  rangeStart,
+} from "../../common/helpers/timezone.helper";
 import { toCsv } from "../../common/utils/csv.util";
 
 /**
@@ -20,6 +26,9 @@ import { toCsv } from "../../common/utils/csv.util";
  */
 const REPORT_MAX_WINDOW_DAYS = 366;
 const MILLIS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** `YYYY-MM-DD` (a restaurant-local day) or an exact instant. */
+type DateInput = string | Date;
 
 /**
  * Convert a Prisma Decimal to a JSON-safe number while preserving full
@@ -49,51 +58,22 @@ export class ReportsService {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * Look up the tenant timezone and compute today's [start, end) bounds in
-   * that TZ so a report for "today" means the restaurant's day, not the
-   * server pod's day. Defaults to UTC if the tenant has no timezone set.
+   * Resolve the report window in the tenant's timezone, so "today" means the
+   * restaurant's day, not the server pod's. A bare `YYYY-MM-DD` covers that
+   * whole local day on both ends; a Date or an ISO datetime is an exact
+   * instant. An omitted side defaults to today. `end` is inclusive.
    */
   private async getDateRange(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
   ) {
-    if (startDate && endDate) {
-      // Validate dates are sensible — Date constructed from a malformed
-      // ISO string is `Invalid Date` (getTime() → NaN), which would make
-      // every downstream gte/lte comparison return false silently.
-      if (
-        Number.isNaN(startDate.getTime()) ||
-        Number.isNaN(endDate.getTime())
-      ) {
-        throw new BadRequestException(
-          "startDate / endDate must be valid dates",
-        );
-      }
-      if (startDate > endDate) {
-        throw new BadRequestException(
-          "startDate must be before or equal to endDate",
-        );
-      }
-      const windowDays =
-        (endDate.getTime() - startDate.getTime()) / MILLIS_PER_DAY;
-      if (windowDays > REPORT_MAX_WINDOW_DAYS) {
-        throw new BadRequestException(
-          `Date range cannot exceed ${REPORT_MAX_WINDOW_DAYS} days. Split the report into smaller windows.`,
-        );
-      }
-      return { start: startDate, end: endDate };
-    }
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { timezone: true },
-    });
-    const tz = tenant?.timezone || "UTC";
-    const now = new Date();
-    const start = startDate ?? getTenantMidnight(now, tz);
-    const end =
-      endDate ??
-      getTenantMidnight(new Date(now.getTime() + MILLIS_PER_DAY), tz);
+    const tz = await getTenantTimezone(this.prisma, tenantId);
+    const today = getTenantDateKey(new Date(), tz);
+    const start = rangeStart(startDate ?? today, tz);
+    const end = rangeEnd(endDate ?? today, tz);
+    // A malformed string is an Invalid Date (getTime() → NaN), which would
+    // make every downstream gte/lte comparison return false silently.
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       throw new BadRequestException("startDate / endDate must be valid dates");
     }
@@ -102,8 +82,7 @@ export class ReportsService {
         "startDate must be before or equal to endDate",
       );
     }
-    // Apply the window cap on the RESOLVED pair too — otherwise passing only
-    // startDate (end defaults to now) bypasses the cap and unbounds the query.
+    // Cap the RESOLVED pair, so omitting one side can't unbound the query.
     if (
       (end.getTime() - start.getTime()) / MILLIS_PER_DAY >
       REPORT_MAX_WINDOW_DAYS
@@ -112,13 +91,13 @@ export class ReportsService {
         `Date range cannot exceed ${REPORT_MAX_WINDOW_DAYS} days. Split the report into smaller windows.`,
       );
     }
-    return { start, end };
+    return { start, end, tz };
   }
 
   async getSalesSummary(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
     opts?: { includeDailySales?: boolean },
   ) {
@@ -213,7 +192,7 @@ export class ReportsService {
         { salesCents: number; orders: number }
       >();
       paidOrders.forEach((order) => {
-        const dateKey = order.createdAt.toISOString().slice(0, 10);
+        const dateKey = getTenantDateKey(order.createdAt, dateRange.tz);
         const existing = dailyMap.get(dateKey) || { salesCents: 0, orders: 0 };
         existing.salesCents += decimalToCents(order.finalAmount);
         existing.orders += 1;
@@ -249,14 +228,16 @@ export class ReportsService {
    */
   async getSalesComparison(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
     const spanMs = dateRange.end.getTime() - dateRange.start.getTime();
-    const prevStart = new Date(dateRange.start.getTime() - spanMs);
-    const prevEnd = new Date(dateRange.start.getTime());
+    // Both ends are inclusive, so the previous window stops 1 ms short of this
+    // one; sharing the instant would count an order at midnight twice.
+    const prevEnd = new Date(dateRange.start.getTime() - 1);
+    const prevStart = new Date(prevEnd.getTime() - spanMs);
 
     const [cur, prev, curCogs, prevCogs] = await Promise.all([
       this.getSalesSummary(tenantId, dateRange.start, dateRange.end, branchId, {
@@ -303,8 +284,8 @@ export class ReportsService {
   /** Daily sales breakdown as a CSV string for accountant/spreadsheet export. */
   async getSalesSummaryCsv(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ): Promise<string> {
     const summary = await this.getSalesSummary(
@@ -333,8 +314,8 @@ export class ReportsService {
    */
   async getCogsReport(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -408,8 +389,8 @@ export class ReportsService {
    */
   async getMenuEngineering(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -539,8 +520,8 @@ export class ReportsService {
    */
   async getTipsReport(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -587,8 +568,8 @@ export class ReportsService {
    */
   async getTipDistribution(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
     poolOverride?: number,
   ) {
@@ -608,7 +589,7 @@ export class ReportsService {
       where: {
         tenantId,
         ...(branchId ? { branchId } : {}),
-        date: { gte: dateRange.start, lte: dateRange.end },
+        date: calendarDayRange(dateRange, dateRange.tz),
       },
       select: {
         totalWorkedMinutes: true,
@@ -671,21 +652,22 @@ export class ReportsService {
    */
   async getProfitAndLoss(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
+    const dateRange = await this.getDateRange(tenantId, startDate, endDate);
     const [sales, cogsReport] = await Promise.all([
-      this.getSalesSummary(tenantId, startDate, endDate, branchId, {
+      this.getSalesSummary(tenantId, dateRange.start, dateRange.end, branchId, {
         includeDailySales: false,
       }),
-      this.getCogsReport(tenantId, startDate, endDate, branchId),
+      this.getCogsReport(tenantId, dateRange.start, dateRange.end, branchId),
     ]);
 
     const expWhere: Prisma.ExpenseWhereInput = {
       tenantId,
       ...(branchId ? { branchId } : {}),
-      expenseDate: { gte: cogsReport.startDate, lte: cogsReport.endDate },
+      expenseDate: calendarDayRange(dateRange, dateRange.tz),
     };
     const expGroups = await this.prisma.expense.groupBy({
       by: ["category"],
@@ -733,8 +715,8 @@ export class ReportsService {
    */
   async getLaborReport(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -744,7 +726,7 @@ export class ReportsService {
       where: {
         tenantId,
         ...branchScope,
-        date: { gte: dateRange.start, lte: dateRange.end },
+        date: calendarDayRange(dateRange, dateRange.tz),
       },
       select: {
         totalWorkedMinutes: true,
@@ -915,7 +897,11 @@ export class ReportsService {
    * Consolidated P&L across every branch — one P&L per branch plus a rolled-up
    * total, for the multi-branch operator. Branch P&Ls run in parallel.
    */
-  async getConsolidatedPnl(tenantId: string, startDate?: Date, endDate?: Date) {
+  async getConsolidatedPnl(
+    tenantId: string,
+    startDate?: DateInput,
+    endDate?: DateInput,
+  ) {
     const branches = await this.prisma.branch.findMany({
       where: { tenantId },
       select: { id: true, name: true },
@@ -977,8 +963,8 @@ export class ReportsService {
 
   async getTopProducts(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     limit: number = 10,
     branchId?: string,
   ) {
@@ -1055,8 +1041,8 @@ export class ReportsService {
 
   async getPaymentMethodBreakdown(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -1095,22 +1081,15 @@ export class ReportsService {
     };
   }
 
-  async getOrdersByHour(tenantId: string, date?: Date, branchId?: string) {
+  async getOrdersByHour(tenantId: string, date?: DateInput, branchId?: string) {
     // Day boundaries and the hour-of-day grouping below must use the
     // tenant's timezone, not the server pod's. Otherwise an Istanbul
     // tenant on a UTC pod loses the 21:00-23:59 hour of orders to "the
     // next day" and sees peaks shifted by 3 slots in the chart.
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { timezone: true },
-    });
-    const tz = tenant?.timezone || "UTC";
-    const anchor = date ?? new Date();
-    const targetDate = getTenantMidnight(anchor, tz);
-    const endDate = getTenantMidnight(
-      new Date(anchor.getTime() + 24 * 60 * 60 * 1000),
-      tz,
-    );
+    const tz = await getTenantTimezone(this.prisma, tenantId);
+    const day = getTenantDateKey(rangeStart(date ?? new Date(), tz), tz);
+    const targetDate = rangeStart(day, tz);
+    const endDate = rangeEnd(day, tz);
     const branchScope = branchId ? { branchId } : {};
 
     const orders = await this.prisma.order.findMany({
@@ -1120,7 +1099,7 @@ export class ReportsService {
         status: OrderStatus.PAID,
         createdAt: {
           gte: targetDate,
-          lt: endDate,
+          lte: endDate,
         },
       },
       select: {
@@ -1166,8 +1145,8 @@ export class ReportsService {
    */
   async getCustomerAnalytics(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
@@ -1387,8 +1366,8 @@ export class ReportsService {
    */
   async getStaffPerformance(
     tenantId: string,
-    startDate?: Date,
-    endDate?: Date,
+    startDate?: DateInput,
+    endDate?: DateInput,
     branchId?: string,
   ) {
     const dateRange = await this.getDateRange(tenantId, startDate, endDate);
