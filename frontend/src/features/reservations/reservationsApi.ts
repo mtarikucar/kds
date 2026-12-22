@@ -11,6 +11,7 @@ import type {
   UpdateReservationDto,
   UpdateReservationSettingsDto,
 } from '../../types';
+import { isLocalId } from '../../lib/offline/localOrder';
 
 interface PaginatedResponse<T> {
   data: T[];
@@ -452,7 +453,8 @@ export const useDepositCandidates = (orderId: string | null | undefined, enabled
       );
       return response.data;
     },
-    enabled: !!orderId && enabled,
+    // An order still waiting on this device is unknown to the server.
+    enabled: !!orderId && !isLocalId(orderId) && enabled,
     staleTime: 10_000,
   });
 

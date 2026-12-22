@@ -202,12 +202,14 @@ describe('OrdersService — line-item pricing / totals / tax (characterization)'
     };
 
     beforeEach(() => {
-      // findOne (pre-tx) + the in-tx editable count.
+      // findOne (pre-tx) + the re-read under the row lock.
       prisma.order.findFirst.mockResolvedValue(existingOrder as any);
-      (prisma.order.count as any).mockResolvedValue(1);
-      (prisma.orderItemPayment.count as any).mockResolvedValue(0);
+      (prisma.orderItemPayment.findMany as any).mockResolvedValue([]);
       (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
       prisma.modifier.findMany.mockResolvedValue([modX] as any);
+      prisma.productModifierGroup.findMany.mockResolvedValue([
+        { productId: 'p-A', groupId: 'g-1' },
+      ] as any);
       prisma.orderItem.deleteMany.mockResolvedValue({ count: 0 } as any);
       (prisma.order.update as any).mockImplementation(async ({ data }: any) => ({
         id: 'order-1',
@@ -227,7 +229,9 @@ describe('OrdersService — line-item pricing / totals / tax (characterization)'
       } as any);
 
       const data = (prisma.order.update as jest.Mock).mock.calls[0][0].data;
-      const items = data.orderItems.create;
+      const items = (prisma.orderItem.create as jest.Mock).mock.calls.map(
+        ([arg]) => arg.data,
+      );
       expect(items[0].subtotal).toBe(70);
       expect(items[0].modifierTotal).toBe(5);
       expect(items[0].taxAmount).toBe(realTax.extractTax(70, 18).taxAmount);

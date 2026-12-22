@@ -16,6 +16,7 @@ import Modal from '../ui/Modal';
 import Spinner from '../ui/Spinner';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../hooks/useFormatDate';
+import { paymentMethodLabel } from '../../lib/mealCards';
 import {
   FileText,
   Download,
@@ -28,11 +29,12 @@ import {
   ShoppingCart,
   CreditCard,
   Banknote,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const ZReportsSection = () => {
-  const { t } = useTranslation(['reports', 'common', 'personnel']);
+  const { t } = useTranslation(['reports', 'common', 'personnel', 'pos']);
   const queryClient = useQueryClient();
   const formatCurrency = useFormatCurrency();
   const { formatDate } = useFormatDate();
@@ -378,6 +380,27 @@ const ZReportsSection = () => {
                   </div>
                   <span className="font-medium">{formatCurrency(selectedReport.digitalPayments)}</span>
                 </div>
+                {Number(selectedReport.mealCardPayments ?? 0) > 0 && (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <div className="flex items-center gap-2">
+                        <UtensilsCrossed className="w-4 h-4 text-orange-600" />
+                        <span className="text-slate-600">{t('zReports.mealCards')}</span>
+                      </div>
+                      <span className="font-medium">
+                        {formatCurrency(Number(selectedReport.mealCardPayments))}
+                      </span>
+                    </div>
+                    {(selectedReport.mealCardBreakdown ?? []).map((line) => (
+                      <div key={line.method} className="flex justify-between pl-6 text-sm text-slate-500">
+                        <span>
+                          {paymentMethodLabel(line.method, t)} ({line.count})
+                        </span>
+                        <span>{formatCurrency(Number(line.amount))}</span>
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
             </div>
 

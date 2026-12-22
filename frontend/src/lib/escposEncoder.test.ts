@@ -32,6 +32,21 @@ describe('escposEncoder', () => {
     expect(text).toContain('TOPLAM');
   });
 
+  it('names the meal card and lists what was paid before', () => {
+    const text = ascii(
+      encodeReceipt({
+        ...receipt,
+        payment: {
+          ...receipt.payment,
+          method: 'CASH',
+          earlier: [{ method: 'MULTINET', amount: '20.00' }],
+        },
+      }),
+    );
+    expect(text).toMatch(/Multinet +20,00 TL/);
+    expect(text).toContain('Nakit');
+  });
+
   it('fits 58mm paper (32 columns)', () => {
     const text = ascii(encodeReceipt(receipt, '58mm'));
     expect(text).toContain('-'.repeat(32));

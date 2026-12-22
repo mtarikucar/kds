@@ -55,6 +55,15 @@ describe('branchScopeStore', () => {
       expect(useBranchScopeStore.getState().branchId).toBe('b-2');
     });
 
+    it('keeps the branch an owner switched to when the profile refreshes', () => {
+      const owner = makeUser({ role: UserRole.ADMIN, allowedBranchIds: [], primaryBranchId: 'b-1' });
+      const store = useBranchScopeStore.getState();
+      store.hydrateFromUser(owner);
+      store.setBranchId('b-2');
+      store.hydrateFromUser({ ...owner });
+      expect(useBranchScopeStore.getState().branchId).toBe('b-2');
+    });
+
     it('falls back to primaryBranchId when the prior selection is no longer allowed', () => {
       const store = useBranchScopeStore.getState();
       store.hydrateFromUser(makeUser({})); // allowed [b-1,b-2], → b-1

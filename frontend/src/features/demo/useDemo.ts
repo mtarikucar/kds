@@ -8,6 +8,7 @@ import { getApiErrorMessage } from '../../lib/api-error';
 import { useAuthStore } from '../../store/authStore';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { User } from '../../types';
+import { resetEntry } from '../arrival/arrivalStore';
 
 interface DemoSessionResponse {
   accessToken: string;
@@ -49,6 +50,10 @@ export function useEnterDemo() {
       );
       useAuthStore.getState().enterDemo(data.user, data.accessToken);
       useBranchScopeStore.getState().hydrateFromUser(data.user);
+      // Straight to the main branch: a visitor should not have to pick one of
+      // the demo's branches before seeing anything.
+      if (data.user.primaryBranchId) useBranchScopeStore.getState().setBranchId(data.user.primaryBranchId);
+      resetEntry();
       queryClient.clear();
       goDashboard(opts.replace);
       toast.success(

@@ -90,3 +90,29 @@ describe('offline outbox', () => {
     expect(useOutboxStore.getState().nextOfflineNumber()).toBe('ÇD-2');
   });
 });
+
+describe('foldUpdate', () => {
+  const edit = (body: Record<string, unknown>) => ({
+    kind: 'updateOrder' as const,
+    method: 'patch' as const,
+    url: '/orders/o1',
+    body,
+    branchId: null,
+  });
+
+  it('joins a second edit to the one still waiting, keeping its first starting rows', () => {
+    const s = useOutboxStore.getState();
+    s.enqueue(edit({ items: [1], baseItems: ['old'], notes: 'x' }));
+    expect(s.foldUpdate('/orders/o1', { items: [1, 2], baseItems: ['new'] })).toBe(true);
+    const { entries } = useOutboxStore.getState();
+    expect(entries).toHaveLength(1);
+    expect(entries[0].body).toEqual({ items: [1, 2], baseItems: ['old'], notes: 'x' });
+  });
+
+  it('does not move an edit in front of a payment made in between', () => {
+    const s = useOutboxStore.getState();
+    s.enqueue(edit({ items: [1] }));
+    s.enqueue({ kind: 'createPayment', method: 'post', url: '/orders/o1/payments', body: { amount: 5 }, branchId: null });
+    expect(s.foldUpdate('/orders/o1', { items: [1, 2] })).toBe(false);
+  });
+});

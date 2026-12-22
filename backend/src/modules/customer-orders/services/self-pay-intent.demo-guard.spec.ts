@@ -16,7 +16,6 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
   const TENANT_ID = "tenant-demo";
 
   let prisma: any;
-  let paymentsService: any;
   let paytrAdapter: { getIframeToken: jest.Mock };
   let customerSessionService: { requireSession: jest.Mock };
   let config: { get: jest.Mock };
@@ -36,9 +35,6 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
       order: { findMany: jest.fn() },
       pendingSelfPayment: { findFirst: jest.fn(), update: jest.fn() },
       $transaction: jest.fn(),
-    };
-    paymentsService = {
-      derivePerUnitNet: jest.fn(),
     };
     paytrAdapter = { getIframeToken: jest.fn() };
     customerSessionService = {
@@ -61,7 +57,6 @@ describe("SelfPayIntentService.createPayIntent demo-tenant block", () => {
     merchantGateway = { load: jest.fn().mockResolvedValue(null) };
     intentService = new SelfPayIntentService(
       prisma,
-      paymentsService,
       paytrAdapter as any,
       customerSessionService as any,
       config as any,

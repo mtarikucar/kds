@@ -104,7 +104,7 @@ describe("OrdersService — course firing (marş)", () => {
   it("refuses when nothing is held, and on a closed order", async () => {
     prisma.order.findFirst.mockResolvedValueOnce({ id: "o1", status: "PENDING" } as any);
     prisma.orderItem.findMany.mockResolvedValue([] as any);
-    await expect(service.fireHeldItems(scope, "o1")).rejects.toThrow(/No held items/);
+    await expect(service.fireHeldItems(scope, "o1")).rejects.toThrow(/bekleyen ürün yok/);
 
     prisma.order.findFirst.mockResolvedValueOnce({ id: "o1", status: "PAID" } as any);
     await expect(service.fireHeldItems(scope, "o1")).rejects.toThrow(BadRequestException);

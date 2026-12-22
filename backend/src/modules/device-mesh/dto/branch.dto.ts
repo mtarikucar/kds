@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   IsIn,
+  IsLatitude,
+  IsLongitude,
   IsObject,
   IsOptional,
   IsString,
@@ -103,6 +105,24 @@ export class UpdateBranchDto {
   @IsOptional()
   @IsObject()
   address?: Record<string, unknown>;
+
+  @ApiPropertyOptional({
+    description: "Latitude in degrees; null clears the location",
+    nullable: true,
+    type: Number,
+  })
+  @IsOptional()
+  @IsLatitude()
+  latitude?: number | null;
+
+  @ApiPropertyOptional({
+    description: "Longitude in degrees; null clears the location",
+    nullable: true,
+    type: Number,
+  })
+  @IsOptional()
+  @IsLongitude()
+  longitude?: number | null;
 
   @ApiPropertyOptional({ enum: ["active", "suspended", "archived"] })
   @IsOptional()

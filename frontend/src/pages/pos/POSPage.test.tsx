@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { toast } from 'sonner';
+import { useState } from 'react';
 
 /**
  * Specs for POSPage — the register orchestrator. Its heavy lifting lives
@@ -17,6 +18,7 @@ import { toast } from 'sonner';
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useHref: (to: string) => to,
+  useSearchParams: () => [new URLSearchParams(), () => {}],
 }));
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
 vi.mock('../../components/stampCard/StampCardTillButton', () => ({ default: () => null }));
@@ -24,8 +26,10 @@ vi.mock('../../components/stampCard/StampCardTillButton', () => ({ default: () =
 // can open the modal the way a cashier does.
 vi.mock('../../components/pos/DeliveryDetailsForm', () => ({ default: () => null }));
 vi.mock('../../components/pos/OrderCart', () => ({
-  default: ({ onProgressivePay }: any) => (
+  default: ({ onProgressivePay, onCheckout, onCreateOrder }: any) => (
     <div data-testid="order-cart">
+      <button data-testid="cart-checkout" onClick={onCheckout} />
+      <button data-testid="cart-save" onClick={onCreateOrder} />
       {onProgressivePay && (
         <button data-testid="open-progressive" onClick={onProgressivePay} />
       )}
@@ -35,11 +39,23 @@ vi.mock('../../components/pos/OrderCart', () => ({
 // PaymentModal: expose onConfirm so the terminal-flow spec can fire a CARD
 // payment (the stub renders regardless of isOpen — POSPage mounts it always).
 vi.mock('../../components/pos/PaymentModal', () => ({
-  default: ({ onConfirm }: any) => (
-    <button
-      data-testid="pay-card-confirm"
-      onClick={() => onConfirm({ method: 'CARD' })}
-    />
+  default: ({ onConfirm, isOpen, isLoading }: any) => (
+    <>
+      <button
+        data-testid="pay-card-confirm"
+        data-open={isOpen}
+        data-loading={isLoading}
+        onClick={() => onConfirm({ method: 'CARD' })}
+      />
+      <button
+        data-testid="pay-meal-part"
+        onClick={() => onConfirm({ method: 'MULTINET', amount: 25 })}
+      />
+      <button
+        data-testid="pay-meal-over"
+        onClick={() => onConfirm({ method: 'MULTINET', amount: 999 })}
+      />
+    </>
   ),
 }));
 vi.mock('../../components/pos/ProductOptionsModal', () => ({ default: () => null }));
@@ -126,6 +142,12 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 
 // --- feature hooks: inert defaults --------------------------------------
 let tablesResult: any;
+let ordersResult: any[] | undefined;
+const refetchOrdersMock = vi.fn(async () => ({ data: ordersResult ?? [] }));
+const createOrderMock = vi.fn();
+const updateOrderMock = vi.fn();
+const createPaymentMock = vi.fn();
+const closeOrderMock = vi.fn();
 // Transfer resolves synchronously so the transfer spec can drive the
 // onSuccess reset path (view back to table-selection).
 const transferTableOrdersMock = vi.fn(
@@ -133,18 +155,27 @@ const transferTableOrdersMock = vi.fn(
 );
 vi.mock('../../features/orders/ordersApi', () => {
   const mutation = () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false });
+  const noOrders: unknown[] = [];
   return {
-    useCreateOrder: mutation,
-    useUpdateOrder: mutation,
+    useCreateOrder: () => ({ mutate: createOrderMock, isPending: false }),
+    useUpdateOrder: () => ({ mutate: updateOrderMock, isPending: false }),
     useFireHeldItems: mutation,
-    useOrders: () => ({ data: [], isLoading: false }),
+    useCancelOrder: mutation,
+    useCloseOrder: () => ({ mutate: closeOrderMock, isPending: false }),
+    useRefundPayment: mutation,
+    useOrder: () => ({ data: undefined, refetch: vi.fn().mockResolvedValue({ data: undefined }) }),
+    useOrders: () => ({
+      data: ordersResult ?? noOrders,
+      isLoading: false,
+      refetch: refetchOrdersMock,
+    }),
     useTransferTableOrders: () => ({
       mutate: transferTableOrdersMock,
       isPending: false,
     }),
     useSplitBill: mutation,
     useGroupBillSummary: () => ({ data: null }),
-    useCreatePayment: mutation,
+    useCreatePayment: () => ({ mutate: createPaymentMock, isPending: false }),
     usePendingOrders: () => ({ data: [] }),
     useWaiterRequests: () => ({ data: [] }),
     useBillRequests: () => ({ data: [] }),
@@ -160,6 +191,9 @@ vi.mock('../../features/tables/tablesApi', () => {
     useUnmergeAll: mutation,
   };
 });
+vi.mock('../../hooks/useCountryProfile', () => ({
+  useCountryProfile: () => ({ countryCode: 'TR' }),
+}));
 vi.mock('../../features/pos/posApi', () => ({
   useGetPosSettings: () => ({ data: { enableTablelessMode: false } }),
 }));
@@ -168,9 +202,13 @@ vi.mock('../../features/hotelPms/hotelPmsApi', () => ({
 }));
 vi.mock('../../features/pos/usePosSocket', () => ({ usePosSocket: () => ({ isConnected: true }) }));
 
+let startCart: any[] = [];
 // --- local hooks ---------------------------------------------------------
 vi.mock('./useCartPersistence', () => ({
-  useCartPersistence: () => ({ cartItems: [], setCartItems: vi.fn() }),
+  useCartPersistence: () => {
+    const [cartItems, setCartItems] = useState<any[]>(startCart);
+    return { cartItems, setCartItems };
+  },
 }));
 vi.mock('./usePosTourSync', () => ({ usePosTourSync: () => {} }));
 
@@ -179,6 +217,9 @@ const handleSelectTable = vi.fn();
 // state setters (setCurrentOrderId/-Amount), which the terminal-flow spec uses
 // to put the page into a payable state without driving the whole cart UI.
 let tableSelectionArgs: any;
+let billDirty = false;
+const adoptSavedMock = vi.fn();
+const releaseBillMock = vi.fn();
 vi.mock('./useTableSelection', () => ({
   useTableSelection: (args: any) => {
     tableSelectionArgs = args;
@@ -187,7 +228,14 @@ vi.mock('./useTableSelection', () => ({
       handleReservationSeated: vi.fn(),
       handleManualLockOverride: vi.fn(),
       handleBackToTables: vi.fn(),
-      handleTakeawayMode: vi.fn(),
+      handleTakeawayMode: vi.fn(() => true),
+      base: null,
+      dirty: billDirty,
+      adoptSaved: adoptSavedMock,
+      revertChanges: vi.fn(),
+      selectBill: vi.fn(),
+      startNewBill: vi.fn(),
+      releaseBill: releaseBillMock,
     };
   },
 }));
@@ -204,6 +252,9 @@ import POSPage from './POSPage';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  startCart = [];
+  ordersResult = undefined;
+  billDirty = false;
   activeTerminalResult = { data: { active: false } };
   tablesResult = {
     data: [
@@ -405,5 +456,149 @@ describe('POSPage — terminal charge retry safety', () => {
     // The retry proceeds — the backend START guard is the hard stop for a
     // still-live duplicate (it 409s), surfaced through the same ERROR path.
     expect(startTerminalChargeMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Saving and paying: what the cashier pays is the saved bill, once, and a
+ * failed attempt can be repeated without ordering or charging twice.
+ */
+describe('POSPage — saving and paying a bill', () => {
+  const soup = { id: 'soup', name: 'Soup', price: 40, quantity: 1 };
+  const bill = (over: object = {}) => ({
+    id: 'o-1',
+    orderNumber: 'A-1',
+    status: 'PENDING',
+    finalAmount: 40,
+    payments: [],
+    orderItems: [],
+    ...over,
+  });
+  const openBill = () => {
+    enterOrderViewWithTable();
+    act(() => tableSelectionArgs.order.setCurrentOrderId('o-1'));
+  };
+  const click = async (id: string) => {
+    await act(async () => {
+      fireEvent.click(screen.getByTestId(id));
+    });
+  };
+
+  it('repeats a failed save under the same key and takes a new one after success', async () => {
+    startCart = [soup];
+    render(<POSPage />);
+    enterOrderViewWithTable();
+    await click('cart-save');
+    await click('cart-save');
+    const [first, second] = createOrderMock.mock.calls;
+    expect(second[0].idempotencyKey).toBe(first[0].idempotencyKey);
+
+    act(() => second[1].onSuccess(bill()));
+    expect(adoptSavedMock).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'o-1' }),
+      expect.objectContaining({ cart: [soup] }),
+    );
+    await click('cart-save');
+    expect(createOrderMock.mock.calls[2][0].idempotencyKey).not.toBe(first[0].idempotencyKey);
+  });
+
+  it('opens the payment of an unchanged bill without saving it again', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('cart-checkout');
+    expect(updateOrderMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('true');
+  });
+
+  it('saves a changed bill first, then asks for payment', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    billDirty = true;
+    render(<POSPage />);
+    openBill();
+    await click('cart-checkout');
+    expect(updateOrderMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('false');
+    act(() => updateOrderMock.mock.calls[0][1].onSuccess(bill()));
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('true');
+  });
+
+  it('closes a bill that owes nothing instead of asking for 0', async () => {
+    startCart = [soup];
+    ordersResult = [bill({ finalAmount: 0 })];
+    render(<POSPage />);
+    openBill();
+    await click('cart-checkout');
+    expect(closeOrderMock).toHaveBeenCalledWith('o-1', expect.anything());
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('false');
+  });
+
+  it('will not split a bill with unsaved changes', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    billDirty = true;
+    render(<POSPage />);
+    openBill();
+    await click('open-progressive');
+    expect(toast.error).toHaveBeenCalledWith('updateOrderBeforePayment');
+    expect(screen.queryByTestId('progressive-modal')).not.toBeInTheDocument();
+  });
+
+  it('charges only what is still owed and leaves the table when it is all paid', async () => {
+    startCart = [soup];
+    ordersResult = [
+      bill({ finalAmount: 100, payments: [{ id: 'p-0', method: 'CASH', status: 'COMPLETED', amount: 30 }] }),
+    ];
+    render(<POSPage />);
+    openBill();
+    await click('pay-card-confirm');
+    expect(createPaymentMock.mock.calls[0][0]).toMatchObject({ orderId: 'o-1', amount: 70 });
+
+    ordersResult = [];
+    await act(async () => createPaymentMock.mock.calls[0][1].onSuccess({ id: 'p-1', method: 'CASH', amount: 1 }));
+    expect(releaseBillMock).toHaveBeenCalled();
+    expect(screen.getByText('tableSelection.title')).toBeInTheDocument();
+  });
+
+  it('stays on the bill while part of it is still owed', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('pay-card-confirm');
+    await act(async () => createPaymentMock.mock.calls[0][1].onSuccess({ id: 'p-1', method: 'CASH', amount: 1 }));
+    expect(toast.success).toHaveBeenCalledWith('bills.partPaid');
+    expect(releaseBillMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('tableSelection.title')).not.toBeInTheDocument();
+  });
+
+  it('a meal card that covers part of the bill leaves the payment open for the rest', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('cart-checkout');
+    await click('pay-meal-part');
+    expect(createPaymentMock.mock.calls[0][0]).toMatchObject({
+      orderId: 'o-1',
+      method: 'MULTINET',
+      amount: 25,
+      partial: true,
+    });
+    await act(async () => createPaymentMock.mock.calls[0][1].onSuccess({ id: 'p-1' }));
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('true');
+    expect(screen.getByTestId('pay-card-confirm').dataset.loading).toBe('false');
+    expect(releaseBillMock).not.toHaveBeenCalled();
+  });
+
+  it('never takes more than the bill from a meal card', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('pay-meal-over');
+    expect(createPaymentMock.mock.calls[0][0]).toMatchObject({ amount: 40, partial: false });
   });
 });

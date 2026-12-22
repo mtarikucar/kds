@@ -130,6 +130,11 @@ export enum ErrorCode {
   DOMAIN_TOO_LONG = "DOMAIN_TOO_LONG",
   DOMAIN_TAKEN = "DOMAIN_TAKEN",
   DOMAIN_LIMIT = "DOMAIN_LIMIT",
+  // Menu import: neither AI provider answered / the picture or source did
+  // not yield a menu.
+  MENU_AI_UNAVAILABLE = "MENU_AI_UNAVAILABLE",
+  MENU_PHOTO_UNREADABLE = "MENU_PHOTO_UNREADABLE",
+  MENU_SOURCE_UNREADABLE = "MENU_SOURCE_UNREADABLE",
   PUSH_DAILY_LIMIT = "PUSH_DAILY_LIMIT",
   // A COMBO product with no groups defined — a menu-setup fault the diner
   // can do nothing about except tell staff.

@@ -11,8 +11,8 @@
  * price it is KDV-inclusive. One-time products (credits, services) have no
  * monthly price.
  *
- * Pure, framework-free; mirrored in frontend/src/lib/monthlyPrice.ts and
- * landing/src/lib/monthlyPrice.ts (scripts/check-contract-drift.mjs keeps the
+ * Pure, framework-free; mirrored in frontend/src/lib/monthlyPrice.ts
+ * (scripts/check-contract-drift.mjs keeps the
  * constants in step).
  */
 

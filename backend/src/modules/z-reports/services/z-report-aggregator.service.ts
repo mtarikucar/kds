@@ -1,5 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import {
+  MEAL_VOUCHER_METHODS,
+  isMealVoucher,
+} from "../../../common/constants/order-status.enum";
 
 /**
  * Pure Z-Report aggregation / number-crunching, extracted VERBATIM from
@@ -97,6 +101,9 @@ export interface ZReportTotals {
   cardPayments: Prisma.Decimal;
   cardPaymentCount: number;
   digitalPayments: Prisma.Decimal;
+  mealCardPayments: Prisma.Decimal;
+  mealCardPaymentCount: number;
+  mealCardBreakdown: Array<{ method: string; amount: number; count: number }>;
   digitalPaymentCount: number;
 
   dineInSales: Prisma.Decimal;
@@ -205,6 +212,22 @@ export class ZReportAggregator {
     );
     const digitalPayments = decSum(digitalPaymentsList, (p) => p.amount);
     const digitalPaymentCount = digitalPaymentsList.length;
+
+    // Yemek kartları, in total and per card: the owner checks each one
+    // against that company's own statement.
+    const mealCardList = allPayments.filter((p) => isMealVoucher(p.method));
+    const mealCardPayments = decSum(mealCardList, (p) => p.amount);
+    const mealCardPaymentCount = mealCardList.length;
+    const mealCardBreakdown = MEAL_VOUCHER_METHODS.map((method) => {
+      const own = mealCardList.filter((p) => p.method === method);
+      return {
+        method: method as string,
+        amount: decSum(own, (p) => p.amount)
+          .toDecimalPlaces(2)
+          .toNumber(),
+        count: own.length,
+      };
+    }).filter((m) => m.count > 0);
 
     // Calculate refunds
     const refundedPayments = orders
@@ -419,6 +442,9 @@ export class ZReportAggregator {
       cardPaymentCount,
       digitalPayments,
       digitalPaymentCount,
+      mealCardPayments,
+      mealCardPaymentCount,
+      mealCardBreakdown,
 
       dineInSales,
       dineInOrders: dineInOrders.length,

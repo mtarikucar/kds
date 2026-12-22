@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { isMealVoucher } from "../../../common/constants/order-status.enum";
 
 /**
  * Pure GMP-3 fiscal-line arithmetic, shared by the standalone yazarkasa fiş
@@ -101,4 +102,67 @@ export function buildFiscalLines(
   );
 
   return { lines, netCents };
+}
+
+/**
+ * The same lines without the share paid by meal card, which gets no fiş (the
+ * card company is invoiced for it). `mealUnits[i]` is how many units of line i
+ * were paid by meal card item by item; the rest of the meal-card money is
+ * taken off the lines in proportion. Lines come back as one piece each, since
+ * a reduced amount need not divide by the quantity; they add up to exactly
+ * `netCents - mealCents`.
+ */
+export function withoutMealCardShare(
+  lines: BuiltFiscalLine[],
+  mealCents: number,
+  mealUnits: number[] = [],
+): { lines: BuiltFiscalLine[]; netCents: number } {
+  const net = lines.map((l) => l.qty * l.unitPriceCents - l.discountCents);
+  const total = net.reduce((a, b) => a + b, 0);
+  if (mealCents <= 0) return { lines, netCents: total };
+  const target = Math.max(0, total - mealCents);
+  const open = net.map((v, i) =>
+    Math.round(
+      (v * Math.max(0, lines[i].qty - (mealUnits[i] ?? 0))) / lines[i].qty,
+    ),
+  );
+  const enough = open.reduce((a, b) => a + b, 0) >= target;
+  const share = apportionDiscount(enough ? open : net, target);
+  return {
+    netCents: target,
+    lines: lines
+      .map((l, i) => ({
+        ...l,
+        qty: 1,
+        unitPriceCents: share[i],
+        discountCents: 0,
+      }))
+      .filter((l) => l.unitPriceCents > 0),
+  };
+}
+
+/** What meal cards paid on a bill: the money, and the units of each item. */
+export function mealCardShare(
+  payments: Array<{
+    id: string;
+    method: string;
+    status: string;
+    amount: Numeric;
+  }>,
+  items: Array<{
+    orderItemPayments?: Array<{ paymentId: string; quantity: number }>;
+  }>,
+): { cents: number; units: number[] } {
+  const meal = payments.filter(
+    (p) => p.status === "COMPLETED" && isMealVoucher(p.method),
+  );
+  const ids = new Set(meal.map((p) => p.id));
+  return {
+    cents: meal.reduce((s, p) => s + Math.round(Number(p.amount) * 100), 0),
+    units: items.map((it) =>
+      (it.orderItemPayments ?? [])
+        .filter((a) => ids.has(a.paymentId))
+        .reduce((s, a) => s + a.quantity, 0),
+    ),
+  };
 }

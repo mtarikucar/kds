@@ -109,9 +109,8 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
       kdsGateway as any,
     );
     wireTransaction();
-    // Default: no conflicting self-pay intent. findFirst (used by the
-    // guard) and findMany (used by payByItems) both empty.
-    (prisma.pendingSelfPayment.findFirst as unknown as jest.Mock).mockResolvedValue(null);
+    // Default: no recorded payments, no conflicting self-pay intent.
+    (prisma.payment.findMany as unknown as jest.Mock).mockResolvedValue([]);
     (prisma.pendingSelfPayment.findMany as unknown as jest.Mock).mockResolvedValue([]);
   });
 
@@ -154,7 +153,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
       );
 
       // Self-pay guard was consulted inside the tx.
-      expect(prisma.pendingSelfPayment.findFirst).toHaveBeenCalled();
+      expect(prisma.pendingSelfPayment.findMany).toHaveBeenCalled();
       // Payment row written with COMPLETED + branch derived from order.
       expect(prisma.payment.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -298,10 +297,10 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         _sum: { amount: new Prisma.Decimal('0') },
       });
       // A non-expired PENDING intent references THIS order.
-      (prisma.pendingSelfPayment.findFirst as unknown as jest.Mock).mockResolvedValue({
+      (prisma.pendingSelfPayment.findMany as unknown as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: ORDER_ID }],
         expiresAt: new Date(Date.now() + 60_000),
-      });
+      }]);
 
       await expect(
         svc.create(
@@ -322,10 +321,10 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         .mockResolvedValueOnce({
           _sum: { amount: new Prisma.Decimal('100.00') },
         });
-      (prisma.pendingSelfPayment.findFirst as unknown as jest.Mock).mockResolvedValue({
+      (prisma.pendingSelfPayment.findMany as unknown as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: 'some-other-order' }],
         expiresAt: new Date(Date.now() + 60_000),
-      });
+      }]);
       (prisma.payment.create as unknown as jest.Mock).mockResolvedValue({
         id: 'payment-ok',
         orderId: ORDER_ID,
@@ -357,7 +356,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
 
       await expect(
         svc.create(ORDER_ID, { amount: 100.0, method: 'CASH' as any }, TENANT_ID),
-      ).rejects.toThrow('Order is already paid');
+      ).rejects.toThrow('Bu adisyon zaten ödenmiş.');
       expect(prisma.payment.create).not.toHaveBeenCalled();
       // Guard fires before the self-pay intent lookup.
       expect(prisma.pendingSelfPayment.findFirst).not.toHaveBeenCalled();
@@ -370,7 +369,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
 
       await expect(
         svc.create(ORDER_ID, { amount: 100.0, method: 'CASH' as any }, TENANT_ID),
-      ).rejects.toThrow('Cannot pay for a cancelled order');
+      ).rejects.toThrow('İptal edilmiş adisyondan ödeme alınamaz.');
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });
 
@@ -384,7 +383,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
 
       await expect(
         svc.create(ORDER_ID, { amount: 100.0, method: 'CASH' as any }, TENANT_ID),
-      ).rejects.toThrow('Order requires approval before payment');
+      ).rejects.toThrow('Sipariş onay bekliyor');
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });
 
@@ -443,17 +442,12 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         'waiter-2',
       );
 
-      expect(prisma.pendingSelfPayment.findFirst).toHaveBeenCalled();
+      expect(prisma.pendingSelfPayment.findMany).toHaveBeenCalled();
       expect(prisma.payment.create).toHaveBeenCalledTimes(2);
       expect(result.orderFullyPaid).toBe(true);
       expect(result.payments).toHaveLength(2);
-      // __replayed internal tag stripped from the response.
-      for (const p of result.payments) {
-        expect((p as any).__replayed).toBeUndefined();
-      }
       // Fresh inserts each emit payment:success.
       expect(kdsGateway.emitPaymentSuccess).toHaveBeenCalledTimes(2);
-      // splitBill finalizes WITHOUT bumping customer stats.
       expect(prisma.order.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: OrderStatus.PAID }),
@@ -481,40 +475,13 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });
 
-    it('recovers a P2002 split entry as a replayed payment (no double-emit)', async () => {
-      stageOrderForSplit();
-      let calls = 0;
-      (prisma.payment.create as unknown as jest.Mock).mockImplementation(
-        async ({ data }: any) => {
-          calls += 1;
-          if (calls === 2) {
-            throw new Prisma.PrismaClientKnownRequestError('dup', {
-              code: 'P2002',
-              clientVersion: 'x',
-            });
-          }
-          return {
-            id: 'pay-fresh',
-            orderId: ORDER_ID,
-            branchId: BRANCH_ID,
-            ...data,
-            status: PaymentStatus.COMPLETED,
-          };
-        },
-      );
-      // The P2002 recovery read returns the already-stored entry.
-      (prisma.payment.findFirst as unknown as jest.Mock).mockResolvedValue({
-        id: 'pay-replayed',
-        orderId: ORDER_ID,
-        branchId: BRANCH_ID,
-        amount: new Prisma.Decimal('40.00'),
-        method: 'CARD',
-        status: PaymentStatus.COMPLETED,
-      });
-      (prisma.payment.aggregate as unknown as jest.Mock).mockResolvedValue({
-        _sum: { amount: new Prisma.Decimal('100.00') },
-      });
-      (prisma.order.count as unknown as jest.Mock).mockResolvedValue(0);
+    it('answers a repeated batch with the first one, without new rows or receipts', async () => {
+      stageOrderForSplit({ status: OrderStatus.PAID });
+      const first = [
+        { id: 'pay-1', amount: new Prisma.Decimal('60.00') },
+        { id: 'pay-2', amount: new Prisma.Decimal('40.00') },
+      ];
+      (prisma.payment.findMany as unknown as jest.Mock).mockResolvedValue(first);
 
       const result = await svc.splitBill(
         ORDER_ID,
@@ -529,21 +496,25 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         TENANT_ID,
       );
 
-      expect(result.payments).toHaveLength(2);
-      // Only the fresh insert emits; the replayed entry is skipped.
-      expect(kdsGateway.emitPaymentSuccess).toHaveBeenCalledTimes(1);
-      // __replayed stripped from response.
-      for (const p of result.payments) {
-        expect((p as any).__replayed).toBeUndefined();
-      }
+      expect(prisma.payment.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            idempotencyKey: { in: ['batch-1:0', 'batch-1:1'] },
+          }),
+        }),
+      );
+      expect(result.payments).toEqual(first);
+      expect(result.orderFullyPaid).toBe(true);
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+      expect(kdsGateway.emitPaymentSuccess).not.toHaveBeenCalled();
     });
 
     it('throws ConflictException when a customer has a live PENDING self-pay intent on this order', async () => {
       stageOrderForSplit();
-      (prisma.pendingSelfPayment.findFirst as unknown as jest.Mock).mockResolvedValue({
+      (prisma.pendingSelfPayment.findMany as unknown as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: ORDER_ID }],
         expiresAt: new Date(Date.now() + 60_000),
-      });
+      }]);
 
       await expect(
         svc.splitBill(
@@ -598,7 +569,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
           TENANT_ID,
         ),
       ).rejects.toThrow(
-        'Split total (101.00) exceeds remaining amount (100.00)',
+        'Bölünen toplam (101.00) kalan tutardan (100.00) fazla.',
       );
       expect(prisma.payment.create).not.toHaveBeenCalled();
     });
@@ -650,7 +621,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
           },
           TENANT_ID,
         ),
-      ).rejects.toThrow('Cannot pay for a cancelled order');
+      ).rejects.toThrow('İptal edilmiş adisyondan ödeme alınamaz.');
     });
   });
 
@@ -733,7 +704,8 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         _sum: { amount: new Prisma.Decimal('0') },
       });
       // No other completed payments survive → full unwind path.
-      (prisma.payment.count as unknown as jest.Mock).mockResolvedValue(0);
+      (prisma.payment.findMany as unknown as jest.Mock).mockResolvedValue([]);
+      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue(payment.order);
       (prisma.customer.findFirst as unknown as jest.Mock).mockResolvedValue({
         id: 'cust-1',
         totalOrders: 3,
@@ -800,6 +772,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
       (prisma.orderItemPayment.deleteMany as unknown as jest.Mock).mockResolvedValue({
         count: 0,
       });
+      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue(payment.order);
       (prisma.payment.findUnique as unknown as jest.Mock).mockResolvedValue({
         id: 'p-refund-2',
         status: PaymentStatus.REFUNDED,
@@ -809,7 +782,9 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
         _sum: { amount: new Prisma.Decimal('60.00') },
       });
       // Other completed payments survive → partial unwind to SERVED.
-      (prisma.payment.count as unknown as jest.Mock).mockResolvedValue(1);
+      (prisma.payment.findMany as unknown as jest.Mock).mockResolvedValue([
+        { id: 'p-other', amount: new Prisma.Decimal('60.00'), orderItemPayments: [] },
+      ]);
 
       await svc.updateStatus('p-refund-2', PaymentStatus.REFUNDED, TENANT_ID);
 

@@ -153,5 +153,51 @@
     "create": "Create venue",
     "emptyTitle": "Set up your venue in 3D",
     "emptyBody": "Choose the kind of place, type its size and the number of tables. The layout is prepared for you and you can change anything afterwards."
+  },
+  "live": {
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "slow": "3D was too slow on this device, so we switched to 2D. You can choose 3D again if you like.",
+    "failed": "The 3D view stopped, so we switched to 2D. You can try 3D again."
+  },
+  "panel": {
+    "title": "Your venue",
+    "edit": "Edit",
+    "waiting": "Tables waiting",
+    "table": "Table {{number}}",
+    "minutes": "{{n}} min",
+    "calls": {
+      "order": "awaiting approval",
+      "bill": "wants the bill",
+      "waiter": "calling a waiter"
+    },
+    "approve": "Approve",
+    "done": "Done",
+    "openOrder": "Open the order",
+    "newOrder": "Take an order",
+    "noOrder": "No open order",
+    "more": "and {{n}} more",
+    "setStatus": "Change status",
+    "sample": "Sample venue",
+    "sampleTitle": "Run your venue like a game",
+    "sampleBody": "Your dining room comes alive here in 3D: busy tables, waiter calls and orders appear right above the tables. Just enter the kind of place and its size.",
+    "later": "Not now",
+    "toEvening": "Switch to evening light",
+    "toDay": "Switch to daylight"
+  },
+  "arrival": {
+    "title": "Landing at {{name}}",
+    "landing": "Landing at your venue",
+    "switching": "Moving to the branch",
+    "skip": "Skip",
+    "addLocation": "Add location",
+    "editLocation": "Location",
+    "addHint": "Add your location and land on your venue from above the city every time you sign in.",
+    "locationTitle": "Where is your venue?",
+    "locationHint": "Move the map until the pin stands on your venue's building.",
+    "useMine": "I am at the venue now",
+    "zoomIn": "Zoom in a little more to pick the building.",
+    "save": "Save and land",
+    "saved": "Location saved."
   }
 }

@@ -10,8 +10,10 @@ import NumericKeypad from './NumericKeypad';
 import { PaymentMethod } from '../../types';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
-import { CreditCard, Banknote, Smartphone, BookOpen, BedDouble } from 'lucide-react';
+import { CreditCard, Banknote, Smartphone, BookOpen, BedDouble, UtensilsCrossed } from 'lucide-react';
 import AccountCustomerPicker from './AccountCustomerPicker';
+import MealCardPicker from './MealCardPicker';
+import type { MealCard } from '../../lib/mealCards';
 import RoomGuestPicker from './RoomGuestPicker';
 import type { RoomChargeTarget } from '../../types';
 import { computeChangeDue, isTenderSufficient } from '../../pages/pos/posCart';
@@ -36,6 +38,8 @@ const createPaymentSchema = () => z.object({
 type PaymentFormData = z.infer<ReturnType<typeof createPaymentSchema>> & {
   /** Set when method is ROOM: the hotel guest whose folio is charged. */
   roomCharge?: RoomChargeTarget;
+  /** Set for a meal card: what was drawn from it, at most the total. */
+  amount?: number;
 };
 
 export type { PaymentFormData };
@@ -52,7 +56,15 @@ interface PaymentModalProps {
   onDepositApplied?: (result: ApplyDepositResult) => void;
   /** Show "Oda hesabı" (the business has a hotel PMS connected). */
   roomChargeEnabled?: boolean;
+  /** Meal cards the business takes; none hides "Yemek kartı". */
+  mealCards?: MealCard[];
 }
+
+/** "123,45" or "123.45" in kuruş; NaN when it is not an amount. */
+const parseKurus = (raw: string) => {
+  const text = raw.trim().replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(text) ? Math.round(Number(text) * 100) : NaN;
+};
 
 const PaymentModal = ({
   isOpen,
@@ -63,6 +75,7 @@ const PaymentModal = ({
   orderId,
   onDepositApplied,
   roomChargeEnabled = false,
+  mealCards = [],
 }: PaymentModalProps) => {
   const { t } = useTranslation(['pos', 'validation']);
   const formatPrice = useFormatCurrency();
@@ -74,6 +87,7 @@ const PaymentModal = ({
     control,
     reset,
     setValue,
+    getValues,
     formState: { errors },
   } = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
@@ -96,6 +110,29 @@ const PaymentModal = ({
   useEffect(() => {
     if (!isOpen || !isRoom) setRoomGuest(null);
   }, [isOpen, isRoom]);
+
+  // Yemek kartı: MEAL_OTHER stands for the tile until the card itself is
+  // picked. The card may hold less than the bill, so the amount can be lowered
+  // and the rest is then paid another way.
+  const isMeal = paymentMethod === PaymentMethod.MEAL_OTHER;
+  const [pickedCard, setPickedCard] = useState<MealCard | null>(null);
+  const [drawnRaw, setDrawnRaw] = useState('');
+  const mealCard = mealCards.length === 1 ? mealCards[0] : pickedCard;
+  const totalKurus = Math.round(total * 100);
+  const drawnKurus = drawnRaw.trim() === '' ? totalKurus : parseKurus(drawnRaw);
+  const drawnValid = drawnKurus > 0 && drawnKurus <= totalKurus;
+  useEffect(() => {
+    setPickedCard(null);
+    setDrawnRaw('');
+  }, [isOpen, isMeal, total]);
+
+  // Part of the bill was paid by meal card. The rest needs a method picked anew:
+  // with cash preselected, one more tap on confirm would close the bill as cash.
+  useEffect(() => {
+    if (getValues('method') !== PaymentMethod.MEAL_OTHER) return;
+    setValue('method', undefined as unknown as PaymentMethod);
+    setValue('transactionId', '');
+  }, [total, getValues, setValue]);
 
   // Reset the tendered amount whenever the modal (re)opens or the method
   // switches away from cash, so a stale value never carries into a new sale.
@@ -137,6 +174,9 @@ const PaymentModal = ({
     ...(roomChargeEnabled
       ? [{ value: PaymentMethod.ROOM, label: t('payment.methods.room') }]
       : []),
+    ...(mealCards.length > 0
+      ? [{ value: PaymentMethod.MEAL_OTHER, label: t('payment.mealCard.title') }]
+      : []),
   ];
 
   const getPaymentIcon = (method: PaymentMethod) => {
@@ -151,6 +191,8 @@ const PaymentModal = ({
         return <BookOpen className="h-5 w-5" />;
       case PaymentMethod.ROOM:
         return <BedDouble className="h-5 w-5" />;
+      case PaymentMethod.MEAL_OTHER:
+        return <UtensilsCrossed className="h-5 w-5" />;
       default:
         return null;
     }
@@ -162,6 +204,11 @@ const PaymentModal = ({
     if (data.method === PaymentMethod.ROOM) {
       if (!roomGuest) return;
       onConfirm({ ...payload, roomCharge: roomGuest });
+      return;
+    }
+    if (isMeal) {
+      if (!mealCard || !drawnValid) return;
+      onConfirm({ ...payload, method: mealCard as PaymentMethod, amount: drawnKurus / 100 });
       return;
     }
     onConfirm(payload);
@@ -210,7 +257,9 @@ const PaymentModal = ({
           <label className="block text-sm font-medium text-slate-700">
             {t('payment.method')}
           </label>
-          <div className={`grid grid-cols-2 gap-3 ${roomChargeEnabled ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
+          <div className={`grid grid-cols-2 gap-3 ${
+            { 4: 'sm:grid-cols-4', 5: 'sm:grid-cols-5' }[paymentMethodOptions.length] ?? 'sm:grid-cols-3'
+          }`}>
             {paymentMethodOptions.map((option) => (
               <label
                 key={option.value}
@@ -261,8 +310,29 @@ const PaymentModal = ({
           </div>
         )}
 
+        {isMeal && (
+          <div className="space-y-3">
+            {mealCards.length > 1 && (
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-slate-700">{t('payment.mealCard.pick')}</p>
+                <MealCardPicker cards={mealCards} value={mealCard} onChange={setPickedCard} />
+              </div>
+            )}
+            <Input
+              label={t('payment.mealCard.amount')}
+              inputMode="decimal"
+              placeholder={total.toFixed(2)}
+              value={drawnRaw}
+              onChange={(e) => setDrawnRaw(e.target.value)}
+              error={drawnValid ? undefined : t('payment.mealCard.amountInvalid', { total: formatPrice(total) })}
+            />
+            <p className="text-xs text-slate-500">{t('payment.mealCard.note')}</p>
+          </div>
+        )}
+
         {(paymentMethod === PaymentMethod.CARD ||
-          paymentMethod === PaymentMethod.DIGITAL) && (
+          paymentMethod === PaymentMethod.DIGITAL ||
+          isMeal) && (
           <Input
             label={t('payment.transactionIdLabel')}
             placeholder={t('payment.transactionIdPlaceholder')}
@@ -324,10 +394,16 @@ const PaymentModal = ({
               onChange={setTenderedRaw}
               ariaLabel={t('payment.amountTendered', 'Alınan Tutar')}
             />
+          </div>
+        )}
 
-            {/* Change due ("Para üstü") */}
+        {/* Pinned, so a cash sale never needs a scroll past the keypad to see
+            the change or confirm. */}
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 space-y-3 border-t border-slate-100 bg-white px-4 py-3 sm:-bottom-5 sm:-mx-6 sm:-mb-5 sm:px-6">
+          {/* Change due ("Para üstü") */}
+          {isCash && (
             <div
-              className={`flex items-center justify-between p-4 rounded-xl border ${
+              className={`flex items-center justify-between px-4 py-2 rounded-xl border ${
                 cashBlocked
                   ? 'bg-red-50 border-red-200'
                   : 'bg-emerald-50 border-emerald-200'
@@ -350,35 +426,39 @@ const PaymentModal = ({
                 {formatPrice(changeDue)}
               </span>
             </div>
+          )}
+          {isMeal && drawnValid && drawnKurus < totalKurus && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800">
+              {t('payment.mealCard.rest', { amount: formatPrice((totalKurus - drawnKurus) / 100) })}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className="flex-1"
+              onClick={onClose}
+            >
+              {t('common:app.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              className="flex-1"
+              isLoading={isLoading}
+              // Belt-and-suspenders: Button's own `isLoading` already
+              // shows a spinner, but Button doesn't disable on its own —
+              // a double-tap on touch screens would fire two submits
+              // and the backend dedupes via idempotency key, but the
+              // second call still consumes a slot in the throttler.
+              // Cash sales are additionally blocked while the tendered amount
+              // is insufficient (tendered < total) so we never confirm a
+              // payment that can't cover the bill.
+              disabled={isLoading || !paymentMethod || cashBlocked || (isAccount && !accountCustomerId) || (isRoom && !roomGuest) || (isMeal && (!mealCard || !drawnValid))}
+            >
+              {t('payment.confirmPayment')}
+            </Button>
           </div>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            className="flex-1"
-            onClick={onClose}
-          >
-            {t('common:app.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            className="flex-1"
-            isLoading={isLoading}
-            // Belt-and-suspenders: Button's own `isLoading` already
-            // shows a spinner, but Button doesn't disable on its own —
-            // a double-tap on touch screens would fire two submits
-            // and the backend dedupes via idempotency key, but the
-            // second call still consumes a slot in the throttler.
-            // Cash sales are additionally blocked while the tendered amount
-            // is insufficient (tendered < total) so we never confirm a
-            // payment that can't cover the bill.
-            disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId) || (isRoom && !roomGuest)}
-          >
-            {t('payment.confirmPayment')}
-          </Button>
         </div>
       </form>
     </Modal>

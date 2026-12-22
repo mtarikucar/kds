@@ -34,6 +34,9 @@ import { PlanFeature } from "../../common/constants/subscription.enum";
 @Controller("reports")
 @UseGuards(JwtAuthGuard, TenantGuard, RolesGuard)
 export class ReportsController {
+  // Date params are forwarded as the raw strings: only the service knows the
+  // tenant's timezone, and `new Date("2026-04-30")` would turn a whole local
+  // day into the single instant 00:00 UTC.
   constructor(private readonly reportsService: ReportsService) {}
 
   /**
@@ -66,12 +69,10 @@ export class ReportsController {
   @ApiOperation({ summary: "Get sales summary report (ADMIN, MANAGER)" })
   @ApiResponse({ status: 200, type: SalesReportDto })
   async getSalesSummary(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getSalesSummary(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -84,12 +85,10 @@ export class ReportsController {
       "Sales vs the previous equal-length window (MoM/period-over-period)",
   })
   async getSalesComparison(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getSalesComparison(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -101,12 +100,10 @@ export class ReportsController {
   @Header("Content-Disposition", 'attachment; filename="sales.csv"')
   @ApiOperation({ summary: "Daily sales breakdown as CSV (accountant export)" })
   async getSalesCsv(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getSalesSummaryCsv(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -117,12 +114,10 @@ export class ReportsController {
   @ApiOperation({ summary: "Get top selling products (ADMIN, MANAGER)" })
   @ApiResponse({ status: 200, type: TopProductsReportDto })
   async getTopProducts(@Request() req, @Query() query: TopProductsQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getTopProducts(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       query.limit ?? 10,
       this.branchFor(req, query),
     );
@@ -136,12 +131,10 @@ export class ReportsController {
     @Request() req,
     @Query() query: DateRangeQueryDto,
   ) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getPaymentMethodBreakdown(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -151,10 +144,9 @@ export class ReportsController {
   @RequiresFeature(PlanFeature.ADVANCED_REPORTS)
   @ApiOperation({ summary: "Get orders grouped by hour (ADMIN, MANAGER)" })
   async getOrdersByHour(@Request() req, @Query() query: SingleDateQueryDto) {
-    const targetDate = query.date ? new Date(query.date) : undefined;
     return this.reportsService.getOrdersByHour(
       req.tenantId,
-      targetDate,
+      query.date,
       this.branchFor(req, query),
     );
   }
@@ -167,12 +159,10 @@ export class ReportsController {
     @Request() req,
     @Query() query: DateRangeQueryDto,
   ) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getCustomerAnalytics(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -184,12 +174,10 @@ export class ReportsController {
     summary: "COGS + food-cost % + gross margin from the movement ledger",
   })
   async getCogsReport(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getCogsReport(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -199,12 +187,10 @@ export class ReportsController {
   @RequiresFeature(PlanFeature.ADVANCED_REPORTS)
   @ApiOperation({ summary: "Tips report: total + per-tender breakdown" })
   async getTipsReport(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getTipsReport(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -214,16 +200,14 @@ export class ReportsController {
   @RequiresFeature(PlanFeature.ADVANCED_REPORTS)
   @ApiOperation({ summary: "Tip pool (tronc) distribution by hours worked" })
   async getTipDistribution(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     const pool =
       query.pool != null && query.pool !== ""
         ? parseFloat(query.pool)
         : undefined;
     return this.reportsService.getTipDistribution(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
       pool,
     );
@@ -236,12 +220,10 @@ export class ReportsController {
     summary: "P&L: revenue − COGS − operating expenses → net profit",
   })
   async getProfitAndLoss(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getProfitAndLoss(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -275,9 +257,11 @@ export class ReportsController {
         "Consolidated P&L is available only to full-tenant admins",
       );
     }
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
-    return this.reportsService.getConsolidatedPnl(req.tenantId, start, end);
+    return this.reportsService.getConsolidatedPnl(
+      req.tenantId,
+      query.startDate,
+      query.endDate,
+    );
   }
 
   @Get("labor")
@@ -288,12 +272,10 @@ export class ReportsController {
       "Labor cost + prime cost (COGS + labor) + labor % / sales-per-hour",
   })
   async getLaborReport(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getLaborReport(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -306,12 +288,10 @@ export class ReportsController {
       "Menu engineering: Star/Plow-horse/Puzzle/Dog + contribution margin",
   })
   async getMenuEngineering(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getMenuEngineering(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }
@@ -336,12 +316,10 @@ export class ReportsController {
   @RequiresFeature(PlanFeature.ADVANCED_REPORTS)
   @ApiOperation({ summary: "Get staff performance report (ADMIN, MANAGER)" })
   async getStaffPerformance(@Request() req, @Query() query: DateRangeQueryDto) {
-    const start = query.startDate ? new Date(query.startDate) : undefined;
-    const end = query.endDate ? new Date(query.endDate) : undefined;
     return this.reportsService.getStaffPerformance(
       req.tenantId,
-      start,
-      end,
+      query.startDate,
+      query.endDate,
       this.branchFor(req, query),
     );
   }

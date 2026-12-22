@@ -71,6 +71,7 @@
     "paid": "Paid",
     "collectCash": "Collect cash",
     "collectCard": "Collect by card",
+    "collectMealCard": "Meal card",
     "actionFailed": "Action failed",
     "myRuns": "My deliveries",
     "noRuns": "No deliveries assigned to you right now.",

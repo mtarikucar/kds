@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { appHref } from '@/lib/urls';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     meta: {
       title: 'Özellikler — Restoran POS, Adisyon, Mutfak Ekranı ve Daha Fazlası',
       description:
-        'HummyTummy’nin restoran yönetim modülleri: QR menü, POS ve adisyon, masa ve sipariş yönetimi, mutfak ekranı (KDS), stok, çoklu şube, e-Fatura ve donanım. Çekirdek modüller ücretsiz ve sınırsız.',
+        'HummyTummy’nin restoran yönetim modülleri: QR menü, POS ve adisyon, masa ve sipariş yönetimi, mutfak ekranı (KDS), stok, çoklu şube, e-Fatura ve donanım. Pro’yu 14 gün ücretsiz deneyin, paketler aylık 420 TL’den başlar.',
       keywords:
         'restoran yazılımı özellikleri, adisyon programı özellikleri, restoran pos modülleri, mutfak ekranı, kds, stok takibi restoran',
     },
@@ -72,7 +73,7 @@ export default async function ModulesIndexPage({ params }: Props) {
       <main className="min-h-screen bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
           <nav className="text-sm text-slate-500 flex gap-2">
-            <Link href="/" className="hover:text-slate-900">Ana sayfa</Link>
+            <a href={appHref('/')} className="hover:text-slate-900">Ana sayfa</a>
             <span>/</span>
             <span className="text-slate-900">Özellikler</span>
           </nav>

@@ -9,6 +9,8 @@ import {
   MockPrismaClient,
 } from "../../../common/test/prisma-mock.service";
 
+const dec = (n: number) => new Prisma.Decimal(n);
+
 /**
  * Regression: deductStockForOrder must not break for orders with no staff
  * actor (customer / QR self-order / delivery-platform orders, whose
@@ -25,6 +27,8 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
     (prisma.$transaction as any).mockImplementation(async (cb: any) =>
       cb(prisma),
     );
+    // Nothing moved for the order yet; tests that need history override it.
+    (prisma.stockMovement.findMany as any).mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -42,7 +46,7 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
   });
 
   it("records the OUT movement with userId=null when the order has no staff user", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-1",
       orderNumber: "ORD-1",
       userId: null, // customer / QR / delivery order — no staff actor
@@ -69,14 +73,14 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
           tenantId: "tenant-1",
           branchId: "branch-1",
           productId: "p-1",
-          quantity: 2,
+          quantity: dec(2),
         }),
       }),
     );
   });
 
   it("still attributes the movement to the staff user for staff orders", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-2",
       orderNumber: "ORD-2",
       userId: "user-9",
@@ -104,7 +108,7 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
   });
 
   it("is idempotent — skips a product already deducted for the same order", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-3",
       orderNumber: "ORD-3",
       userId: null,
@@ -119,7 +123,9 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
       currentStock: new Prisma.Decimal("10"),
     });
     // An OUT movement for this order already exists → already counted.
-    (prisma.stockMovement.findFirst as any).mockResolvedValue({ id: "mv-1" });
+    (prisma.stockMovement.findMany as any).mockResolvedValue([
+      { productId: "p-1", type: "OUT", quantity: 2 },
+    ]);
 
     await service.deductStockForOrder("order-3", "tenant-1");
 
@@ -128,7 +134,7 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
   });
 
   it("floors at 0 on oversell instead of throwing (best-effort, never rolls back the sale)", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-4",
       orderNumber: "ORD-4",
       userId: null,
@@ -142,7 +148,6 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
       stockTracked: true,
       currentStock: new Prisma.Decimal("1"), // only 1 in stock, selling 3
     });
-    (prisma.stockMovement.findFirst as any).mockResolvedValue(null);
     (prisma.product.update as any).mockResolvedValue({});
     (prisma.stockMovement.create as any).mockResolvedValue({});
 
@@ -156,7 +161,7 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
   });
 
   it("records the ACTUAL removed quantity on oversell (cur, not requested) so a later reversal can't mint phantom stock", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-5",
       orderNumber: "ORD-5",
       userId: null,
@@ -170,7 +175,6 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
       stockTracked: true,
       currentStock: new Prisma.Decimal("1"), // only 1 exists
     });
-    (prisma.stockMovement.findFirst as any).mockResolvedValue(null);
     (prisma.product.update as any).mockResolvedValue({});
     (prisma.stockMovement.create as any).mockResolvedValue({});
 
@@ -179,7 +183,7 @@ describe("OrdersService.deductStockForOrder — userless orders", () => {
     // OUT movement records 1 (what left stock), NOT 3 (requested).
     expect(prisma.stockMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ type: "OUT", productId: "p-1", quantity: 1 }),
+        data: expect.objectContaining({ type: "OUT", productId: "p-1", quantity: dec(1) }),
       }),
     );
   });
@@ -194,6 +198,8 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
     (prisma.$transaction as any).mockImplementation(async (cb: any) =>
       cb(prisma),
     );
+    // Nothing moved for the order yet; tests that need history override it.
+    (prisma.stockMovement.findMany as any).mockResolvedValue([]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OrdersService,
@@ -210,7 +216,7 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
 
   it("deducts the SUMMED quantity once — the old (order,product) key dropped the 2nd line", async () => {
     // A combo cola child (qty 1) + a standalone cola line (qty 2). Same product.
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-c",
       orderNumber: "ORD-C",
       userId: null,
@@ -227,7 +233,6 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
       stockTracked: true,
       currentStock: new Prisma.Decimal("10"),
     });
-    (prisma.stockMovement.findFirst as any).mockResolvedValue(null);
     (prisma.product.update as any).mockResolvedValue({});
     (prisma.stockMovement.create as any).mockResolvedValue({});
 
@@ -240,13 +245,13 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
     expect(prisma.stockMovement.create).toHaveBeenCalledTimes(1);
     expect(prisma.stockMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ productId: "p-cola", quantity: 3 }),
+        data: expect.objectContaining({ productId: "p-cola", quantity: dec(3) }),
       }),
     );
   });
 
   it("reverses the SUMMED quantity once (symmetric)", async () => {
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-c",
       orderNumber: "ORD-C",
       userId: null,
@@ -263,9 +268,9 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
       stockTracked: true,
       currentStock: new Prisma.Decimal("7"),
     });
-    (prisma.stockMovement.findFirst as any)
-      .mockResolvedValueOnce({ id: "out-1", quantity: 3 }) // was deducted (recorded 3)
-      .mockResolvedValueOnce(null); // not yet reversed
+    (prisma.stockMovement.findMany as any).mockResolvedValue([
+      { productId: "p-cola", type: "OUT", quantity: 3 },
+    ]);
     (prisma.product.update as any).mockResolvedValue({});
     (prisma.stockMovement.create as any).mockResolvedValue({});
 
@@ -275,7 +280,7 @@ describe("OrdersService stock — combo: two lines of the same product", () => {
     expect(updateArg.data.currentStock.toString()).toBe("10"); // 7 + 3
     expect(prisma.stockMovement.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ quantity: 3, type: "IN" }),
+        data: expect.objectContaining({ quantity: dec(3), type: "IN" }),
       }),
     );
   });
@@ -290,6 +295,8 @@ describe("OrdersService.reverseProductStockForOrder", () => {
     (prisma.$transaction as any).mockImplementation(async (cb: any) =>
       cb(prisma),
     );
+    // Nothing moved for the order yet; tests that need history override it.
+    (prisma.stockMovement.findMany as any).mockResolvedValue([]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OrdersService,
@@ -302,7 +309,7 @@ describe("OrdersService.reverseProductStockForOrder", () => {
       ],
     }).compile();
     service = module.get(OrdersService);
-    jest.spyOn(service, "findOneByTenant").mockResolvedValue({
+    (prisma.order.findFirst as any).mockResolvedValue({
       id: "order-1",
       orderNumber: "ORD-1",
       userId: null,
@@ -321,10 +328,9 @@ describe("OrdersService.reverseProductStockForOrder", () => {
   });
 
   it("restores currentStock with a compensating IN when the order was deducted", async () => {
-    // findFirst #1 (was-deducted? → yes, recorded 2), #2 (already-reversed? → no)
-    (prisma.stockMovement.findFirst as any)
-      .mockResolvedValueOnce({ id: "out-1", quantity: 2 })
-      .mockResolvedValueOnce(null);
+    (prisma.stockMovement.findMany as any).mockResolvedValue([
+      { productId: "p-1", type: "OUT", quantity: 2 },
+    ]);
 
     await service.reverseProductStockForOrder("order-1", "tenant-1");
 
@@ -335,24 +341,24 @@ describe("OrdersService.reverseProductStockForOrder", () => {
         data: expect.objectContaining({
           type: "IN",
           reason: "Order ORD-1 reversal",
-          quantity: 2,
+          quantity: dec(2),
         }),
       }),
     );
   });
 
   it("is a no-op when the product was never deducted for this order", async () => {
-    (prisma.stockMovement.findFirst as any).mockResolvedValue(null); // not deducted
     await service.reverseProductStockForOrder("order-1", "tenant-1");
     expect(prisma.product.update).not.toHaveBeenCalled();
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();
   });
 
   it("is idempotent — does not double-credit when a reversal already exists", async () => {
-    // #1 was-deducted? → yes; #2 already-reversed? → yes
-    (prisma.stockMovement.findFirst as any)
-      .mockResolvedValueOnce({ id: "out-1", quantity: 2 })
-      .mockResolvedValueOnce({ id: "rev-1" });
+    // Taken 2, given back 2: the order holds nothing any more.
+    (prisma.stockMovement.findMany as any).mockResolvedValue([
+      { productId: "p-1", type: "OUT", quantity: 2 },
+      { productId: "p-1", type: "IN", quantity: 2 },
+    ]);
     await service.reverseProductStockForOrder("order-1", "tenant-1");
     expect(prisma.product.update).not.toHaveBeenCalled();
     expect(prisma.stockMovement.create).not.toHaveBeenCalled();

@@ -236,6 +236,7 @@ import CallerFeedPage from "./features/caller/CallerFeedPage";
 import LicenseRedirect from "./features/licensing/LicenseRedirect";
 import FeatureGate from "./components/subscriptions/FeatureGate";
 import UpsellCard from "./components/subscriptions/UpsellCard";
+import ArrivalHost from "./features/arrival/ArrivalHost";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { useAutoUpdate } from "./hooks/useAutoUpdate";
 import { useBranchChangeInvalidation } from "./hooks/useBranchChangeInvalidation";
@@ -338,8 +339,8 @@ function App() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/fiyatlandirma" element={<PricingPage />} />
-          {/* Ported to landing.hummytummy.com, where they are statically
-              rendered and therefore readable by crawlers. nginx 301s these
+          {/* Served by the content app at /tr/ozellikler and /tr/cozumler, where
+              they are statically rendered and readable by crawlers. nginx 301s these
               paths, but only for requests that actually leave the browser —
               react-router would otherwise keep an in-session visitor on the old
               client-rendered copies. See PortedRouteRedirect. */}
@@ -1017,6 +1018,9 @@ function App() {
           marketing.hummytummy.com; nginx 301-redirects /marketing/* there. */}
         </Routes>
       </Suspense>
+
+      {/* Camera flights to a branch, over everything else */}
+      <ArrivalHost />
 
       {/* Update Dialog */}
       {showUpdateDialog && (

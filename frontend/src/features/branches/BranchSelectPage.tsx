@@ -5,6 +5,8 @@ import { useListBranches, type Branch } from './branchesApi';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { useAuthStore } from '../../store/authStore';
 import { useLogout } from '../auth/authApi';
+import { canFly, takeEntry, useArrivalStore } from '../arrival/arrivalStore';
+import { useVenuePlaces } from '../arrival/useVenuePlace';
 import Spinner from '../../components/ui/Spinner';
 
 /**
@@ -30,6 +32,9 @@ const BranchSelectPage = () => {
   const user = useAuthStore((s) => s.user);
   const { mutate: logout } = useLogout();
 
+  const { find } = useVenuePlaces();
+  const fly = useArrivalStore((s) => s.start);
+
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
   const canManage = user?.role === 'ADMIN' || user?.role === 'MANAGER';
 
@@ -44,6 +49,12 @@ const BranchSelectPage = () => {
 
   const choose = (branch: Branch) => {
     if (branch.status !== 'active') return;
+    const to = find(branch.id);
+    if (to && branch.id !== branchId && canFly()) {
+      // The first choice on a device leaves from nowhere: just land.
+      fly({ from: branchChosen ? find(branchId) : null, to });
+      takeEntry();
+    }
     setBranchId(branch.id);
     navigate(from, { replace: true });
   };

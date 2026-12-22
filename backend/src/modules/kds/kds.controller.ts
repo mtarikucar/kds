@@ -19,6 +19,7 @@ import { Roles } from "../auth/decorators/roles.decorator";
 import { UserRole } from "../../common/constants/roles.enum";
 import { CurrentScope } from "../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../common/scoping/branch-scope";
+import { VenueReads } from "../../common/config/throttler.config";
 
 @ApiTags("kds")
 @ApiBearerAuth()
@@ -28,6 +29,7 @@ export class KdsController {
   constructor(private readonly kdsService: KdsService) {}
 
   @Get("orders")
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.KITCHEN)
   @ApiOperation({ summary: "Get all kitchen orders (ADMIN, MANAGER, KITCHEN)" })
   @ApiResponse({ status: 200, description: "List of kitchen orders" })

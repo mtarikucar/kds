@@ -110,11 +110,11 @@ describe('PaymentFinalizer', () => {
   // ────────────────────────────────────────────────────────────────────
   describe('assertNoConflictingSelfPayIntent', () => {
     it('no-ops when no PENDING intent exists', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue(null);
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();
-      expect(tx.pendingSelfPayment.findFirst).toHaveBeenCalledWith(
+      expect(tx.pendingSelfPayment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenantId: TENANT_ID,
@@ -125,30 +125,30 @@ describe('PaymentFinalizer', () => {
     });
 
     it('throws ConflictException when a live intent references THIS order', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: 'other' }, { orderId: ORDER_ID }],
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('does NOT throw when the live intent references a DIFFERENT order', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: 'other-order' }],
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();
     });
 
     it('no-ops when itemsByOrder is not an array (defensive)', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: null,
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();
@@ -902,6 +902,53 @@ describe('PaymentFinalizer', () => {
         { method: 'cash', amountCents: 5000 },
         { method: 'card', amountCents: 4000 },
       ]);
+    });
+
+    describe('meal cards', () => {
+      const paidWith = async (payments: object[]) => {
+        const f = makeFinalizerWithFiscal();
+        (prisma.fiscalDeviceRecord.findFirst as jest.Mock).mockResolvedValue({
+          id: 'dev-okc-1',
+          branchId: 'br-1',
+          providerId: 'hugin',
+          status: 'online',
+        });
+        (prisma.order.findFirst as jest.Mock).mockResolvedValue({
+          id: ORDER_ID,
+          branchId: 'br-order',
+          status: 'PAID',
+          discount: new Prisma.Decimal('0'),
+          orderItems: [
+            {
+              productId: 'p1',
+              quantity: 3,
+              unitPrice: new Prisma.Decimal('100.00'),
+              modifierTotal: new Prisma.Decimal('0'),
+              taxRate: 10,
+              product: { name: 'Çorba' },
+            },
+          ],
+          payments: payments.map((p, i) => ({ id: `pay-${i}`, status: 'COMPLETED', ...p })),
+        });
+        await f.maybeIssueYazarkasaReceipt(ORDER_ID, TENANT_ID);
+      };
+
+      it('prints no fiş for a bill paid by meal card', async () => {
+        await paidWith([{ method: 'SETCARD', amount: new Prisma.Decimal('300') }]);
+        expect(fiscal.issueReceipt).not.toHaveBeenCalled();
+      });
+
+      it('prints only the part paid otherwise', async () => {
+        await paidWith([
+          { method: 'MULTINET', amount: new Prisma.Decimal('199.99') },
+          { method: 'CARD', amount: new Prisma.Decimal('100.01') },
+        ]);
+        const arg = fiscal.issueReceipt.mock.calls[0][0];
+        expect(arg.lines).toEqual([
+          expect.objectContaining({ qty: 1, unitPriceCents: 10001, discountCents: 0 }),
+        ]);
+        expect(arg.payments).toEqual([{ method: 'card', amountCents: 10001 }]);
+      });
     });
 
     it('includes paid modifiers in the fiş line value and keeps the real card tender (modifier blocker regression)', async () => {

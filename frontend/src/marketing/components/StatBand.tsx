@@ -18,7 +18,7 @@ const STATS = [
   { v: "14 gün", l: "ücretsiz deneme, kart gerekmez" },
 ];
 
-/** Full-bleed dark stat band with oversized Fraunces numerals. */
+/** Full-bleed dark stat band with oversized display numerals. */
 export default function StatBand() {
   return (
     <div className="ht-grain relative overflow-hidden bg-[#1c1917] py-14 sm:py-16">

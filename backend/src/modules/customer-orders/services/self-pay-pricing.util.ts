@@ -1,3 +1,4 @@
+import { OrderStatus } from "../../../common/constants/order-status.enum";
 import { BadRequestException } from "@nestjs/common";
 
 // Self-pay intent reservation window. PayTR 3DS step + customer
@@ -41,3 +42,10 @@ export function truncateUtf8(input: string, maxBytes: number): string {
   while (end > 0 && (buf[end] & 0xc0) === 0x80) end--;
   return buf.subarray(0, end).toString("utf8");
 }
+
+/** Orders a guest can not pay for: closed, or not accepted yet. */
+export const SELF_PAY_CLOSED_STATUSES = [
+  OrderStatus.PAID,
+  OrderStatus.CANCELLED,
+  OrderStatus.PENDING_APPROVAL,
+] as const;

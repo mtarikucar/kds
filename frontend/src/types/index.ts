@@ -658,11 +658,18 @@ export interface PayableItem {
    * charge on the closing payment.
    */
   itemTotal: string;
+  /** What the remaining units still cost, to the kuruş. */
+  remainingTotal: string;
+  /** Units a guest is paying for on their phone right now. */
+  reservedQuantity: number;
   modifierLabels: string[];
+  isCombo?: boolean;
+  comboItems?: string[];
 }
 
 export interface PayableItemsSummary {
   orderId: string;
+  orderStatus: OrderStatus;
   finalAmount: string;
   paidAmount: string;
   remainingAmount: string;
@@ -772,6 +779,10 @@ export interface Order {
   items: OrderItem[];
   orderItems?: OrderItem[];
   payments?: Payment[];
+  /** Built on this device while the server could not be reached. */
+  isOffline?: boolean;
+  /** With `isOffline`: the cart the order was built from. */
+  localCart?: unknown[];
   source?: string | null; // YEMEKSEPETI, GETIR, TRENDYOL, MIGROS, SEMT (null = internal/POS)
   externalOrderId?: string | null; // Platform's order ID
   tenantId: string;
@@ -913,6 +924,9 @@ export interface UpdateOrderDto {
   items?: CreateOrderItemDto[];
   customerPhone?: string;
   deliveryAddress?: string;
+  /** The saved rows (id + quantity) this edit started from. */
+  baseItems?: Array<{ id: string; quantity: number }>;
+  idempotencyKey?: string;
 }
 
 export interface UpdateOrderStatusDto {
@@ -930,6 +944,16 @@ export enum PaymentMethod {
   ROOM = 'ROOM',
   /** Puanla ödeme: the customer's loyalty points pay (part of) the bill. */
   LOYALTY = 'LOYALTY',
+  // Yemek kartları (names and helpers in lib/mealCards.ts).
+  MULTINET = 'MULTINET',
+  SODEXO = 'SODEXO',
+  EDENRED = 'EDENRED',
+  SETCARD = 'SETCARD',
+  METROPOL = 'METROPOL',
+  TOKENFLEX = 'TOKENFLEX',
+  PAYE = 'PAYE',
+  IWALLET = 'IWALLET',
+  MEAL_OTHER = 'MEAL_OTHER',
 }
 
 export interface RoomChargeTarget {
@@ -1444,6 +1468,8 @@ export interface PosSettings {
   /** Servis ücreti percent on dine-in orders (0 = off). */
   serviceChargePercent?: number | string;
   chargesTaxRate?: number;
+  /** Codes of the meal cards the till offers. */
+  mealCards?: string[];
   enableOnlineDelivery?: boolean;
   onlineDeliveryMinOrder?: number | string;
   onlineDeliveryNote?: string | null;
@@ -1462,6 +1488,7 @@ export interface UpdatePosSettingsDto {
   coverChargePerGuest?: number;
   serviceChargePercent?: number;
   chargesTaxRate?: number;
+  mealCards?: string[];
   enableOnlineDelivery?: boolean;
   onlineDeliveryMinOrder?: number;
   onlineDeliveryNote?: string | null;

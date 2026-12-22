@@ -11,6 +11,9 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { EmailService } from "../../common/services/email.service";
 import {
   getTenantDayBounds,
+  getTenantTimezone,
+  rangeEnd,
+  rangeStart,
   getTenantMidnight,
 } from "../../common/helpers/timezone.helper";
 import { CreateZReportDto } from "./dto/create-z-report.dto";
@@ -18,6 +21,7 @@ import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
 import { paginated } from "../../common/pagination";
 import { format } from "date-fns";
+import { mealCardRows } from "./meal-card-rows";
 import { zReportEmailCopy } from "./z-report-email.i18n";
 import { ZReportPdfService } from "./services/z-report-pdf.service";
 import { ZReportAggregator } from "./services/z-report-aggregator.service";
@@ -255,6 +259,9 @@ export class ZReportsService {
       cardPaymentCount,
       digitalPayments,
       digitalPaymentCount,
+      mealCardPayments,
+      mealCardPaymentCount,
+      mealCardBreakdown,
       dineInSales,
       dineInOrders: dineInOrdersCount,
       takeawaySales,
@@ -318,6 +325,9 @@ export class ZReportsService {
           cardPaymentCount,
           digitalPayments,
           digitalPaymentCount,
+          mealCardPayments,
+          mealCardPaymentCount,
+          mealCardBreakdown,
 
           // Order type breakdown
           dineInSales,
@@ -394,12 +404,16 @@ export class ZReportsService {
     const where: any = { ...branchScope(scope) };
 
     if (query.startDate || query.endDate) {
+      // Automatic reports are stamped with the local midnight of their day
+      // (21:00 UTC the day before in Istanbul), manual ones with 00:00 UTC;
+      // the local-day window holds both.
+      const tz = await getTenantTimezone(this.prisma, scope.tenantId);
       where.reportDate = {};
       if (query.startDate) {
-        where.reportDate.gte = new Date(query.startDate);
+        where.reportDate.gte = rangeStart(query.startDate, tz);
       }
       if (query.endDate) {
-        where.reportDate.lte = new Date(query.endDate);
+        where.reportDate.lte = rangeEnd(query.endDate, tz);
       }
     }
 
@@ -512,6 +526,10 @@ export class ZReportsService {
         report.cardPayments?.toString?.() ?? String(report.cardPayments),
       digitalPayments:
         report.digitalPayments?.toString?.() ?? String(report.digitalPayments),
+      // Only when there are any, so the hash of older reports is unchanged.
+      ...(Number(report.mealCardPayments ?? 0) > 0
+        ? { mealCardPayments: String(report.mealCardPayments) }
+        : {}),
       openingCash:
         report.openingCash?.toString?.() ?? String(report.openingCash),
       countedCash:
@@ -629,6 +647,11 @@ export class ZReportsService {
       cardPaymentCount: report.cardPaymentCount,
       digitalPayments: money(report.digitalPayments),
       digitalPaymentCount: report.digitalPaymentCount,
+      mealCards: mealCardRows(report).map((m) => ({
+        name: m.name,
+        amount: money(m.amount),
+        count: m.count,
+      })),
 
       // Cash drawer
       openingCash: money(report.openingCash),

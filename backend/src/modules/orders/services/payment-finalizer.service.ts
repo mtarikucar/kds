@@ -18,13 +18,22 @@ import { TableStatus } from "../../tables/dto/create-table.dto";
 import { StampCardService } from "../../customers/stamp-card.service";
 import { LoyaltyService } from "../../customers/loyalty.service";
 import * as Sentry from "@sentry/node";
-import { SalesInvoiceService } from "../../accounting/services/sales-invoice.service";
+import {
+  NothingToInvoiceException,
+  SalesInvoiceService,
+} from "../../accounting/services/sales-invoice.service";
 import { AccountingSettingsService } from "../../accounting/services/accounting-settings.service";
 import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { FiscalService } from "../../fiscal-core/fiscal.service";
 import { TableAnalyticsProducerService } from "../../analytics/services/table-analytics-producer.service";
-import { buildFiscalLines, type FiscalLineItem } from "./fiscal-line-builder";
+import {
+  buildFiscalLines,
+  mealCardShare,
+  withoutMealCardShare,
+  type FiscalLineItem,
+} from "./fiscal-line-builder";
+import { isMealVoucher } from "../../../common/constants/order-status.enum";
 
 /**
  * PASS 2 of the payments.service refactor. The finalization cluster —
@@ -148,7 +157,7 @@ export class PaymentFinalizer {
       SELECT id FROM orders WHERE id = ${orderId} AND "tenantId" = ${tenantId} FOR UPDATE
     `;
     if (rows.length === 0) {
-      throw new NotFoundException("Order not found");
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
   }
 
@@ -173,16 +182,19 @@ export class PaymentFinalizer {
     tenantId: string,
   ): Promise<void> {
     const now = new Date();
-    const pending = await tx.pendingSelfPayment.findFirst({
+    const pending = await tx.pendingSelfPayment.findMany({
       where: { tenantId, status: "PENDING", expiresAt: { gt: now } },
-      select: { itemsByOrder: true, expiresAt: true },
+      select: { itemsByOrder: true },
     });
-    if (!pending) return;
-    const buckets = pending.itemsByOrder as Array<{ orderId: string }>;
-    if (!Array.isArray(buckets)) return;
-    if (buckets.some((b) => b?.orderId === orderId)) {
+    const conflict = (pending ?? []).some((intent) => {
+      const buckets = intent.itemsByOrder as Array<{ orderId: string }>;
+      return (
+        Array.isArray(buckets) && buckets.some((b) => b?.orderId === orderId)
+      );
+    });
+    if (conflict) {
       throw new ConflictException(
-        "A customer is currently paying for this order via PayTR — wait for that intent to finalize (up to 15 minutes) before collecting at the POS.",
+        "Bir misafir bu adisyonu şu an telefonundan ödüyor. Ödeme bitince (en fazla 15 dakika) tekrar deneyin.",
       );
     }
   }
@@ -434,12 +446,19 @@ export class PaymentFinalizer {
       where: { id: orderId, tenantId },
       include: {
         orderItems: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: {
             product: true,
             modifiers: { include: { modifier: true } },
           },
         },
         table: true,
+        // Taken before this one; a bill paid in parts lists them all.
+        payments: {
+          where: { status: PaymentStatus.COMPLETED },
+          orderBy: { createdAt: "asc" },
+          select: { method: true, amount: true },
+        },
       },
     });
     if (!orderForSnap) return null;
@@ -467,6 +486,7 @@ export class PaymentFinalizer {
           method: paymentInputs.method,
           transactionId: paymentInputs.transactionId,
           paidAt: new Date(),
+          earlier: graph.orderForSnap.payments,
         },
       }) as unknown as Prisma.InputJsonValue;
     } catch (snapErr) {
@@ -598,6 +618,8 @@ export class PaymentFinalizer {
           lastErr = undefined;
           break;
         } catch (err) {
+          // Guests' own invoices already cover the bill: nothing to do.
+          if (err instanceof NothingToInvoiceException) return;
           lastErr = err;
           if (attempt < 3) {
             await new Promise((r) => setTimeout(r, attempt * 250));
@@ -747,7 +769,14 @@ export class PaymentFinalizer {
       const order = await this.prisma.order.findFirst({
         where: { id: orderId, tenantId, status: "PAID" },
         include: {
-          orderItems: { include: { product: true } },
+          orderItems: {
+            include: {
+              product: true,
+              orderItemPayments: {
+                select: { paymentId: true, quantity: true },
+              },
+            },
+          },
           payments: true,
         },
       });
@@ -780,9 +809,11 @@ export class PaymentFinalizer {
           .filter((it) => it.parentOrderItemId)
           .map((it) => it.parentOrderItemId),
       );
-      const { lines, netCents } = buildFiscalLines(
-        order.orderItems
-          .filter((it) => !comboParentIds.has(it.id))
+      const leafItems = order.orderItems.filter(
+        (it) => !comboParentIds.has(it.id),
+      );
+      const full = buildFiscalLines(
+        leafItems
           .map(
             (it): FiscalLineItem => ({
               productId: it.productId,
@@ -803,8 +834,25 @@ export class PaymentFinalizer {
         order.discount,
       );
 
+      // Paid by meal card: no fiş for that part, the card's own slip is the
+      // guest's document and the card company gets the invoice.
+      const meal = mealCardShare(order.payments, leafItems);
+      const { lines, netCents } = withoutMealCardShare(
+        full.lines,
+        meal.cents,
+        meal.units,
+      );
+      if (meal.cents > 0 && netCents <= 1) {
+        this.logger.log(
+          `Skipping yazarkasa receipt for order ${orderId}: paid by meal card.`,
+        );
+        return;
+      }
+
       // Real per-method tender from the COMPLETED Payment rows.
-      const completed = order.payments.filter((p) => p.status === "COMPLETED");
+      const completed = order.payments.filter(
+        (p) => p.status === "COMPLETED" && !isMealVoucher(p.method),
+      );
       let payments = completed.map((p) => ({
         method: this.toFiscalTender(p.method),
         amountCents: Math.round(Number(p.amount) * 100),

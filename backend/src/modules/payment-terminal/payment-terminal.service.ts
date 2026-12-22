@@ -27,6 +27,8 @@ import {
 } from "./payment-terminal-provider.interface";
 import {
   buildFiscalLines,
+  mealCardShare,
+  withoutMealCardShare,
   type FiscalLineItem,
 } from "../orders/services/fiscal-line-builder";
 
@@ -438,7 +440,15 @@ export class PaymentTerminalService {
   ): Promise<TerminalFiscalContext | null> {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, ...branchScope(scope) },
-      include: { orderItems: { include: { product: true } } },
+      include: {
+        orderItems: {
+          include: {
+            product: true,
+            orderItemPayments: { select: { paymentId: true, quantity: true } },
+          },
+        },
+        payments: { where: { status: "COMPLETED" } },
+      },
     });
     if (!order || order.orderItems.length === 0) return null;
     // Exclude combo parents (0₺ grouping rows) — money + KDV are on children.
@@ -447,9 +457,11 @@ export class PaymentTerminalService {
         .filter((it) => it.parentOrderItemId)
         .map((it) => it.parentOrderItemId),
     );
-    const { lines, netCents } = buildFiscalLines(
-      order.orderItems
-        .filter((it) => !comboParentIds.has(it.id))
+    const leafItems = order.orderItems.filter(
+      (it) => !comboParentIds.has(it.id),
+    );
+    const full = buildFiscalLines(
+      leafItems
         .map(
           (it): FiscalLineItem => ({
             productId: it.productId,
@@ -468,6 +480,13 @@ export class PaymentTerminalService {
           ),
         ),
       order.discount,
+    );
+    // A meal card already paid part of it: that part gets no fiş.
+    const meal = mealCardShare(order.payments ?? [], leafItems);
+    const { lines, netCents } = withoutMealCardShare(
+      full.lines,
+      meal.cents,
+      meal.units,
     );
     return {
       kind: "cash_receipt",

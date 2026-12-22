@@ -59,6 +59,8 @@ export interface ReceiptSnapshotV1 {
     method: string;
     transactionId: string | null;
     paidAt: string;
+    /** Payments already on the bill before this one. Absent when none. */
+    earlier?: Array<{ method: string; amount: string }>;
   };
   printedAt: string;
   /**
@@ -94,12 +96,23 @@ interface TenantInput {
   reviewUrl?: string | null;
 }
 
+/** "Burger, Kola x2": what one of `units` combos holds. */
+function withCounts(names: string[], units: number): string[] {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return [...counts].map(([name, count]) => {
+    const each = Math.max(1, Math.round(count / Math.max(1, units)));
+    return each > 1 ? `${name} x${each}` : name;
+  });
+}
+
 interface OrderItemInput {
   id?: string;
   parentOrderItemId?: string | null;
   quantity: number;
   unitPrice: DecimalLike;
   totalPrice: DecimalLike;
+  modifierTotal?: DecimalLike | null;
   notes: string | null;
   product: { name: string };
   modifiers: Array<{ name: string }>;
@@ -128,6 +141,7 @@ interface PaymentInput {
   method: string;
   transactionId: string | null;
   paidAt: Date | null;
+  earlier?: Array<{ method: string; amount: DecimalLike }>;
 }
 
 @Injectable()
@@ -167,14 +181,20 @@ export class ReceiptSnapshotBuilder {
             item.quantity > 0 ? comboTotal / item.quantity : comboTotal,
           ),
           totalPrice: fmt(comboTotal),
-          modifiers: kids.map((k) => k.product.name),
+          modifiers: withCounts(
+            kids.map((k) => k.product.name),
+            item.quantity,
+          ),
           notes: item.notes ?? null,
         });
       } else {
         lines.push({
           name: item.product.name,
           quantity: item.quantity,
-          unitPrice: fmt(item.unitPrice),
+          // Options are part of what one portion costs.
+          unitPrice: fmt(
+            Number(item.unitPrice) + Number(item.modifierTotal ?? 0),
+          ),
           totalPrice: fmt(item.totalPrice),
           modifiers: item.modifiers.map((m) => m.name),
           notes: item.notes ?? null,
@@ -231,6 +251,14 @@ export class ReceiptSnapshotBuilder {
         method: payment.method,
         transactionId: payment.transactionId ?? null,
         paidAt: (payment.paidAt ?? new Date()).toISOString(),
+        ...(payment.earlier?.length
+          ? {
+              earlier: payment.earlier.map((p) => ({
+                method: p.method,
+                amount: fmt(p.amount),
+              })),
+            }
+          : {}),
       },
       printedAt: new Date().toISOString(),
       ...(tenant.reviewUrl
@@ -261,7 +289,7 @@ export class ReceiptSnapshotBuilder {
           : {}),
         totalPrice: oi.subtotal,
         modifiers: (oi.modifiers ?? []).map((om: any) => ({
-          name: om.modifier?.name ?? "",
+          name: `${om.modifier?.name ?? ""}${om.quantity > 1 ? ` x${om.quantity}` : ""}`,
         })),
       })),
     };

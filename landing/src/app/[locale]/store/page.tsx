@@ -178,9 +178,9 @@ export default async function StorePage({ params }: Props) {
       <main className="min-h-screen bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="mb-8">
-            <Link href="/" className="text-sm text-slate-500 hover:text-slate-900 transition-colors">
+            <a href={appHref('/')} className="text-sm text-slate-500 hover:text-slate-900 transition-colors">
               ← {t('backToHome')}
-            </Link>
+            </a>
           </div>
 
           <div className="mb-10">

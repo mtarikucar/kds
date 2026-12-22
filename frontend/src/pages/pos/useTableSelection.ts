@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { toast } from 'sonner';
@@ -10,7 +11,15 @@ import {
   type UpcomingReservationOnTable,
 } from '../../types';
 import type { POSView, CartItem } from './posTypes';
-import { mapOrderItemsToCart } from './posCart';
+import { orderRemainingDue } from './posCart';
+import {
+  baseFromOrder,
+  rebaseCart,
+  rebaseDraft,
+  sameDraft,
+  type BillBase,
+  type BillDraft,
+} from './billSync';
 
 /**
  * Order/cart fields that a table-selection action resets when starting a
@@ -25,7 +34,22 @@ export interface OrderStateActions {
   setOrderNotes: Dispatch<SetStateAction<string>>;
   setCurrentOrderId: Dispatch<SetStateAction<string | null>>;
   setCurrentOrderAmount: Dispatch<SetStateAction<number | null>>;
+  setGuestCount: Dispatch<SetStateAction<number | null>>;
 }
+
+const EMPTY_DRAFT: BillDraft = {
+  cart: [],
+  discount: 0,
+  notes: '',
+  customerName: '',
+  guestCount: null,
+};
+
+/** Which of the table's open bills to put on screen. */
+type Wanted = { kind: 'auto' } | { kind: 'new' } | { kind: 'bill'; id: string };
+
+const isOpenOrder = (o: Order) =>
+  o.status !== OrderStatus.PAID && o.status !== OrderStatus.CANCELLED;
 
 interface UseTableSelectionArgs {
   /**
@@ -40,6 +64,15 @@ interface UseTableSelectionArgs {
   tableOrders: Order[] | undefined;
   setCurrentView: Dispatch<SetStateAction<POSView>>;
   order: OrderStateActions;
+  /** What is on screen now, saved or not. */
+  draft: BillDraft;
+  currentOrderId: string | null;
+  /** A save is on its way; its answer decides what is loaded next. */
+  saving?: boolean;
+  /** Maps the id of an order taken offline to its server id, once it has one. */
+  resolveId?: (id: string) => string;
+  /** Asks the cashier before unsaved lines are dropped. */
+  confirmDiscard?: () => boolean;
   t: TFunction;
 }
 
@@ -54,30 +87,36 @@ interface UseTableSelectionResult {
   handleReservationSeated: () => void;
   handleManualLockOverride: () => void;
   handleBackToTables: () => void;
-  handleTakeawayMode: () => void;
+  handleTakeawayMode: (force?: boolean) => boolean;
+  /** The saved bill the cart was loaded from. */
+  base: BillBase | null;
+  /** The cart differs from the saved bill. */
+  dirty: boolean;
+  /** Take in the server's answer to a save of `submitted`. */
+  adoptSaved: (order: Order, submitted: BillDraft) => void;
+  /** Drop the unsaved changes on the open bill. */
+  revertChanges: () => void;
+  selectBill: (orderId: string) => void;
+  startNewBill: () => void;
+  /** The bill on screen was settled or cancelled: show the next one, if any. */
+  releaseBill: () => void;
 }
 
 /**
- * Table-selection, reservation-seat, and manual-lock-override flow.
+ * Which table and which bill are on screen, and keeping that bill in step with
+ * the server.
  *
- * Extracted verbatim from POSPage. Owns `selectedTable`, the two RESERVED-
- * table dialogs, the skip-post-seat ref, and the occupied-table order-load
- * effect — exactly the state/effects that were inline. Cross-flow cart/order
- * resets are delegated to the passed `order` setters so behavior is identical.
- *
- * Preserved behavior:
  *  - AVAILABLE: toast an upcoming-reservation warning (still proceeds), then
- *    start a fresh order on the order screen.
- *  - OCCUPIED: clear cart and switch to order view; the load effect then
- *    repopulates from the existing PENDING/PREPARING order (or warns if the
- *    table is occupied with zero orders).
- *  - RESERVED: open the reservation dialog when auto-held (upcomingReservation
- *    present), else the manual-lock dialog.
- *  - reservation-seat: optimistic OCCUPIED flip + customerName prefill; sets
- *    the skip ref so the load effect doesn't emit a spurious no-orders warning.
- *  - manual-lock override: optimistic AVAILABLE flip, fresh empty order.
- *  - back: switch to table-selection, cart preserved.
- *  - takeaway: clear table + fresh order on the order screen.
+ *    start with an empty cart.
+ *  - OCCUPIED: load the table's open bill: the newest one still with the
+ *    kitchen, else the newest served one. The others are one tap away.
+ *  - RESERVED: open the reservation dialog when auto-held, else the
+ *    manual-lock dialog.
+ *  - Tapping the table that is already open returns to it with the cart as it
+ *    was left.
+ *
+ * A bill changed on another device is taken in at once. Unsaved lines are put
+ * on top of the new state (see billSync), never dropped.
  */
 export function useTableSelection({
   selectedTable,
@@ -85,6 +124,11 @@ export function useTableSelection({
   tableOrders,
   setCurrentView,
   order,
+  draft,
+  currentOrderId,
+  saving = false,
+  resolveId = (id) => id,
+  confirmDiscard = () => true,
   t,
 }: UseTableSelectionArgs): UseTableSelectionResult {
   const [reservationDialog, setReservationDialog] = useState<{
@@ -94,15 +138,19 @@ export function useTableSelection({
 
   const [manualLockDialog, setManualLockDialog] = useState<Table | null>(null);
 
-  // Set right before flipping selectedTable → OCCUPIED via the seat path.
-  // The OCCUPIED effect uses it to suppress the "occupied but no orders"
-  // warning that would otherwise fire for a just-seated reservation.
-  const skipPostSeatOrderEffectRef = useRef(false);
+  const [base, setBase] = useState<BillBase | null>(null);
+  const [wanted, setWanted] = useState<Wanted>({ kind: 'auto' });
 
   // Id of the selected table once its orders have been seen. Paying the last
   // bill empties the list a moment before the table flips to AVAILABLE; that
   // is a settled table, not an "occupied with no orders" anomaly.
   const sawOrdersForTableRef = useRef<string | null>(null);
+  // The open bill, once the server's list has shown it. Before that, "not in
+  // the list" only means the list is older than the save.
+  const seenBillRef = useRef<string | null>(null);
+
+  const latest = useRef({ draft, currentOrderId, base, resolveId });
+  latest.current = { draft, currentOrderId, base, resolveId };
 
   const {
     setCartItems,
@@ -111,65 +159,187 @@ export function useTableSelection({
     setOrderNotes,
     setCurrentOrderId,
     setCurrentOrderAmount,
+    setGuestCount,
   } = order;
 
-  // Load existing orders when an occupied table is selected.
+  const show = useCallback(
+    (next: BillDraft, orderId: string | null, amount: number | null) => {
+      setCartItems(next.cart);
+      setDiscount(next.discount);
+      setCustomerName(next.customerName);
+      setOrderNotes(next.notes);
+      setGuestCount(next.guestCount);
+      setCurrentOrderId(orderId);
+      setCurrentOrderAmount(amount);
+    },
+    [
+      setCartItems,
+      setDiscount,
+      setCustomerName,
+      setOrderNotes,
+      setGuestCount,
+      setCurrentOrderId,
+      setCurrentOrderAmount,
+    ],
+  );
+
+  const reset = useCallback(
+    (want: Wanted, next: BillDraft = EMPTY_DRAFT) => {
+      seenBillRef.current = null;
+      setBase(null);
+      setWanted(want);
+      show(next, null, null);
+    },
+    [show],
+  );
+
   useEffect(() => {
-    if (skipPostSeatOrderEffectRef.current) {
-      // Arrived here via the reservation-seat path. The seat flow already
-      // cleared cart/customer state and the just-seated table has no orders
-      // by definition — the "occupied but no orders" warning would mislead.
-      skipPostSeatOrderEffectRef.current = false;
-      return;
+    // The answer to a save carries the bill; loading the same bill from the
+    // list first would put its lines on screen twice.
+    if (saving || !tableOrders) return;
+    const now = latest.current;
+    if (!selectedTable && !currentOrderId) return;
+    const open = tableOrders.filter(isOpenOrder);
+    if (selectedTable && open.length > 0) sawOrdersForTableRef.current = selectedTable.id;
+
+    let current = now.draft;
+    let loaded = currentOrderId ? now.base : null;
+    const id = currentOrderId ? now.resolveId(currentOrderId) : null;
+    let bill = id ? open.find((o) => o.id === id) : undefined;
+
+    if (id && !bill) {
+      if (seenBillRef.current !== id) return;
+      // Paid, cancelled or moved to another table meanwhile.
+      if (loaded && !sameDraft(loaded, current)) toast.warning(t('bills.closedElsewhere'));
+      current = EMPTY_DRAFT;
+      loaded = null;
+      reset({ kind: 'auto' });
     }
-    if (selectedTable?.status === TableStatus.OCCUPIED && tableOrders) {
-      if (tableOrders.length > 0) sawOrdersForTableRef.current = selectedTable.id;
-      // Find the most recent editable order (only PENDING or PREPARING).
-      // READY/SERVED orders should not be continued — a new order is created.
-      const activeOrder = tableOrders.find(
-        (o) =>
-          o.status === OrderStatus.PENDING || o.status === OrderStatus.PREPARING,
-      );
-
-      if (activeOrder) {
-        setCurrentOrderId(activeOrder.id);
-        setCurrentOrderAmount(Number(activeOrder.finalAmount));
-
-        const existingItems = mapOrderItemsToCart(activeOrder);
-
-        setCartItems(existingItems);
-        setDiscount(activeOrder.discount || 0);
-        setCustomerName('');
-        setOrderNotes(activeOrder.notes || '');
-
-        toast.info(
-          t('loadedExistingOrder', {
-            orderNumber: activeOrder.orderNumber,
-            count: existingItems.length,
-          }),
-        );
-      } else if (
-        tableOrders.length === 0 &&
+    if (!bill && selectedTable && wanted.kind !== 'new') {
+      // The list comes newest first.
+      bill =
+        (wanted.kind === 'bill' ? open.find((o) => o.id === wanted.id) : undefined) ??
+        open.find(
+          (o) => o.status === OrderStatus.PENDING || o.status === OrderStatus.PREPARING,
+        ) ??
+        open[0];
+      if (
+        !bill &&
+        selectedTable.status === TableStatus.OCCUPIED &&
         sawOrdersForTableRef.current !== selectedTable.id
       ) {
         // Marked occupied but no orders at all — unusual.
         toast.warning(t('tableOccupiedNoOrders'));
       }
-      // Only READY/SERVED orders: no warning — AwaitingPaymentSection handles them.
+    }
+    if (!bill) return;
+    seenBillRef.current = bill.id;
+
+    const next = baseFromOrder(bill);
+    if (loaded && (loaded.version === next.version || next.updatedAt < loaded.updatedAt)) {
+      if (currentOrderId !== bill.id) setCurrentOrderId(bill.id);
+      return;
+    }
+    setBase(next);
+    show(
+      loaded
+        ? sameDraft(loaded, current)
+          ? next
+          : rebaseDraft(loaded, current, next)
+        : {
+            ...next,
+            // Lines tapped while the bill was still loading.
+            cart: current.cart.length > 0 ? rebaseCart([], current.cart, next.cart) : next.cart,
+            customerName: next.customerName || current.customerName,
+          },
+      bill.id,
+      orderRemainingDue(bill),
+    );
+    if (!loaded) {
+      toast.info(
+        t('loadedExistingOrder', {
+          orderNumber: bill.orderNumber,
+          count: next.cart.length,
+        }),
+      );
     }
   }, [
     selectedTable,
     tableOrders,
+    currentOrderId,
+    wanted,
+    saving,
     t,
-    setCartItems,
-    setDiscount,
-    setCustomerName,
-    setOrderNotes,
+    reset,
+    show,
     setCurrentOrderId,
-    setCurrentOrderAmount,
   ]);
 
+  const dirty = !!currentOrderId && !!base && !sameDraft(base, draft);
+  const hasUnsaved = dirty || (!currentOrderId && draft.cart.length > 0);
+
+  const adoptSaved = (saved: Order, submitted: BillDraft) => {
+    const now = latest.current;
+    const offline = (saved as { isOffline?: boolean }).isOffline;
+    const next: BillBase = offline
+      ? {
+          ...submitted,
+          orderId: saved.id,
+          rows: now.base?.rows,
+          version: 'offline',
+          updatedAt: now.base?.updatedAt ?? '',
+        }
+      : baseFromOrder(saved);
+    // In one step: if `saving` ended on screen before the new base arrived, the
+    // list would be put under the lines that were just saved, doubling them.
+    flushSync(() => {
+      setBase(next);
+      // Lines added while the save was on its way stay, still unsaved.
+      show(
+        sameDraft(submitted, now.draft) ? next : rebaseDraft(submitted, now.draft, next),
+        saved.id,
+        orderRemainingDue(saved),
+      );
+    });
+  };
+
+  const revertChanges = () => {
+    if (base && currentOrderId) {
+      setCartItems(base.cart);
+      setDiscount(base.discount);
+      setCustomerName(base.customerName);
+      setOrderNotes(base.notes);
+      setGuestCount(base.guestCount);
+    } else {
+      setCartItems([]);
+      setDiscount(0);
+    }
+  };
+
+  const selectBill = (orderId: string) => {
+    if (orderId === currentOrderId || (hasUnsaved && !confirmDiscard())) return;
+    reset({ kind: 'bill', id: orderId });
+  };
+
+  const startNewBill = () => {
+    if (hasUnsaved && !confirmDiscard()) return;
+    reset({ kind: 'new' });
+  };
+
+  const releaseBill = () => reset({ kind: 'auto' });
+
   const handleSelectTable = (table: Table) => {
+    if (
+      hasUnsaved &&
+      (table.status === TableStatus.AVAILABLE || table.status === TableStatus.OCCUPIED)
+    ) {
+      if (selectedTable?.id === table.id) {
+        setSelectedTable(table);
+        setCurrentView('order');
+        return;
+      }
+      if (!confirmDiscard()) return;
+    }
     if (table.status === TableStatus.AVAILABLE) {
       // Informational warning when the table has a reservation coming up in
       // the next ~2h. We still let the waiter proceed; the backend's overlap
@@ -185,20 +355,12 @@ export function useTableSelection({
         );
       }
       setSelectedTable(table);
-      setCartItems([]);
-      setDiscount(0);
-      setCustomerName('');
-      setOrderNotes('');
-      setCurrentOrderId(null);
-      setCurrentOrderAmount(null);
+      reset({ kind: 'auto' });
       setCurrentView('order');
     } else if (table.status === TableStatus.OCCUPIED) {
       setSelectedTable(table);
-      // Clear cart first — the load effect will populate existing orders.
-      setCartItems([]);
-      setDiscount(0);
-      setCustomerName('');
-      setOrderNotes('');
+      // Start empty: the effect above loads the table's bill.
+      reset({ kind: 'auto' });
       setCurrentView('order');
       toast.info(t('loadingExistingOrder'));
     } else {
@@ -216,23 +378,14 @@ export function useTableSelection({
     const justSeated = reservationDialog;
     setReservationDialog(null);
     if (!justSeated) return;
-    skipPostSeatOrderEffectRef.current = true;
     setSelectedTable({ ...justSeated.table, status: TableStatus.OCCUPIED });
-    setCartItems([]);
-    setDiscount(0);
-    setCustomerName(justSeated.reservation.customerName);
-    setOrderNotes('');
-    setCurrentOrderId(null);
-    setCurrentOrderAmount(null);
+    // A new bill in the guest's name; the table has none yet.
+    reset({ kind: 'new' }, { ...EMPTY_DRAFT, customerName: justSeated.reservation.customerName });
     setCurrentView('order');
   }, [
     reservationDialog,
-    setCartItems,
-    setDiscount,
-    setCustomerName,
-    setOrderNotes,
-    setCurrentOrderId,
-    setCurrentOrderAmount,
+    reset,
+    setSelectedTable,
     setCurrentView,
   ]);
 
@@ -241,21 +394,12 @@ export function useTableSelection({
     setManualLockDialog(null);
     if (!justUnlocked) return;
     setSelectedTable({ ...justUnlocked, status: TableStatus.AVAILABLE });
-    setCartItems([]);
-    setDiscount(0);
-    setCustomerName('');
-    setOrderNotes('');
-    setCurrentOrderId(null);
-    setCurrentOrderAmount(null);
+    reset({ kind: 'auto' });
     setCurrentView('order');
   }, [
     manualLockDialog,
-    setCartItems,
-    setDiscount,
-    setCustomerName,
-    setOrderNotes,
-    setCurrentOrderId,
-    setCurrentOrderAmount,
+    reset,
+    setSelectedTable,
     setCurrentView,
   ]);
 
@@ -265,15 +409,12 @@ export function useTableSelection({
   };
 
   // Takeaway mode — no table needed, fresh order.
-  const handleTakeawayMode = () => {
+  const handleTakeawayMode = (force = false) => {
+    if (!force && hasUnsaved && !confirmDiscard()) return false;
     setSelectedTable(null);
-    setCartItems([]);
-    setDiscount(0);
-    setCustomerName('');
-    setOrderNotes('');
-    setCurrentOrderId(null);
-    setCurrentOrderAmount(null);
+    reset({ kind: 'new' });
     setCurrentView('order');
+    return true;
   };
 
   return {
@@ -286,5 +427,12 @@ export function useTableSelection({
     handleManualLockOverride,
     handleBackToTables,
     handleTakeawayMode,
+    base,
+    dirty,
+    adoptSaved,
+    revertChanges,
+    selectBill,
+    startNewBill,
+    releaseBill,
   };
 }

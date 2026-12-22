@@ -47,6 +47,32 @@ export interface BuildOrderDataArgs {
   generateId?: () => string;
 }
 
+/** Cart lines as the API takes them, for a new order and for an edit. */
+export function toOrderItems(cartItems: CartItem[]): BuiltOrderData['items'] {
+  return cartItems.map((item) => ({
+    productId: item.id,
+    quantity: item.quantity,
+    notes: item.notes,
+    modifiers: item.modifiers?.map((m) => ({
+      modifierId: m.modifierId,
+      quantity: m.quantity,
+    })),
+    // Review C2: forward the selections field whenever the cart line
+    // carries one — INCLUDING an empty array. Collapsing empty → absent
+    // made the server re-apply (and charge) the combo's default items after
+    // the cashier explicitly deselected an optional default.
+    ...(item.comboSelections
+      ? { comboSelections: item.comboSelections }
+      : {}),
+    // Marş / bekletme: only sent when set, so ordinary lines keep the
+    // exact payload shape they always had.
+    ...(item.held ? { held: true } : {}),
+    ...(item.course ? { course: item.course } : {}),
+    ...(item.complimentary ? { complimentary: true } : {}),
+    ...(item.weightGrams ? { weightGrams: item.weightGrams } : {}),
+  }));
+}
+
 export function buildOrderData({
   isTablelessMode,
   selectedTable,
@@ -78,30 +104,9 @@ export function buildOrderData({
       : {}),
     discount,
     ...(guestCount != null ? { guestCount } : {}),
-    items: cartItems.map((item) => ({
-      productId: item.id,
-      quantity: item.quantity,
-      notes: item.notes,
-      modifiers: item.modifiers?.map((m) => ({
-        modifierId: m.modifierId,
-        quantity: m.quantity,
-      })),
-      // Review C2: forward the selections field whenever the cart line
-      // carries one — INCLUDING an empty array. Collapsing empty → absent
-      // made the server re-apply (and charge) the combo's default items after
-      // the cashier explicitly deselected an optional default.
-      ...(item.comboSelections
-        ? { comboSelections: item.comboSelections }
-        : {}),
-      // Marş / bekletme: only sent when set, so ordinary lines keep the
-      // exact payload shape they always had.
-      ...(item.held ? { held: true } : {}),
-      ...(item.course ? { course: item.course } : {}),
-      ...(item.complimentary ? { complimentary: true } : {}),
-      ...(item.weightGrams ? { weightGrams: item.weightGrams } : {}),
-    })),
-    // Stable per-click idempotency key. Backend dedupes by
-    // (tenantId, idempotencyKey) so a double-tap on a slow network
+    items: toOrderItems(cartItems),
+    // Backend dedupes by (tenantId, idempotencyKey). The page passes the same
+    // key until the save succeeds, so trying again after a lost answer
     // returns the existing order instead of creating a duplicate.
     idempotencyKey: generateId(),
   };

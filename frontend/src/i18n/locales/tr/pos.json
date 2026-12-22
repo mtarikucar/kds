@@ -122,6 +122,16 @@
       "room": "Oda hesabı",
       "loyalty": "Puan"
     },
+    "mealCard": {
+      "title": "Yemek kartı",
+      "pick": "Hangi kart?",
+      "other": "Diğer yemek kartı",
+      "amount": "Karttan çekilen tutar",
+      "amountInvalid": "0'dan büyük, en fazla {{total}} olmalı",
+      "rest": "Kalan {{amount}} başka bir yöntemle alınacak.",
+      "note": "Kartı önce kart firmasının POS cihazından çekin, sonra burada onaylayın.",
+      "offlinePartial": "Tutarın bir kısmı internetsiz kaydedilemez. Bağlantı gelince tekrar deneyin."
+    },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
     "confirmPayment": "Ödemeyi Onayla",
@@ -316,7 +326,9 @@
     "splitSuccess": "Hesap bölündü ve ödemeler kaydedildi",
     "splitFailed": "Hesap bölünemedi",
     "amountMismatch": "Bölünen tutarlar toplama eşit olmalıdır",
-    "collectAll": "Tüm Ödemeleri Al"
+    "collectAll": "Tüm Ödemeleri Al",
+    "unfinished_one": "Hesabın {{count}} adisyonluk kısmı henüz kaydedilmedi. Kalanını almak için tekrar deneyin.",
+    "unfinished_other": "Hesabın {{count}} adisyonluk kısmı henüz kaydedilmedi. Kalanını almak için tekrar deneyin."
   },
   "progressive": {
     "title": "Adım Adım Ödeme",
@@ -347,7 +359,9 @@
       "CARD": "Kart",
       "DIGITAL": "Dijital",
       "ROOM": "Oda hesabı"
-    }
+    },
+    "reserved_one": "{{count}} adet şu anda telefondan ödeniyor",
+    "reserved_other": "{{count}} adet şu anda telefondan ödeniyor"
   },
   "transfer": {
     "title": "Masa Siparişlerini Aktar",
@@ -521,5 +535,42 @@
     "total": "Tutar",
     "cancel": "Vazgeç",
     "add": "Siparişe ekle"
+  },
+  "bills": {
+    "onTable": "Masadaki açık adisyonlar",
+    "new": "Yeni adisyon",
+    "close": "Adisyonu kapat",
+    "closed": "Adisyon kapatıldı",
+    "closeFailed": "Adisyon kapatılamadı",
+    "cancel": "Adisyonu iptal et",
+    "revert": "Değişiklikleri geri al",
+    "discardConfirm": "Kaydedilmemiş ürünler var. Kaydetmeden devam edilsin mi?",
+    "closedElsewhere": "Bu adisyon başka bir cihazda kapatıldı ya da taşındı. Kaydedilmemiş değişiklikler eklenmedi.",
+    "emptyUseCancel": "Adisyonda ürün kalmadı. Adisyonu silmek için değişiklikleri geri alıp \"Adisyonu iptal et\"e basın.",
+    "needsConnection": "Bu işlem için internet bağlantısı gerekiyor.",
+    "partPaid": "Ödeme alındı. Kalan: {{amount}}",
+    "count_one": "{{count}} adisyon",
+    "count_other": "{{count}} adisyon"
+  },
+  "refund": {
+    "open": "Ödemeler ve iade",
+    "title": "Ödemeler ve iade",
+    "take": "İade et",
+    "asking": "{{orderNumber}} numaralı adisyonun {{amount}} tutarındaki ödemesi ({{method}}) iade edilecek.",
+    "cardNote": "Kartla alınan para karta kendiliğinden dönmez. İadeyi POS cihazından ya da ödeme sağlayıcısının panelinden de yapın.",
+    "mealCardNote": "Yemek kartından alınan tutar karta kendiliğinden dönmez. İadeyi kart firmasının POS cihazından da yapın.",
+    "reason": "İade nedeni",
+    "after": "İadeden sonra adisyon ne olsun?",
+    "reopen": "Yeniden açılsın, ödeme tekrar alınacak",
+    "cancelBill": "İptal edilsin, müşteri ödeme yapmayacak",
+    "confirm": "İadeyi kaydet",
+    "done": "Ödeme iade edildi",
+    "failed": "İade yapılamadı",
+    "none": "İade edilebilecek ödeme yok",
+    "closed": "Kapandı",
+    "stillOpen": "Açık"
+  },
+  "kitchen": {
+    "printFailed": "Mutfak fişi yazdırılamadı. Adisyondan yeniden yazdırın."
   }
 }

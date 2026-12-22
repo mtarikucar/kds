@@ -1,306 +1,135 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Link, Navigate } from "react-router-dom";
-import {
-  ArrowRight,
-  Check,
-  ChefHat,
-  ClipboardList,
-  Phone,
-  PlayCircle,
-  QrCode,
-  Store,
-  Upload,
-  UserPlus,
-  Utensils,
-} from "lucide-react";
+import { ArrowRight, Phone } from "lucide-react";
+import { useInView } from "react-intersection-observer";
 import { useAuthStore } from "../store/authStore";
 import { display } from "../marketing/theme";
 import MarketingLayout from "../marketing/MarketingLayout";
-import Section from "../marketing/components/Section";
 import IntegrationChips from "../marketing/components/IntegrationChips";
 import Faq from "../marketing/components/Faq";
-import CtaBand from "../marketing/components/CtaBand";
 import CallbackForm from "../marketing/components/CallbackForm";
-import {
-  HeroMock,
-  KdsMock,
-  PosMock,
-  QrPhoneMock,
-  TablesMock,
-} from "../marketing/components/ProductMocks";
+import DayStory from "../marketing/home/DayStory";
+import Packages from "../marketing/home/Packages";
 import { FAQ } from "../marketing/data/faq";
+import eveningStill from "../marketing/scene/stills/evening.webp";
+
+const VenueBuilder = lazy(() => import("../marketing/home/VenueBuilder"));
 
 /**
- * Public homepage at `/`, rebuilt 2026-12-18 around one job: a restaurant
- * owner should understand in five seconds what this is, that it is free to
- * try for 14 days, and what to click next (open an account, or try the demo without
- * one). Product visuals are HTML mocks (ProductMocks) instead of mixed
- * 3D/photo/screenshot imagery; copy speaks the owner's language, not ours.
- * Honesty rules from the landing spec still apply: no invented customer
- * counts, no logos of customers we don't have, integrations labelled as
- * pre-registration while approvals are pending.
+ * Public homepage at `/`, rebuilt 2026-12-22 around one claim: you can run
+ * your place like a game. Every rival shows a picture of a till; here the
+ * visitor runs a small restaurant (DayStory), then draws their own with the
+ * product's real quick setup (VenueBuilder).
+ *
+ * Honesty rules still apply: no invented customer counts, sample data is
+ * called sample data, prices come from the live catalogue, and integrations
+ * waiting for approval are labelled as pre-registration.
  */
-
-const STEPS = [
-  {
-    icon: UserPlus,
-    title: "14 gün ücretsiz deneyin",
-    desc: "İşletme adı, telefon, e-posta. Kredi kartı istemiyoruz; deneme boyunca her şey açık.",
-  },
-  {
-    icon: Upload,
-    title: "Menünüzü ekleyin",
-    desc: "Menünüzün fotoğrafını yükleyin, ürünleri biz çıkaralım (ilk aktarım ücretsiz). İsterseniz örnek menüyle başlayın.",
-  },
-  {
-    icon: ClipboardList,
-    title: "İlk siparişi alın",
-    desc: "Masa sayınızı yazın, QR kodlar hazır. Deneme siparişi verin, mutfak ekranına düştüğünü görün.",
-  },
-];
-
-const FEATURES = [
-  {
-    icon: Utensils,
-    title: "Adisyon (POS)",
-    desc: "Garson masadan, kasiyer tezgâhtan sipariş girer. Bölünmüş hesap, ikram, indirim ve kapanış birkaç dokunuşla.",
-    mock: <PosMock className="w-full max-w-xs" />,
-  },
-  {
-    icon: ChefHat,
-    title: "Mutfak ekranı",
-    desc: "Siparişler kâğıt fiş yerine mutfaktaki tablete düşer; bekleme süresi görünür, hazır olan sipariş garson ekranında görünür.",
-    mock: <KdsMock className="w-full max-w-xs" />,
-  },
-  {
-    icon: QrCode,
-    title: "QR menü ve masadan sipariş",
-    desc: "Misafir masadaki kodu okutur, menüye bakar, sipariş verir. Her masanın kodu kendiliğinden oluşur.",
-    mock: <QrPhoneMock />,
-  },
-  {
-    icon: Store,
-    title: "Masa planı",
-    desc: "Hangi masa dolu, hangisi boş tek bakışta görün. Masa birleştirme ve masadan ödeme dahil.",
-    mock: <TablesMock className="w-full max-w-xs" />,
-  },
-];
-
-const TRIAL = [
-  "Pro'nun bütün özellikleri 14 gün açık",
-  "Kredi kartı ya da taahhüt yok",
-  "Sınırsız ürün, masa ve çalışan",
-  "Deneme bitince verileriniz silinmez",
-];
-const PACKAGES = [
-  "Başlangıç: adisyon, mutfak ekranı, QR menü, masa planı",
-  "Standart: + gelişmiş raporlar, rezervasyon, personel",
-  "Pro: + stok, paket servis platformları, yapay zekâ",
-  "Ek şube, SMS, Çağrı-ID: ihtiyaç olunca",
-];
+const wrap = "mx-auto w-full max-w-[82rem] px-5 lg:px-10";
+const heading = "text-[clamp(2.1rem,5vw,4rem)] font-extrabold leading-none tracking-[-0.02em]";
 
 export default function LandingPage() {
   const isAuthenticated = useAuthStore((s) => !!s.accessToken);
+  const { ref: builderRef, inView: builderNear } = useInView({ triggerOnce: true, rootMargin: "600px 0px" });
 
   useEffect(() => {
-    document.title =
-      "HummyTummy — Adisyon, Mutfak Ekranı ve QR Menü · 14 Gün Ücretsiz";
+    document.title = "HummyTummy — Adisyon, Mutfak Ekranı ve QR Menü · 14 Gün Ücretsiz";
   }, []);
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   return (
     <MarketingLayout>
-      {/* Hero: what it is, for whom, the free trial, two next steps. */}
-      <section className="relative mx-auto max-w-6xl px-5 pb-10 pt-12 sm:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_.9fr]">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-[#f5c9a3] bg-[#fff3e8] px-3 py-1 text-xs font-semibold text-[#b45309]">
-              Kafe ve restoranlar için
-            </p>
-            <h1
-              style={display}
-              className="mt-5 text-[clamp(2.4rem,5.6vw,4.4rem)] font-semibold leading-[1.02] tracking-tight text-[#1c1917]"
-            >
-              Adisyon, mutfak ekranı ve QR menü{" "}
-              <span className="text-[#ea580c]">tek sistemde.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-[#57534e]">
-              Masadan, tezgâhtan ve QR menüden gelen siparişleri tek ekrandan
-              yönetin. 14 gün ücretsiz deneyin; tablet, telefon ya da
-              bilgisayarınızda hemen çalışır.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                to="/register"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#f97316] px-7 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-[#ea580c]"
-              >
-                14 gün ücretsiz dene <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/demo"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#d6cbbd] bg-white px-7 py-4 text-base font-semibold text-[#1c1917] transition hover:bg-[#f5f0e8]"
-              >
-                <PlayCircle className="h-5 w-5" /> Kayıt olmadan demoyu dene
-              </Link>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#57534e]">
-              {["Kredi kartı gerekmez", "Kurulum ücreti yok", "Telefonla Türkçe destek"].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-[#f97316]" /> {t}
-                </li>
-              ))}
-            </ul>
+      <DayStory />
+
+      <section ref={builderRef} className="bg-[#0c5458] py-16 text-white sm:py-24">
+        <div className={wrap}>
+          <h2 style={display} className={heading}>
+            Şimdi sizin mekanınızı kuralım
+          </h2>
+          <p className="mt-4 max-w-2xl text-lg leading-relaxed">
+            Hesabınızdaki hızlı kurulum da böyle çalışır: türü, masa sayısını ve katları söylersiniz, planı biz
+            çizeriz. Sonra masaları sürükleyip yerine koyarsınız.
+          </p>
+          <div className="min-h-[34rem]">
+            {builderNear && (
+              <Suspense fallback={null}>
+                <VenueBuilder />
+              </Suspense>
+            )}
           </div>
-          <HeroMock />
         </div>
       </section>
 
-      {/* How to start */}
-      <Section
-        eyebrow="Nasıl başlarım?"
-        title="Üç adımda ilk siparişinizi alın"
-        subtitle="Kurulum için teknik bilgi gerekmez. Takılırsanız telefonla birlikte yaparız."
-      >
-        <ol className="mt-10 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li
-              key={s.title}
-              className="relative rounded-2xl border border-[#ece2d4] bg-white p-6"
-            >
-              <span className="absolute right-5 top-5 text-sm font-semibold text-[#d6cbbd]">
-                {i + 1}
-              </span>
-              <s.icon className="h-7 w-7 text-[#f97316]" />
-              <h3 className="mt-4 text-lg font-semibold text-[#1c1917]">
-                {s.title}
-              </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#57534e]">
-                {s.desc}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Section>
-
-      {/* Core product */}
-      <Section
-        eyebrow="Neler var?"
-        title="Restoranı çalıştıran dört ekran"
-        subtitle="Hepsi her pakette var ve birbirine bağlı: adisyona giren sipariş mutfağa, mutfakta hazır olan garsona gider."
-      >
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
-          {FEATURES.map((f) => (
-            <article
-              key={f.title}
-              className="flex flex-col overflow-hidden rounded-2xl border border-[#ece2d4] bg-white"
-            >
-              <div className="p-6">
-                <h3 className="flex items-center gap-2 text-lg font-semibold text-[#1c1917]">
-                  <f.icon className="h-5 w-5 text-[#f97316]" /> {f.title}
-                </h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#57534e]">
-                  {f.desc}
-                </p>
-              </div>
-              <div className="mt-auto flex justify-center bg-[#faf6f0] px-6 py-8">
-                {f.mock}
-              </div>
-            </article>
-          ))}
+      <section className="py-16 sm:py-24">
+        <div className={wrap}>
+          <h2 style={display} className={heading}>
+            Üç paket, tek sistem
+          </h2>
+          <Packages />
         </div>
-        <p className="mt-8 text-center text-[15px] text-[#57534e]">
-          Rezervasyon, kiosk, müşteri ekranı, sadakat ve daha fazlası:{" "}
-          <Link to="/ozellikler" className="font-semibold text-[#ea580c] hover:underline">
-            tüm özellikler
-          </Link>
-        </p>
-      </Section>
+      </section>
 
-      {/* Trial, then packages, plainly */}
-      <Section
-        eyebrow="Fiyat"
-        title="14 gün ücretsiz deneyin, sonra size uyan paketi seçin"
-        subtitle="Üç paket var: Başlangıç, Standart ve Pro. Aylık ya da yıllık ödersiniz; ekleri ihtiyaç olunca alırsınız."
-      >
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
-          <div className="rounded-2xl border-2 border-[#f97316] bg-white p-6">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#ea580c]">
-              14 gün ücretsiz
-            </p>
-            <ul className="mt-4 space-y-2.5">
-              {TRIAL.map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[#1c1917]">
-                  <Check className="h-4 w-4 text-[#f97316]" /> {t}
-                </li>
-              ))}
-            </ul>
-            <Link
-              to="/register"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#f97316] px-6 py-3 font-semibold text-white transition hover:bg-[#ea580c]"
-            >
-              14 gün ücretsiz dene
-            </Link>
-          </div>
-          <div className="rounded-2xl border border-[#ece2d4] bg-white p-6">
-            <p className="text-sm font-semibold uppercase tracking-wider text-[#78716c]">
-              Sonra paketler
-            </p>
-            <ul className="mt-4 space-y-2.5">
-              {PACKAGES.map((t) => (
-                <li key={t} className="flex items-center gap-2 text-[#1c1917]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#a8a29e]" /> {t}
-                </li>
-              ))}
-            </ul>
-            <Link
-              to="/fiyatlandirma"
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d6cbbd] px-6 py-3 font-semibold text-[#1c1917] transition hover:bg-[#f5f0e8]"
-            >
-              Fiyatları görün
-            </Link>
-          </div>
-        </div>
-      </Section>
-
-      {/* Integrations (honest labels come from the catalog) */}
-      <Section
-        eyebrow="Entegrasyonlar"
-        title="Paket servis ve fatura tek yerde"
-      >
-        <IntegrationChips />
-      </Section>
-
-      {/* A human to help */}
-      <Section>
-        <div className="grid items-center gap-10 rounded-3xl bg-[#fff3e8] p-8 sm:p-12 lg:grid-cols-2">
+      <section className="bg-[#ffd9bd] py-16 sm:py-24">
+        <div className={`${wrap} grid items-center gap-10 lg:grid-cols-2 lg:gap-16`}>
           <div>
-            <h2
-              style={display}
-              className="text-3xl font-semibold tracking-tight text-[#1c1917] sm:text-4xl"
-            >
+            <h2 style={display} className={heading}>
               Kurulumu birlikte yapalım
             </h2>
-            <p className="mt-4 text-[17px] leading-relaxed text-[#57534e]">
-              Menünüzü girmek, masaları ve mutfak ekranını hazırlamak için
-              telefonda yanınızdayız. Ücret almıyoruz.
+            <p className="mt-4 max-w-lg text-lg leading-relaxed">
+              Menünüzü girmek, masaları ve mutfak ekranını hazırlamak için telefonda yanınızdayız. Ücret almıyoruz.
             </p>
             <a
               href="tel:+908508407303"
-              className="mt-6 inline-flex items-center gap-2 text-lg font-semibold text-[#1c1917] hover:underline"
+              style={display}
+              className="mt-6 inline-flex min-h-[44px] items-center gap-3 text-3xl font-bold hover:underline"
             >
-              <Phone className="h-5 w-5 text-[#f97316]" /> 0850 840 73 03
+              <Phone className="h-7 w-7" /> 0850 840 73 03
             </a>
           </div>
           <CallbackForm />
         </div>
-      </Section>
+      </section>
 
-      <Section eyebrow="SSS" title="Sıkça sorulan sorular">
-        <Faq items={FAQ} />
-      </Section>
+      <section className="py-16 sm:py-24">
+        <div className={`${wrap} grid gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16`}>
+          <div>
+            <h2 style={display} className="text-4xl font-bold tracking-tight">
+              Paket servis ve fatura
+            </h2>
+            <IntegrationChips />
+          </div>
+          <div>
+            <h2 style={display} className="text-4xl font-bold tracking-tight">
+              Sıkça sorulan sorular
+            </h2>
+            <Faq items={FAQ} />
+          </div>
+        </div>
+      </section>
 
-      <CtaBand />
+      <section className="relative overflow-hidden bg-[#260e2c] text-white">
+        <img
+          src={eveningStill}
+          alt=""
+          loading="lazy"
+          className="absolute bottom-0 right-0 h-[19rem] w-full object-cover lg:h-full lg:w-[74%] lg:object-contain lg:object-right"
+        />
+        <div className={`${wrap} relative flex min-h-[40rem] flex-col items-start pt-16 lg:min-h-[38rem] lg:justify-center lg:py-16`}>
+          <h2 style={display} className={`${heading} max-w-md`}>
+            Bu akşam servise hazır olun
+          </h2>
+          <p className="mt-4 max-w-sm text-lg leading-relaxed">
+            14 gün bütün özellikler açık. Kredi kartı istemiyoruz, deneme bitince verileriniz silinmez.
+          </p>
+          <Link
+            to="/register"
+            className="mt-8 inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-[#ffd23f] px-8 text-lg font-semibold text-[#2c1226] transition hover:bg-white"
+          >
+            Hesabımı aç <ArrowRight className="h-5 w-5" />
+          </Link>
+        </div>
+      </section>
     </MarketingLayout>
   );
 }

@@ -88,6 +88,13 @@ describe("ProductMediaService", () => {
     "base64",
   );
 
+  /** Workers AI image calls only: the same mock also gets the text call that
+      describes how the dish looks. */
+  const imageCalls = () =>
+    (axios.post as any).mock.calls.filter((c: any[]) =>
+      String(c[0]).includes("/ai/run/@cf/black-forest-labs/"),
+    );
+
   const make = (over: Record<string, string> = {}) =>
     new ProductMediaService(
       prisma as any,
@@ -171,8 +178,8 @@ describe("ProductMediaService", () => {
         data: { success: true, result: { image: JPEG_B64 } },
       });
       const out = await svc.generatePhoto("p1", TENANT, { count: 2 });
-      expect(axios.post).toHaveBeenCalledTimes(2);
-      const [url, body, opts] = (axios.post as any).mock.calls[0];
+      expect(imageCalls()).toHaveLength(2);
+      const [url, body, opts] = imageCalls()[0];
       expect(url).toBe(
         "https://api.cloudflare.com/client/v4/accounts/0b827a0cc786faa26b6c7c3d6496a9f5/ai/run/@cf/black-forest-labs/flux-2-klein-9b",
       );
@@ -210,9 +217,7 @@ describe("ProductMediaService", () => {
           : { data: { success: true, result: { image: JPEG_B64 } } },
       );
       await svc.generatePhoto("p1", TENANT);
-      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
-        String(c[0]).includes("cloudflare"),
-      );
+      const cfCall = imageCalls()[0];
       const prompt = (cfCall[1] as FormData).get("prompt") as string;
       expect(prompt).toContain('"Adana": minced lamb along one long skewer');
       expect(prompt).not.toContain("made with");
@@ -221,17 +226,38 @@ describe("ProductMediaService", () => {
     it("falls back to name + ingredients when the description fails", async () => {
       svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
       (axios.post as any).mockImplementation(async (url: string) => {
-        if (url.includes("anthropic")) throw new Error("down");
+        if (url.includes("anthropic") || url.includes("gemma")) {
+          throw new Error("down");
+        }
         return { data: { success: true, result: { image: JPEG_B64 } } };
       });
       const out = await svc.generatePhoto("p1", TENANT);
-      const cfCall = (axios.post as any).mock.calls.find((c: any[]) =>
-        String(c[0]).includes("cloudflare"),
-      );
+      const cfCall = imageCalls()[0];
       expect((cfCall[1] as FormData).get("prompt")).toContain(
         "made with dana kıyma",
       );
       expect(out.status).toBe("COMPLETED");
+    });
+
+    it("describes the dish with Workers AI when Claude has no credit", async () => {
+      svc = make({ ...CF, ANTHROPIC_API_KEY: "ak" });
+      (axios.post as any).mockImplementation(async (url: string) => {
+        if (url.includes("anthropic")) throw new Error("credit too low");
+        if (url.includes("gemma")) {
+          return {
+            data: {
+              result: {
+                choices: [{ message: { content: "shredded golden pastry" } }],
+              },
+            },
+          };
+        }
+        return { data: { success: true, result: { image: JPEG_B64 } } };
+      });
+      await svc.generatePhoto("p1", TENANT);
+      expect((imageCalls()[0][1] as FormData).get("prompt")).toContain(
+        "shredded golden pastry",
+      );
     });
 
     it("Cloudflare: failure fails the job and refunds the claim", async () => {
@@ -307,7 +333,7 @@ describe("ProductMediaService", () => {
       expect(run).toMatchObject({ running: false, done: 2, failed: 0 });
       expect(quota.claim).toHaveBeenCalledTimes(2);
       expect(quota.claim).toHaveBeenCalledWith(TENANT, "PHOTO", 1);
-      const urls = (axios.post as any).mock.calls.map((c: any[]) => c[0]);
+      const urls = imageCalls().map((c: any[]) => c[0]);
       expect(urls.every((u: string) => u.endsWith("flux-2-klein-4b"))).toBe(
         true,
       );
@@ -334,7 +360,7 @@ describe("ProductMediaService", () => {
       const run = await svc.startBulkPhotos(TENANT);
       for (let i = 0; i < 20 && run.running; i++) await flush();
       expect(run).toMatchObject({ running: false, done: 1, total: 1 });
-      expect(axios.post).toHaveBeenCalledTimes(1);
+      expect(imageCalls()).toHaveLength(1);
     });
 
     it("refuses a second run while one is going", async () => {

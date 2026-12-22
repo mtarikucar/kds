@@ -72,5 +72,15 @@ describe('Branch DTOs (iter-73)', () => {
       const msgs = await errors(dto);
       expect(msgs.some((m) => /status/i.test(m))).toBe(true);
     });
+
+    it('accepts a location, and null to clear it', async () => {
+      expect(await errors(plainToInstance(UpdateBranchDto, { latitude: 39.92, longitude: 32.85 }))).toEqual([]);
+      expect(await errors(plainToInstance(UpdateBranchDto, { latitude: null, longitude: null }))).toEqual([]);
+    });
+
+    it('rejects a location that is not on Earth', async () => {
+      const msgs = await errors(plainToInstance(UpdateBranchDto, { latitude: 120, longitude: 32.85 }));
+      expect(msgs.some((m) => /latitude/i.test(m))).toBe(true);
+    });
   });
 });

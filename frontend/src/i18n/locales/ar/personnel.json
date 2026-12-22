@@ -224,7 +224,8 @@
       "CANCEL": "إلغاء",
       "ITEM_VOID": "حذف صنف",
       "COMP": "ضيافة",
-      "ORDER_DELETE": "حذف طلب"
+      "ORDER_DELETE": "حذف طلب",
+      "REFUND": "استرداد"
     }
   }
 }

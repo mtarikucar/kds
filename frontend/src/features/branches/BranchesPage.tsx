@@ -148,7 +148,7 @@ export default function BranchesPage() {
                 <p className="text-sm text-amber-800">
                   {t('hummytummy.branches.atLimitHint', {
                     defaultValue:
-                      'İlk şube ücretsizdir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl, lisans ön koşuluyla).',
+                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
                   })}
                 </p>
               </div>
@@ -207,7 +207,7 @@ export default function BranchesPage() {
               atLimit
                 ? t('hummytummy.branches.atLimitHint', {
                     defaultValue:
-                      'İlk şube ücretsizdir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl, lisans ön koşuluyla).',
+                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
                   })
                 : undefined
             }

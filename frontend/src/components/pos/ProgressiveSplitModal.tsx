@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Banknote,
@@ -8,12 +8,16 @@ import {
   Plus,
   Users,
   CheckCircle2,
+  UtensilsCrossed,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
-import { usePayableItems, usePayByItems } from '../../features/orders/ordersApi';
+import { useCloseOrder, usePayableItems, usePayByItems } from '../../features/orders/ordersApi';
+import { useAttemptKeys } from '../../pages/pos/attemptKeys';
+import { isMealCard, type MealCard } from '../../lib/mealCards';
+import MealCardPicker from './MealCardPicker';
 import type { PayableItem } from '../../types';
 
 interface ProgressiveSplitModalProps {
@@ -25,22 +29,25 @@ interface ProgressiveSplitModalProps {
    * the customer picks one tab at a time. Each submit fires per-order.
    */
   orders: Array<{ id: string; orderNumber: string; tableNumber?: string }>;
+  mealCards?: MealCard[];
 }
 
-type PaymentMethod = 'CASH' | 'CARD' | 'DIGITAL';
+type ButtonMethod = 'CASH' | 'CARD' | 'DIGITAL';
+/** MEAL_UNPICKED: "Yemek kartı" is on, but not yet which card. */
+type PaymentMethod = ButtonMethod | MealCard | 'MEAL_UNPICKED';
 
-const METHODS: Array<{ value: PaymentMethod; icon: typeof Banknote }> = [
+const METHODS: Array<{ value: ButtonMethod; icon: typeof Banknote }> = [
   { value: 'CASH', icon: Banknote },
   { value: 'CARD', icon: CreditCard },
   { value: 'DIGITAL', icon: Smartphone },
 ];
 
 /**
- * Static map keeps i18n keys exhaustive. If PaymentMethod grows
+ * Static map keeps i18n keys exhaustive. If ButtonMethod grows
  * (e.g. WALLET, LOYALTY) the union widens and TS will flag the
  * missing arm here rather than silently rendering a raw key.
  */
-const METHOD_LABEL_KEY: Record<PaymentMethod, string> = {
+const METHOD_LABEL_KEY: Record<ButtonMethod, string> = {
   CASH: 'progressive.method.CASH',
   CARD: 'progressive.method.CARD',
   DIGITAL: 'progressive.method.DIGITAL',
@@ -50,13 +57,17 @@ const ProgressiveSplitModal = ({
   isOpen,
   onClose,
   orders,
+  mealCards = [],
 }: ProgressiveSplitModalProps) => {
   const { t } = useTranslation('pos');
   const formatCurrency = useFormatCurrency();
   const payByItems = usePayByItems();
+  const closeOrder = useCloseOrder();
+  const attempts = useAttemptKeys();
 
   // Filter out any non-ids — defensive against parent passes.
-  const validOrders = orders.filter((o) => !!o.id);
+  const openOrders = orders.filter((o) => !!o.id);
+  const [validOrders, setValidOrders] = useState(openOrders);
 
   const [activeOrderId, setActiveOrderId] = useState<string | null>(
     validOrders[0]?.id ?? null,
@@ -72,11 +83,12 @@ const ProgressiveSplitModal = ({
   // bails before reaching mutateAsync.
   const inflight = useRef(false);
 
-  // Reset state whenever the modal opens or the active order changes.
+  // The bills as they were when the window opened: one that gets paid in here
+  // leaves the parent's list but keeps its tab, marked as paid.
   useEffect(() => {
     if (isOpen) {
-      const next = validOrders[0]?.id ?? null;
-      setActiveOrderId(next);
+      setValidOrders(openOrders);
+      setActiveOrderId(openOrders[0]?.id ?? null);
     } else {
       setSelections({});
       setCustomerLabel('');
@@ -99,39 +111,30 @@ const ProgressiveSplitModal = ({
     isOpen ? activeOrderId : null,
   );
 
-  // Anchor the selected-total math in integer kuruş so we don't drift
-  // by floats. When the customer's selection closes the last remaining
-  // units of a line item, we mirror the server's last-unit-eats-residual
-  // rule: amount = itemTotal − sum(prior allocations as derived from
-  // paidQuantity × perUnit). For any partial-take, we fall back to
-  // perUnit × selectedQty (the server uses the same path).
-  const selectedTotalKurus = useMemo(() => {
-    if (!payable) return 0;
-    let sum = 0;
-    for (const item of payable.items) {
-      const qty = selections[item.orderItemId] ?? 0;
-      if (qty <= 0) continue;
-      const perUnitKurus = Math.round(parseFloat(item.unitTotal) * 100);
-      const closesLastUnits = item.paidQuantity + qty === item.quantity;
-      if (closesLastUnits) {
-        const itemTotalKurus = Math.round(parseFloat(item.itemTotal) * 100);
-        const priorKurus = perUnitKurus * item.paidQuantity;
-        sum += Math.max(0, itemTotalKurus - priorKurus);
-      } else {
-        sum += perUnitKurus * qty;
-      }
-    }
-    return sum;
-  }, [payable, selections]);
+  // Units sold, paid or reserved elsewhere meanwhile can not be picked.
+  const pickedOf = (item: PayableItem) =>
+    Math.min(selections[item.orderItemId] ?? 0, item.remainingQuantity);
+
+  // In whole kuruş. All that is left of a line costs exactly what the server
+  // says is left of it, rounding included.
+  const selectedTotalKurus = (payable?.items ?? []).reduce((sum, item) => {
+    const qty = pickedOf(item);
+    if (qty === 0) return sum;
+    return (
+      sum +
+      Math.round(
+        qty === item.remainingQuantity
+          ? parseFloat(item.remainingTotal) * 100
+          : parseFloat(item.unitTotal) * 100 * qty,
+      )
+    );
+  }, 0);
 
   const selectedTotal = selectedTotalKurus / 100;
-  const totalSelectedUnits = useMemo(
-    () => Object.values(selections).reduce((a, b) => a + b, 0),
-    [selections],
-  );
+  const totalSelectedUnits = (payable?.items ?? []).reduce((n, item) => n + pickedOf(item), 0);
 
   const unpaidItems: PayableItem[] = payable
-    ? payable.items.filter((i) => i.remainingQuantity > 0)
+    ? payable.items.filter((i) => i.remainingQuantity > 0 || i.reservedQuantity > 0)
     : [];
   const paidItems: PayableItem[] = payable
     ? payable.items.filter((i) => i.paidQuantity > 0)
@@ -139,14 +142,14 @@ const ProgressiveSplitModal = ({
 
   const stepUp = (item: PayableItem) => {
     setSelections((prev) => {
-      const current = prev[item.orderItemId] ?? 0;
+      const current = Math.min(prev[item.orderItemId] ?? 0, item.remainingQuantity);
       if (current >= item.remainingQuantity) return prev;
       return { ...prev, [item.orderItemId]: current + 1 };
     });
   };
   const stepDown = (item: PayableItem) => {
     setSelections((prev) => {
-      const current = prev[item.orderItemId] ?? 0;
+      const current = Math.min(prev[item.orderItemId] ?? 0, item.remainingQuantity);
       if (current <= 0) return prev;
       return { ...prev, [item.orderItemId]: current - 1 };
     });
@@ -160,31 +163,33 @@ const ProgressiveSplitModal = ({
     );
   };
 
-  const submit = async (closeAfter: boolean) => {
-    if (!activeOrderId || totalSelectedUnits === 0) return;
+  const submit = async () => {
+    if (!activeOrderId || totalSelectedUnits === 0 || method === 'MEAL_UNPICKED') return;
     if (inflight.current) return; // double-click guard, see ref decl above
-    const items = Object.entries(selections)
-      .filter(([, qty]) => qty > 0)
-      .map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
+    const items = (payable?.items ?? [])
+      .map((item) => ({ orderItemId: item.orderItemId, quantity: pickedOf(item) }))
+      .filter((line) => line.quantity > 0);
     if (items.length === 0) return;
 
+    const action = `pay-items:${activeOrderId}`;
+    const request = {
+      orderId: activeOrderId,
+      items,
+      method,
+      notes: customerLabel || undefined,
+      transactionId: method !== 'CASH' && transactionId ? transactionId : undefined,
+    };
     inflight.current = true;
     try {
       await payByItems.mutateAsync({
-        orderId: activeOrderId,
-        items,
-        method,
-        notes: customerLabel || undefined,
-        transactionId:
-          method !== 'CASH' && transactionId ? transactionId : undefined,
+        ...request,
+        idempotencyKey: attempts.keyFor(action, request),
       });
+      attempts.done(action);
       // Clear per-customer fields after a successful charge.
       setSelections({});
       setCustomerLabel('');
       setTransactionId('');
-      if (closeAfter) {
-        onClose();
-      }
     } catch {
       // Toast handled inside the mutation onError.
     } finally {
@@ -192,11 +197,16 @@ const ProgressiveSplitModal = ({
     }
   };
 
-  const remainingQuantity = payable?.remainingQuantity ?? 0;
-  const allPaid = !!payable && remainingQuantity === 0;
+  const isMeal = method === 'MEAL_UNPICKED' || isMealCard(method);
+  const isClosed = payable?.orderStatus === 'PAID' || payable?.orderStatus === 'CANCELLED';
+  const nothingOwed = !!payable && parseFloat(payable.remainingAmount) <= 0;
+  const allPaid = isClosed || nothingOwed;
+  // Free lines only (ikram, full discount): nobody pays, the bill is closed.
+  const canClose = nothingOwed && !isClosed;
   const submitDisabled =
     !activeOrderId ||
     totalSelectedUnits === 0 ||
+    method === 'MEAL_UNPICKED' ||
     payByItems.isPending ||
     // Block submit while the post-payment refetch is in flight —
     // otherwise the unpaidItems list still reflects the pre-payment
@@ -308,7 +318,7 @@ const ProgressiveSplitModal = ({
                 )}
                 <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                   {unpaidItems.map((item) => {
-                    const selectedQty = selections[item.orderItemId] ?? 0;
+                    const selectedQty = pickedOf(item);
                     const unitTotal = parseFloat(item.unitTotal);
                     return (
                       <div
@@ -319,6 +329,11 @@ const ProgressiveSplitModal = ({
                           <div className="font-medium text-slate-900 truncate">
                             {item.productName ?? '—'}
                           </div>
+                          {item.isCombo && !!item.comboItems?.length && (
+                            <div className="text-xs text-slate-500 truncate">
+                              {item.comboItems.join(' + ')}
+                            </div>
+                          )}
                           {item.modifierLabels.length > 0 && (
                             <div className="text-xs text-slate-500 truncate">
                               {item.modifierLabels.join(', ')}
@@ -331,10 +346,16 @@ const ProgressiveSplitModal = ({
                             })}{' '}
                             · {formatCurrency(unitTotal)}
                           </div>
+                          {item.reservedQuantity > 0 && (
+                            <div className="text-xs text-amber-700 mt-0.5">
+                              {t('progressive.reserved', { count: item.reservedQuantity })}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
+                            aria-label={`- ${item.productName ?? ''}`}
                             onClick={() => stepDown(item)}
                             disabled={selectedQty === 0}
                             className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-30 flex items-center justify-center"
@@ -346,6 +367,7 @@ const ProgressiveSplitModal = ({
                           </div>
                           <button
                             type="button"
+                            aria-label={`+ ${item.productName ?? ''}`}
                             onClick={() => stepUp(item)}
                             disabled={selectedQty >= item.remainingQuantity}
                             className="w-9 h-9 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 disabled:opacity-30 flex items-center justify-center"
@@ -420,7 +442,7 @@ const ProgressiveSplitModal = ({
                 <label className="text-sm font-medium text-slate-700">
                   {t('billSplit.paymentMethod')}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className={`grid gap-2 ${mealCards.length > 0 ? 'grid-cols-4' : 'grid-cols-3'}`}>
                   {METHODS.map(({ value, icon: Icon }) => (
                     <button
                       key={value}
@@ -438,7 +460,26 @@ const ProgressiveSplitModal = ({
                       </span>
                     </button>
                   ))}
+                  {mealCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        !isMeal && setMethod(mealCards.length === 1 ? mealCards[0] : 'MEAL_UNPICKED')
+                      }
+                      className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all ${
+                        isMeal
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 hover:border-slate-300 text-slate-600'
+                      }`}
+                    >
+                      <UtensilsCrossed className="h-5 w-5" />
+                      <span className="text-sm font-medium">{t('payment.mealCard.title')}</span>
+                    </button>
+                  )}
                 </div>
+                {isMeal && (
+                  <MealCardPicker cards={mealCards} value={method} onChange={setMethod} />
+                )}
               </div>
             )}
 
@@ -467,12 +508,23 @@ const ProgressiveSplitModal = ({
             disabled={payByItems.isPending}
             className="flex-1"
           >
-            {allPaid ? t('progressive.done') : t('progressive.cancel')}
+            {isClosed ? t('progressive.done') : t('progressive.cancel')}
           </Button>
+          {canClose && (
+            <Button
+              variant="primary"
+              onClick={() => activeOrderId && closeOrder.mutate(activeOrderId)}
+              isLoading={closeOrder.isPending}
+              disabled={closeOrder.isPending || isFetching}
+              className="flex-1"
+            >
+              {t('bills.close')}
+            </Button>
+          )}
           {!allPaid && (
             <Button
               variant="primary"
-              onClick={() => submit(false)}
+              onClick={() => submit()}
               disabled={submitDisabled}
               isLoading={payByItems.isPending}
               className="flex-1"

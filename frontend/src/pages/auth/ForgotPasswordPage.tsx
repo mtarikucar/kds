@@ -83,7 +83,7 @@ const ForgotPasswordPage = () => {
                 />
               </svg>
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917] mb-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#2c1226] mb-2">
               {t('auth:forgotPassword.checkEmail')}
             </h1>
             <p className="text-slate-600 mb-4">
@@ -116,8 +116,8 @@ const ForgotPasswordPage = () => {
         className="w-full"
       >
         {/* Header */}
-        <motion.div variants={itemVariants} className="text-center mb-6">
-          <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1c1917] mb-2">
+        <motion.div variants={itemVariants} className="mb-6">
+          <h1 className="mb-2 pe-14 font-[Gabarito,system-ui] text-[2rem] font-extrabold leading-[1.05] tracking-tight text-[#2c1226] sm:text-[2.5rem] lg:pe-0">
             {t('auth:forgotPassword.title')}
           </h1>
           <p className="text-slate-600">
@@ -143,7 +143,7 @@ const ForgotPasswordPage = () => {
           </motion.div>
 
           <motion.div variants={itemVariants}>
-            <Button type="submit" className="w-full py-2.5" isLoading={isPending}>
+            <Button type="submit" className="w-full bg-[#d4490a] py-3 text-base hover:bg-[#b83c06]" isLoading={isPending}>
               {t('auth:forgotPassword.submit')}
             </Button>
           </motion.div>

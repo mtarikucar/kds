@@ -56,4 +56,16 @@ describe("VirtualBrandsController", () => {
       where: { id: "00000000-0000-0000-0000-000000000000", tenantId: "t1" },
     });
   });
+  it("counts brand sales over whole restaurant-local days", async () => {
+    const prisma: any = {
+      tenant: { findUnique: jest.fn().mockResolvedValue({ timezone: "Europe/Istanbul" }) },
+      orderItem: { findMany: jest.fn().mockResolvedValue([]) },
+      virtualBrand: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    await new VirtualBrandsController(prisma).sales(req, "2026-12-15", "2026-12-22");
+    expect(prisma.orderItem.findMany.mock.calls[0][0].where.order.createdAt).toEqual({
+      gte: new Date("2026-12-14T21:00:00.000Z"),
+      lte: new Date("2026-12-22T20:59:59.999Z"),
+    });
+  });
 });

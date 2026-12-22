@@ -153,5 +153,51 @@
     "create": "Yaratish",
     "emptyTitle": "Maskaningizni 3D da yarating",
     "emptyBody": "Maskan turini tanlang, o'lchamlari va stollar sonini yozing. Joylashuv o'zi tayyorlanadi, keyin xohlagancha o'zgartirasiz."
+  },
+  "live": {
+    "fullscreen": "To'liq ekran",
+    "exitFullscreen": "To'liq ekrandan chiqish",
+    "slow": "Bu qurilmada 3D sekin ishladi, 2D ga o'tdik. Xohlasangiz, 3D ni yana tanlashingiz mumkin.",
+    "failed": "3D ko'rinish uzildi, 2D ga o'tdik. 3D ni qayta sinab ko'rishingiz mumkin."
+  },
+  "panel": {
+    "title": "Maskaningiz",
+    "edit": "Tahrirlash",
+    "waiting": "Kutayotgan stollar",
+    "table": "Stol {{number}}",
+    "minutes": "{{n}} daq",
+    "calls": {
+      "order": "tasdiq kutmoqda",
+      "bill": "hisob so'ramoqda",
+      "waiter": "ofitsiantni chaqirmoqda"
+    },
+    "approve": "Tasdiqlash",
+    "done": "Bajarildi",
+    "openOrder": "Buyurtmani ochish",
+    "newOrder": "Buyurtma olish",
+    "noOrder": "Ochiq buyurtma yo'q",
+    "more": "va yana {{n}} ta",
+    "setStatus": "Holatini o'zgartirish",
+    "sample": "Namunaviy maskan",
+    "sampleTitle": "Maskaningizni o'yindek boshqaring",
+    "sampleBody": "Zalingiz bu yerda 3D da jonlanadi: band stollar, ofitsiant chaqiruvlari va buyurtmalar stollar ustida ko'rinadi. Maskan turi va o'lchamini yozish kifoya.",
+    "later": "Hozir emas",
+    "toEvening": "Kechki yorug‘likka o‘tish",
+    "toDay": "Kunduzgi yorug‘likka o‘tish"
+  },
+  "arrival": {
+    "title": "{{name}} manziliga qo‘nish",
+    "landing": "Maskaningizga qo‘nilmoqda",
+    "switching": "Filialga o‘tilmoqda",
+    "skip": "O‘tkazib yuborish",
+    "addLocation": "Joylashuv qo‘shish",
+    "editLocation": "Joylashuv",
+    "addHint": "Joylashuvni qo‘shing va har kirishda shahar ustidan maskaningizga qo‘ning.",
+    "locationTitle": "Maskaningiz qayerda?",
+    "locationHint": "Belgi maskaningiz binosi ustiga kelguncha xaritani suring.",
+    "useMine": "Hozir maskandaman",
+    "zoomIn": "Binoni tanlash uchun xaritani yana biroz yaqinlashtiring.",
+    "save": "Saqlash va qo‘nish",
+    "saved": "Joylashuv saqlandi."
   }
 }

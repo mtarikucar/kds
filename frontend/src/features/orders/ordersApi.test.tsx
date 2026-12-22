@@ -124,7 +124,7 @@ describe('useSplitBill', () => {
 });
 
 describe('usePayByItems', () => {
-  it('posts to the items endpoint and invalidates the order-scoped payableItems key', async () => {
+  it('posts to the items endpoint and refreshes what is left to pay on every open bill', async () => {
     postMock.mockResolvedValue({ data: {} });
     const client = new QueryClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
@@ -136,7 +136,7 @@ describe('usePayByItems', () => {
       items: ['i1'],
       idempotencyKey: 'uuid-fixed',
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['payableItems', 'o-7'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['payableItems'] });
   });
 });
 
@@ -228,6 +228,21 @@ describe('offline POS writes', () => {
     });
     expect(typeof entries[0].body.offlineCreatedAt).toBe('string');
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it.each(['o-7', 'local-7'])('never queues a payment that leaves part of the bill open (%s)', async (orderId) => {
+    const { AxiosError } = await import('axios');
+    const { useOutboxStore } = await import('../../lib/offline/outbox');
+    useOutboxStore.setState({ entries: [], localOrders: {}, idMap: {}, offlineSince: null });
+    postMock.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const { result } = renderHook(() => useCreatePayment(), { wrapper: wrapper(client) });
+    result.current.mutate({ orderId, amount: 20, method: 'MULTINET', partial: true } as any);
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(useOutboxStore.getState().entries).toHaveLength(0);
+    // Only the till knows this flag; the server never sees it.
+    for (const [, body] of postMock.mock.calls) expect(body).not.toHaveProperty('partial');
   });
 
   it('queues instead of pausing when the browser itself reports offline', async () => {

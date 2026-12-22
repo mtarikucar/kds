@@ -1,31 +1,27 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Layers, Loader2, Map as MapIcon } from 'lucide-react';
+import { Layers, Loader2, Map as MapIcon, X } from 'lucide-react';
 import { useFloorPlan } from '../floorPlanApi';
-import { useFloorPlanSocket } from '../useFloorPlanSocket';
 import { useElementSize } from '../useElementSize';
+import { useFloorPlanSocket } from '../useFloorPlanSocket';
+import { useLiveView } from '../useLiveView';
+import { withShell } from '../shell';
 import Venue3D from '../venue3d/Venue3D';
 import { FloorPlanTable, TableStatus } from '../../../types';
 import { getTableStatusLabel } from '../../../lib/tableStatus';
-import FloorCanvas from './FloorCanvas';
+import LivePlan2D from './LivePlan2D';
 import ZoneTabs from './ZoneTabs';
-import type { EditorElement, EditorTable } from '../floorEditorStore';
-
-type LiveView = '2d' | '3d';
-const VIEW_KEY = 'floorPlan.liveView';
-const savedView = (): LiveView => {
-  try {
-    return localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d';
-  } catch {
-    return '2d';
-  }
-};
 
 const STATUS_DOT: Record<TableStatus, string> = {
   [TableStatus.AVAILABLE]: 'bg-emerald-500',
   [TableStatus.OCCUPIED]: 'bg-red-500',
   [TableStatus.RESERVED]: 'bg-amber-500',
 };
+
+/** The legend and the buttons lie over the top corners: a plan goes below them or between them. */
+const FREE = [{ top: 56, right: 8, bottom: 8, left: 8 }, { top: 8, right: 116, bottom: 8, left: 232 }];
+/** Narrower than this, the venue in 3D goes below them too. */
+const NARROW = 640;
 
 interface Props {
   /** Fired when a table on the live map is tapped (open order, change status…). */
@@ -35,10 +31,10 @@ interface Props {
 }
 
 /**
- * Read-only, real-time floor map, in 2D or 3D (remembered per device). Renders the designed plan (zones + elements
- * + tables) with live status colors + active-order badges, kept fresh over
- * sockets. Tapping a table calls onTableClick. Used by the Tables page and the
- * POS floor.
+ * Read-only, real-time floor map, in 2D or 3D. Renders the designed plan (zones
+ * + elements + tables) with live status colors + active-order badges, kept
+ * fresh over sockets. Tapping a table calls onTableClick. Used by the Tables
+ * page and the POS floor; the dashboard has its own, bigger `VenueStage`.
  */
 export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
@@ -46,18 +42,10 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   useFloorPlanSocket();
 
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
-  const [view, setView] = useState<LiveView>(savedView);
   const [whole, setWhole] = useState(false);
-  const { ref: wrapRef, size } = useElementSize();
-
-  const changeView = (next: LiveView) => {
-    setView(next);
-    try {
-      localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      /* private mode: the choice just lasts for this visit */
-    }
-  };
+  const { ref, size } = useElementSize();
+  const { view, change, no3d, dismiss, insist, leave3d } = useLiveView('floorPlan.liveView', '2d');
+  const zones = useMemo(() => (plan?.zones ?? []).map(withShell), [plan?.zones]);
 
   // `!plan` covers the branch-unresolved case: useFloorPlan is enabled:!!branchId,
   // so while branchId is null the query is idle (isLoading false) with no data —
@@ -70,7 +58,6 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
     );
   }
 
-  const zones = plan?.zones ?? [];
   if (zones.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center text-slate-400 gap-3 px-6">
@@ -84,29 +71,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
   const is3d = view === '3d';
   const showWhole = is3d && whole && zones.length > 1;
-
-  const plan2d = size.width > 0 && (
-    <FloorCanvas
-      zone={activeZone}
-      tables={activeZone.tables as EditorTable[]}
-      elements={activeZone.elements as EditorElement[]}
-      selection={[]}
-      editable={false}
-      showGrid={false}
-      width={size.width}
-      height={size.height}
-      onSelect={(sel) => {
-        if (sel?.kind === 'table' && onTableClick) {
-          const tbl = activeZone.tables.find((x) => x.id === sel.id);
-          if (tbl) onTableClick(tbl);
-        }
-      }}
-      onTableDragEnd={() => {}}
-      onTableTransformEnd={() => {}}
-      onElementDragEnd={() => {}}
-      onElementTransformEnd={() => {}}
-    />
-  );
+  const plan2d = <LivePlan2D zone={activeZone} insets={FREE} onTableClick={onTableClick} />;
 
   return (
     <div className="flex flex-col h-full">
@@ -121,13 +86,17 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
         onAddZone={() => {}}
         onOpenSettings={() => {}}
       />
-      <div ref={wrapRef} className="flex-1 min-h-0 relative">
+      <div ref={ref} className="flex-1 min-h-0 relative">
         {is3d ? (
           <Venue3D
+            alive
             zones={zones}
             focusZoneId={showWhole ? null : activeZone.id}
+            inset={{ top: size.width < NARROW ? 88 : 0 }}
             onTableClick={onTableClick}
             fallback={plan2d}
+            insist={insist}
+            onUnavailable={leave3d}
           />
         ) : (
           plan2d
@@ -138,7 +107,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
               <button
                 key={v}
                 type="button"
-                onClick={() => changeView(v)}
+                onClick={() => change(v)}
                 aria-pressed={view === v}
                 className={[
                   'h-9 px-3.5 text-sm font-medium',
@@ -163,8 +132,9 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
             </button>
           )}
         </div>
+        {no3d && <No3DNote reason={no3d} onClose={dismiss} className="bottom-3" />}
         {/* status legend */}
-        <div className="absolute top-3 left-3 max-w-[calc(100%-10rem)] flex flex-wrap gap-x-3 gap-y-1 pointer-events-none bg-white/85 backdrop-blur rounded-lg px-3 py-1.5 shadow-sm text-xs">
+        <div className="absolute top-3 left-3 max-w-[calc(100%-10rem)] flex flex-wrap gap-x-3 gap-y-1 pointer-events-none bg-white/85 rounded-lg px-3 py-1.5 shadow-sm text-xs">
           {(Object.keys(STATUS_DOT) as TableStatus[]).map((s) => (
             <span key={s} className="flex items-center gap-1.5 text-slate-600">
               <span className={`w-2.5 h-2.5 rounded-full ${STATUS_DOT[s]}`} />
@@ -173,6 +143,19 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Why the picture went to 2D by itself. */
+export function No3DNote({ reason, onClose, className }: { reason: NonNullable<ReturnType<typeof useLiveView>['no3d']>; onClose: () => void; className: string }) {
+  const { t } = useTranslation(['floorPlan', 'common']);
+  return (
+    <div role="status" className={`absolute z-20 inset-x-3 mx-auto w-fit max-w-[calc(100%-7rem)] flex items-start gap-2 rounded-lg bg-slate-900/90 text-white text-sm px-3 py-2 shadow ${className}`}>
+      <span>{t(reason === 'unsupported' ? 'floorPlan:venue.no3d' : `floorPlan:live.${reason}`)}</span>
+      <button type="button" onClick={onClose} aria-label={t('common:app.close')} className="p-0.5 opacity-70 hover:opacity-100">
+        <X className="w-4 h-4" />
+      </button>
     </div>
   );
 }

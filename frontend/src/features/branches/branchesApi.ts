@@ -10,6 +10,9 @@ export interface Branch {
   code: string | null;
   timezone: string;
   address: Record<string, unknown> | null;
+  /** Where the branch stands on the map, once somebody has set it. */
+  latitude?: number | null;
+  longitude?: number | null;
   status: 'active' | 'suspended' | 'archived';
   isHeadquarters?: boolean;
   createdAt: string;
@@ -85,7 +88,7 @@ export const useUpdateBranch = () => {
   return useMutation({
     mutationFn: async (vars: {
       id: string;
-      input: { name?: string; code?: string; timezone?: string; status?: string };
+      input: { name?: string; code?: string; timezone?: string; status?: string; latitude?: number | null; longitude?: number | null };
     }): Promise<Branch> => {
       const r = await api.patch(`/v1/branches/${vars.id}`, vars.input);
       return r.data;

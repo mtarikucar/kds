@@ -258,7 +258,8 @@ describe('ReportsService.getSalesComparison', () => {
     expect(sales.changePct).toBe(20);
     expect(res.foodCostPct).toEqual({ current: 30, previous: 32 });
     // The previous window is the 14 days immediately before the current start.
-    expect(res.previous.endDate.getTime()).toBe(new Date('2026-06-16T00:00:00Z').getTime());
+    // It ends 1 ms short of it: both ends are inclusive.
+    expect(res.previous.endDate.toISOString()).toBe('2026-06-15T23:59:59.999Z');
   });
 });
 
@@ -405,5 +406,99 @@ describe('ReportsService.getTipDistribution', () => {
     expect(byId['u2']).toBe(200);
     expect(byId['u1']).toBe(100);
     expect(res.distributed).toBe(300);
+  });
+});
+
+/**
+ * The report screen sends bare days (endDate=2026-12-22). They used to become
+ * 00:00 UTC, so the last day, today by default, was missing from every report
+ * and the first day started at 03:00 in Istanbul.
+ */
+describe('ReportsService bare-day windows', () => {
+  let prisma: MockPrismaClient;
+  let svc: ReportsService;
+
+  beforeEach(() => {
+    prisma = mockPrismaClient();
+    svc = new ReportsService(prisma as any);
+    prisma.tenant.findUnique.mockResolvedValue({ timezone: 'Europe/Istanbul' } as any);
+    (prisma.order.findMany as any).mockResolvedValue([]);
+    (prisma.order.aggregate as any).mockResolvedValue({ _sum: {}, _count: 0 });
+    (prisma.payment.groupBy as any).mockResolvedValue([]);
+    (prisma.attendance.findMany as any).mockResolvedValue([]);
+    (prisma.expense.groupBy as any).mockResolvedValue([]);
+    (prisma.$queryRaw as any).mockResolvedValue([{ cogs_net: '0', waste_net: '0' }]);
+  });
+
+  const orderWindow = () => (prisma.order.aggregate as any).mock.calls[0][0].where.createdAt;
+
+  it('covers the whole last day and starts at the restaurant midnight', async () => {
+    await svc.getSalesSummary('t1', '2026-12-15', '2026-12-22');
+    expect(orderWindow()).toEqual({
+      gte: new Date('2026-12-14T21:00:00.000Z'),
+      lte: new Date('2026-12-22T20:59:59.999Z'),
+    });
+  });
+
+  it('uses the same window for today when no dates are given', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-21T22:30:00Z')); // 01:30 on the 22nd
+    try {
+      await svc.getSalesSummary('t1');
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(orderWindow()).toEqual({
+      gte: new Date('2026-12-21T21:00:00.000Z'),
+      lte: new Date('2026-12-22T20:59:59.999Z'),
+    });
+  });
+
+  it('keeps an exact instant exact', async () => {
+    await svc.getSalesSummary('t1', '2026-12-22T08:00:00Z', '2026-12-22T09:00:00Z');
+    expect(orderWindow()).toEqual({
+      gte: new Date('2026-12-22T08:00:00Z'),
+      lte: new Date('2026-12-22T09:00:00Z'),
+    });
+  });
+
+  it('puts an after-midnight sale under the local day', async () => {
+    (prisma.order.findMany as any).mockResolvedValue([
+      { createdAt: new Date('2026-12-21T22:30:00Z'), finalAmount: 100 },
+      { createdAt: new Date('2026-12-22T19:00:00Z'), finalAmount: 50 },
+    ]);
+    const res = await svc.getSalesSummary('t1', '2026-12-22', '2026-12-22');
+    expect(res.dailySales).toEqual([{ date: '2026-12-22', sales: 150, orders: 2 }]);
+  });
+
+  it('compares a single day with exactly the day before', async () => {
+    const res = await svc.getSalesComparison('t1', '2026-12-22', '2026-12-22');
+    expect(res.previous).toEqual({
+      startDate: new Date('2026-12-20T21:00:00.000Z'),
+      endDate: new Date('2026-12-21T20:59:59.999Z'),
+    });
+  });
+
+  it('matches attendance and expenses by calendar day, not by shifted instants', async () => {
+    const days = {
+      gte: new Date('2026-12-22T00:00:00.000Z'),
+      lte: new Date('2026-12-22T23:59:59.999Z'),
+    };
+    await svc.getLaborReport('t1', '2026-12-22', '2026-12-22');
+    expect((prisma.attendance.findMany as any).mock.calls[0][0].where.date).toEqual(days);
+    await svc.getProfitAndLoss('t1', '2026-12-22', '2026-12-22');
+    expect((prisma.expense.groupBy as any).mock.calls[0][0].where.expenseDate).toEqual(days);
+  });
+
+  it('accepts a full leap year and rejects one day more', async () => {
+    await expect(svc.getSalesSummary('t1', '2024-01-01', '2024-12-31')).resolves.toBeDefined();
+    await expect(svc.getSalesSummary('t1', '2024-01-01', '2025-01-01')).rejects.toThrow(/366 days/);
+  });
+
+  it('reads the hourly chart for the local day', async () => {
+    await svc.getOrdersByHour('t1', '2026-12-22');
+    expect((prisma.order.findMany as any).mock.calls[0][0].where.createdAt).toEqual({
+      gte: new Date('2026-12-21T21:00:00.000Z'),
+      lte: new Date('2026-12-22T20:59:59.999Z'),
+    });
   });
 });

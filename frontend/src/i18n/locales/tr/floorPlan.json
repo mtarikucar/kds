@@ -153,5 +153,51 @@
     "create": "Mekanı kur",
     "emptyTitle": "Mekanınızı 3D olarak kurun",
     "emptyBody": "Mekan türünü seçin, ölçüleri ve masa sayısını yazın. Yerleşim kendiliğinden hazırlanır, sonra istediğiniz gibi değiştirirsiniz."
+  },
+  "live": {
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "slow": "Bu cihaz 3D'de zorlandı, 2D'ye geçtik. İsterseniz 3D'yi yeniden seçebilirsiniz.",
+    "failed": "3D görüntü kesildi, 2D'ye geçtik. 3D'yi yeniden deneyebilirsiniz."
+  },
+  "panel": {
+    "title": "Mekanınız",
+    "edit": "Düzenle",
+    "waiting": "Bekleyen masalar",
+    "table": "Masa {{number}}",
+    "minutes": "{{n}} dk",
+    "calls": {
+      "order": "onay bekliyor",
+      "bill": "hesap istiyor",
+      "waiter": "garson çağırıyor"
+    },
+    "approve": "Onayla",
+    "done": "İlgilenildi",
+    "openOrder": "Siparişi aç",
+    "newOrder": "Sipariş al",
+    "noOrder": "Açık sipariş yok",
+    "more": "ve {{n}} kalem daha",
+    "setStatus": "Durumu değiştir",
+    "sample": "Örnek mekan",
+    "sampleTitle": "Mekanınızı bir oyun gibi yönetin",
+    "sampleBody": "Salonunuz burada 3D olarak canlanır: dolu masalar, garson çağrıları ve siparişler masaların üstünde görünür. Mekan türünü ve ölçüyü yazmanız yeterli.",
+    "later": "Şimdi değil",
+    "toEvening": "Akşam ışığına geç",
+    "toDay": "Gün ışığına geç"
+  },
+  "arrival": {
+    "title": "{{name}} mekanına iniş",
+    "landing": "Mekanınıza iniliyor",
+    "switching": "Şubeye geçiliyor",
+    "skip": "Geç",
+    "addLocation": "Konum ekle",
+    "editLocation": "Konum",
+    "addHint": "Konumunuzu ekleyin, her girişte şehrin üstünden mekanınıza inin.",
+    "locationTitle": "Mekanınız nerede?",
+    "locationHint": "Haritayı kaydırıp iğneyi mekanınızın bulunduğu binanın üstüne getirin.",
+    "useMine": "Şu an mekandayım",
+    "zoomIn": "Binayı seçebilmek için haritayı biraz daha yakınlaştırın.",
+    "save": "Kaydet ve in",
+    "saved": "Konum kaydedildi."
   }
 }

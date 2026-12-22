@@ -71,6 +71,7 @@
     "paid": "مدفوع",
     "collectCash": "تحصيل نقدًا",
     "collectCard": "تحصيل بالبطاقة",
+    "collectMealCard": "بطاقة الوجبات",
     "actionFailed": "تعذّر تنفيذ الإجراء",
     "myRuns": "توصيلاتي",
     "noRuns": "لا توجد توصيلات مسندة إليك الآن.",

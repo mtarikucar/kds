@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { appHref } from '@/lib/urls';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
@@ -63,7 +64,7 @@ export default async function SectorsIndexPage({ params }: Props) {
       <main className="min-h-screen bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
           <nav className="text-sm text-slate-500 flex gap-2">
-            <Link href="/" className="hover:text-slate-900">Ana sayfa</Link>
+            <a href={appHref('/')} className="hover:text-slate-900">Ana sayfa</a>
             <span>/</span>
             <span className="text-slate-900">Çözümler</span>
           </nav>

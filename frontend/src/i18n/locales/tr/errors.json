@@ -53,7 +53,10 @@
     "DOMAIN_TOO_LONG": "Alan adı çok uzun.",
     "DOMAIN_TAKEN": "Bu alan adı başka bir işletmeye bağlı.",
     "PUSH_DAILY_LIMIT": "Günde en fazla 3 kampanya gönderilebilir; misafirleri bıktırmamak için.",
-    "DOMAIN_LIMIT": "Şu an yeni alan adı bağlanamıyor. Lütfen destekle iletişime geçin."
+    "DOMAIN_LIMIT": "Şu an yeni alan adı bağlanamıyor. Lütfen destekle iletişime geçin.",
+    "MENU_AI_UNAVAILABLE": "Menü okuma servisi şu an yanıt vermiyor. Hakkınız düşmedi, birkaç dakika sonra tekrar deneyin.",
+    "MENU_PHOTO_UNREADABLE": "Bu fotoğrafta menü okunamadı. Daha aydınlık ve net, karşıdan çekilmiş bir fotoğraf deneyin.",
+    "MENU_SOURCE_UNREADABLE": "Bu kaynaktan menü okunamadı. Dosyayı ya da bağlantıyı kontrol edip tekrar deneyin."
   },
   "errors": {
     "title": "Hata",

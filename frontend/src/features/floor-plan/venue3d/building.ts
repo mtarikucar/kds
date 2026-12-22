@@ -12,6 +12,8 @@ import {
  * and robots on the same map.
  */
 
+/** Height at which walls open up when they stand between camera and room. */
+export const WALL_CUT = 0.9;
 export const SLAB = 0.3;
 const DEFAULT_STOREY = 3 + SLAB;
 

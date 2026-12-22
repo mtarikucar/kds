@@ -18,12 +18,16 @@ import { CreatePaymentDto } from "../dto/create-payment.dto";
 import { SplitBillDto } from "../dto/split-bill.dto";
 import { PayItemsDto } from "../dto/pay-items.dto";
 import { WriteOffOrderDto } from "../dto/write-off.dto";
+import { RefundPaymentDto } from "../dto/refund-payment.dto";
 import { ApplyReservationDepositDto } from "../dto/apply-reservation-deposit.dto";
 import { JwtAuthGuard } from "../../auth/guards/jwt-auth.guard";
 import { RolesGuard } from "../../auth/guards/roles.guard";
 import { TenantGuard } from "../../auth/guards/tenant.guard";
 import { Roles } from "../../auth/decorators/roles.decorator";
+import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
+import { BranchScope } from "../../../common/scoping/branch-scope";
 import { UserRole } from "../../../common/constants/roles.enum";
+import { VenueReads } from "../../../common/config/throttler.config";
 
 @ApiTags("payments")
 @ApiBearerAuth()
@@ -58,6 +62,7 @@ export class PaymentsController {
   }
 
   @Get()
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({
     summary: "Get all payments for an order (ADMIN, MANAGER, WAITER)",
@@ -112,6 +117,7 @@ export class PaymentsController {
   }
 
   @Get("payable-items")
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({
     summary: "Per-item paid/remaining breakdown for the progressive payment UI",
@@ -150,6 +156,27 @@ export class PaymentsController {
       req.tenantId,
       req.user?.id ?? null,
     );
+  }
+
+  @Post("close")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
+  @ApiOperation({
+    summary: "Close a bill that has nothing left to pay (no payment is taken)",
+  })
+  close(@Param("orderId") orderId: string, @Request() req) {
+    return this.paymentsService.closeSettled(orderId, req.tenantId);
+  }
+
+  @Post(":paymentId/refund")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Take a payment back (ADMIN, MANAGER)" })
+  refund(
+    @Param("orderId") orderId: string,
+    @Param("paymentId") paymentId: string,
+    @Body() dto: RefundPaymentDto,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.paymentsService.refund(orderId, paymentId, dto, scope);
   }
 
   @Post("write-off")

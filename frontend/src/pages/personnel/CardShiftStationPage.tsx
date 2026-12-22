@@ -69,7 +69,7 @@ const CardShiftStationPage = () => {
   };
 
   const errorText = (err: any): string => {
-    const code = err?.response?.data?.code;
+    const code = err?.response?.data?.errorCode ?? err?.response?.data?.code;
     if (code === 'CARD_NOT_RECOGNISED')
       return t('personnel:cardShift.errors.notRecognised');
     if (code === 'ALREADY_CLOCKED_OUT_TODAY')

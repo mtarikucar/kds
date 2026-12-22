@@ -12,10 +12,10 @@
  * A unit test cannot catch this: the bug lives in what Next emits after
  * merging layout and page metadata. So this runs against a real origin.
  *
- *   node scripts/canonical-check.mjs https://landing.hummytummy.com
+ *   node scripts/canonical-check.mjs https://hummytummy.com
  *   node scripts/canonical-check.mjs            # defaults to localhost:3000
- *   node scripts/canonical-check.mjs https://landing.hummytummy.com \\
- *        --expect-origin=https://landing.hummytummy.com
+ *   node scripts/canonical-check.mjs https://hummytummy.com \\
+ *        --expect-origin=https://hummytummy.com
  *
  * Behind a TLS-inspecting corporate proxy Node will not trust the intercepting
  * CA even when curl does; run it as `node --use-system-ca scripts/…` there.
@@ -24,7 +24,7 @@ const args = process.argv.slice(2);
 const base = (args.find((a) => !a.startsWith('--')) || 'http://localhost:3000').replace(/\/+$/, '');
 
 /**
- * --expect-origin=https://landing.hummytummy.com
+ * --expect-origin=https://hummytummy.com
  *
  * Without it this compares paths only, because the canonical's host comes from
  * the build-time NEXT_PUBLIC_BASE_URL and legitimately differs from the origin

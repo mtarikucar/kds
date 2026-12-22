@@ -31,6 +31,53 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  /**
+   * There is one homepage and one copy of the legal texts: the app's, on
+   * hummytummy.com. This container only renders the content pages under
+   * /<locale>/..., which the app's nginx serves on that same host
+   * (frontend/nginx.conf). landing.hummytummy.com is retired; every address
+   * that was ever published on it lands on its hummytummy.com counterpart.
+   */
+  async redirects() {
+    const app = (
+      process.env.NEXT_PUBLIC_SITE_URL || 'https://hummytummy.com'
+    ).replace(/\/+$/, '');
+    const locale = ':locale(tr|en|ru|uz|ar)';
+    const retiredHost = {
+      type: 'host' as const,
+      value: 'landing\\.hummytummy\\.com',
+    };
+    const toApp = (source: string, path: string) => ({
+      source,
+      destination: `${app}${path}`,
+      // 301 rather than Next's 308: the most widely understood "moved".
+      statusCode: 301 as const,
+    });
+    return [
+      toApp('/', '/'),
+      toApp(`/${locale}`, '/'),
+      toApp(`/${locale}/:doc(privacy|terms)`, '/:doc'),
+      toApp('/:doc(privacy|terms)', '/:doc'),
+      toApp('/legal/:path*', '/legal/:path*'),
+      toApp(`/${locale}/legal/:path*`, '/legal/:path*'),
+      {
+        // Addresses typed or shared without a language used to pick one here;
+        // hummytummy.com itself has no such paths.
+        ...toApp(
+          '/:page(qr-menu|store|contact|bulut-mutfak|cloud-kitchen|karekod-menu|karekod-rehberi|e-adisyon-zorunlu-mu|restoran-yazilimi-fiyatlari)/:rest*',
+          '/tr/:page/:rest*',
+        ),
+        has: [retiredHost],
+      },
+      {
+        // Assets and the health probe stay reachable, so a tab opened before
+        // the move keeps working.
+        ...toApp('/:path((?!_next/|api/).*)', '/:path'),
+        has: [retiredHost],
+      },
+    ];
+  },
+
   async headers() {
     // Content-Security-Policy. Next + next-intl + Sentry need
     // 'unsafe-inline' on script-src today (they ship inline bootstrap

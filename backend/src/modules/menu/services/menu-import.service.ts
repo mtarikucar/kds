@@ -18,6 +18,12 @@ import {
   MenuImportProductDraftDto,
 } from "../dto/menu-import.dto";
 import { foldMenuKey } from "./menu-key-fold";
+import {
+  askWorkersAi,
+  backupBudgetMs,
+  isWorkersAiTextConfigured,
+  providerErrorDetail,
+} from "./workers-ai-text";
 import { RequestContext } from "../../../common/context/request-context";
 import { resolveCountryProfile } from "../../../common/country/country.service";
 
@@ -75,9 +81,12 @@ export class MenuImportService {
     private readonly quota: MenuAiQuotaService,
   ) {}
 
-  /** Whether the AI menu-import feature is wired (an API key is present). */
+  /** Whether the AI menu-import feature is wired (Claude or its backup). */
   isConfigured(): boolean {
-    return !!this.config.get<string>("ANTHROPIC_API_KEY");
+    return (
+      !!this.config.get<string>("ANTHROPIC_API_KEY") ||
+      isWorkersAiTextConfigured(this.config)
+    );
   }
 
   /**
@@ -97,8 +106,7 @@ export class MenuImportService {
     opts: { metered?: boolean } = {},
   ): Promise<CommitMenuImportDto> {
     const metered = opts.metered !== false;
-    const apiKey = this.config.get<string>("ANTHROPIC_API_KEY");
-    if (!apiKey) {
+    if (!this.isConfigured()) {
       // Feature ships INERT until a key is configured — a clear, actionable
       // error rather than a 500 from the HTTP call.
       throw new ServiceUnavailableException(
@@ -203,7 +211,8 @@ export class MenuImportService {
   }
 
   /**
-   * Single Claude transport for every menu source. Content blocks differ per
+   * Single AI transport for every menu source: Claude first, Cloudflare
+   * Workers AI when Claude is not set up or fails (no credit, outage). Content blocks differ per
    * source (image / document / text); everything else — model, headers,
    * timeout, how the answer's text parts are joined — is identical, so it
    * lives here once.
@@ -214,11 +223,8 @@ export class MenuImportService {
    */
   private async askClaude(blocks: unknown[], prompt: string): Promise<string> {
     const apiKey = this.config.get<string>("ANTHROPIC_API_KEY");
-    if (!apiKey) {
-      throw new ServiceUnavailableException(
-        "AI menu import is not configured (ANTHROPIC_API_KEY missing).",
-      );
-    }
+    const startedAt = Date.now();
+    if (!apiKey) return this.askBackup(blocks, prompt, startedAt);
     const model =
       this.config.get<string>("MENU_IMPORT_MODEL") || "claude-sonnet-5";
     try {
@@ -248,12 +254,88 @@ export class MenuImportService {
         .map((b: any) => b.text)
         .join("\n");
     } catch (err: any) {
-      const detail = err?.response?.data?.error?.message ?? err?.message;
-      this.logger.error(`Anthropic call failed: ${detail}`);
-      throw new ServiceUnavailableException(
-        "Menu digitisation service is temporarily unavailable — try again.",
-      );
+      this.logger.error(`Anthropic call failed: ${providerErrorDetail(err)}`);
+      return this.askBackup(blocks, prompt, startedAt);
     }
+  }
+
+  /**
+   * The same question to Workers AI. Several photos go out as one call each
+   * and are merged: a single answer covering ten pages would not fit the time
+   * an API request has.
+   */
+  private async askBackup(
+    blocks: unknown[],
+    prompt: string,
+    startedAt: number,
+  ): Promise<string> {
+    const timeoutMs = backupBudgetMs(startedAt);
+    if (!isWorkersAiTextConfigured(this.config) || !timeoutMs) {
+      throw this.aiUnavailable();
+    }
+    const ask = (part: unknown[]) =>
+      askWorkersAi(this.config, [...part, { type: "text", text: prompt }], {
+        maxTokens: 8000,
+        timeoutMs,
+      });
+
+    const photos = blocks.filter((b: any) => b?.type === "image");
+    if (photos.length < 2) {
+      try {
+        return await ask(blocks);
+      } catch (err) {
+        this.logger.error(`Workers AI failed: ${providerErrorDetail(err)}`);
+        throw this.aiUnavailable();
+      }
+    }
+
+    const answers = await Promise.allSettled(photos.map((p) => ask([p])));
+    const failed = answers.find((a) => a.status === "rejected");
+    if (failed) {
+      // A menu with a silently missing page is worse than a clear retry.
+      this.logger.error(
+        `Workers AI failed: ${providerErrorDetail((failed as PromiseRejectedResult).reason)}`,
+      );
+      throw this.aiUnavailable();
+    }
+    return this.mergeAnswers(
+      answers.map((a) => (a as PromiseFulfilledResult<string>).value),
+    );
+  }
+
+  /** Per-photo JSON answers → one, joining sections with the same heading.
+      An answer with no JSON (a photo that is not a menu) adds nothing. */
+  private mergeAnswers(answers: string[]): string {
+    const sections = new Map<string, { name: string; products: unknown[] }>();
+    for (const answer of answers) {
+      let parsed: any;
+      try {
+        parsed = JSON.parse(
+          answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1),
+        );
+      } catch {
+        this.logger.warn("a menu photo gave no readable answer, skipped");
+        continue;
+      }
+      for (const c of Array.isArray(parsed?.categories)
+        ? parsed.categories
+        : []) {
+        const name = String(c?.name ?? "").trim();
+        const products = Array.isArray(c?.products) ? c.products : [];
+        const known = sections.get(foldMenuKey(name));
+        if (known) known.products.push(...products);
+        else sections.set(foldMenuKey(name), { name, products: [...products] });
+      }
+    }
+    return JSON.stringify({ categories: [...sections.values()] });
+  }
+
+  private aiUnavailable(): ServiceUnavailableException {
+    return new ServiceUnavailableException({
+      message:
+        "Menu digitisation service is temporarily unavailable — try again.",
+      errorCode: "MENU_AI_UNAVAILABLE",
+    });
   }
 
   /**
@@ -273,6 +355,14 @@ export class MenuImportService {
       source === "photo"
         ? "Could not read the menu from the photo — try a clearer, well-lit image."
         : "Could not read a menu from that source — check the file or link and try again.";
+    // The photo wording is localized by code; without one the panel shows the
+    // generic "service unavailable" for a picture that was merely unreadable.
+    const refuse = (message: string) =>
+      new ServiceUnavailableException(
+        source === "photo"
+          ? { message, errorCode: "MENU_PHOTO_UNREADABLE" }
+          : { message, errorCode: "MENU_SOURCE_UNREADABLE" },
+      );
     const emptyMessage =
       source === "photo"
         ? "No menu items were found in the photo — try a clearer image."
@@ -283,14 +373,14 @@ export class MenuImportService {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
     if (start === -1 || end === -1) {
-      throw new ServiceUnavailableException(unreadableMessage);
+      throw refuse(unreadableMessage);
     }
 
     let parsed: any;
     try {
       parsed = JSON.parse(cleaned.slice(start, end + 1));
     } catch {
-      throw new ServiceUnavailableException(unreadableMessage);
+      throw refuse(unreadableMessage);
     }
 
     // Country-scoped, not a fixed TR band — a UZ tenant's photo/text import
@@ -336,7 +426,7 @@ export class MenuImportService {
       : [];
 
     if (!categories.length) {
-      throw new ServiceUnavailableException(emptyMessage);
+      throw refuse(emptyMessage);
     }
     return { categories };
   }

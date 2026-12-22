@@ -39,6 +39,7 @@ import {
   ControlContext,
   ControlInput,
 } from "../../order-controls/control-context.decorator";
+import { VenueReads } from "../../../common/config/throttler.config";
 
 @ApiTags("orders")
 @ApiBearerAuth()
@@ -108,6 +109,7 @@ export class OrdersController {
   }
 
   @Get("group-bill-summary/:groupId")
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({ summary: "Get combined bill summary for a table group" })
   @ApiResponse({
@@ -126,6 +128,7 @@ export class OrdersController {
   // ========================================
 
   @Get()
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({ summary: "Get all orders (ADMIN, MANAGER, WAITER)" })
   @ApiQuery({
@@ -230,6 +233,7 @@ export class OrdersController {
   }
 
   @Get(":id")
+  @VenueReads()
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({ summary: "Get an order by ID (ADMIN, MANAGER, WAITER)" })
   @ApiResponse({ status: 200, description: "Order details" })

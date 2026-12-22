@@ -17,6 +17,8 @@ import { PaymentStatus } from "../../../common/constants/order-status.enum";
 interface ItemsByOrderShape {
   orderId: string;
   items: Array<{ orderItemId: string; quantity: number }>;
+  /** Charged for this order; missing on intents from older versions. */
+  amount?: string;
 }
 
 /**
@@ -210,6 +212,8 @@ export class SelfPayWebhookService {
               : "Self-pay via PayTR",
           },
           intent.tenantId,
+          null,
+          bucket.amount ?? null,
         );
       }
       // deep-review M12 — defensive reconciliation: assert the sum of

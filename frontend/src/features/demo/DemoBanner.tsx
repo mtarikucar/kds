@@ -30,7 +30,7 @@ export function DemoBanner() {
       <span className="flex-1 min-w-[12rem] font-medium">
         {t('demo.banner', {
           defaultValue:
-            'Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler her gün sıfırlanır.',
+            'Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler düzenli olarak sıfırlanır.',
         })}
       </span>
       <div className="flex items-center gap-2">

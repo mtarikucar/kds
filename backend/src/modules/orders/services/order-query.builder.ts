@@ -23,6 +23,7 @@ import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
  */
 export const ORDER_DETAIL_INCLUDE = Object.freeze({
   orderItems: {
+    orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
     include: {
       product: {
         select: {

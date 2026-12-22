@@ -64,7 +64,7 @@ export function validateModifierSelections(
   for (const id of selectedModifierIds) {
     if (!allowedModifierIds.has(id)) {
       throw new BadRequestException(
-        `Modifier ${id} is not allowed on product "${product.name}"`,
+        `Seçilen ek seçenek "${product.name}" ürününe eklenemez.`,
       );
     }
   }
@@ -84,7 +84,7 @@ export function validateModifierSelections(
         : group.minSelections;
       if (selectedCount < minRequired) {
         throw new BadRequestException(
-          `Product "${product.name}" requires at least ${minRequired} selection(s) from "${group.displayName}"`,
+          `"${product.name}" için "${group.displayName}" bölümünden en az ${minRequired} seçim yapın.`,
         );
       }
     }
@@ -96,7 +96,7 @@ export function validateModifierSelections(
       selectedCount > group.maxSelections
     ) {
       throw new BadRequestException(
-        `Product "${product.name}" allows at most ${group.maxSelections} selection(s) from "${group.displayName}"`,
+        `"${product.name}" için "${group.displayName}" bölümünden en fazla ${group.maxSelections} seçim yapılabilir.`,
       );
     }
   }

@@ -700,6 +700,108 @@ describe("MenuImportService", () => {
     });
   });
 
+  describe("Workers AI backup", () => {
+    const ACCOUNT = "a".repeat(32);
+    const answer = (categories: unknown[]) => ({
+      data: {
+        result: {
+          choices: [{ message: { content: JSON.stringify({ categories }) } }],
+        },
+      },
+    });
+    const creditError = {
+      response: {
+        status: 400,
+        data: { error: { message: "Your credit balance is too low" } },
+      },
+    };
+    const withKeys = (keys: Record<string, string>) =>
+      config.get.mockImplementation((k: string) => keys[k]);
+    const CF = {
+      CLOUDFLARE_AI_API_TOKEN: "cf",
+      CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+    };
+    const photo = { buffer: Buffer.from("x"), mimetype: "image/png" };
+
+    it("reads the photo when the Claude account has no credit", async () => {
+      withKeys({ ANTHROPIC_API_KEY: "sk", ...CF });
+      (axios.post as jest.Mock).mockImplementation(async (url: string) => {
+        if (url.includes("anthropic")) throw creditError;
+        return answer([
+          { name: "Çorbalar", products: [{ name: "Mercimek", price: 120 }] },
+        ]);
+      });
+      const out = await svc.parseMenuPhotos(TENANT, [photo], {
+        metered: false,
+      });
+      expect(out.categories[0].products[0]).toMatchObject({
+        name: "Mercimek",
+        price: 120,
+      });
+      const [url, body] = (axios.post as jest.Mock).mock.calls[1];
+      expect(url).toContain(`/accounts/${ACCOUNT}/ai/run/@cf/google/gemma-4`);
+      expect(body.messages[0].content[0].image_url.url).toMatch(/^data:image/);
+    });
+
+    it("works with no Anthropic key and joins the pages of a menu", async () => {
+      withKeys(CF);
+      expect(svc.isConfigured()).toBe(true);
+      // The pages go out side by side, so answer by photo, not by call order;
+      // the first page answers last to prove the menu keeps its page order.
+      const second = { buffer: Buffer.from("second"), mimetype: "image/png" };
+      (axios.post as jest.Mock).mockImplementation(async (_url, body) => {
+        const image: string = body.messages[0].content[0].image_url.url;
+        if (image.includes(second.buffer.toString("base64"))) {
+          return answer([
+            { name: "KEBAPLAR", products: [{ name: "Urfa", price: 2 }] },
+            { name: "Tatlılar", products: [{ name: "Künefe", price: 3 }] },
+          ]);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return answer([
+          { name: "Kebaplar", products: [{ name: "Adana", price: 1 }] },
+        ]);
+      });
+      const out = await svc.parseMenuPhotos(TENANT, [photo, second], {
+        metered: false,
+      });
+      expect(
+        out.categories.map((c) => [c.name, c.products.map((p) => p.name)]),
+      ).toEqual([
+        ["Kebaplar", ["Adana", "Urfa"]],
+        ["Tatlılar", ["Künefe"]],
+      ]);
+    });
+
+    it("turns a PDF into text before asking", async () => {
+      withKeys(CF);
+      (axios.post as jest.Mock).mockImplementation(async (url: string) =>
+        url.endsWith("/ai/tomarkdown")
+          ? { data: { result: [{ data: "Ayran 45 ₺" }] } }
+          : answer([{ name: "Menü", products: [{ name: "Ayran", price: 45 }] }]),
+      );
+      const out = await svc.parseDocumentToDraft(
+        Buffer.from("%PDF"),
+        "application/pdf",
+      );
+      expect(out.categories[0].products[0].name).toBe("Ayran");
+      const [, body] = (axios.post as jest.Mock).mock.calls[1];
+      expect(body.messages[0].content[0]).toEqual({
+        type: "text",
+        text: "Ayran 45 ₺",
+      });
+    });
+
+    it("fails with a code the panel can explain, and refunds, when both are down", async () => {
+      withKeys({ ANTHROPIC_API_KEY: "sk", ...CF });
+      (axios.post as jest.Mock).mockRejectedValue(creditError);
+      await expect(svc.parseMenuPhotos(TENANT, [photo])).rejects.toMatchObject({
+        response: { errorCode: "MENU_AI_UNAVAILABLE" },
+      });
+      expect((svc as any).quota.voidUsage).toHaveBeenCalledWith("usage1");
+    });
+  });
+
   it("askClaude posts the given blocks and joins text parts", async () => {
     config.get.mockImplementation((k: string) =>
       k === "ANTHROPIC_API_KEY" ? "key1" : undefined,
