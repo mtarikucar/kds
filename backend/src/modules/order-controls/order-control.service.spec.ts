@@ -143,35 +143,42 @@ describe("OrdersService.diffForControl", () => {
   };
 
   it("adding items is not controlled", () => {
-    const r = svc.diffForControl(order, {
-      orderItems: {
-        create: [
-          { productId: "p1", quantity: 3, subtotal: 300 },
-          { productId: "p2", quantity: 1, subtotal: 100 },
-        ],
-      },
-    });
+    const r = svc.diffForControl(order, {}, [
+      { productId: "p1", quantity: 3, subtotal: 300 },
+      { productId: "p2", quantity: 1, subtotal: 100 },
+    ]);
     expect(r.actions).toHaveLength(0);
   });
 
   it("dropping a unit is a void valued at the stored price", () => {
-    const r = svc.diffForControl(order, {
-      orderItems: { create: [{ productId: "p1", quantity: 1, subtotal: 100 }, { productId: "p2", quantity: 1, subtotal: 100 }] },
-    });
+    const r = svc.diffForControl(order, {}, [
+      { productId: "p1", quantity: 1, subtotal: 100 },
+      { productId: "p2", quantity: 1, subtotal: 100 },
+    ]);
     expect(r.actions.map((a: any) => a.permission)).toEqual([OrderPermission.ITEM_VOID]);
     expect(r.events[0].amount).toBe(100);
   });
 
   it("turning a line into ikram is a comp, not a void", () => {
-    const r = svc.diffForControl(order, {
-      orderItems: {
-        create: [
-          { productId: "p1", quantity: 2, subtotal: 200 },
-          { productId: "p2", quantity: 1, subtotal: 0, isComplimentary: true, listUnitPrice: 100 },
-        ],
-      },
-    });
+    const r = svc.diffForControl(order, {}, [
+      { productId: "p1", quantity: 2, subtotal: 200 },
+      { productId: "p2", quantity: 1, subtotal: 0, isComplimentary: true, listUnitPrice: 100 },
+    ]);
     expect(r.actions.map((a: any) => a.permission)).toEqual([OrderPermission.ITEM_COMP]);
+    expect(r.events[0].amount).toBe(100);
+  });
+
+  it("values a dropped combo by its components (the parent itself is 0₺)", () => {
+    const combo = {
+      ...order,
+      orderItems: [
+        { id: "m", productId: "menu", quantity: 2, subtotal: 0, product: { name: "Menü" } },
+        { id: "c1", productId: "p1", quantity: 1, subtotal: 120, parentOrderItemId: "m" },
+        { id: "c2", productId: "p2", quantity: 1, subtotal: 80, parentOrderItemId: "m" },
+      ],
+    };
+    const r = svc.diffForControl(combo, {}, [{ productId: "menu", quantity: 1, subtotal: 0 }]);
+    expect(r.actions.map((a: any) => a.permission)).toEqual([OrderPermission.ITEM_VOID]);
     expect(r.events[0].amount).toBe(100);
   });
 

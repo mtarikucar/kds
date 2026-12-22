@@ -130,16 +130,20 @@ export class OrderControlService {
     const needApproval = missing.length > 0 && !approver;
 
     if (needReason || needApproval) {
+      const control = {
+        needReason,
+        needApproval,
+        wrongPin: needApproval && !!input.approverPin,
+        actions: actions.map((a) => a.permission),
+      };
       throw new HttpException(
         {
           statusCode: needApproval
             ? HttpStatus.FORBIDDEN
             : HttpStatus.BAD_REQUEST,
           code: CONTROL_REQUIRED_CODE,
-          needReason,
-          needApproval,
-          wrongPin: needApproval && !!input.approverPin,
-          actions: actions.map((a) => a.permission),
+          ...control,
+          control,
           message: needApproval
             ? input.approverPin
               ? "Onay PIN'i hatalı ya da bu şubede yetkili bir yönetici bulunamadı."
@@ -170,6 +174,7 @@ export class OrderControlService {
         needApproval: true,
         needReason: false,
         locked: true,
+        control: { needReason: false, needApproval: true, locked: true },
         message:
           "Çok fazla hatalı PIN denemesi. 10 dakika sonra tekrar deneyin.",
       });

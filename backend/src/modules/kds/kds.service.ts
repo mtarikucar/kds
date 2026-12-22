@@ -18,12 +18,8 @@ import { KdsGateway } from "./kds.gateway";
 import { DeliveryStatusSyncService } from "../delivery-platforms/services/delivery-status-sync.service";
 import { StockDeductionService } from "../stock-management/services/stock-deduction.service";
 import { OrdersService } from "../orders/services/orders.service";
-import { OrderControlService } from "../order-controls/order-control.service";
 import { ControlInput } from "../order-controls/control-context.decorator";
-import {
-  OrderAuditType,
-  OrderPermission,
-} from "../order-controls/order-controls.constants";
+import {} from "../order-controls/order-controls.constants";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { MetricsService } from "../../common/metrics/metrics.service";
 import { OutboxService } from "../outbox/outbox.service";
@@ -52,17 +48,11 @@ export class KdsService {
     // physical-device fan-out, marketing relay) only see KDS-originated
     // transitions when the outbox is wired in production.
     @Optional() private readonly outbox?: OutboxService,
-    // For finished-good (Product.currentStock) reversal on KDS-side cancel —
-    // this is a second cancel route (separate from OrdersService.updateStatus)
-    // and must restore product stock too, or stockTracked sales leak here.
+    // Cancelling is delegated to the order service (see cancelOrder).
     // Appended LAST so positional bare-construction in unit specs is unaffected.
     @Optional()
     @Inject(forwardRef(() => OrdersService))
     private ordersService?: OrdersService,
-    // İptal kontrolü (neden + yetki/yönetici onayı + denetim kaydı). Optional
-    // so bare-constructed unit specs keep working; production always has it.
-    @Optional()
-    private readonly orderControls?: OrderControlService,
   ) {}
 
   /**
@@ -158,6 +148,14 @@ export class KdsService {
     status: OrderStatus,
     ctl: ControlInput = {},
   ) {
+    if (status === OrderStatus.CANCELLED) {
+      return this.cancelOrder(scope, id, ctl);
+    }
+    if (status === OrderStatus.PAID) {
+      throw new BadRequestException(
+        "Adisyon yalnızca ödeme alınarak kapatılabilir.",
+      );
+    }
     // Verify order exists and belongs to this tenant AND branch — a
     // kitchen display is pinned to one branch, so an id from another
     // branch must read as not-found rather than be mutable.
@@ -169,7 +167,7 @@ export class KdsService {
     });
 
     if (!order) {
-      throw new NotFoundException(`Order with ID ${id} not found`);
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
 
     // Prevent status updates for orders awaiting approval
@@ -177,34 +175,16 @@ export class KdsService {
       order.requiresApproval &&
       order.status === OrderStatus.PENDING_APPROVAL
     ) {
-      throw new BadRequestException(
-        "Order requires approval before status can be changed. Please approve the order first.",
-      );
+      throw new BadRequestException("Sipariş onay bekliyor; önce onaylayın.");
     }
 
     // Validate state transition using state machine (STRICT mode)
     validateTransition(order.status as OrderStatus, status);
 
-    const cancelDecision =
-      status === OrderStatus.CANCELLED && this.orderControls
-        ? await this.orderControls.authorize(
-            scope,
-            [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
-            ctl,
-          )
-        : null;
-
     // Build update data with status timestamps
     const updateData: any = { status };
     if (status === OrderStatus.PREPARING) updateData.preparingAt = new Date();
     if (status === OrderStatus.READY) updateData.readyAt = new Date();
-    if (status === OrderStatus.CANCELLED) {
-      updateData.cancelledAt = new Date();
-      if (cancelDecision) {
-        updateData.cancelledById = cancelDecision.actor.id;
-        updateData.cancelReason = cancelDecision.reason;
-      }
-    }
 
     // Compound WHERE on the original status closes the TOCTOU window
     // between the read above and the write here. Without it, kitchen and
@@ -218,17 +198,8 @@ export class KdsService {
     });
     if (claim.count === 0) {
       throw new BadRequestException(
-        "Order status changed concurrently — refresh and retry.",
+        "Siparişin durumu bu arada değişti. Ekranı yenileyip tekrar deneyin.",
       );
-    }
-    if (cancelDecision && this.orderControls) {
-      await this.orderControls.recordSafe(scope, cancelDecision, {
-        type: OrderAuditType.CANCEL,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        amount: order.finalAmount,
-        details: { previousStatus: order.status, via: "kds" },
-      });
     }
     const updatedOrder = await this.prisma.order.findUniqueOrThrow({
       where: { id },
@@ -275,16 +246,11 @@ export class KdsService {
 
     // Durable outbox emit AFTER the committed status write, alongside (NOT
     // instead of) the live WS broadcast above. Mirrors OrdersService.updateStatus
-    // event-type mapping: PAID/SERVED are the terminal non-cancel statuses →
-    // "completed", CANCELLED → "cancelled", everything else → "updated". The
+    // event-type mapping: SERVED → "completed", everything else → "updated". The
     // kds-routing mesh consumer dispatches a clear_order command on the
     // terminal transitions.
     const eventType =
-      status === OrderStatus.PAID || status === OrderStatus.SERVED
-        ? "order.completed.v1"
-        : status === OrderStatus.CANCELLED
-          ? "order.cancelled.v1"
-          : "order.updated.v1";
+      status === OrderStatus.SERVED ? "order.completed.v1" : "order.updated.v1";
     this.emitOrderEvent(eventType, updatedOrder);
 
     // Sync status to delivery platform (if applicable)
@@ -326,7 +292,7 @@ export class KdsService {
     });
 
     if (!orderItem) {
-      throw new NotFoundException(`Order item with ID ${itemId} not found`);
+      throw new NotFoundException("Ürün bulunamadı.");
     }
 
     // Compound WHERE on the original status + branch scope — mirrors the
@@ -345,7 +311,7 @@ export class KdsService {
     });
     if (claim.count === 0) {
       throw new BadRequestException(
-        "Item status changed concurrently — refresh and retry.",
+        "Ürünün durumu bu arada değişti. Ekranı yenileyip tekrar deneyin.",
       );
     }
     const updatedOrderItem = await this.prisma.orderItem.findUniqueOrThrow({
@@ -440,127 +406,17 @@ export class KdsService {
     return updatedOrderItem;
   }
 
+  /**
+   * Cancelling from the kitchen is the same operation as from the till: one
+   * code path decides about payments, stock, the table and the notifications.
+   */
   async cancelOrder(scope: BranchScope, id: string, ctl: ControlInput = {}) {
-    // Verify order exists and belongs to this tenant AND branch — an id
-    // from a sibling branch must read as not-found, never be cancellable.
-    const order = await this.prisma.order.findFirst({
-      where: {
-        id,
-        ...branchScope(scope),
-      },
-    });
-
-    if (!order) {
-      throw new NotFoundException(`Order with ID ${id} not found`);
-    }
-
-    // Validate state transition using state machine (STRICT mode)
-    // This handles PAID and CANCELLED terminal states
-    validateTransition(order.status as OrderStatus, OrderStatus.CANCELLED);
-
-    const decision = this.orderControls
-      ? await this.orderControls.authorize(
-          scope,
-          [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
-          ctl,
-        )
-      : null;
-
-    // Compound WHERE on the original status guards the same TOCTOU window
-    // as updateOrderStatus — a concurrent transition (e.g. status moves to
-    // PAID between the read and the write) must not be silently overwritten
-    // by a stale CANCELLED claim.
-    const cancelClaim = await this.prisma.order.updateMany({
-      where: { id, ...branchScope(scope), status: order.status },
-      data: {
-        status: OrderStatus.CANCELLED,
-        cancelledAt: new Date(),
-        ...(decision
-          ? {
-              cancelledById: decision.actor.id,
-              cancelReason: decision.reason,
-            }
-          : {}),
-      },
-    });
-    if (cancelClaim.count === 0) {
-      throw new BadRequestException(
-        "Order status changed concurrently — refresh and retry.",
-      );
-    }
-    if (decision && this.orderControls) {
-      await this.orderControls.recordSafe(scope, decision, {
-        type: OrderAuditType.CANCEL,
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        amount: order.finalAmount,
-        details: { previousStatus: order.status, via: "kds" },
-      });
-    }
-    const updatedOrder = await this.prisma.order.findUniqueOrThrow({
-      where: { id },
-      include: {
-        orderItems: {
-          include: {
-            product: true,
-          },
-        },
-        table: true,
-      },
-    });
-
-    // Reverse finished-good (Product.currentStock) deductions — this KDS cancel
-    // route is independent of OrdersService.updateStatus and would otherwise
-    // leak stockTracked stock on a POS-created order cancelled from the KDS.
-    // Idempotent + best-effort.
-    if (this.ordersService) {
-      try {
-        await this.ordersService.reverseProductStockForOrder(
-          id,
-          scope.tenantId,
-        );
-      } catch (error: any) {
-        this.logger.error(
-          `Product stock reversal failed for cancelled order ${id}: ${error.message}`,
-        );
-      }
-    }
-
-    // Reverse ingredient deductions on cancellation
-    if (this.stockDeductionService) {
-      try {
-        await this.stockDeductionService.reverseForOrder(id, scope.tenantId);
-      } catch (error: any) {
-        this.logger.error(
-          `CRITICAL: Stock reversal failed for cancelled order ${id}. Manual stock adjustment may be needed. Error: ${error.message}`,
-          error.stack,
-        );
-      }
-    }
-
-    // Emit status change via WebSocket
-    this.kdsGateway.emitOrderStatusChange(
-      scope.tenantId,
-      order.branchId,
+    return this.ordersService!.updateStatus(
+      scope,
       id,
-      OrderStatus.CANCELLED,
+      { status: OrderStatus.CANCELLED },
+      ctl,
+      "kds",
     );
-
-    // Durable outbox emit AFTER the committed cancel, alongside the live WS
-    // broadcast above — a crash post-commit would otherwise lose the
-    // KDS-originated cancellation and the kds-routing mesh would never clear
-    // the screen / the marketing relay would never see it.
-    this.emitOrderEvent("order.cancelled.v1", updatedOrder);
-
-    // Sync cancellation to delivery platform (if applicable)
-    this.deliveryStatusSync
-      ?.syncStatusToPlatform(id, OrderStatus.CANCELLED)
-      .catch((err) => {
-        this.logger.error(
-          `Delivery platform sync failed for order ${id}: ${err.message}`,
-        );
-      });
-
-    return updatedOrder;
   }
 }

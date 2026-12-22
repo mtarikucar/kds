@@ -22,6 +22,33 @@ import {
 import { InvoiceStatus } from "../constants/accounting.enum";
 import { paginated } from "../../../common/pagination";
 
+/** Everything on the bill already has an invoice, or nobody paid for it. */
+export class NothingToInvoiceException extends BadRequestException {
+  constructor() {
+    super("Bu adisyonda faturalanacak tutar kalmadı.");
+  }
+}
+
+/** Invoices that still count: not cancelled, not a refund, not refunded. */
+function standingInvoices<
+  T extends {
+    id: string;
+    type?: string | null;
+    status?: string | null;
+    originalInvoiceId?: string | null;
+  },
+>(invoices: T[]): T[] {
+  const reversed = new Set(
+    invoices.filter((i) => i.type === "REFUND").map((i) => i.originalInvoiceId),
+  );
+  return invoices.filter(
+    (i) =>
+      i.type !== "REFUND" &&
+      i.status !== InvoiceStatus.CANCELLED &&
+      !reversed.has(i.id),
+  );
+}
+
 @Injectable()
 export class SalesInvoiceService {
   private readonly logger = new Logger(SalesInvoiceService.name);
@@ -71,13 +98,14 @@ export class SalesInvoiceService {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, tenantId, status: "PAID" },
       include: {
-        orderItems: { include: { product: true } },
+        orderItems: {
+          include: {
+            product: true,
+            orderItemPayments: { select: { paymentId: true, quantity: true } },
+          },
+        },
         payments: { where: { status: "COMPLETED" } },
-        // Only the order-level invoice (paymentId null) blocks a
-        // second createFromOrder call. Per-payment invoices created
-        // by createFromPayment are separate fataralar and don't count
-        // against the "one invoice per order" gate.
-        salesInvoices: { where: { paymentId: null } },
+        salesInvoices: true,
       },
     });
 
@@ -99,9 +127,25 @@ export class SalesInvoiceService {
       );
     }
 
-    if (order.salesInvoices.length > 0) {
+    // One standing invoice per bill. A guest's own per-payment invoice is a
+    // separate document, and an invoice that was reversed by an İade faturası
+    // (payment taken back, bill opened again) no longer covers anything.
+    const standing = standingInvoices(order.salesInvoices);
+    if (standing.some((i) => !i.paymentId)) {
       throw new BadRequestException("Invoice already exists for this order");
     }
+    // What is left to invoice: not what guests already got their own invoice
+    // for, and not what the house wrote off (nobody paid it).
+    const invoicedPayments = new Set(standing.map((i) => i.paymentId));
+    const covered = standing
+      .reduce((sum, i) => sum.add(i.totalAmount), new Prisma.Decimal(0))
+      .add(
+        order.payments
+          .filter((p) => p.method === "HOUSE")
+          .reduce((sum, p) => sum.add(p.amount), new Prisma.Decimal(0)),
+      );
+    const toInvoice = new Prisma.Decimal(order.finalAmount).sub(covered);
+    if (toInvoice.lte(0)) throw new NothingToInvoiceException();
 
     // Read the non-secret settings once outside the tx — only the counter
     // mint + invoice create need to share rollback semantics. This keeps
@@ -185,7 +229,7 @@ export class SalesInvoiceService {
       }
     }
 
-    const invoiceItems = leafItems.map((item, i) => {
+    let invoiceItems = leafItems.map((item, i) => {
       const taxRate = item.taxRate ?? 10;
       // extractTax pulls the KDV component out of the (now net) inclusive
       // line gross, so subtotal/taxAmount reconcile to the discounted total.
@@ -224,8 +268,8 @@ export class SalesInvoiceService {
       });
     }
 
-    const totalAmount = Number(order.finalAmount);
-    const discount = Number(order.discount);
+    let totalAmount = Number(order.finalAmount);
+    let discount = Number(order.discount);
 
     // CONCERN B-fiscal (delivery reconciliation): the header total is
     // order.finalAmount. For DELIVERY orders the external platform folds a
@@ -259,6 +303,56 @@ export class SalesInvoiceService {
       });
     }
 
+    if (covered.gt(0)) {
+      // Weigh each line by the units no guest invoice covers, then fit the
+      // lines to the amount that is left.
+      const openShare = invoiceItems.map((line, i) => {
+        const item = leafItems[i];
+        if (!item) return D(line.total);
+        const done = (item.orderItemPayments ?? [])
+          .filter((a) => invoicedPayments.has(a.paymentId))
+          .reduce((sum, a) => sum + a.quantity, 0);
+        return D(line.total)
+          .mul(Math.max(0, item.quantity - done))
+          .div(item.quantity);
+      });
+      const weigh = openShare.slice(0, leafItems.length).some((w) => w.gt(0))
+        ? openShare
+        : invoiceItems.map((l) => D(l.total));
+      const weight = weigh.reduce((sum, w) => sum.add(w), D(0));
+      const totals = weigh.map((w) => round2(w.mul(toInvoice).div(weight)));
+      const largest = totals.reduce(
+        (best, t, i) => (t.gt(totals[best]) ? i : best),
+        0,
+      );
+      totals[largest] = totals[largest].add(
+        toInvoice.sub(totals.reduce((sum, t) => sum.add(t), D(0))),
+      );
+      invoiceItems = invoiceItems
+        .map((line, i) => {
+          const total = totals[i].toNumber();
+          const item = leafItems[i];
+          const done = (item?.orderItemPayments ?? [])
+            .filter((a) => invoicedPayments.has(a.paymentId))
+            .reduce((sum, a) => sum + a.quantity, 0);
+          const quantity = Math.max(1, line.quantity - done);
+          const tax = this.taxService.extractTax(total, line.taxRate);
+          return {
+            ...line,
+            quantity,
+            unitPrice:
+              Math.round((tax.subtotalExcludingTax / quantity) * 100) / 100,
+            taxAmount: tax.taxAmount,
+            subtotal: tax.subtotalExcludingTax,
+            total,
+          };
+        })
+        .filter((line) => line.total > 0);
+      totalAmount = toInvoice.toNumber();
+      // The lines are already net of the discount.
+      discount = 0;
+    }
+
     const subtotal = invoiceItems.reduce((s, i) => s + i.subtotal, 0);
     const taxAmount = invoiceItems.reduce((s, i) => s + i.taxAmount, 0);
 
@@ -289,11 +383,10 @@ export class SalesInvoiceService {
     // one order violates Turkish e-fatura compliance.
     const invoice = await this.prisma.$transaction(
       async (tx) => {
-        const dupe = await tx.salesInvoice.findFirst({
-          where: { orderId: order.id, tenantId, paymentId: null },
-          select: { id: true },
+        const existing = await tx.salesInvoice.findMany({
+          where: { orderId: order.id, tenantId },
         });
-        if (dupe) {
+        if (standingInvoices(existing).some((i) => !i.paymentId)) {
           throw new ConflictException("Invoice already exists for this order");
         }
         const invoiceNumber = await this.settingsService.getNextInvoiceNumber(
@@ -764,6 +857,25 @@ export class SalesInvoiceService {
     });
     if (!original) return null;
     return this.reverseInvoice(original, tenantId);
+  }
+
+  /**
+   * The bill opened again after a refund: its own (not per-guest) invoice no
+   * longer matches a closed sale. Closing the bill again issues a new one.
+   */
+  async reverseBillInvoices(orderId: string, tenantId: string) {
+    const invoices = await this.prisma.salesInvoice.findMany({
+      where: {
+        orderId,
+        tenantId,
+        paymentId: null,
+        status: { not: InvoiceStatus.CANCELLED },
+        type: { not: "REFUND" },
+      },
+      include: { items: true },
+    });
+    for (const invoice of invoices)
+      await this.reverseInvoice(invoice, tenantId);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { ThrottlerOptions } from "@nestjs/throttler";
+import { Throttle, ThrottlerOptions } from "@nestjs/throttler";
 
 /**
  * Root throttler profiles. Factored out of app.module so a spec can pin the
@@ -37,3 +37,17 @@ export const THROTTLER_PROFILES: ThrottlerOptions[] = [
     limit: 300,
   },
 ];
+
+/**
+ * For signed-in reads the floor makes all evening: open bills, tables, kitchen
+ * orders. Every till, tablet and kitchen screen of a restaurant shares one IP,
+ * and each of them reads again whenever any bill changes, so the generic
+ * limits above would cut a busy restaurant off from its own bills.
+ */
+export const VenueReads = () =>
+  Throttle({
+    short: { limit: 60, ttl: 1000 },
+    medium: { limit: 300, ttl: 10000 },
+    long: { limit: 1200, ttl: 60000 },
+    default: { limit: 1200, ttl: 60000 },
+  });

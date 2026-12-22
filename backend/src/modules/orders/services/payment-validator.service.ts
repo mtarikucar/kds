@@ -7,7 +7,7 @@ import { OrderStatus } from "../../../common/constants/order-status.enum";
  * seams lifted VERBATIM out of PaymentsService's create / splitBill /
  * payByItems orchestrators.
  *
- * Like PaymentMathCalculator, every method here is a deterministic
+ * Every method here is a deterministic
  * function of its inputs with ZERO external dependencies (no Prisma, no
  * tx, no side-effects). They throw the exact same exceptions (type,
  * message, ordering) the inline code did. PaymentsService STILL owns
@@ -54,18 +54,18 @@ export class PaymentValidator {
     // Checked FIRST so the marketplace message surfaces regardless of status.
     if (order.source != null && order.source.trim() !== "") {
       throw new BadRequestException(
-        "This is a marketplace/delivery-platform order — it is settled by the platform and cannot be paid through the POS.",
+        "Bu bir yemek platformu siparişi; ödemesini platform alır, kasadan ödeme alınmaz.",
       );
     }
 
     // Check if order is already paid (inside transaction to prevent race condition)
     if (order.status === OrderStatus.PAID) {
-      throw new BadRequestException("Order is already paid");
+      throw new BadRequestException("Bu adisyon zaten ödenmiş.");
     }
 
     // Check if order is cancelled
     if (order.status === OrderStatus.CANCELLED) {
-      throw new BadRequestException("Cannot pay for a cancelled order");
+      throw new BadRequestException("İptal edilmiş adisyondan ödeme alınamaz.");
     }
 
     // Prevent payment for orders awaiting approval (check BEFORE creating payment)
@@ -74,7 +74,7 @@ export class PaymentValidator {
       order.status === OrderStatus.PENDING_APPROVAL
     ) {
       throw new BadRequestException(
-        "Order requires approval before payment can be processed. Please approve the order first.",
+        "Sipariş onay bekliyor; ödeme almadan önce onaylayın.",
       );
     }
   }
@@ -120,9 +120,9 @@ export class PaymentValidator {
     // it happens at scale.
     const diff = totalSplitAmount.sub(remaining).abs();
     if (diff.gt(PaymentValidator.PAYMENT_TOLERANCE)) {
-      const direction = totalSplitAmount.gt(remaining) ? "exceeds" : "is below";
+      const direction = totalSplitAmount.gt(remaining) ? "fazla" : "az";
       throw new BadRequestException(
-        `Split total (${totalSplitAmount.toFixed(2)}) ${direction} remaining amount (${remaining.toFixed(2)})`,
+        `Bölünen toplam (${totalSplitAmount.toFixed(2)}) kalan tutardan (${remaining.toFixed(2)}) ${direction}.`,
       );
     }
 
@@ -147,7 +147,7 @@ export class PaymentValidator {
       const item = itemsById.get(entry.orderItemId);
       if (!item) {
         throw new BadRequestException(
-          `OrderItem ${entry.orderItemId} does not belong to this order`,
+          "Seçilen ürün bu adisyonda yok; ekranı yenileyin.",
         );
       }
     }
@@ -158,7 +158,7 @@ export class PaymentValidator {
     for (const entry of entries) {
       if (seen.has(entry.orderItemId)) {
         throw new BadRequestException(
-          `Duplicate orderItemId ${entry.orderItemId} in items list — combine into one entry`,
+          "Aynı satır iki kez gönderildi; adetleri tek satırda birleştirin.",
         );
       }
       seen.add(entry.orderItemId);

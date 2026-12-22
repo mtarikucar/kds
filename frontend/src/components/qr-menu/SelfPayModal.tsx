@@ -137,11 +137,14 @@ const SelfPayModal: React.FC<SelfPayModalProps> = ({
       // self-pay-specific code first (preserves the existing translations),
       // then fall back to the generic helper so those errors are localized
       // too instead of leaking the backend's hardcoded-Turkish message.
-      const code = err?.response?.data?.code as string | undefined;
+      const code = (err?.response?.data?.errorCode ?? err?.response?.data?.code) as
+        | string
+        | undefined;
       const codeKey = code ? `payment.errors.${code}` : '';
       const selfPayLocalized = code ? t(codeKey, { defaultValue: '' }) : '';
       const msg =
-        selfPayLocalized ||
+        // i18next gives the key itself back when the default is empty.
+        (selfPayLocalized !== codeKey && selfPayLocalized) ||
         getApiErrorMessage(err, t('payment.intentFailed', 'Could not start payment'));
       toast.error(msg);
     }

@@ -124,7 +124,7 @@ describe('useSplitBill', () => {
 });
 
 describe('usePayByItems', () => {
-  it('posts to the items endpoint and invalidates the order-scoped payableItems key', async () => {
+  it('posts to the items endpoint and refreshes what is left to pay on every open bill', async () => {
     postMock.mockResolvedValue({ data: {} });
     const client = new QueryClient();
     const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
@@ -136,7 +136,7 @@ describe('usePayByItems', () => {
       items: ['i1'],
       idempotencyKey: 'uuid-fixed',
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['payableItems', 'o-7'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['payableItems'] });
   });
 });
 

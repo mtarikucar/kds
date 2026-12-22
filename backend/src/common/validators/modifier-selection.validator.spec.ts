@@ -43,7 +43,7 @@ describe('validateModifierSelections', () => {
   it('throws when maxSelections is exceeded', () => {
     expect(() =>
       validateModifierSelections(requiredSingle(), ['rare', 'medium']),
-    ).toThrow(/at most 1 selection/);
+    ).toThrow(/en fazla 1 seçim/);
   });
 
   it('treats maxSelections null as unbounded', () => {
@@ -70,7 +70,7 @@ describe('validateModifierSelections', () => {
       maxSelections: null,
     });
     expect(() => validateModifierSelections(p, ['rare'])).toThrow(
-      /at least 2 selection/,
+      /en az 2 seçim/,
     );
     expect(() =>
       validateModifierSelections(p, ['rare', 'medium']),
@@ -80,7 +80,7 @@ describe('validateModifierSelections', () => {
   it('rejects a modifier that does not belong to any active group on the product', () => {
     expect(() =>
       validateModifierSelections(requiredSingle(), ['foreign-mod']),
-    ).toThrow(/not allowed on product/);
+    ).toThrow(/ürününe eklenemez/);
   });
 
   it('ignores inactive groups for both belongs-to-product and required checks', () => {

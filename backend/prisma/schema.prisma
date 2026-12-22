@@ -1422,7 +1422,8 @@ model PendingSelfPayment {
 model StockMovement {
   id       String  @id @default(uuid())
   type     String // IN, OUT, ADJUSTMENT
-  quantity Int
+  // Decimal: weighed products move in kg (0.350).
+  quantity Decimal @db.Decimal(10, 3)
   reason   String?
   notes    String?
 

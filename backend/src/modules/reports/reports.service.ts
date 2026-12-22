@@ -1373,7 +1373,7 @@ export class ReportsService {
       recentMovements: recentMovements.map((m) => ({
         id: m.id,
         type: m.type,
-        quantity: m.quantity,
+        quantity: Number(m.quantity),
         reason: m.reason,
         productName: m.product.name,
         performedBy: `${m.user.firstName} ${m.user.lastName}`,

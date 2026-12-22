@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, Plus, Minus, ArrowRightLeft, ShoppingCart, Combine, Split, Users, ChevronDown, SlidersHorizontal, Hourglass, Flame, Gift } from 'lucide-react';
 import { Product, ComboSelectionInput } from '../../types';
@@ -14,6 +14,7 @@ interface CartItem extends Product {
   notes?: string;
   modifiers?: SelectedModifier[];
   comboSelections?: ComboSelectionInput[];
+  comboNames?: string[];
   lineId?: string;
   held?: boolean;
   course?: number;
@@ -57,6 +58,11 @@ interface OrderCartProps {
   // Order" first — otherwise two-step checkout would charge the stale server
   // amount and drop the newly added items from the bill/kitchen.
   cartDirty?: boolean;
+  /** Already collected on this bill, and what is still owed. */
+  paidAmount?: number;
+  amountDue?: number;
+  /** Cancel the whole saved bill. */
+  onCancelBill?: () => void;
   // Marş / bekletme. onToggleHold holds/releases a line; onCycleCourse steps
   // a held line's course (2 → 3 → … → 5 → 2). onFireHeld sends the saved
   // order's held lines to the kitchen; heldCount is how many are waiting.
@@ -99,6 +105,9 @@ const OrderCart = ({
   canProceedToPayment = true,
   paymentBlockedReason = null,
   cartDirty = false,
+  paidAmount = 0,
+  amountDue,
+  onCancelBill,
   onToggleHold,
   onToggleComp,
   onCycleCourse,
@@ -116,21 +125,50 @@ const OrderCart = ({
   const service = charges?.service ?? 0;
   const total = subtotal - discount + cover + service;
 
+  // Nothing left to pay (all ikram, full discount): the bill is just closed.
+  const payLabel =
+    amountDue === 0 ? t('bills.close') : t(isTwoStepCheckout ? 'proceedToPayment' : 'checkout');
+
   // Optional customer-name / notes / discount inputs are collapsed behind a
   // disclosure so the fast path (add → pay) stays unobstructed. Auto-open it
   // when any detail already has a value so a loaded order doesn't hide them.
   const hasDetails = !!customerName || !!orderNotes || discount > 0;
   const [showDetails, setShowDetails] = useState(false);
   const detailsOpen = showDetails || hasDetails;
+  const detailsRef = useRef<HTMLDivElement>(null);
+  const toggleDetails = () => {
+    setShowDetails((v) => !v);
+    // Bring the fields into view once they exist (jsdom has no scrollIntoView).
+    if (!detailsOpen) {
+      requestAnimationFrame(() => detailsRef.current?.scrollIntoView?.({ block: 'start' }));
+    }
+  };
 
   return (
     <Card className="h-full flex flex-col overflow-hidden">
-      <CardHeader className="flex-shrink-0 flex flex-row items-center justify-between border-b border-slate-100">
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="flex-shrink-0 px-4 py-3 flex flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-slate-100">
+        <CardTitle className="flex items-center gap-2 text-base">
           <ShoppingCart className="h-5 w-5 text-slate-500" />
           {t('currentOrder')}
         </CardTitle>
-        <div className="flex gap-2">
+        {(hasActiveOrder ? cartDirty : items.length > 0) && (
+          <Button variant="ghost" size="sm" onClick={onClearCart} className="px-2 text-xs text-slate-500 hover:text-red-600">
+            {hasActiveOrder ? t('bills.revert') : t('clearAll')}
+          </Button>
+        )}
+        {hasActiveOrder && !cartDirty && onCancelBill && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onCancelBill}
+            disabled={isCheckingOut}
+            className="px-2 text-xs text-slate-500 hover:text-red-600"
+            data-testid="cancel-bill"
+          >
+            {t('bills.cancel')}
+          </Button>
+        )}
+        <div className="flex w-full flex-wrap items-center -mx-1 gap-x-0 [&>button]:min-w-0 [&>button]:px-1 [&>button]:gap-1 empty:hidden">
           {/* Table Actions */}
           {hasSelectedTable && onMergeTables && (
             <Button
@@ -201,11 +239,6 @@ const OrderCart = ({
               <ArrowRightLeft className="h-4 w-4" />
             </Button>
           )}
-          {items.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={onClearCart} className="text-slate-500 hover:text-red-600">
-              {t('clearAll')}
-            </Button>
-          )}
         </div>
       </CardHeader>
 
@@ -220,8 +253,10 @@ const OrderCart = ({
           </div>
         ) : (
           <>
-            {/* Cart Items - Scrollable area */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-2">
+            {/* Items and details share one scroll area, so opening the details
+                on a short till screen never squeezes the items out of sight. */}
+            <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="p-4 space-y-2">
               {items.map((item) => {
                 const lineId = getCartLineId(item);
                 const lineModifiers = item.modifiers ?? [];
@@ -234,12 +269,12 @@ const OrderCart = ({
                   key={lineId}
                   className={
                     item.held
-                      ? 'flex items-center justify-between p-3 bg-amber-50/80 rounded-xl border border-amber-200'
-                      : 'flex items-center justify-between p-3 bg-slate-50/80 rounded-xl border border-slate-100'
+                      ? 'flex flex-wrap items-center justify-between gap-y-2 p-3 bg-amber-50/80 rounded-xl border border-amber-200'
+                      : 'flex flex-wrap items-center justify-between gap-y-2 p-3 bg-slate-50/80 rounded-xl border border-slate-100'
                   }
                 >
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-medium text-sm text-slate-900 truncate">{item.name}</h4>
+                  <div className="flex-1 min-w-[9rem]">
+                    <h4 className="font-medium text-sm text-slate-900 break-words">{item.name}</h4>
                     {item.complimentary && (
                       <span className="mt-0.5 inline-flex items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                         <Gift className="h-3 w-3" />
@@ -262,27 +297,27 @@ const OrderCart = ({
                     )}
                     {/* Combo components as sub-text (resolved from the product's
                         combo slots + the line's chosen selections). */}
-                    {item.comboSelections && item.comboSelections.length > 0 && (
-                      <p className="text-xs text-slate-400 truncate mt-0.5">
-                        {item.comboSelections
-                          .map((sel) => {
+                    {isCombo && (
+                      <p className="text-xs text-slate-500 break-words mt-0.5">
+                        {(
+                          item.comboNames ??
+                          (item.comboSelections ?? []).map((sel) => {
                             for (const g of item.comboGroups ?? []) {
                               const it = g.items.find(
-                                (i) =>
-                                  i.componentProductId ===
-                                  sel.componentProductId,
+                                (i) => i.componentProductId === sel.componentProductId,
                               );
                               if (it) return it.name || '';
                             }
                             return '';
                           })
+                        )
                           .filter(Boolean)
                           .join(' + ')}
                       </p>
                     )}
                     {/* Selected modifiers as sub-text */}
                     {lineModifiers.length > 0 && (
-                      <p className="text-xs text-slate-400 truncate mt-0.5">
+                      <p className="text-xs text-slate-500 break-words mt-0.5">
                         {lineModifiers
                           .map((m) =>
                             m.quantity > 1 ? `${m.name} ×${m.quantity}` : m.name,
@@ -302,9 +337,11 @@ const OrderCart = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 ml-3">
+                  <div className="flex items-center gap-2 ml-auto">
                     <div className="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5">
                       <button
+                        type="button"
+                        aria-label={`${t('menu.decrease')}: ${item.name}`}
                         onClick={() => onUpdateQuantity(lineId, Math.max(1, item.quantity - 1))}
                         className="p-1.5 rounded-md hover:bg-slate-100 transition-colors text-slate-600"
                       >
@@ -314,6 +351,8 @@ const OrderCart = ({
                         {item.quantity}
                       </span>
                       <button
+                        type="button"
+                        aria-label={`${t('menu.increase')}: ${item.name}`}
                         onClick={() => onUpdateQuantity(lineId, item.quantity + 1)}
                         className="p-1.5 rounded-md hover:bg-slate-100 transition-colors text-slate-600"
                       >
@@ -356,6 +395,8 @@ const OrderCart = ({
                     )}
 
                     <button
+                      type="button"
+                      aria-label={`${t('removeItem')}: ${item.name}`}
                       onClick={() => onRemoveItem(lineId)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all"
                     >
@@ -369,10 +410,15 @@ const OrderCart = ({
 
             {/* Optional details — collapsed behind a disclosure so the fast
                 path (add → pay) is unobstructed. */}
-            <div className="flex-shrink-0 px-4 pt-3 border-t border-slate-100 bg-slate-50/30">
+            <div
+              ref={detailsRef}
+              className={`px-4 pt-3 border-t border-slate-100 bg-slate-50 ${
+                detailsOpen ? '' : 'sticky bottom-0'
+              }`}
+            >
               <button
                 type="button"
-                onClick={() => setShowDetails((v) => !v)}
+                onClick={toggleDetails}
                 aria-expanded={detailsOpen}
                 className="w-full flex items-center justify-between gap-2 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
               >
@@ -428,6 +474,7 @@ const OrderCart = ({
                 </div>
               )}
             </div>
+            </div>
 
             {/* STICKY CHECKOUT FOOTER — total + primary CTA always visible. */}
             <div className="flex-shrink-0 sticky bottom-0 p-4 space-y-3 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-2px_8px_rgba(15,23,42,0.04)]">
@@ -465,7 +512,7 @@ const OrderCart = ({
                   <span className="font-medium text-slate-900">{formatPrice(subtotal)}</span>
                 </div>
               )}
-              {discount > 0 && (cover > 0 || service > 0) && (
+              {discount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">{t('discount')}:</span>
                   <span className="font-medium text-slate-900">−{formatPrice(discount)}</span>
@@ -493,6 +540,17 @@ const OrderCart = ({
                 </span>
               </div>
 
+              {paidAmount > 0 && amountDue !== undefined && (
+                <div className="flex items-center justify-between text-sm" data-testid="bill-due">
+                  <span className="text-emerald-700">
+                    {t('billSplit.paid')}: {formatPrice(paidAmount)}
+                  </span>
+                  <span className="font-semibold text-amber-700">
+                    {t('billSplit.remaining')}: {formatPrice(amountDue)}
+                  </span>
+                </div>
+              )}
+
               {/* Conditional button rendering based on checkout mode */}
               {isTwoStepCheckout ? (
                 <div className="space-y-2">
@@ -519,7 +577,7 @@ const OrderCart = ({
                     onClick={onCheckout}
                     disabled={!hasActiveOrder || !canProceedToPayment || cartDirty}
                   >
-                    {t('proceedToPayment')}
+                    {payLabel}
                   </Button>
 
                   {/* deep-review FH2: steer the cashier to re-sync first. */}
@@ -538,6 +596,7 @@ const OrderCart = ({
                 </div>
               ) : (
                 /* Single-step checkout button — tall primary tap target. */
+                <div className="space-y-2">
                 <Button
                   variant="primary"
                   className="w-full h-14 text-base font-semibold"
@@ -545,8 +604,20 @@ const OrderCart = ({
                   onClick={onCheckout}
                   isLoading={isCheckingOut}
                 >
-                  {t('checkout')}
+                  {payLabel}
                 </Button>
+                {hasActiveOrder && cartDirty && (
+                  <Button
+                    variant="secondary"
+                    className="w-full"
+                    size="lg"
+                    onClick={onCreateOrder}
+                    disabled={isCheckingOut}
+                  >
+                    {t('updateOrder')}
+                  </Button>
+                )}
+                </div>
               )}
             </div>
           </>

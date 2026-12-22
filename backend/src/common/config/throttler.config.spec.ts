@@ -1,4 +1,4 @@
-import { THROTTLER_PROFILES } from "./throttler.config";
+import { THROTTLER_PROFILES, VenueReads } from "./throttler.config";
 
 /**
  * Tripwire for the silent-inert-throttle bug class: 49 routes carry
@@ -33,5 +33,19 @@ describe("THROTTLER_PROFILES", () => {
     expect(byName.short).toMatchObject({ ttl: 1000, limit: 10 });
     expect(byName.medium).toMatchObject({ ttl: 10000, limit: 50 });
     expect(byName.long).toMatchObject({ ttl: 60000, limit: 100 });
+  });
+});
+
+describe("VenueReads", () => {
+  it("gives every registered throttler room for a floor of tills behind one IP", () => {
+    class Bills {
+      @VenueReads()
+      list() {}
+    }
+    for (const { name, limit } of THROTTLER_PROFILES) {
+      expect(
+        Reflect.getMetadata(`THROTTLER:LIMIT${name}`, Bills.prototype.list),
+      ).toBeGreaterThanOrEqual((limit as number) * 4);
+    }
   });
 });

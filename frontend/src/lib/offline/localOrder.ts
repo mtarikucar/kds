@@ -40,6 +40,13 @@ export interface LocalOrderSnapshot {
   discount: number;
   lines: LocalLine[];
   createdAt: string;
+  guestCount?: number | null;
+  /** Cover + service charge, as the cart showed them. */
+  charges?: number;
+  /** Paid on the server before the connection dropped. */
+  paid?: number;
+  /** The cart itself, so the bill can be opened again with every detail. */
+  cart?: unknown[];
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -53,9 +60,13 @@ export function lineTotal(line: LocalLine): number {
   return round2((Number(line.unitPrice) + mods) * line.quantity);
 }
 
-export function localTotals(snapshot: Pick<LocalOrderSnapshot, 'lines' | 'discount'>) {
-  const totalAmount = round2(snapshot.lines.reduce((s, l) => s + lineTotal(l), 0));
-  const discount = Math.min(Math.max(0, Number(snapshot.discount) || 0), totalAmount);
+export function localTotals(
+  snapshot: Pick<LocalOrderSnapshot, 'lines' | 'discount' | 'charges'>,
+) {
+  const items = round2(snapshot.lines.reduce((s, l) => s + lineTotal(l), 0));
+  // As on the server: the discount comes off the items only.
+  const discount = Math.min(Math.max(0, Number(snapshot.discount) || 0), items);
+  const totalAmount = round2(items + (snapshot.charges ?? 0));
   return { totalAmount, discount, finalAmount: round2(totalAmount - discount) };
 }
 
@@ -100,7 +111,11 @@ export function toLocalOrder(snapshot: LocalOrderSnapshot) {
     notes: snapshot.notes,
     items,
     orderItems: items,
-    payments: [],
+    guestCount: snapshot.guestCount ?? null,
+    payments: snapshot.paid
+      ? [{ id: `${snapshot.id}-paid`, amount: snapshot.paid, status: 'COMPLETED' }]
+      : [],
+    localCart: snapshot.cart,
     tenantId: '',
     createdAt: snapshot.createdAt,
     updatedAt: snapshot.createdAt,
@@ -190,7 +205,12 @@ export function snapshotFromServerOrder(order: {
   notes?: string | null;
   discount?: number | string | null;
   createdAt: string;
+  guestCount?: number | null;
+  coverCharge?: number | string | null;
+  serviceCharge?: number | string | null;
+  payments?: Array<{ amount: number | string; status: string }>;
   orderItems?: Array<{
+    id?: string;
     productId: string;
     product?: { name?: string } | null;
     quantity: number;
@@ -201,7 +221,15 @@ export function snapshotFromServerOrder(order: {
     modifiers?: Array<{ name?: string; modifier?: { name?: string }; priceAdjustment?: number | string; quantity?: number }>;
   }>;
 }): LocalOrderSnapshot {
-  const items = (order.orderItems ?? []).filter((i) => !i.parentOrderItemId);
+  const all = order.orderItems ?? [];
+  const items = all.filter((i) => !i.parentOrderItemId);
+  // A combo's money sits on its components.
+  const unitPrice = (i: (typeof all)[number]) =>
+    Number(i.unitPrice ?? i.price ?? 0) +
+    all
+      .filter((c) => c.parentOrderItemId && c.parentOrderItemId === i.id)
+      .reduce((sum, c) => sum + Number(c.unitPrice ?? c.price ?? 0) * c.quantity, 0) /
+      i.quantity;
   return {
     id: order.id,
     orderNumber: String(order.orderNumber),
@@ -214,7 +242,7 @@ export function snapshotFromServerOrder(order: {
     lines: items.map((i) => ({
       productId: i.productId,
       name: i.product?.name ?? '',
-      unitPrice: Number(i.unitPrice ?? i.price ?? 0),
+      unitPrice: round2(unitPrice(i)),
       quantity: i.quantity,
       notes: i.notes ?? null,
       modifiers: (i.modifiers ?? []).map((m) => ({
@@ -224,5 +252,12 @@ export function snapshotFromServerOrder(order: {
       })),
     })),
     createdAt: order.createdAt,
+    guestCount: order.guestCount ?? null,
+    charges: round2(Number(order.coverCharge ?? 0) + Number(order.serviceCharge ?? 0)),
+    paid: round2(
+      (order.payments ?? [])
+        .filter((p) => p.status === 'COMPLETED')
+        .reduce((sum, p) => sum + Number(p.amount), 0),
+    ),
   };
 }

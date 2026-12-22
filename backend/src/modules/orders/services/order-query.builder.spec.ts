@@ -106,6 +106,7 @@ describe("order-query.builder", () => {
   describe("ORDER_DETAIL_INCLUDE", () => {
     it("includes the orderItems → product/modifier projections", () => {
       expect(ORDER_DETAIL_INCLUDE.orderItems).toEqual({
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: {
           product: {
             select: {

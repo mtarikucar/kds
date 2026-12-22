@@ -47,6 +47,7 @@ describe("PaymentsService — oda hesabı (room charge)", () => {
     (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
     (prisma.pendingSelfPayment.findFirst as any)?.mockResolvedValue?.(null);
     (prisma.order.findFirst as any).mockResolvedValue(order);
+    (prisma.payment.findMany as any).mockResolvedValue([]);
     (prisma.payment.aggregate as any).mockResolvedValue({
       _sum: { amount: null },
     });
@@ -77,7 +78,6 @@ describe("PaymentsService — oda hesabı (room charge)", () => {
       {} as any,
       { buildReceiptSnapshot: jest.fn().mockReturnValue({}) } as any,
       { earnPointsFromOrder: jest.fn().mockResolvedValue(undefined) } as any,
-      undefined,
       undefined,
       undefined,
       undefined,

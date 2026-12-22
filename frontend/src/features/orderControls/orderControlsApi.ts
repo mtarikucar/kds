@@ -16,6 +16,7 @@ export const ORDER_AUDIT_TYPES = [
   'ITEM_VOID',
   'COMP',
   'ORDER_DELETE',
+  'REFUND',
 ] as const;
 
 export interface MyOrderControls {

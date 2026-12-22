@@ -110,11 +110,11 @@ describe('PaymentFinalizer', () => {
   // ────────────────────────────────────────────────────────────────────
   describe('assertNoConflictingSelfPayIntent', () => {
     it('no-ops when no PENDING intent exists', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue(null);
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();
-      expect(tx.pendingSelfPayment.findFirst).toHaveBeenCalledWith(
+      expect(tx.pendingSelfPayment.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenantId: TENANT_ID,
@@ -125,30 +125,30 @@ describe('PaymentFinalizer', () => {
     });
 
     it('throws ConflictException when a live intent references THIS order', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: 'other' }, { orderId: ORDER_ID }],
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('does NOT throw when the live intent references a DIFFERENT order', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: [{ orderId: 'other-order' }],
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();
     });
 
     it('no-ops when itemsByOrder is not an array (defensive)', async () => {
-      (tx.pendingSelfPayment.findFirst as jest.Mock).mockResolvedValue({
+      (tx.pendingSelfPayment.findMany as jest.Mock).mockResolvedValue([{
         itemsByOrder: null,
         expiresAt: new Date(Date.now() + 60000),
-      });
+      }]);
       await expect(
         finalizer.assertNoConflictingSelfPayIntent(tx, ORDER_ID, TENANT_ID),
       ).resolves.toBeUndefined();

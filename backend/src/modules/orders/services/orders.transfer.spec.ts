@@ -119,7 +119,12 @@ describe('OrderTransferService.transferTableOrders (iter-12 defense-in-depth + v
 
     // Load-bearing: order.updateMany WHERE includes (tenantId, branchId).
     expect(updateManyCalls).toHaveLength(1);
-    expect(updateManyCalls[0].where).toEqual({ id: { in: ['o-1'] }, tenantId: 't1', branchId: 'b1' });
+    expect(updateManyCalls[0].where).toEqual({
+      id: { in: ['o-1'] },
+      tenantId: 't1',
+      branchId: 'b1',
+      status: { notIn: ['PAID', 'CANCELLED'] },
+    });
     expect(updateManyCalls[0].data).toEqual({ tableId: 'tgt' });
 
     // Load-bearing: BOTH table.updateMany calls include (tenantId, branchId)

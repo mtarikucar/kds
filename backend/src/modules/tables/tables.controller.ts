@@ -33,6 +33,7 @@ import { CurrentScope } from "../auth/decorators/current-scope.decorator";
 import { SkipBranchScope } from "../auth/decorators/skip-branch-scope.decorator";
 import { BranchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
+import { VenueReads } from "../../common/config/throttler.config";
 
 @ApiTags("tables")
 @ApiBearerAuth()
@@ -89,6 +90,7 @@ export class TablesController {
   }
 
   @Get("group/:groupId")
+  @VenueReads()
   @ApiOperation({ summary: "Get all tables and orders in a group" })
   @ApiResponse({ status: 200, description: "Table group details with orders" })
   getTableGroup(
@@ -103,6 +105,7 @@ export class TablesController {
   // ========================================
 
   @Get()
+  @VenueReads()
   @ApiOperation({ summary: "Get all tables" })
   @ApiQuery({
     name: "section",
@@ -151,6 +154,7 @@ export class TablesController {
   }
 
   @Get(":id")
+  @VenueReads()
   @ApiOperation({ summary: "Get a table by ID" })
   @ApiResponse({ status: 200, description: "Table details with active orders" })
   @ApiResponse({ status: 404, description: "Table not found" })

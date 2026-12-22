@@ -2,7 +2,7 @@ import axios from "axios";
 import {
   ACTION_REASON_HEADER,
   APPROVAL_PIN_HEADER,
-  isOrderControlChallenge,
+  readOrderControlChallenge,
   useOrderControlPrompt,
 } from "../features/orderControls/orderControlPrompt";
 import { useAuthStore } from "../store/authStore";
@@ -246,20 +246,11 @@ api.interceptors.response.use(
     // and/or a manager approval PIN. Ask the operator, then retry the same
     // request with the answers as headers. Up to 3 rounds (a mistyped PIN
     // re-opens the dialog with an error); cancelling rejects as before.
-    if (
-      (error.response?.status === 400 || error.response?.status === 403) &&
-      isOrderControlChallenge(error.response?.data)
-    ) {
+    const challenge = readOrderControlChallenge(error.response?.data);
+    if (challenge) {
       const rounds = (originalRequest._controlRounds ?? 0) + 1;
       if (rounds <= 3) {
-        const d = error.response.data;
-        const answer = await useOrderControlPrompt.getState().ask({
-          needReason: !!d.needReason,
-          needApproval: !!d.needApproval,
-          wrongPin: !!d.wrongPin,
-          actions: d.actions,
-          message: d.message,
-        });
+        const answer = await useOrderControlPrompt.getState().ask(challenge);
         if (answer) {
           originalRequest._controlRounds = rounds;
           originalRequest.headers = originalRequest.headers ?? {};

@@ -224,7 +224,8 @@
       "CANCEL": "Bekor qilish",
       "ITEM_VOID": "Pozitsiyani o'chirish",
       "COMP": "Mehmon qilish",
-      "ORDER_DELETE": "Buyurtmani o'chirish"
+      "ORDER_DELETE": "Buyurtmani o'chirish",
+      "REFUND": "Qaytarish"
     }
   }
 }

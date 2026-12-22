@@ -2,17 +2,21 @@ import { randomBytes } from "crypto";
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
   Logger,
   NotFoundException,
-  forwardRef,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { createHash } from "crypto";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { PaymentsService } from "../../orders/services/payments.service";
+import {
+  expandCombos,
+  openLines,
+  paidUnits,
+  priceEntries,
+  sumPayments,
+} from "../../orders/services/bill-settlement";
 import { PaytrAdapter } from "../../payments/adapters/paytr.adapter";
 import { MerchantGatewayService } from "../../merchant-gateway/merchant-gateway.service";
 import { IyzicoClient } from "../../merchant-gateway/iyzico.client";
@@ -20,12 +24,10 @@ import type { MerchantGatewayConfig } from "../../merchant-gateway/merchant-gate
 import { CustomerSessionService } from "../../customers/customer-session.service";
 import { DemoGuardService } from "../../demo/demo-guard.service";
 import { CreatePayIntentDto } from "../dto/pay-intent.dto";
-import {
-  OrderStatus,
-  PaymentStatus,
-} from "../../../common/constants/order-status.enum";
+import { PaymentStatus } from "../../../common/constants/order-status.enum";
 import {
   INTENT_TTL_MINUTES,
+  SELF_PAY_CLOSED_STATUSES,
   selfPayError,
   truncateUtf8,
 } from "./self-pay-pricing.util";
@@ -34,8 +36,34 @@ import { SelfPayReservationService } from "./self-pay-reservation.service";
 
 interface ItemsByOrderShape {
   orderId: string;
+  /** Rows that carry the money: a combo is stored as its components. */
   items: Array<{ orderItemId: string; quantity: number }>;
+  /** Charged for this order, in the restaurant's currency. */
+  amount: string;
 }
+
+/** What the guest picked, with server-side prices. */
+interface PricedSelection {
+  itemsByOrder: ItemsByOrderShape[];
+  basket: Array<[string, string, number]>;
+  total: Prisma.Decimal;
+}
+
+const ORDER_FOR_PRICING = {
+  orderItems: {
+    orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
+    include: {
+      product: true,
+      orderItemPayments: {
+        where: { payment: { status: PaymentStatus.COMPLETED } },
+      },
+    },
+  },
+  payments: { where: { status: PaymentStatus.COMPLETED } },
+};
+type OrderForPricing = Prisma.OrderGetPayload<{
+  include: typeof ORDER_FOR_PRICING;
+}>;
 
 /**
  * Write side of customer self-pay: validate the requested items, reserve
@@ -51,8 +79,6 @@ export class SelfPayIntentService {
 
   constructor(
     private prisma: PrismaService,
-    @Inject(forwardRef(() => PaymentsService))
-    private paymentsService: PaymentsService,
     private paytrAdapter: PaytrAdapter,
     private customerSessionService: CustomerSessionService,
     private config: ConfigService,
@@ -177,37 +203,27 @@ export class SelfPayIntentService {
     //  - Takeaway/counter: only items belonging to orders this
     //    session itself created (sessionId match).
     // Either way the tenantId filter keeps the call tenant-scoped.
-    const orderScope = session.tableId
-      ? {
-          tableId: session.tableId,
-          tenantId: session.tenantId,
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        }
-      : {
-          sessionId,
-          tenantId: session.tenantId,
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        };
+    // Orders waiting for the restaurant's approval are not payable yet:
+    // the money would be taken for a sale that may still be refused.
+    const orderScope = {
+      ...(session.tableId ? { tableId: session.tableId } : { sessionId }),
+      tenantId: session.tenantId,
+      status: { notIn: [...SELF_PAY_CLOSED_STATUSES] },
+    };
 
     const requested = await this.prisma.orderItem.findMany({
       where: {
         id: { in: dto.items.map((i) => i.orderItemId) },
         order: orderScope,
       },
-      include: {
-        order: true,
-        product: true,
-        orderItemPayments: {
-          where: { payment: { status: PaymentStatus.COMPLETED } },
-        },
-      },
+      select: { id: true, orderId: true },
     });
 
     const foundIds = new Set(requested.map((i) => i.id));
     for (const entry of dto.items) {
       if (!foundIds.has(entry.orderItemId)) {
         throw new BadRequestException(
-          `Item ${entry.orderItemId} is not payable for this session`,
+          "Seçilen ürün artık ödenebilir değil. Listeyi yenileyip tekrar deneyin.",
         );
       }
     }
@@ -245,28 +261,9 @@ export class SelfPayIntentService {
     );
     const guardedOrders = await this.prisma.order.findMany({
       where: { id: { in: orderIdsTouched }, tenantId: session.tenantId },
-      select: {
-        id: true,
-        // v3.0.0 — every order's branchId rides through to the
-        // PendingSelfPayment row created below. A multi-order intent
-        // must span only one branch (a single self-pay can't straddle
-        // two physical kitchens); we assert this just before the
-        // create.
-        branchId: true,
-        finalAmount: true,
-        payments: {
-          where: { status: PaymentStatus.COMPLETED },
-          select: { amount: true },
-        },
-        orderItems: {
-          select: {
-            orderItemPayments: {
-              where: { payment: { status: PaymentStatus.COMPLETED } },
-              select: { amount: true },
-            },
-          },
-        },
-      },
+      // Every touched order's branchId rides through to the
+      // PendingSelfPayment row; an intent must stay within one branch.
+      include: ORDER_FOR_PRICING,
     });
     // Paid-in-full + non-allocation mixed-payment guard (shared with the
     // read-side hide rule). Throws ORDER_ALREADY_PAID /
@@ -281,75 +278,8 @@ export class SelfPayIntentService {
       session.tenantId,
     );
 
-    // Reject duplicate orderItemIds BEFORE pricing. Each iteration below
-    // derives `remaining` from the same alreadyPaid/reserved snapshot, so two
-    // entries for the same item both pass the remaining check and DOUBLE the
-    // PayTR charge. Worse, the settlement webhook calls payByItems whose
-    // resolveItemsById rejects duplicate orderItemIds — so PayTR would charge
-    // the customer and then book ZERO payments (intent → FAILED, manual
-    // refund). Apply payByItems' dedup semantics here so the intent never
-    // mints a token for a payload settlement will reject.
-    const seenItemIds = new Set<string>();
-    for (const entry of dto.items) {
-      if (seenItemIds.has(entry.orderItemId)) {
-        throw new BadRequestException(
-          `Duplicate orderItemId ${entry.orderItemId} — combine the units into a single entry`,
-        );
-      }
-      seenItemIds.add(entry.orderItemId);
-    }
-
-    // Compute total + per-order groupings (server-derived; client can't override).
-    let totalAmount = new Prisma.Decimal(0);
-    const itemsByOrder = new Map<string, ItemsByOrderShape>();
-    for (const entry of dto.items) {
-      const item = requested.find((i) => i.id === entry.orderItemId)!;
-      const alreadyPaid = item.orderItemPayments.reduce(
-        (s, a) => s + a.quantity,
-        0,
-      );
-      const reserved = reservations.get(item.id) ?? 0;
-      const remaining = item.quantity - alreadyPaid - reserved;
-      if (entry.quantity > remaining) {
-        const reasonSuffix =
-          reserved > 0
-            ? ` (${reserved} reserved by another in-flight payment)`
-            : "";
-        throw new BadRequestException(
-          `Item ${entry.orderItemId} has ${remaining} units remaining, cannot pay ${entry.quantity}${reasonSuffix}`,
-        );
-      }
-
-      // deep-review M12 — round each line to 2dp BEFORE summing
-      // (round-then-sum) so the charged amount matches what payByItems
-      // books per entry (it rounds each entry's amount toDecimalPlaces(2)
-      // — payments.service.ts:1289). Pre-fix this summed full-precision
-      // perUnit×qty and rounded once at the end, which for qty>1 /
-      // discounted lines could diverge from the per-entry-rounded booked
-      // total by a few kuruş, leaving PayTR payouts and KDS accounting
-      // out of sync (and occasionally an order a kuruş short of PAID).
-      // The webhook's reconciliation alert (sumBookedPayments vs amount)
-      // surfaces any residual divergence on the last-units residual path
-      // that this round-then-sum still can't fully predict.
-      const perUnit = this.paymentsService.derivePerUnitNet(item, item.order);
-      const lineAmount = perUnit.mul(entry.quantity).toDecimalPlaces(2);
-      totalAmount = totalAmount.add(lineAmount);
-
-      const bucket = itemsByOrder.get(item.orderId) ?? {
-        orderId: item.orderId,
-        items: [],
-      };
-      bucket.items.push({
-        orderItemId: entry.orderItemId,
-        quantity: entry.quantity,
-      });
-      itemsByOrder.set(item.orderId, bucket);
-    }
-    totalAmount = totalAmount.toDecimalPlaces(2);
-
-    if (totalAmount.lte(0)) {
-      throw new BadRequestException("Nothing to pay");
-    }
+    const priced = this.priceSelection(guardedOrders, dto.items, reservations);
+    const totalAmount = priced.total;
 
     const merchantOid = generateMerchantOid(session.tenantId);
     const expiresAt = new Date(Date.now() + INTENT_TTL_MINUTES * 60_000);
@@ -373,7 +303,7 @@ export class SelfPayIntentService {
       .update("|")
       .update(
         JSON.stringify(
-          Array.from(itemsByOrder.values()).sort((a, b) =>
+          [...priced.itemsByOrder].sort((a, b) =>
             a.orderId.localeCompare(b.orderId),
           ),
         ),
@@ -422,7 +352,7 @@ export class SelfPayIntentService {
     //
     // Lock order: ascending orderId string sort, so two concurrent
     // multi-order intent flows can't deadlock against each other.
-    const lockOrderIds = [...itemsByOrder.keys()].sort();
+    const lockOrderIds = priced.itemsByOrder.map((b) => b.orderId).sort();
     const okUrlForIntent = this.resolveReturnUrls(returnOrigin).okUrl;
     const intent = await this.prisma.$transaction(async (tx) => {
       for (const oid of lockOrderIds) {
@@ -430,30 +360,18 @@ export class SelfPayIntentService {
           SELECT id FROM orders WHERE id = ${oid} AND "tenantId" = ${session.tenantId} FOR UPDATE
         `;
       }
-      // Re-validate existence AND remaining (alreadyPaid + reserved) UNDER the
-      // lock — not just the pre-tx fast-fail above. Two concurrent intents for
-      // the same units serialize on the same order FOR UPDATE row, so the
-      // loser, re-reading here AFTER the winner commits, must observe the
-      // winner's now-committed PENDING reservation and 409 BEFORE minting a
-      // PayTR token (else both customers get charged and the second settlement
-      // fails to a manual refund). Mirrors PaymentsService.payByItems' in-tx
-      // re-check; the pre-tx check at the top stays as a cheap early-out.
-      const lockedItems = await tx.orderItem.findMany({
+      // Price the same selection again UNDER the lock. Two guests picking the
+      // same units run one after the other here, so the second one sees the
+      // first one's reservation; and a waiter's edit in between can not leave
+      // the guest paying an outdated amount.
+      const lockedOrders = await tx.order.findMany({
         where: {
-          orderId: { in: lockOrderIds },
-          id: { in: dto.items.map((it) => it.orderItemId) },
+          id: { in: lockOrderIds },
+          tenantId: session.tenantId,
+          status: { notIn: [...SELF_PAY_CLOSED_STATUSES] },
         },
-        select: {
-          id: true,
-          quantity: true,
-          orderItemPayments: {
-            where: { payment: { status: PaymentStatus.COMPLETED } },
-            select: { quantity: true },
-          },
-        },
+        include: ORDER_FOR_PRICING,
       });
-      const lockedById = new Map(lockedItems.map((it) => [it.id, it]));
-      // Reservations re-read on the tx client so they participate in the lock.
       const reservedUnderLock =
         await this.reservations.fetchOrderItemReservations(
           lockOrderIds,
@@ -461,28 +379,15 @@ export class SelfPayIntentService {
           undefined,
           tx,
         );
-      for (const it of dto.items) {
-        const dbItem = lockedById.get(it.orderItemId);
-        if (!dbItem) {
-          throw new BadRequestException(
-            `Item ${it.orderItemId} no longer exists — order was modified. Refresh and retry.`,
-          );
-        }
-        const alreadyPaidNow = dbItem.orderItemPayments.reduce(
-          (s, a) => s + a.quantity,
-          0,
+      const now = this.priceSelection(
+        lockedOrders,
+        dto.items,
+        reservedUnderLock,
+      );
+      if (JSON.stringify(now) !== JSON.stringify(priced)) {
+        throw new ConflictException(
+          "Adisyon az önce değişti. Listeyi yenileyip tekrar deneyin.",
         );
-        const reservedNow = reservedUnderLock.get(it.orderItemId) ?? 0;
-        const remainingNow = dbItem.quantity - alreadyPaidNow - reservedNow;
-        if (it.quantity > remainingNow) {
-          const reasonSuffix =
-            reservedNow > 0
-              ? ` (${reservedNow} reserved by another in-flight payment)`
-              : "";
-          throw new ConflictException(
-            `Item ${it.orderItemId} has ${remainingNow} units remaining, cannot pay ${it.quantity}${reasonSuffix}`,
-          );
-        }
       }
       // v3.0.0 — assert all touched orders share a branchId before
       // we mint the PendingSelfPayment row. Cross-branch intents are
@@ -504,7 +409,7 @@ export class SelfPayIntentService {
           sessionId,
           tenantId: session.tenantId,
           branchId: intentBranchId,
-          itemsByOrder: Array.from(itemsByOrder.values()) as any,
+          itemsByOrder: priced.itemsByOrder as unknown as Prisma.InputJsonValue,
           amount: totalAmount,
           status: "PENDING",
           customerPhone: dto.customerPhone,
@@ -524,29 +429,13 @@ export class SelfPayIntentService {
     // host) but only if whitelisted; otherwise fall back to env.
     const { okUrl, failUrl } = this.resolveReturnUrls(returnOrigin);
 
-    // Basket: one line per item entry. Names get UTF-8-byte
-    // truncated (PayTR limits per-line size by *bytes*; .slice() on
-    // a JS string operates in UTF-16 code units, so "Ş" would still
-    // count as 1 even though it's 2 bytes in PayTR's base64'd
-    // basket. Truncate by bytes to be safe.).
-    const basket: Array<[string, string, number]> = [];
-    for (const entry of dto.items) {
-      const item = requested.find((i) => i.id === entry.orderItemId)!;
-      const perUnit = this.paymentsService.derivePerUnitNet(item, item.order);
-      basket.push([
-        truncateUtf8((item.product as any)?.name ?? "Ürün", 80) || "Ürün",
-        perUnit.toFixed(2),
-        entry.quantity,
-      ]);
-    }
-
     try {
       const started = await this.startCheckout(gateway, {
         tenantId: session.tenantId,
         merchantOid,
         totalAmount,
         currency: orderCurrency,
-        basket,
+        basket: priced.basket,
         userIp,
         okUrl,
         failUrl,
@@ -580,6 +469,99 @@ export class SelfPayIntentService {
       });
       throw err;
     }
+  }
+
+  /**
+   * Price what the guest picked, by the same rules the payment is booked
+   * with (bill-settlement). Pure, so it can run before and under the lock.
+   */
+  private priceSelection(
+    orders: OrderForPricing[],
+    items: CreatePayIntentDto["items"],
+    reserved: ReadonlyMap<string, number>,
+  ): PricedSelection {
+    // Two entries for one line would each pass the remaining check and
+    // charge the units twice.
+    const picked = new Map<string, number>();
+    for (const e of items) {
+      if (picked.has(e.orderItemId)) {
+        throw new BadRequestException(
+          "Aynı satır iki kez seçildi; adetleri tek satırda birleştirin.",
+        );
+      }
+      picked.set(e.orderItemId, e.quantity);
+    }
+
+    const itemsByOrder: ItemsByOrderShape[] = [];
+    const basket: PricedSelection["basket"] = [];
+    let total = new Prisma.Decimal(0);
+    const sorted = [...orders].sort((a, b) => a.id.localeCompare(b.id));
+    for (const order of sorted) {
+      const lines = order.orderItems.filter((i) => picked.has(i.id));
+      if (lines.length === 0) continue;
+      const paid = paidUnits(order.orderItems);
+      const open = openLines(order, sumPayments(order.payments), paid);
+      const bucket: ItemsByOrderShape["items"] = [];
+      let amount = new Prisma.Decimal(0);
+      for (const line of lines) {
+        const quantity = picked.get(line.id)!;
+        picked.delete(line.id);
+        if (line.parentOrderItemId) {
+          throw new BadRequestException(
+            "Menünün bir parçası tek başına ödenemez; menüyü seçin.",
+          );
+        }
+        const rows = expandCombos(
+          order.orderItems,
+          [{ orderItemId: line.id, quantity }],
+          paid,
+          reserved,
+        );
+        for (const row of rows) {
+          const item = order.orderItems.find((i) => i.id === row.orderItemId)!;
+          const unpaid = item.quantity - (paid.get(item.id) ?? 0);
+          const held = reserved.get(item.id) ?? 0;
+          if (row.quantity > unpaid) {
+            throw new BadRequestException(
+              `Bu üründen ödenmemiş ${unpaid} adet kaldı.`,
+            );
+          }
+          if (row.quantity > unpaid - held) {
+            throw new ConflictException(
+              "Bu ürünü şu an başka bir misafir ödüyor.",
+            );
+          }
+        }
+        const price = priceEntries(open, rows).total;
+        if (price.lte(0)) continue; // on the house
+        bucket.push(...rows);
+        amount = amount.add(price);
+        const name = line.product?.name ?? "Ürün";
+        basket.push([
+          // Cut by bytes: PayTR limits the line by UTF-8 size.
+          truncateUtf8(quantity > 1 ? `${quantity} x ${name}` : name, 80) ||
+            "Ürün",
+          price.toFixed(2),
+          1,
+        ]);
+      }
+      if (bucket.length === 0) continue;
+      total = total.add(amount);
+      itemsByOrder.push({
+        orderId: order.id,
+        items: bucket,
+        amount: amount.toFixed(2),
+      });
+    }
+    if (picked.size > 0) {
+      throw new ConflictException(
+        "Adisyon az önce değişti. Listeyi yenileyip tekrar deneyin.",
+      );
+    }
+    if (total.lte(0)) {
+      throw new BadRequestException("Ödenecek tutar yok.");
+    }
+    return { itemsByOrder, basket, total };
   }
 
   /**

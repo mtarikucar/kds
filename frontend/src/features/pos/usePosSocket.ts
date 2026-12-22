@@ -9,6 +9,27 @@ import { BrowserPrint } from '../../lib/browserPrint';
 import { useUiStore } from '../../store/uiStore';
 import { useAuthStore } from '../../store/authStore';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
+import { putOrder, refreshBills } from './orderCache';
+
+/** Print a kitchen ticket on this device, if it is set up to print them. */
+const printKitchenTicket = (snapshot: any) => {
+  if (!snapshot) return;
+  const onFail = (err: unknown) => {
+    console.error('Kitchen ticket print failed:', err);
+    // The snapshot is kept on the order, so the ticket can be printed again,
+    // but the kitchen has to know that this one did not come out.
+    toast.error(i18n.t('pos:kitchen.printFailed'));
+  };
+  const { browserPrintKitchen, browserPaperWidth, defaultKitchenPrinterId } = useUiStore.getState();
+  if (isTauri()) {
+    if (defaultKitchenPrinterId) {
+      HardwareService.printKitchenOrder(defaultKitchenPrinterId, snapshot).catch(onFail);
+    }
+  } else if (browserPrintKitchen) {
+    // Web till without the desktop app: print through the browser.
+    BrowserPrint.printKitchenTicket(snapshot, browserPaperWidth).catch(onFail);
+  }
+};
 
 export const usePosSocket = () => {
   const [isConnected, setIsConnected] = useState(false);
@@ -53,85 +74,23 @@ export const usePosSocket = () => {
     const handleNewOrder = (event: any) => {
       console.log('[POS Socket] New order received:', event);
 
-      // Auto-print kitchen ticket on the desktop POS terminal. Gated on
-      // isTauri() and a configured default kitchen printer; web users
-      // see no prints. Failures are logged but never surface to the
-      // operator — the snapshot is persisted on the backend so the
-      // ticket can be reprinted from the order detail view.
-      // Skip pending-approval orders: those go to kitchen only after a
-      // waiter approves, at which point they're emitted as a status
-      // change rather than order:new.
-      // An order this terminal took offline already had its kitchen ticket
-      // printed locally; its replay must not print it a second time.
+      // Pending-approval orders print only after a waiter approves them; the
+      // approval sends order:new again. An order this terminal took offline
+      // already had its ticket printed here.
       const printedOffline =
         typeof event.idempotencyKey === 'string' &&
         useOutboxStore.getState().printedOffline.includes(event.idempotencyKey);
-      // Web till without the desktop app: print through the browser when
-      // this device has kitchen printing switched on.
-      if (
-        !isTauri() &&
-        !event.requiresApproval &&
-        !printedOffline &&
-        event.kitchenTicketSnapshot &&
-        useUiStore.getState().browserPrintKitchen
-      ) {
-        BrowserPrint.printKitchenTicket(
-          event.kitchenTicketSnapshot,
-          useUiStore.getState().browserPaperWidth,
-        ).catch((err) => console.error('Browser kitchen print failed:', err));
-      }
-      if (isTauri() && !event.requiresApproval && !printedOffline) {
-        const kitchenPrinterId = useUiStore.getState().defaultKitchenPrinterId;
-        if (kitchenPrinterId && event.kitchenTicketSnapshot) {
-          HardwareService.printKitchenOrder(
-            kitchenPrinterId,
-            event.kitchenTicketSnapshot,
-          ).catch((err) => {
-            console.error('Kitchen ticket print failed:', err);
-            // Non-blocking: the snapshot is persisted on the order so the
-            // ticket can be reprinted, but the kitchen needs to know the
-            // auto-print silently failed (previously this was console-only).
-            toast.error(
-              i18n.t(
-                'pos.kitchen.printFailed',
-                'Kitchen ticket print failed — reprint from the order.',
-              ),
-            );
-          });
-        }
+      if (!event.requiresApproval && !printedOffline) {
+        printKitchenTicket(event.kitchenTicketSnapshot);
       }
 
-      // Pure Socket.IO Push: Directly inject order into React Query cache
-      // No API calls, instant UI updates.
-      // branchId is read fresh at event time (the socket is re-roomed to the
-      // active branch on switch) and appended to every order cache key so the
-      // optimistic write lands in the same branch-scoped entry the POS/KDS
-      // read hooks register (queryKey convention: branchId is last).
-      const branchId = useBranchScopeStore.getState().branchId;
-
-      // 1. Add to pending approval cache if requiresApproval
-      if (event.requiresApproval) {
-        const pendingOrders = queryClient.getQueryData<any[]>(['orders', 'pending', branchId]) || [];
-        queryClient.setQueryData(['orders', 'pending', branchId], [event, ...pendingOrders]);
-        console.log('[POS Socket] Added order to pending approval cache');
-      }
-
-      // 2. Add to table-specific cache if table present
-      if (event.tableId) {
-        // Match POS page query key format with status filter
-        const activeStatuses = 'PENDING,PREPARING,READY,SERVED';
-        const tableQueryKey = ['orders', { tableId: event.tableId, status: activeStatuses }, branchId];
-        const tableOrders = queryClient.getQueryData<any[]>(tableQueryKey) || [];
-
-        // Only add if not PENDING_APPROVAL (those stay in separate panel)
-        if (event.status !== 'PENDING_APPROVAL') {
-          queryClient.setQueryData(tableQueryKey, [event, ...tableOrders]);
-          console.log('[POS Socket] Added order to table cache:', event.tableId);
-        }
-      }
-
-      // 3. Invalidate tables to update occupied status (lightweight operation)
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      // branchId is read at event time: the socket is re-roomed on a switch.
+      putOrder(
+        queryClient,
+        event.requiresApproval ? { ...event, status: 'PENDING_APPROVAL' } : event,
+        useBranchScopeStore.getState().branchId,
+      );
+      refreshBills(queryClient);
 
       // Play notification sound
       playNotificationSound();
@@ -149,121 +108,28 @@ export const usePosSocket = () => {
     const handleOrderUpdated = (event: any) => {
       console.log('[POS Socket] Order updated:', event);
 
-      // Pure Socket.IO Push: Update order in all relevant caches.
-      // branchId (read fresh) is appended to every order cache key so writes
-      // hit the same branch-scoped entries the read hooks register.
-      const branchId = useBranchScopeStore.getState().branchId;
-
-      // 1. If order was approved (transitioned from PENDING_APPROVAL to PENDING)
-      // Remove from pending approval cache and add to table cache
-      if (event.status !== 'PENDING_APPROVAL') {
-        // Remove from pending approval cache
-        const pendingOrders = queryClient.getQueryData<any[]>(['orders', 'pending', branchId]) || [];
-        const updatedPending = pendingOrders.filter(order => order.id !== event.id);
-        queryClient.setQueryData(['orders', 'pending', branchId], updatedPending);
-        console.log('[POS Socket] Removed order from pending approval cache');
-
-        // Add/update in table-specific cache
-        if (event.tableId) {
-          // Match POS page query key format with status filter
-          const activeStatuses = 'PENDING,PREPARING,READY,SERVED';
-          const tableQueryKey = ['orders', { tableId: event.tableId, status: activeStatuses }, branchId];
-          const tableOrders = queryClient.getQueryData<any[]>(tableQueryKey) || [];
-
-          const existingIndex = tableOrders.findIndex(order => order.id === event.id);
-          if (existingIndex >= 0) {
-            // Update existing order
-            const updated = [...tableOrders];
-            updated[existingIndex] = event;
-            queryClient.setQueryData(tableQueryKey, updated);
-            console.log('[POS Socket] Updated existing order in table cache');
-          } else {
-            // Add new order (e.g., approved order)
-            queryClient.setQueryData(tableQueryKey, [event, ...tableOrders]);
-            console.log('[POS Socket] Added order to table cache after approval');
-          }
-        }
-      } else {
-        // Still pending approval, just update in pending cache
-        const pendingOrders = queryClient.getQueryData<any[]>(['orders', 'pending', branchId]) || [];
-        const existingIndex = pendingOrders.findIndex(order => order.id === event.id);
-        if (existingIndex >= 0) {
-          const updated = [...pendingOrders];
-          updated[existingIndex] = event;
-          queryClient.setQueryData(['orders', 'pending', branchId], updated);
-          console.log('[POS Socket] Updated order in pending approval cache');
-        }
-      }
-
-      // 2. Update in any other caches via predicate (for KDS, etc.)
-      queryClient.setQueriesData(
-        {
-          predicate: (query) => {
-            const queryKey = query.queryKey;
-            // Update all order list queries (except pending which we handled above)
-            return queryKey[0] === 'orders' && queryKey[1] !== 'pending';
-          },
-        },
-        (oldData: any) => {
-          if (!Array.isArray(oldData)) return oldData;
-          const existingIndex = oldData.findIndex((order: any) => order.id === event.id);
-          if (existingIndex >= 0) {
-            // Update existing order
-            const updated = [...oldData];
-            updated[existingIndex] = event;
-            return updated;
-          } else if (event.status === 'PENDING') {
-            // Add newly approved order (transitioned from PENDING_APPROVAL to PENDING)
-            return [event, ...oldData];
-          }
-          return oldData;
-        }
-      );
-
-      // 3. Invalidate tables to update status (lightweight operation)
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
-
-      // 4. Invalidate payable-items so the progressive payment modal
-      //    reflects another waiter's per-item payment in real time.
-      queryClient.invalidateQueries({ queryKey: ['payableItems'] });
+      putOrder(queryClient, event, useBranchScopeStore.getState().branchId);
+      refreshBills(queryClient);
     };
 
     const handleOrderStatusChanged = (event: any) => {
       console.log('[POS Socket] Order status changed:', event);
 
-      // Pure Socket.IO Push: Update order status in all caches
-      // Note: This event only contains orderId and status, not full order
-      // So we update the status field in existing cache entries
-
-      queryClient.setQueriesData(
-        {
-          predicate: (query) => {
-            const queryKey = query.queryKey;
-            return queryKey[0] === 'orders';
-          },
-        },
-        (oldData: any) => {
-          if (!Array.isArray(oldData)) return oldData;
-          const existingIndex = oldData.findIndex((order: any) => order.id === event.orderId);
-          if (existingIndex >= 0) {
-            const updated = [...oldData];
-            updated[existingIndex] = {
-              ...updated[existingIndex],
-              status: event.status,
-              updatedAt: event.timestamp || new Date().toISOString(),
-            };
-            console.log('[POS Socket] Updated order status in cache:', event.orderId, event.status);
-            return updated;
-          }
-          return oldData;
-        }
-      );
-
-      // Invalidate tables to update status (lightweight operation)
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
-      // Same reason as in handleOrderUpdated — keep progressive-payment
-      // modal in sync across waiters.
-      queryClient.invalidateQueries({ queryKey: ['payableItems'] });
+      // Carries only the id and the status. The order's own updatedAt is left
+      // alone: the event's clock is not the record's.
+      const branchId = useBranchScopeStore.getState().branchId;
+      const known = queryClient
+        .getQueriesData<any>({ queryKey: ['orders'] })
+        .flatMap(([, data]) => (Array.isArray(data) ? data : [data]))
+        .find((o) => o?.id === event.orderId);
+      if (known) {
+        putOrder(
+          queryClient,
+          { id: event.orderId, status: event.status, tableId: known.tableId },
+          branchId,
+        );
+      }
+      refreshBills(queryClient);
     };
 
     const handleOrderItemStatusChanged = (event: any) => {
@@ -294,7 +160,6 @@ export const usePosSocket = () => {
               updatedItems[itemIndex] = {
                 ...updatedItems[itemIndex],
                 status: event.status,
-                updatedAt: event.timestamp || new Date().toISOString(),
               };
 
               console.log('[POS Socket] Updated order item status in cache:', event.orderItemId, event.status);
@@ -303,7 +168,6 @@ export const usePosSocket = () => {
                 ...order,
                 items: order.items ? updatedItems : order.items,
                 orderItems: order.orderItems ? updatedItems : order.orderItems,
-                updatedAt: event.timestamp || new Date().toISOString(),
               };
             }
             return order;
@@ -317,23 +181,11 @@ export const usePosSocket = () => {
     const handleTableTransfer = (event: any) => {
       console.log('[POS Socket] Table orders transferred:', event);
 
-      const { sourceTableId, targetTableId, orders } = event;
       const branchId = useBranchScopeStore.getState().branchId;
-
-      // Remove orders from source table cache
-      const sourceActiveStatuses = 'PENDING,PREPARING,READY,SERVED';
-      const sourceQueryKey = ['orders', { tableId: sourceTableId, status: sourceActiveStatuses }, branchId];
-      queryClient.setQueryData(sourceQueryKey, []);
-      console.log('[POS Socket] Cleared source table cache:', sourceTableId);
-
-      // Add orders to target table cache
-      const targetQueryKey = ['orders', { tableId: targetTableId, status: sourceActiveStatuses }, branchId];
-      const existingTargetOrders = queryClient.getQueryData<any[]>(targetQueryKey) || [];
-      queryClient.setQueryData(targetQueryKey, [...orders, ...existingTargetOrders]);
-      console.log('[POS Socket] Updated target table cache with', orders.length, 'orders');
-
-      // Invalidate tables to update status (source → AVAILABLE, target → OCCUPIED)
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      for (const order of event.orders ?? []) {
+        putOrder(queryClient, { ...order, tableId: event.targetTableId }, branchId);
+      }
+      refreshBills(queryClient);
 
       // Play notification sound
       playNotificationSound();
@@ -488,6 +340,7 @@ export const usePosSocket = () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
       queryClient.invalidateQueries({ queryKey: ['payableItems'] });
+      queryClient.invalidateQueries({ queryKey: ['groupBillSummary'] });
 
       const myUserId = useAuthStore.getState().user?.id ?? null;
       const isMyOwnAction =
@@ -515,28 +368,11 @@ export const usePosSocket = () => {
       }
     };
 
-    // Marş: held course(s) were fired from a POS/waiter tablet. The event
-    // carries a kitchen ticket with ONLY the fired lines, so the desktop
-    // POS prints just those (the first ticket at order:new left them off).
+    // Marş, and edits of a saved bill (added or cancelled lines). The event
+    // carries a kitchen ticket with ONLY those lines.
     const handleItemsFired = (event: any) => {
-      queryClient.invalidateQueries({ queryKey: ['orders'] });
-      if (isTauri() && event?.kitchenTicketSnapshot) {
-        const kitchenPrinterId = useUiStore.getState().defaultKitchenPrinterId;
-        if (kitchenPrinterId) {
-          HardwareService.printKitchenOrder(
-            kitchenPrinterId,
-            event.kitchenTicketSnapshot,
-          ).catch((err) => {
-            console.error('Fired-course kitchen ticket print failed:', err);
-            toast.error(
-              i18n.t(
-                'pos.kitchen.printFailed',
-                'Kitchen ticket print failed — reprint from the order.',
-              ),
-            );
-          });
-        }
-      }
+      refreshBills(queryClient);
+      printKitchenTicket(event?.kitchenTicketSnapshot);
     };
 
     // Hourly stock-alert pushes (StockAlertsService → KdsGateway). The POS

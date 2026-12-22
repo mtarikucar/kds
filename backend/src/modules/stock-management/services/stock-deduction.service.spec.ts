@@ -26,20 +26,21 @@ describe('StockDeductionService.reverseForOrder (iter-32)', () => {
 
   it('reads existingReversals on the txn client, not the bare prisma client', async () => {
     // One prior ORDER_DEDUCTION movement that needs reversing.
-    (prisma.ingredientMovement.findMany as any).mockResolvedValueOnce([
+    const movements: any[] = [
       {
+        type: IngredientMovementType.ORDER_DEDUCTION,
         id: 'm-1',
         stockItemId: 'stock-1',
         quantity: '-5' as any,
         tenantId: 't1',
         notes: 'Order ORD-1',
       },
-    ]);
+    ];
 
     // Capture which client the $transaction callback uses.
     const txMock: any = {
       ingredientMovement: {
-        findMany: jest.fn().mockResolvedValue([]), // no prior reversals
+        findMany: jest.fn().mockResolvedValue(movements), // no prior reversals
         create: jest.fn().mockResolvedValue({}),
       },
       stockItem: {
@@ -66,8 +67,12 @@ describe('StockDeductionService.reverseForOrder (iter-32)', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           tenantId: 't1',
-          type: IngredientMovementType.ORDER_REVERSAL,
-          referenceType: 'ORDER_REVERSAL',
+          type: {
+            in: [
+              IngredientMovementType.ORDER_DEDUCTION,
+              IngredientMovementType.ORDER_REVERSAL,
+            ],
+          },
           referenceId: 'order-1',
         }),
       }),
@@ -86,8 +91,9 @@ describe('StockDeductionService.reverseForOrder (iter-32)', () => {
     // (currentStock went to -12, batches to 0). Reversing the order restores
     // currentStock to 3 — the recreated batch layer must be 3, NOT the full 15,
     // or Σ(batch.qty) would exceed currentStock by 12 phantom units.
-    (prisma.ingredientMovement.findMany as any).mockResolvedValueOnce([
+    const movements: any[] = [
       {
+        type: IngredientMovementType.ORDER_DEDUCTION,
         id: 'm-2',
         stockItemId: 'stock-1',
         quantity: '-15' as any,
@@ -96,10 +102,10 @@ describe('StockDeductionService.reverseForOrder (iter-32)', () => {
         branchId: 'b1',
         notes: 'Order ORD-2',
       },
-    ]);
+    ];
     const txMock: any = {
       ingredientMovement: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn().mockResolvedValue(movements),
         create: jest.fn().mockResolvedValue({}),
       },
       stockItem: {
@@ -122,21 +128,28 @@ describe('StockDeductionService.reverseForOrder (iter-32)', () => {
   });
 
   it('skips reversal when the in-txn check finds an existing ORDER_REVERSAL for the stockItem', async () => {
-    (prisma.ingredientMovement.findMany as any).mockResolvedValueOnce([
+    const movements: any[] = [
       {
+        type: IngredientMovementType.ORDER_DEDUCTION,
         id: 'm-1',
         stockItemId: 'stock-1',
         quantity: '-5' as any,
         tenantId: 't1',
         notes: 'Order ORD-1',
       },
-    ]);
+    ];
 
     const txMock: any = {
       ingredientMovement: {
-        // In-txn find returns a prior reversal for stock-1 → loop
-        // should skip it.
-        findMany: jest.fn().mockResolvedValue([{ stockItemId: 'stock-1' }]),
+        // The order's 5 units were already given back → nothing is held.
+        findMany: jest.fn().mockResolvedValue([
+          ...movements,
+          {
+            type: IngredientMovementType.ORDER_REVERSAL,
+            stockItemId: 'stock-1',
+            quantity: '5',
+          },
+        ]),
         create: jest.fn().mockResolvedValue({}),
       },
       stockItem: { findFirst: jest.fn(), updateMany: jest.fn() },

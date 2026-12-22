@@ -37,6 +37,10 @@ const ACTIONABLE_KEYS = [
   // Numbers a localized refusal quotes, e.g. the credit limit's balance,
   // amount and limit.
   "params",
+  // İndirim / iptal / ikram: what the operator has to fill in (reason,
+  // manager PIN). Without it the POS can't open its dialog and the waiter
+  // only sees a refusal.
+  "control",
 ] as const;
 
 /**

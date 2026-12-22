@@ -63,6 +63,11 @@ interface OutboxState {
   enqueue: (entry: Omit<OutboxEntry, 'id' | 'createdAt' | 'attempts' | 'status'>) => OutboxEntry;
   /** Replace the body of a still-pending create (edits to an offline order). */
   replaceCreateBody: (localId: string, body: Record<string, unknown>) => boolean;
+  /**
+   * Fold another edit of the same bill into the one still waiting. Returns
+   * false when there is none, or when a payment was queued after it.
+   */
+  foldUpdate: (url: string, body: Record<string, unknown>) => boolean;
   saveLocalOrder: (snapshot: LocalOrderSnapshot) => void;
   nextOfflineNumber: () => string;
   markPrintedOffline: (idempotencyKey: string) => void;
@@ -87,6 +92,17 @@ function errorMessage(error: unknown): string {
   if (Array.isArray(msg)) return msg.join(', ');
   if (typeof msg === 'string') return msg;
   return anyErr?.message ?? 'Unknown error';
+}
+
+/** Forget the local view of a server order once no edit of it is waiting. */
+function dropSentEdit(
+  localOrders: Record<string, LocalOrderSnapshot>,
+  entries: OutboxEntry[],
+  url: string,
+) {
+  const id = /^\/orders\/([^/]+)$/.exec(url)?.[1];
+  if (!id || isLocalId(id)) return;
+  if (!entries.some((e) => e.kind === 'updateOrder' && e.url === url)) delete localOrders[id];
 }
 
 export const useOutboxStore = create<OutboxState>()(
@@ -135,6 +151,27 @@ export const useOutboxStore = create<OutboxState>()(
         return true;
       },
 
+      foldUpdate: (url, body) => {
+        if (get().flushing) return false;
+        const mine = get().entries.filter(
+          (e) => e.status === 'pending' && (e.url === url || e.url.startsWith(`${url}/`)),
+        );
+        const last = mine[mine.length - 1];
+        if (last?.kind !== 'updateOrder') return false;
+        set((s) => ({
+          entries: s.entries.map((e) =>
+            e.id === last.id
+              ? {
+                  ...e,
+                  // Both edits started from the rows the server last sent.
+                  body: { ...e.body, ...body, baseItems: e.body.baseItems },
+                }
+              : e,
+          ),
+        }));
+        return true;
+      },
+
       saveLocalOrder: (snapshot) =>
         set((s) => ({ localOrders: { ...s.localOrders, [snapshot.id]: snapshot } })),
 
@@ -159,7 +196,9 @@ export const useOutboxStore = create<OutboxState>()(
           if (entry?.kind === 'createOrder' && entry.localId) {
             delete localOrders[entry.localId];
           }
-          return { entries: s.entries.filter((e) => e.id !== id), localOrders };
+          const entries = s.entries.filter((e) => e.id !== id);
+          if (entry) dropSentEdit(localOrders, entries, entry.url);
+          return { entries, localOrders };
         }),
 
       retryFailed: () =>
@@ -224,12 +263,14 @@ export const useOutboxStore = create<OutboxState>()(
                   idMap[entry.localId] = String(res.data.id);
                   delete localOrders[entry.localId];
                 }
+                const entries = s.entries.filter((e) => e.id !== id);
+                dropSentEdit(localOrders, entries, url);
                 const keys = Object.keys(idMap);
                 for (const k of keys.slice(0, Math.max(0, keys.length - ID_MAP_KEEP))) {
                   delete idMap[k];
                 }
                 return {
-                  entries: s.entries.filter((e) => e.id !== id),
+                  entries,
                   idMap,
                   localOrders,
                 };

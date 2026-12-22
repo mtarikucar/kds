@@ -89,7 +89,7 @@ describe("Stock deduction — deductStockForOrder (real DB)", () => {
     expect(movements[0].userId).toBeNull();
     expect(movements[0].branchId).toBe(branchId);
     expect(movements[0].productId).toBe(product.id);
-    expect(movements[0].quantity).toBe(2);
+    expect(Number(movements[0].quantity)).toBe(2);
 
     const after = await prisma.product.findUnique({
       where: { id: product.id },

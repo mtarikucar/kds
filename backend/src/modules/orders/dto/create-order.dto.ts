@@ -54,7 +54,7 @@ export class CreateOrderItemDto {
   productId: string;
 
   @ApiProperty({ description: "Quantity", minimum: 1, maximum: 9999 })
-  @IsNumber()
+  @IsInt()
   @Min(1)
   @Max(9999)
   quantity: number;
