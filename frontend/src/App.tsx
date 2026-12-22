@@ -236,6 +236,7 @@ import CallerFeedPage from "./features/caller/CallerFeedPage";
 import LicenseRedirect from "./features/licensing/LicenseRedirect";
 import FeatureGate from "./components/subscriptions/FeatureGate";
 import UpsellCard from "./components/subscriptions/UpsellCard";
+import ArrivalHost from "./features/arrival/ArrivalHost";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { useAutoUpdate } from "./hooks/useAutoUpdate";
 import { useBranchChangeInvalidation } from "./hooks/useBranchChangeInvalidation";
@@ -1017,6 +1018,9 @@ function App() {
           marketing.hummytummy.com; nginx 301-redirects /marketing/* there. */}
         </Routes>
       </Suspense>
+
+      {/* Camera flights to a branch, over everything else */}
+      <ArrivalHost />
 
       {/* Update Dialog */}
       {showUpdateDialog && (

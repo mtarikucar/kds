@@ -5,6 +5,7 @@ import { OrbitControls } from '@react-three/drei';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../types';
 import { placeZones, type PlacedZone } from './building';
+import { useArrivalStore } from '../../arrival/arrivalStore';
 import type { AlertKind } from '../venueAlerts';
 import { FrameMeter, judge, type Quality } from './frameMeter';
 import { buildChair, buildZoneModel, fitDistance, floorSurface, type TableModel, type UpperWall } from './venueModel';
@@ -447,13 +448,16 @@ function ContextGuard({ onFail }: { onFail?: () => void }) {
 function FrameProbe({ onDone }: { onDone: (msPerFrame: number) => void }) {
   const { invalidate } = useThree();
   const meter = useRef<FrameMeter | null>(null);
+  // An arrival flight draws a whole city on the same graphics chip.
+  const busy = useArrivalStore((s) => !!s.flight);
   useEffect(() => {
+    if (busy) return;
     const timer = setTimeout(() => {
       meter.current = new FrameMeter();
       invalidate();
     }, 700);
     return () => clearTimeout(timer);
-  }, [invalidate]);
+  }, [invalidate, busy]);
   useFrame(() => {
     const m = meter.current;
     if (!m) return;

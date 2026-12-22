@@ -50,6 +50,7 @@
     "leaflet": "^1.9.4",
     "libphonenumber-js": "^1.13.6",
     "lucide-react": "^0.303.0",
+    "maplibre-gl": "^6.23.1",
     "react": "^18.2.0",
     "react-apple-signin-auth": "^1.1.2",
     "react-colorful": "^5.6.1",

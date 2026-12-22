@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { UserRole } from '../../types';
+import { useArrivalStore } from '../arrival/arrivalStore';
 import type { Branch } from './branchesApi';
 
 const h = vi.hoisted(() => ({
@@ -11,11 +12,15 @@ const h = vi.hoisted(() => ({
   locationState: null as { from?: string } | null,
   user: { role: 'ADMIN' } as { role: string } | null,
   logout: vi.fn(),
+  places: {} as Record<string, unknown>,
 }));
 
 vi.mock('./branchesApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./branchesApi')>()),
   useListBranches: () => h.branches,
+}));
+vi.mock('../arrival/useVenuePlace', () => ({
+  useVenuePlaces: () => ({ find: (id: string) => h.places[id] ?? null }),
 }));
 vi.mock('../auth/authApi', () => ({
   useLogout: () => ({ mutate: h.logout }),
@@ -52,6 +57,8 @@ const renderPage = () =>
   );
 
 beforeEach(() => {
+  h.places = {};
+  useArrivalStore.setState({ flight: null });
   useBranchScopeStore.getState().clear();
   localStorage.clear();
   h.navigate.mockReset();
@@ -170,5 +177,30 @@ describe('BranchSelectPage', () => {
     const logoutBtn = screen.getByRole('button', { name: 'Logout' });
     fireEvent.click(logoutBtn);
     expect(h.logout).toHaveBeenCalled();
+  });
+
+  describe('flying to the branch', () => {
+    const from = { name: 'Kadıköy', lat: 40.99, lng: 29.03 };
+    const to = { name: 'Moda', lat: 40.98, lng: 29.02 };
+    beforeEach(() => {
+      h.branches = { data: [mkBranch({ id: 'b-1' }), mkBranch({ id: 'b-2', name: 'Moda' })], isLoading: false };
+      useBranchScopeStore.setState({ branchId: 'b-1', isWildcard: true, branchChosen: true });
+      h.places = { 'b-1': from, 'b-2': to };
+    });
+
+    it('leaves the current branch and lands on the chosen one', () => {
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: /Moda/ }));
+      expect(useArrivalStore.getState().flight).toEqual({ from, to });
+      expect(h.navigate).toHaveBeenCalled();
+    });
+
+    it('switches without a flight when the branch is not on the map', () => {
+      h.places = { 'b-1': from };
+      renderPage();
+      fireEvent.click(screen.getByRole('button', { name: /Moda/ }));
+      expect(useArrivalStore.getState().flight).toBeNull();
+      expect(useBranchScopeStore.getState().branchId).toBe('b-2');
+    });
   });
 });

@@ -107,8 +107,12 @@ export const useBranchScopeStore = create<BranchScopeState>()(
           ? user.primaryBranchId
           : current.branchId;
         // For non-pinned users, fall back to primaryBranchId when no
-        // prior selection survives the tenant guard.
-        if (!pinned && (!nextBranchId || !allowed.includes(nextBranchId))) {
+        // prior selection survives the tenant guard. A wildcard owner has an
+        // empty allow-list, so their choice is not checked against it here:
+        // this runs on every profile refresh and would undo each switch.
+        // BranchSelectionGate drops a choice that has since been archived.
+        const ownersChoice = wildcard && current.tenantId === user.tenantId;
+        if (!pinned && (!nextBranchId || (!ownersChoice && !allowed.includes(nextBranchId)))) {
           nextBranchId =
             user.primaryBranchId ?? allowed[0] ?? null;
         }

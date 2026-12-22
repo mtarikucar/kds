@@ -5500,6 +5500,9 @@ model Branch {
   // Address stored as JSON to avoid premature normalization (single,
   // double, embedded formats vary by country).
   address        Json?
+  // Where the branch stands on the map. The arrival flight lands here.
+  latitude       Float?
+  longitude      Float?
   status         String   @default("active") // active|suspended|archived
   // The tenant's "Merkez/HQ" branch — the home for central (şubesiz) devices.
   // Exactly one per tenant (the seeded MAIN branch); purely a label + the

@@ -130,6 +130,8 @@ export class BranchesService {
       code?: string;
       timezone?: string;
       address?: Record<string, unknown>;
+      latitude?: number | null;
+      longitude?: number | null;
       status?: string;
     },
   ) {
@@ -154,6 +156,8 @@ export class BranchesService {
         code: input.code,
         timezone: input.timezone,
         address: input.address as any,
+        latitude: input.latitude,
+        longitude: input.longitude,
         status: input.status,
       },
     });
