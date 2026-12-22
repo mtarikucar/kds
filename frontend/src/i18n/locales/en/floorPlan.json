@@ -185,5 +185,20 @@
     "sampleTitle": "Run your venue like a game",
     "sampleBody": "Your dining room comes alive here in 3D: busy tables, waiter calls and orders appear right above the tables. Just enter the kind of place and its size.",
     "later": "Not now"
+  },
+  "arrival": {
+    "title": "Landing at {{name}}",
+    "landing": "Landing at your venue",
+    "switching": "Moving to the branch",
+    "skip": "Skip",
+    "addLocation": "Add location",
+    "editLocation": "Location",
+    "addHint": "Add your location and land on your venue from above the city every time you sign in.",
+    "locationTitle": "Where is your venue?",
+    "locationHint": "Move the map until the pin stands on your venue's building.",
+    "useMine": "I am at the venue now",
+    "zoomIn": "Zoom in a little more to pick the building.",
+    "save": "Save and land",
+    "saved": "Location saved."
   }
 }

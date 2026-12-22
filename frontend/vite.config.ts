@@ -107,6 +107,8 @@ export default defineConfig({
           if (id.includes('three') || id.includes('@react-three')) return 'three';
           if (id.includes('konva')) return 'konva';
           if (id.includes('leaflet')) return 'leaflet';
+          // The arrival flight's map: only fetched when a flight starts.
+          if (/maplibre|node_modules\/(@mapbox|pbf|earcut|kdbush|potpack|tinyqueue|murmurhash-js|gl-matrix|bidi-js)\//.test(id)) return 'maplibre';
           if (id.includes('@sentry')) return 'sentry';
           if (id.includes('framer-motion')) return 'framer';
           if (id.includes('i18next')) return 'i18n';

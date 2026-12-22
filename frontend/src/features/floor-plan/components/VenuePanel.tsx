@@ -1,9 +1,15 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, Pencil, ShoppingCart } from 'lucide-react';
+import { Box, MapPin, Pencil, ShoppingCart } from 'lucide-react';
+import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { FloorZoneKind, TableStatus, type FloorPlan } from '../../../types';
+import { lazyWithReload } from '../../../utils/lazyWithReload';
+import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
+import { canFly, useArrivalStore } from '../../arrival/arrivalStore';
+import { useLandOnEntry, useVenuePlaces } from '../../arrival/useVenuePlace';
+import { useBranchScopeStore } from '../../../store/branchScopeStore';
 import Button from '../../../components/ui/Button';
 import { useGetPosSettings } from '../../pos/posApi';
 import { useFloorPlan } from '../floorPlanApi';
@@ -15,6 +21,8 @@ import { toZones } from '../venue3d/previewZones';
 import LiveFloorMap from './LiveFloorMap';
 import QuickSetup from './QuickSetup';
 import VenueTableCard, { ALERT_ICON, useNow } from './VenueTableCard';
+
+const VenueLocationModal = lazyWithReload(() => import('../../arrival/VenueLocationModal'));
 
 const MAP_HEIGHT = 'h-[clamp(22rem,64dvh,52rem)]';
 const LATER_KEY = 'floorPlan.sampleHidden';
@@ -35,6 +43,7 @@ interface Props {
 export default function VenuePanel({ canEdit, fallback, children }: Props) {
   const { data: plan, isError } = useFloorPlan();
   const { data: pos } = useGetPosSettings();
+  useLandOnEntry();
   if (isError) return <>{fallback}</>;
   if (!plan) return <div className={`${MAP_HEIGHT} mb-4 shrink-0 rounded-2xl bg-slate-100 animate-pulse`} />;
   if (plan.zones.length > 0) {
@@ -58,6 +67,8 @@ function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
   const alerts = useVenueAlerts();
   const byTable = useMemo(() => firstAlertByTable(alerts), [alerts]);
   const now = useNow();
+  // While the camera is in the air the graphics chip belongs to the city.
+  const inTheAir = useArrivalStore((s) => !!s.flight && !s.landed);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const tables = [...plan.zones.flatMap((z) => z.tables), ...plan.unplacedTables];
@@ -82,6 +93,7 @@ function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
           ))}
         </dl>
         <div className="ml-auto flex gap-2">
+          {canEdit && <LocationButton />}
           {canEdit && (
             <Link to="/admin/tables?view=edit" className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 flex items-center gap-1.5 hover:bg-slate-50">
               <Pencil className="w-4 h-4" /> {t('floorPlan:panel.edit')}
@@ -115,8 +127,8 @@ function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
         </ul>
       )}
 
-      <div className={`${MAP_HEIGHT} rounded-2xl border border-slate-200 bg-white overflow-hidden`}>
-        <LiveFloorMap
+      <div className={`${MAP_HEIGHT} rounded-2xl border border-slate-200 bg-white overflow-hidden`} {...{ [LANDING_ATTRIBUTE]: '' }}>
+        {!inTheAir && <LiveFloorMap
           preferredView="3d"
           viewKey="dashboard.venueView"
           startWhole
@@ -134,7 +146,7 @@ function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
               onClose={() => setSelectedId(null)}
             />
           )}
-        </LiveFloorMap>
+        </LiveFloorMap>}
       </div>
       {canEdit && plan.unplacedTables.length > 0 && (
         <Link to="/admin/tables?view=edit" className="mt-1.5 inline-block text-xs text-slate-500 underline hover:text-slate-700">
@@ -142,6 +154,47 @@ function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
         </Link>
       )}
     </section>
+  );
+}
+
+/** Puts the branch on the map; saving it plays the landing right away. */
+function LocationButton() {
+  const { t } = useTranslation(['floorPlan']);
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  const { find, branches, ready } = useVenuePlaces();
+  const start = useArrivalStore((s) => s.start);
+  const [open, setOpen] = useState(false);
+  const branch = branches?.find((b) => b.id === branchId);
+  if (!ready || !branch) return null;
+  const place = find(branch.id);
+  return (
+    <>
+      <button
+        type="button"
+        title={place ? undefined : t('floorPlan:arrival.addHint')}
+        onClick={() => setOpen(true)}
+        className={`h-10 px-3 rounded-xl border text-sm flex items-center gap-1.5 ${
+          place ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' : 'border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100'
+        }`}
+      >
+        <MapPin className="w-4 h-4" /> {t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation')}
+      </button>
+      {open && (
+        <Suspense fallback={null}>
+          <VenueLocationModal
+            branch={branch}
+            current={place}
+            onClose={() => setOpen(false)}
+            onSaved={(spot) => {
+              setOpen(false);
+              const to = { ...spot, name: place?.name ?? spot.name };
+              if (canFly()) start({ from: null, to });
+              else toast.success(t('floorPlan:arrival.saved'));
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 

@@ -185,5 +185,20 @@
     "sampleTitle": "Mekanınızı bir oyun gibi yönetin",
     "sampleBody": "Salonunuz burada 3D olarak canlanır: dolu masalar, garson çağrıları ve siparişler masaların üstünde görünür. Mekan türünü ve ölçüyü yazmanız yeterli.",
     "later": "Şimdi değil"
+  },
+  "arrival": {
+    "title": "{{name}} mekanına iniş",
+    "landing": "Mekanınıza iniliyor",
+    "switching": "Şubeye geçiliyor",
+    "skip": "Geç",
+    "addLocation": "Konum ekle",
+    "editLocation": "Konum",
+    "addHint": "Konumunuzu ekleyin, her girişte şehrin üstünden mekanınıza inin.",
+    "locationTitle": "Mekanınız nerede?",
+    "locationHint": "Haritayı kaydırıp iğneyi mekanınızın bulunduğu binanın üstüne getirin.",
+    "useMine": "Şu an mekandayım",
+    "zoomIn": "Binayı seçebilmek için haritayı biraz daha yakınlaştırın.",
+    "save": "Kaydet ve in",
+    "saved": "Konum kaydedildi."
   }
 }

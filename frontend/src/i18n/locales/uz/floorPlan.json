@@ -185,5 +185,20 @@
     "sampleTitle": "Maskaningizni o'yindek boshqaring",
     "sampleBody": "Zalingiz bu yerda 3D da jonlanadi: band stollar, ofitsiant chaqiruvlari va buyurtmalar stollar ustida ko'rinadi. Maskan turi va o'lchamini yozish kifoya.",
     "later": "Hozir emas"
+  },
+  "arrival": {
+    "title": "{{name}} manziliga qo‘nish",
+    "landing": "Maskaningizga qo‘nilmoqda",
+    "switching": "Filialga o‘tilmoqda",
+    "skip": "O‘tkazib yuborish",
+    "addLocation": "Joylashuv qo‘shish",
+    "editLocation": "Joylashuv",
+    "addHint": "Joylashuvni qo‘shing va har kirishda shahar ustidan maskaningizga qo‘ning.",
+    "locationTitle": "Maskaningiz qayerda?",
+    "locationHint": "Belgi maskaningiz binosi ustiga kelguncha xaritani suring.",
+    "useMine": "Hozir maskandaman",
+    "zoomIn": "Binoni tanlash uchun xaritani yana biroz yaqinlashtiring.",
+    "save": "Saqlash va qo‘nish",
+    "saved": "Joylashuv saqlandi."
   }
 }
