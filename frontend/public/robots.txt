@@ -1,6 +1,7 @@
-# hummytummy.com — the apex serves the application shell.
+# hummytummy.com — the homepage, the content pages under /tr, /en, /ru, /uz
+# and /ar, and the application.
 #
-# Marketing content lives on landing.hummytummy.com, the help centre on
+# The help centre lives on
 # help.hummytummy.com and the API docs on developer.hummytummy.com; each
 # publishes its own sitemap. This host previously answered 404 here, so no
 # crawler was ever told where any of that is.
@@ -18,6 +19,5 @@ Disallow: /login
 Disallow: /register
 
 Sitemap: https://hummytummy.com/sitemap.xml
-Sitemap: https://landing.hummytummy.com/sitemap.xml
 Sitemap: https://help.hummytummy.com/sitemap.xml
 Sitemap: https://developer.hummytummy.com/sitemap.xml

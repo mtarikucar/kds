@@ -16,12 +16,9 @@ COPY . .
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_SITE_URL
 # Public origin of THIS site (canonical/og/sitemap/robots/JSON-LD URLs).
-# Distinct from NEXT_PUBLIC_SITE_URL, which is the POS app origin that
-# login/register links point at. In prod the landing is served from
-# landing.hummytummy.com while the apex belongs to the SPA — without this
-# the metadata falls back to the apex, where every URL is answered by the
-# SPA shell, and search engines see canonicals pointing at pages whose
-# content does not exist there.
+# In prod both this and NEXT_PUBLIC_SITE_URL (the POS app origin that
+# login/register links point at) are https://hummytummy.com: the app's nginx
+# proxies /<locale>/... to this container.
 ARG NEXT_PUBLIC_BASE_URL
 # Search Console verification token. layout.tsx reads it in generateMetadata,
 # which runs at BUILD time for statically generated pages — a runtime-only env

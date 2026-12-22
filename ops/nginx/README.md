@@ -27,8 +27,10 @@ silently diverge again.
   with Vite `base: '/'`, so it is served at the **root**.
 - `/app` and `/app/*` → `301` to the root (legacy path; the old `/app` mount is gone).
 - `/api/`, `/uploads/`, `/socket.io/` → backend container (staging `3002`, prod `3000`).
-- The landing app (staging `3102`, prod `3100`) is **not** at the root anymore;
-  marketing lives at `marketing.hummytummy.com` (separate service).
+- The landing app (staging `3102`, prod `3100`) is **not** at the root; it
+  renders the content pages, which the frontend container proxies at
+  `hummytummy.com/<locale>/...` (`frontend/nginx.conf`). `landing.hummytummy.com`
+  only answers with a 301 to the same page on `hummytummy.com`.
 
 ## ⚠️ Applying a change — capture first, apply second
 

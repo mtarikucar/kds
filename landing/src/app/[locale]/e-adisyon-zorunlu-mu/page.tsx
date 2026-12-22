@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { appHref } from '@/lib/urls';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
@@ -112,12 +113,12 @@ export default async function EAdisyonPage({ params }: Props) {
       <Navbar />
       <main className="min-h-screen bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
-          <Link
-            href="/"
+          <a
+            href={appHref('/')}
             className="text-sm text-slate-500 hover:text-slate-900 transition-colors"
           >
             ← Ana sayfa
-          </Link>
+          </a>
 
           <h1 className="mt-8 text-3xl md:text-4xl font-bold text-slate-900 tracking-tight">
             e-Adisyon zorunlu mu?
@@ -252,12 +253,12 @@ export default async function EAdisyonPage({ params }: Props) {
               e-Adisyon GİB’e elektronik belge göndermeyi kapsar ve şu anda kimse için
               zorunlu değildir.
             </p>
-            <Link
-              href="/"
+            <a
+              href={appHref('/register')}
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
               14 gün ücretsiz deneyin
-            </Link>
+            </a>
           </section>
         </div>
       </main>

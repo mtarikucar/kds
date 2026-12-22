@@ -338,8 +338,8 @@ function App() {
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/fiyatlandirma" element={<PricingPage />} />
-          {/* Ported to landing.hummytummy.com, where they are statically
-              rendered and therefore readable by crawlers. nginx 301s these
+          {/* Served by the content app at /tr/ozellikler and /tr/cozumler, where
+              they are statically rendered and readable by crawlers. nginx 301s these
               paths, but only for requests that actually leave the browser —
               react-router would otherwise keep an in-session visitor on the old
               client-rendered copies. See PortedRouteRedirect. */}

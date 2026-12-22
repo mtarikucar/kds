@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { appHref } from '@/lib/urls';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
@@ -68,7 +69,7 @@ export default async function SectorPage({ params }: Props) {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: `${baseUrl}/${PAGE_LOCALE}` },
+        { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: `${baseUrl}/` },
         { '@type': 'ListItem', position: 2, name: 'Çözümler', item: `${baseUrl}/${PAGE_LOCALE}/cozumler` },
         { '@type': 'ListItem', position: 3, name: meta.title, item: url },
       ],
@@ -107,7 +108,7 @@ export default async function SectorPage({ params }: Props) {
       <main className="min-h-screen bg-white">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
           <nav className="text-sm text-slate-500 flex gap-2 flex-wrap">
-            <Link href="/" className="hover:text-slate-900">Ana sayfa</Link>
+            <a href={appHref('/')} className="hover:text-slate-900">Ana sayfa</a>
             <span>/</span>
             <Link href="/cozumler" className="hover:text-slate-900">Çözümler</Link>
             <span>/</span>
@@ -201,12 +202,12 @@ export default async function SectorPage({ params }: Props) {
 
           <section className="mt-14 rounded-2xl bg-slate-900 p-8">
             <h2 className="text-xl font-semibold text-white mb-4">{copy.ctaTitle}</h2>
-            <Link
-              href="/"
+            <a
+              href={appHref('/register')}
               className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-slate-900 bg-gradient-to-r from-orange-500 to-amber-500 rounded-xl hover:from-amber-500 hover:to-orange-500 transition-all"
             >
               14 gün ücretsiz deneyin
-            </Link>
+            </a>
           </section>
         </div>
       </main>
