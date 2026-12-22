@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { KdsGateway } from "../kds/kds.gateway";
 import { TablesService } from "./tables.service";
@@ -18,6 +19,7 @@ import {
   UpdateFloorElementDto,
 } from "./dto/floor-element.dto";
 import { SaveLayoutDto } from "./dto/save-layout.dto";
+import { CreateVenueDto } from "./dto/create-venue.dto";
 
 // Defensive growth ceilings so a scripted ADMIN/MANAGER can't accumulate an
 // unbounded number of zones/elements one-per-request (the per-request array
@@ -145,13 +147,7 @@ export class FloorPlanService {
 
     const zone = await this.prisma.floorZone.create({
       data: {
-        name: dto.name,
-        kind: dto.kind ?? "INDOOR",
-        canvasWidth: dto.canvasWidth ?? 1200,
-        canvasHeight: dto.canvasHeight ?? 800,
-        gridSize: dto.gridSize ?? 20,
-        backgroundImageUrl: dto.backgroundImageUrl,
-        backgroundOpacity: dto.backgroundOpacity ?? 1,
+        ...this.newZoneData(dto),
         sortOrder: (last?.sortOrder ?? -1) + 1,
         tenantId: scope.tenantId,
         branchId: scope.branchId,
@@ -189,6 +185,17 @@ export class FloorPlanService {
         ...(dto.backgroundOpacity !== undefined
           ? { backgroundOpacity: dto.backgroundOpacity }
           : {}),
+        ...(dto.unitsPerMeter !== undefined
+          ? { unitsPerMeter: dto.unitsPerMeter }
+          : {}),
+        ...(dto.level !== undefined ? { level: dto.level } : {}),
+        ...(dto.wallHeight !== undefined ? { wallHeight: dto.wallHeight } : {}),
+        ...(dto.originX !== undefined ? { originX: dto.originX } : {}),
+        ...(dto.originY !== undefined ? { originY: dto.originY } : {}),
+        ...(dto.theme !== undefined
+          ? { theme: { ...dto.theme } as Prisma.InputJsonValue }
+          : {}),
+        ...this.scaleVerification(existing, dto),
       },
     });
     if (claim.count === 0) throw new NotFoundException("Floor zone not found");
@@ -442,9 +449,167 @@ export class FloorPlanService {
     return result;
   }
 
+  /**
+   * Create whole storeys at once — zones, their elements and their tables — in
+   * one transaction, so a failed quick setup never leaves half a restaurant
+   * behind. Tables given by `id` must be in this branch and still unplaced:
+   * the quick setup never moves a table the operator already positioned.
+   */
+  async createVenue(scope: BranchScope, dto: CreateVenueDto) {
+    try {
+      const zoneIds = await this.prisma.$transaction(
+        async (tx) => {
+          const existing = await tx.floorZone.findMany({
+            where: { ...branchScope(scope) },
+            select: { sortOrder: true },
+          });
+          if (existing.length + dto.floors.length > MAX_ZONES_PER_BRANCH) {
+            throw new ConflictException(
+              `A branch can have at most ${MAX_ZONES_PER_BRANCH} floor zones`,
+            );
+          }
+          let sortOrder = existing.reduce(
+            (max, z) => Math.max(max, z.sortOrder),
+            -1,
+          );
+
+          const ids: string[] = [];
+          for (const floor of dto.floors) {
+            const zone = await tx.floorZone.create({
+              data: {
+                ...this.newZoneData(floor),
+                sortOrder: ++sortOrder,
+                tenantId: scope.tenantId,
+                branchId: scope.branchId,
+              },
+            });
+            ids.push(zone.id);
+
+            if (floor.elements.length > 0) {
+              await tx.floorElement.createMany({
+                data: floor.elements.map((e) => ({
+                  zoneId: zone.id,
+                  type: e.type,
+                  x: e.x ?? 0,
+                  y: e.y ?? 0,
+                  width: e.width ?? 100,
+                  height: e.height ?? 100,
+                  rotation: e.rotation ?? 0,
+                  points: e.points ?? undefined,
+                  style: e.style ?? undefined,
+                  label: e.label,
+                  zIndex: e.zIndex ?? 0,
+                  tenantId: scope.tenantId,
+                  branchId: scope.branchId,
+                })),
+              });
+            }
+
+            const geometry = (t: (typeof floor.tables)[number]) => ({
+              zoneId: zone.id,
+              posX: t.posX,
+              posY: t.posY,
+              width: t.width,
+              height: t.height,
+              rotation: t.rotation,
+              shape: t.shape,
+            });
+            for (const t of floor.tables.filter((x) => x.id !== undefined)) {
+              const claim = await tx.table.updateMany({
+                where: { id: t.id, zoneId: null, ...branchScope(scope) },
+                data: geometry(t),
+              });
+              if (claim.count === 0) {
+                throw new ConflictException(
+                  "A table is already placed or no longer exists — nothing was created",
+                );
+              }
+            }
+            const fresh = floor.tables.filter((x) => x.id === undefined);
+            if (fresh.length > 0) {
+              await tx.table.createMany({
+                data: fresh.map((t) => ({
+                  ...geometry(t),
+                  number: t.number!,
+                  capacity: t.capacity!,
+                  tenantId: scope.tenantId,
+                  branchId: scope.branchId,
+                })),
+              });
+            }
+          }
+          return ids;
+        },
+        { timeout: 30_000, maxWait: 10_000 },
+      );
+      this.kdsGateway.emitFloorLayoutUpdated(
+        scope.tenantId,
+        scope.branchId,
+        {},
+      );
+      return { zoneIds };
+    } catch (e) {
+      // The unique keys (zone name, table number — both per branch) are the
+      // authority; checking first would only race another session.
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === "P2002"
+      ) {
+        throw new ConflictException(
+          "A floor name or table number is already in use — nothing was created",
+        );
+      }
+      throw e;
+    }
+  }
+
   // ------------------------------------------------------------------
   // helpers
   // ------------------------------------------------------------------
+
+  /** Column values for a new zone, defaults applied. */
+  private newZoneData(dto: CreateFloorZoneDto) {
+    return {
+      name: dto.name,
+      kind: dto.kind ?? "INDOOR",
+      canvasWidth: dto.canvasWidth ?? 1200,
+      canvasHeight: dto.canvasHeight ?? 800,
+      gridSize: dto.gridSize ?? 20,
+      backgroundImageUrl: dto.backgroundImageUrl,
+      backgroundOpacity: dto.backgroundOpacity ?? 1,
+      unitsPerMeter: dto.unitsPerMeter ?? 100,
+      scaleVerifiedAt: dto.scaleVerified ? new Date() : null,
+      level: dto.level ?? 0,
+      wallHeight: dto.wallHeight ?? 3,
+      originX: dto.originX ?? null,
+      originY: dto.originY ?? null,
+      theme: dto.theme
+        ? ({ ...dto.theme } as Prisma.InputJsonValue)
+        : undefined,
+    };
+  }
+
+  /**
+   * A measurement only vouches for the scale it was taken at: changing the
+   * scale or the zone's size drops the confirmation unless the same request
+   * confirms the new one.
+   */
+  private scaleVerification(
+    existing: {
+      unitsPerMeter: number;
+      canvasWidth: number;
+      canvasHeight: number;
+    },
+    dto: UpdateFloorZoneDto,
+  ): { scaleVerifiedAt?: Date | null } {
+    if (dto.scaleVerified === true) return { scaleVerifiedAt: new Date() };
+    const changed = (
+      ["unitsPerMeter", "canvasWidth", "canvasHeight"] as const
+    ).some((k) => dto[k] !== undefined && dto[k] !== existing[k]);
+    return dto.scaleVerified === false || changed
+      ? { scaleVerifiedAt: null }
+      : {};
+  }
 
   private async assertZoneNameFree(scope: BranchScope, name: string) {
     const clash = await this.prisma.floorZone.findFirst({

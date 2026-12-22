@@ -33,6 +33,7 @@ import {
   UpdateFloorElementDto,
 } from "./dto/floor-element.dto";
 import { SaveLayoutDto } from "./dto/save-layout.dto";
+import { CreateVenueDto } from "./dto/create-venue.dto";
 
 /**
  * 2D floor-plan API: zones (kat/bahçe/teras), their decorative/structural
@@ -55,6 +56,22 @@ export class FloorPlanController {
   })
   getPlan(@CurrentScope() scope: BranchScope) {
     return this.floorPlan.getPlan(scope);
+  }
+
+  @Post("venue")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({
+    summary:
+      "Create whole storeys at once: zones, walls and tables, all or nothing (ADMIN, MANAGER)",
+  })
+  @ApiResponse({ status: 201, description: "Ids of the created zones" })
+  @ApiResponse({
+    status: 409,
+    description:
+      "A zone name or table number is taken, or a table is already placed — nothing was created",
+  })
+  createVenue(@Body() dto: CreateVenueDto, @CurrentScope() scope: BranchScope) {
+    return this.floorPlan.createVenue(scope, dto);
   }
 
   // ---- Zones (static routes before :id) ----

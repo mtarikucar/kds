@@ -12,6 +12,7 @@ import type {
   SaveLayoutDto,
   FloorZone,
   FloorElement,
+  CreateVenueDto,
 } from '../../types';
 
 /** Shared cache key — branch-scoped so switching branch refetches the plan. */
@@ -61,6 +62,23 @@ export const useCreateZone = () => {
     },
     onSuccess: invalidate,
     onError: fail,
+  });
+};
+
+/** Quick setup: whole storeys with walls and tables, all or nothing. */
+export const useCreateVenue = () => {
+  const invalidate = useInvalidatePlan();
+  return useMutation({
+    mutationFn: async (dto: CreateVenueDto): Promise<{ zoneIds: string[] }> => {
+      const res = await api.post('/floor-plan/venue', dto);
+      return res.data;
+    },
+    onSuccess: invalidate,
+    onError: (error: any) => {
+      fail(error);
+      // A taken name/number means our copy of the plan is behind.
+      if (error?.response?.status === 409) invalidate();
+    },
   });
 };
 

@@ -389,12 +389,27 @@ export enum FloorZoneKind {
 export enum FloorElementType {
   WALL = 'WALL',
   DOOR = 'DOOR',
+  WINDOW = 'WINDOW',
+  STAIRS = 'STAIRS',
+  ELEVATOR = 'ELEVATOR',
+  COLUMN = 'COLUMN',
   BAR = 'BAR',
   KITCHEN = 'KITCHEN',
   PLANT = 'PLANT',
   DECOR = 'DECOR',
   TEXT = 'TEXT',
   RECT = 'RECT',
+}
+
+export type FloorMaterial = 'WOOD' | 'TILE' | 'CONCRETE' | 'STONE' | 'GRASS';
+export type FurnitureStyle = 'WARM' | 'DARK' | 'LIGHT' | 'COLORFUL';
+
+/** How a zone looks in 3D (all optional; the renderer has defaults). */
+export interface FloorTheme {
+  floor?: FloorMaterial;
+  /** #rrggbb */
+  wall?: string;
+  furniture?: FurnitureStyle;
 }
 
 export interface FloorElement {
@@ -441,6 +456,18 @@ export interface FloorZone {
   gridSize: number;
   backgroundImageUrl?: string | null;
   backgroundOpacity: number;
+  /** Design units per real metre (100 = 1 unit is 1 cm). */
+  unitsPerMeter: number;
+  /** Set when the scale was confirmed with measured diagonals. */
+  scaleVerifiedAt?: string | null;
+  /** Storey: 0 = ground, 1 = first floor, -1 = basement. */
+  level: number;
+  /** Metres. */
+  wallHeight: number;
+  /** Position in the building in metres; null = automatic. */
+  originX?: number | null;
+  originY?: number | null;
+  theme?: FloorTheme | null;
   elements: FloorElement[];
   tables: FloorPlanTable[];
 }
@@ -458,6 +485,27 @@ export interface CreateFloorZoneDto {
   gridSize?: number;
   backgroundImageUrl?: string;
   backgroundOpacity?: number;
+  unitsPerMeter?: number;
+  scaleVerified?: boolean;
+  level?: number;
+  wallHeight?: number;
+  originX?: number | null;
+  originY?: number | null;
+  theme?: FloorTheme;
+}
+
+/** An existing unplaced table (`id`) or a new one (`number` + `capacity`). */
+export type VenueTableDto = Omit<LayoutTableItem, 'id' | 'zoneId'> &
+  ({ id: string } | { number: string; capacity: number });
+
+export interface VenueFloorDto extends CreateFloorZoneDto {
+  elements: Omit<CreateFloorElementDto, 'zoneId'>[];
+  tables: VenueTableDto[];
+}
+
+/** Whole storeys created in one all-or-nothing request. */
+export interface CreateVenueDto {
+  floors: VenueFloorDto[];
 }
 
 export interface UpdateFloorZoneDto extends Partial<CreateFloorZoneDto> {}

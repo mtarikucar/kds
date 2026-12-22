@@ -1,4 +1,4 @@
-import { Group, Image as KonvaImage, Rect, Text } from 'react-konva';
+import { Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { FloorElementType } from '../../../types';
 import type { EditorElement } from '../floorEditorStore';
@@ -99,6 +99,30 @@ export default function FloorElementNode({
           opacity={(style.opacity as number) ?? 1}
         />
       )}
+      {/* steps across the shorter side: the usual plan symbol for stairs */}
+      {element.type === FloorElementType.STAIRS &&
+        Array.from({ length: 10 }, (_, i) => {
+          const k = (i + 1) / 11;
+          const { width: w, height: h } = element;
+          return (
+            <Line
+              key={i}
+              points={h >= w ? [0, h * k, w, h * k] : [w * k, 0, w * k, h]}
+              stroke="#94a3b8"
+              strokeWidth={1.5}
+              listening={false}
+            />
+          );
+        })}
+      {/* crossed box: the usual plan symbol for a lift shaft; doors at the bottom */}
+      {element.type === FloorElementType.ELEVATOR &&
+        [
+          [0, 0, element.width, element.height],
+          [element.width, 0, 0, element.height],
+          [element.width * 0.1, element.height, element.width * 0.9, element.height],
+        ].map((points, i) => (
+          <Line key={i} points={points} stroke={i === 2 ? '#475569' : '#94a3b8'} strokeWidth={i === 2 ? 6 : 1.5} listening={false} />
+        ))}
       {/* selection ring for text + sprites (neither has a stroke of its own) */}
       {(isText || sprite) && selected && (
         <Rect width={element.width} height={element.height} stroke="#0ea5e9" strokeWidth={2} dash={[4, 4]} listening={false} />

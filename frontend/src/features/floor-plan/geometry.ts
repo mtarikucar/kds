@@ -98,9 +98,12 @@ export function computeSeatPositions(
   ];
   const floors = rawShares.map((s) => Math.floor(s));
   let remaining = n - floors.reduce((a, b) => a + b, 0);
+  // Ties go to the opposite edge first (top, bottom, right, left) so a square
+  // two-seater faces its guests across the table instead of around a corner.
+  const TIE_ORDER = [0, 2, 1, 3];
   const order = rawShares
     .map((s, i) => ({ i, frac: s - Math.floor(s) }))
-    .sort((a, b) => b.frac - a.frac);
+    .sort((a, b) => b.frac - a.frac || TIE_ORDER[a.i] - TIE_ORDER[b.i]);
   const counts = [...floors];
   for (const { i } of order) {
     if (remaining <= 0) break;

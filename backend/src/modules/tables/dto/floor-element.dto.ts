@@ -18,6 +18,10 @@ import { MaxJsonBytes } from "../../../common/dto/max-json-bytes.validator";
 export enum FloorElementType {
   WALL = "WALL",
   DOOR = "DOOR",
+  WINDOW = "WINDOW",
+  STAIRS = "STAIRS",
+  ELEVATOR = "ELEVATOR",
+  COLUMN = "COLUMN",
   BAR = "BAR",
   KITCHEN = "KITCHEN",
   PLANT = "PLANT",
