@@ -49,16 +49,16 @@ export default function CorporatePage() {
       <section className="ht-grain relative mx-auto max-w-6xl px-5 pb-6 pt-14 sm:pt-20">
         <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#f5c9a3] bg-[#fff3e8] px-3 py-1 text-xs font-semibold text-[#b45309]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#f5c9a3] bg-[#ffe9d6] px-3 py-1 text-xs font-semibold text-[#b45309]">
               Kurumsal
             </span>
             <h1
               className="mt-6 text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold leading-[1.02] tracking-tight"
               style={display}
             >
-              Sofranın arkasındaki <span className="text-[#f97316]">ekip</span>.
+              Sofranın arkasındaki <span className="text-[#d4490a]">ekip</span>.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#57534e]">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#6b5163]">
               HummyTummy, restoran ve cafe operasyonunun tamamını — QR menüden
               mutfak ekranına, stoktan raporlara — tek bulut platformda
               birleştirmek için kuruldu. Karmaşık, pahalı ve cihaza kilitli
@@ -68,14 +68,14 @@ export default function CorporatePage() {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 to="/ozellikler"
-                className="group inline-flex items-center gap-2 rounded-xl bg-[#1c1917] px-6 py-3.5 text-base font-semibold text-white transition hover:bg-[#3a3531]"
+                className="group inline-flex items-center gap-2 rounded-xl bg-[#2c1226] px-6 py-3.5 text-base font-semibold text-white transition hover:bg-[#4a2140]"
               >
                 Ürünü keşfet
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
               <a
                 href="https://help.hummytummy.com"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#e3d7c7] bg-white px-6 py-3.5 text-base font-semibold text-[#1c1917] transition hover:border-[#cdbfac]"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#e3d7c7] bg-white px-6 py-3.5 text-base font-semibold text-[#2c1226] transition hover:border-[#cdbfac]"
               >
                 Yardım Merkezi
               </a>
@@ -108,12 +108,12 @@ export default function CorporatePage() {
                 >
                   {String(idx + 1).padStart(2, "0")}
                 </span>
-                <v.icon className="h-5 w-5 translate-y-[-2px] text-[#f97316]" />
+                <v.icon className="h-5 w-5 translate-y-[-2px] text-[#d4490a]" />
               </div>
-              <h3 className="mt-4 text-xl font-semibold text-[#1c1917]">
+              <h3 className="mt-4 text-xl font-semibold text-[#2c1226]">
                 {v.title}
               </h3>
-              <p className="mt-2 leading-relaxed text-[#57534e]">{v.desc}</p>
+              <p className="mt-2 leading-relaxed text-[#6b5163]">{v.desc}</p>
             </div>
           ))}
         </div>
@@ -130,7 +130,7 @@ export default function CorporatePage() {
           {SISTER_COMPANIES.map((c) => (
             <div
               key={c.name}
-              className="flex flex-col rounded-3xl border border-[#ece2d4] bg-white p-8"
+              className="flex flex-col rounded-3xl border border-[#ecdccd] bg-white p-8"
             >
               <div className="flex items-center gap-4">
                 {/* Logo slot — user-supplied logo replaces this */}
@@ -143,7 +143,7 @@ export default function CorporatePage() {
                 </span>
                 <div>
                   <h3
-                    className="text-2xl font-semibold text-[#1c1917]"
+                    className="text-2xl font-semibold text-[#2c1226]"
                     style={display}
                   >
                     {c.name}
@@ -153,7 +153,7 @@ export default function CorporatePage() {
                   </p>
                 </div>
               </div>
-              <p className="mt-5 flex-1 leading-relaxed text-[#57534e]">
+              <p className="mt-5 flex-1 leading-relaxed text-[#6b5163]">
                 {c.desc}
               </p>
             </div>

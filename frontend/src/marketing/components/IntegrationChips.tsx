@@ -6,7 +6,7 @@ import { INTEGRATION_GROUPS } from "../data/integrations";
 
 function Chip({ name, logo }: { name: string; logo?: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5 rounded-xl border border-[#ece2d4] bg-white py-2.5 pl-3 pr-4 text-sm font-semibold text-[#44403c] shadow-sm">
+    <span className="inline-flex items-center gap-2.5 rounded-xl border border-[#ecdccd] bg-white py-2.5 pl-3 pr-4 text-sm font-semibold text-[#4a2f42] shadow-sm">
       {logo && (
         <img
           src={logo}
@@ -40,7 +40,7 @@ export default function IntegrationChips() {
   return (
     <div className="mt-8 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-[#78716c]">
+        <span className="text-sm font-semibold text-[#6b5163]">
           {deliveryLive ? "Teslimat:" : "Teslimat (ön kayıt açık):"}
         </span>
         {delivery.map((b) => (
@@ -48,7 +48,7 @@ export default function IntegrationChips() {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm font-semibold text-[#78716c]">
+        <span className="text-sm font-semibold text-[#6b5163]">
           e-Fatura / e-Arşiv:
         </span>
         {invoice.map((b) => (

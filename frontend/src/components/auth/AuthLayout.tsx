@@ -1,24 +1,29 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChefHat, Check } from 'lucide-react';
+import { ChefHat } from 'lucide-react';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { RTL_LANGUAGES } from '../../i18n/config';
+import LiveRestaurant from '../../marketing/scene/LiveRestaurant';
+import { SHOTS } from '../../marketing/scene/shots';
+import { display } from '../../marketing/theme';
 
 type AuthVariant = 'login' | 'register' | 'forgot-password';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
   variant?: AuthVariant;
+  /** Name on the restaurant's sign (sign-up shows what the owner types). */
+  sign?: string;
+  /** How much of the restaurant stands, 0..1. Omit for one in full service. */
+  build?: number;
 }
 
 /**
- * Shared frame for the login, register and password screens.
- *
- * Same palette as the marketing site (warm cream, stone text, one orange
- * accent): a calm brand panel on the left with what the product does, and
- * the form on the right. No mascot or floating decorations — the first
- * screen a restaurant owner sees should read as a tool they can trust.
+ * Shared frame for the login, register and password screens: the homepage's
+ * living restaurant beside (on phones: above) the form. At sign-in it is in
+ * service, by daylight or lamplight like the world outside; at sign-up it is
+ * furnished step by step while the form is filled in.
  */
 const panelCopy: Record<AuthVariant, { titleKey: string; subtitleKey: string }> = {
   login: {
@@ -35,104 +40,79 @@ const panelCopy: Record<AuthVariant, { titleKey: string; subtitleKey: string }> 
   },
 };
 
-const pointKeys = [
-  'auth:branding.panel.point1',
-  'auth:branding.panel.point2',
-  'auth:branding.panel.point3',
-  'auth:branding.panel.point4',
-];
+/** The lamps come on when the room is nearly furnished. */
+const LAMPS_ON = 0.75;
 
-const Logo: React.FC<{ dark?: boolean }> = ({ dark }) => (
-  <Link to="/" className="inline-flex items-center gap-2.5">
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f97316] text-white shadow-sm">
-      <ChefHat className="h-5 w-5" />
-    </span>
-    <span className={`text-lg font-semibold tracking-tight ${dark ? 'text-white' : 'text-[#1c1917]'}`}>
-      HummyTummy
-    </span>
-  </Link>
-);
-
-const AuthLayout: React.FC<AuthLayoutProps> = ({ children, variant = 'login' }) => {
+const AuthLayout: React.FC<AuthLayoutProps> = ({ children, variant = 'login', sign, build }) => {
   const { t, i18n } = useTranslation(['auth']);
   const isRTL = RTL_LANGUAGES.includes(i18n.language);
   const copy = panelCopy[variant];
+  const [dark] = useState(() => {
+    const hour = new Date().getHours();
+    return hour < 7 || hour >= 18;
+  });
+  const night = build === undefined ? dark : build >= LAMPS_ON;
 
   return (
-    <div className="min-h-screen flex bg-[#faf6f0]" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Brand panel (desktop) */}
+    <div className="min-h-screen bg-[#fffaf4] text-[#2c1226] lg:flex" dir={isRTL ? 'rtl' : 'ltr'}>
       <aside
         data-testid="auth-brand-panel"
-        className="hidden lg:flex lg:w-[44%] xl:w-[42%] relative overflow-hidden bg-[#1c1917] text-white"
+        className={`sticky top-0 h-[34svh] min-h-[15rem] overflow-hidden bg-[#f7a97c] transition-colors duration-700 lg:h-[100svh] lg:flex-1 ${night ? 'text-white' : ''}`}
       >
-        {/* One soft accent glow, static */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_30%,#ffe3c8,#f9b388_60%,#ee865c)]" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 -left-40 h-[28rem] w-[28rem] rounded-full bg-[#f97316]/20 blur-3xl"
+          className={`absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_35%,#7b3560,#451a47_55%,#260e2c)] transition-opacity duration-1000 ${night ? '' : 'opacity-0'}`}
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.04] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:48px_48px]"
-        />
-
-        <div className="relative z-10 flex w-full flex-col justify-between p-10 xl:p-14">
-          <Logo dark />
-
-          <div className="max-w-md">
-            <h2 className="text-3xl xl:text-4xl font-semibold leading-tight tracking-tight">
+        {/* Lowered on wide screens so the room stands clear of the headline. */}
+        <div className="absolute inset-0 lg:top-[13%]">
+          <LiveRestaurant
+            shot={night ? SHOTS.signIn : SHOTS.signInDay}
+            sign={sign}
+            build={build}
+            poster={night ? 'aksam' : 'gunduz'}
+          />
+        </div>
+        <div className="pointer-events-none relative flex h-full flex-col p-4 lg:p-10 xl:p-14">
+          <div>
+            <Link to="/" className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2.5">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#d4490a] text-white">
+                <ChefHat className="h-5 w-5" />
+              </span>
+              <span style={display} className="text-xl font-bold tracking-tight">
+                HummyTummy
+              </span>
+            </Link>
+          </div>
+          <div className="hidden max-w-xl lg:mt-8 lg:block xl:mt-10">
+            <h2 style={display} className="text-[clamp(2.4rem,4vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.02em]">
               {t(copy.titleKey)}
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-stone-300">{t(copy.subtitleKey)}</p>
-
-            <ul className="mt-10 space-y-4">
-              {pointKeys.map((key) => (
-                <li key={key} className="flex items-start gap-3 text-[15px] text-stone-200">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#f97316]/15 text-[#fb923c]">
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  </span>
-                  {t(key)}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-3 max-w-sm text-lg leading-relaxed">{t(copy.subtitleKey)}</p>
           </div>
-
-          <p className="text-sm text-stone-500">&copy; {new Date().getFullYear()} HummyTummy</p>
         </div>
       </aside>
 
-      {/* Form side */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between px-5 py-4 lg:px-8 lg:py-5">
-          <div className="lg:hidden">
-            <Logo />
-          </div>
-          <div className="ms-auto">
-            <LanguageSwitcher />
-          </div>
+      {/* Form side; on phones it slides over the picture. */}
+      <div className="relative z-10 -mt-6 flex min-h-[70svh] min-w-0 flex-col rounded-t-[1.75rem] bg-[#fffaf4] lg:mt-0 lg:min-h-screen lg:w-[34rem] lg:rounded-none">
+        <header className="absolute end-3 top-3 z-20 lg:static lg:flex lg:justify-end lg:px-8 lg:py-5">
+          <LanguageSwitcher />
         </header>
-
-        <main className="flex flex-1 items-center justify-center px-4 pb-6 sm:px-6 lg:px-8">
-          <div className="w-full max-w-md">
-            <div className="rounded-2xl border border-[#ece2d4] bg-white p-6 shadow-sm shadow-stone-900/5 sm:p-8">
-              {children}
-            </div>
-          </div>
+        <main className="flex flex-1 items-start justify-center px-5 pb-6 pt-8 sm:px-8 lg:items-center lg:px-12 lg:pt-0">
+          <div className="w-full max-w-md">{children}</div>
         </main>
 
-        {/* Legal footer — visible on every auth screen (login is the public
-            home page at hummytummy.com → /login). Keeps a crawlable link to
-            the privacy policy & terms, which Google's OAuth verification
+        {/* Legal footer — visible on every auth screen. Keeps a crawlable link
+            to the privacy policy & terms, which Google's OAuth verification
             requires the home page to carry. */}
         <footer className="px-4 pb-5 pt-2">
-          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-stone-500">
-            <Link to="/privacy" className="hover:text-[#1c1917] transition-colors">
+          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] text-[#6b5163]">
+            <Link to="/privacy" className="hover:text-[#2c1226]">
               {t('auth:register.privacyPolicy', 'Privacy Policy')}
             </Link>
-            <span className="text-stone-300">•</span>
-            <Link to="/terms" className="hover:text-[#1c1917] transition-colors">
+            <Link to="/terms" className="hover:text-[#2c1226]">
               {t('auth:register.termsOfService', 'Terms of Service')}
             </Link>
-            <span className="text-stone-300">•</span>
             <span>&copy; {new Date().getFullYear()} HummyTummy</span>
           </nav>
         </footer>

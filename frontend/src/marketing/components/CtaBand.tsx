@@ -15,9 +15,9 @@ export default function CtaBand({
 }: CtaBandProps) {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-4">
-      <div className="ht-grain relative overflow-hidden rounded-3xl bg-[#1c1917] px-8 py-14 text-center sm:px-16">
-        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#f97316]/25 blur-3xl" />
-        <div className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-[#f97316]/15 blur-3xl" />
+      <div className="ht-grain relative overflow-hidden rounded-3xl bg-[#2c1226] px-8 py-14 text-center sm:px-16">
+        <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#d4490a]/25 blur-3xl" />
+        <div className="absolute -bottom-20 -left-16 h-64 w-64 rounded-full bg-[#d4490a]/15 blur-3xl" />
         <h2
           className="relative text-3xl font-semibold tracking-tight text-white sm:text-4xl"
           style={display}
@@ -30,7 +30,7 @@ export default function CtaBand({
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <Link
             to="/register"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#f97316] px-7 py-3.5 text-base font-semibold text-white transition hover:bg-[#ea580c]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#d4490a] px-7 py-3.5 text-base font-semibold text-white transition hover:bg-[#b03a05]"
           >
             14 Gün Ücretsiz Dene <ArrowRight className="h-4 w-4" />
           </Link>
@@ -41,10 +41,10 @@ export default function CtaBand({
             Giriş Yap
           </Link>
         </div>
-        <div className="relative mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-[#a8a29e]">
+        <div className="relative mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-[#806b7a]">
           {chips.map((t) => (
             <span key={t} className="inline-flex items-center gap-1.5">
-              <Check className="h-4 w-4 text-[#f97316]" />
+              <Check className="h-4 w-4 text-[#d4490a]" />
               {t}
             </span>
           ))}

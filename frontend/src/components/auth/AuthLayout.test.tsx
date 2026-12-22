@@ -30,17 +30,14 @@ function renderLayout() {
 }
 
 describe('AuthLayout brand panel', () => {
-  it('shows the product headline and the four feature points', () => {
-    renderLayout();
+  it('shows the headline over a decorative picture that screen readers skip', () => {
+    const { container } = renderLayout();
     expect(screen.getByText('auth:branding.panel.loginTitle')).toBeInTheDocument();
-    for (const n of [1, 2, 3, 4]) {
-      expect(screen.getByText(`auth:branding.panel.point${n}`)).toBeInTheDocument();
-    }
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
 
-  it('has no mascot image and no decorative emoji', () => {
+  it('has no decorative emoji', () => {
     const { container } = renderLayout();
-    expect(container.querySelector('img')).toBeNull();
     expect((container.textContent ?? '').replace(/\u00a9/g, '')).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
