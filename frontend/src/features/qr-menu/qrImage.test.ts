@@ -33,4 +33,5 @@ it('writes a PDF whose cross-reference table points at its objects', async () =>
 
 it('names files after the restaurant and table, keeping Turkish letters', () => {
   expect(qrFileName("Tarık'ın Yeri", 'Masa 1')).toBe('Tarıkın-Yeri-Masa-1');
+  expect(qrFileName('Ocakbaşı & Meze', 'Ocakbaşı & Meze')).toBe('Ocakbaşı-Meze');
 });

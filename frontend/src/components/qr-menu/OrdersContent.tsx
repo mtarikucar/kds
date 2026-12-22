@@ -119,13 +119,15 @@ const OrdersContent: React.FC<OrdersContentProps> = ({
                   <span className="font-semibold tabular-nums">
                     {line.weightGrams ? `${line.weightGrams} g` : `${line.quantity}×`}
                   </span>{' '}
-                  {line.name}
+                  <bdi>{line.name}</bdi>
                 </p>
                 {line.details.length > 0 && (
-                  <p className="text-[15px] text-qr-muted">{line.details.join(', ')}</p>
+                  <p className="text-[15px] text-qr-muted">
+                    <bdi>{line.details.join(', ')}</bdi>
+                  </p>
                 )}
                 {line.notes && (
-                  <p className="break-words text-[15px] text-qr-muted">“{line.notes}”</p>
+                  <p className="break-words text-[15px] text-qr-muted">“<bdi>{line.notes}</bdi>”</p>
                 )}
               </div>
               <span className="shrink-0 tabular-nums">{formatCurrency(line.total, currency)}</span>

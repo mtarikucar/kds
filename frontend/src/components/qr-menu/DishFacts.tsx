@@ -54,7 +54,7 @@ export default function DishFacts({ product }: { product: Product }) {
         <div>
           <h3 className={heading}>{t('qrMenu.ingredients')}</h3>
           <p className="mt-1 whitespace-pre-line text-[15px] leading-6 text-qr-muted">
-            {product.ingredients}
+            <bdi>{product.ingredients}</bdi>
           </p>
         </div>
       )}

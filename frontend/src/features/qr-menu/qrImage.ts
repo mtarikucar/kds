@@ -99,8 +99,10 @@ export async function qrPdf(
   ctx.imageSmoothingEnabled = false;
   fitText(ctx, text.title, 210, 84, 700, '#1C1917');
   ctx.drawImage(await loadSvg(markup, 1000), 120, 290, 1000, 1000);
-  fitText(ctx, text.label, 1420, 76, 700, '#1C1917');
-  fitText(ctx, text.caption, 1530, 48, 400, '#57534E');
+  // The restaurant's own code has no table: its label is the name again.
+  const hasLabel = text.label !== text.title;
+  if (hasLabel) fitText(ctx, text.label, 1420, 76, 700, '#1C1917');
+  fitText(ctx, text.caption, hasLabel ? 1530 : 1430, 48, 400, '#57534E');
   const jpeg = Uint8Array.from(
     atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]),
     (c) => c.charCodeAt(0),
@@ -172,7 +174,8 @@ export function saveFile(href: string, name: string) {
 
 /** "Muhammed Tarık'ın Lokantası" + "Masa 1" → a name every system accepts. */
 export const qrFileName = (restaurant: string | undefined, label: string): string =>
-  `${restaurant || 'restaurant'}-${label}`
+  [...new Set([restaurant || 'restaurant', label])]
+    .join('-')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^\p{L}\p{N}-]/gu, '');
+    .replace(/[\s-]+/g, '-');

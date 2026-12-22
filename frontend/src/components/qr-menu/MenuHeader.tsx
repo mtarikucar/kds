@@ -62,7 +62,7 @@ export const MenuHero: React.FC<{
             />
           )}
           <h1 className="min-w-0 text-balance break-words text-[26px] font-bold leading-[1.15] tracking-[-0.01em] sm:text-3xl">
-            {name}
+            <bdi>{name}</bdi>
           </h1>
         </div>
       </div>

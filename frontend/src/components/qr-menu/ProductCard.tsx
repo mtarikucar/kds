@@ -152,11 +152,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
         <div className="flex flex-1 flex-col p-3">
           {campaign}
           <h3 className="line-clamp-3 text-base font-semibold leading-snug text-qr-ink">
-            {product.name}
+            <bdi>{product.name}</bdi>
           </h3>
           {showDescription && product.description && (
             <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-qr-muted">
-              {product.description}
+              <bdi>{product.description}</bdi>
             </p>
           )}
           <DishTags product={product} className="mt-1" />
@@ -185,11 +185,11 @@ const ProductCard: React.FC<ProductCardProps> = ({
       <div className="min-w-0 flex-1">
         {campaign}
         <h3 className={cn('font-semibold leading-snug text-qr-ink', compact ? 'text-base' : 'text-[17px]')}>
-          {product.name}
+          <bdi>{product.name}</bdi>
         </h3>
         {!compact && showDescription && product.description && (
           <p className="mt-1 line-clamp-2 text-[15px] leading-[1.4] text-qr-muted">
-            {product.description}
+            <bdi>{product.description}</bdi>
           </p>
         )}
         {!compact && <DishTags product={product} className="mt-1" />}

@@ -104,13 +104,17 @@ const CartContent: React.FC<CartContentProps> = ({
           ];
           return (
             <li key={item.id} className="px-4 py-4">
-              <h2 className="text-[17px] font-semibold leading-snug">{item.product.name}</h2>
+              <h2 className="text-[17px] font-semibold leading-snug">
+                <bdi>{item.product.name}</bdi>
+              </h2>
               {details.length > 0 && (
-                <p className="mt-0.5 text-[15px] leading-6 text-qr-muted">{details.join(', ')}</p>
+                <p className="mt-0.5 text-[15px] leading-6 text-qr-muted">
+                  <bdi>{details.join(', ')}</bdi>
+                </p>
               )}
               {item.notes && (
                 <p className="mt-0.5 break-words text-[15px] leading-6 text-qr-muted">
-                  “{item.notes}”
+                  “<bdi>{item.notes}</bdi>”
                 </p>
               )}
               <div className="mt-2 flex items-center justify-between gap-3">
@@ -156,7 +160,9 @@ const CartContent: React.FC<CartContentProps> = ({
                     <img src={image} alt="" loading="lazy" className="h-14 w-14 rounded-lg object-cover" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-[15px] font-semibold leading-5">{product.name}</p>
+                    <p className="line-clamp-2 text-[15px] font-semibold leading-5">
+                      <bdi>{product.name}</bdi>
+                    </p>
                     <p className="text-sm tabular-nums text-qr-muted">
                       {formatCurrency(product.price, currency)}
                     </p>

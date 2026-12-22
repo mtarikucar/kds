@@ -83,8 +83,12 @@ const OptionRow: React.FC<{
           <Check className="h-4 w-4" strokeWidth={3} />
         ))}
     </span>
-    <span className={cn('min-w-0 flex-1', checked && 'font-semibold')}>{label}</span>
-    {extra && <span className="shrink-0 tabular-nums text-qr-muted">{extra}</span>}
+    <span className={cn('min-w-0 flex-1', checked && 'font-semibold')}>
+      <bdi>{label}</bdi>
+    </span>
+    {extra && <bdi dir="ltr" className="shrink-0 tabular-nums text-qr-muted">
+        {extra}
+      </bdi>}
   </button>
 );
 
@@ -294,7 +298,9 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
       >
         <div className="flex items-start justify-between gap-3 pb-1">
           <div className="min-w-0">
-            <h3 className="text-base font-bold">{name}</h3>
+            <h3 className="text-base font-bold">
+              <bdi>{name}</bdi>
+            </h3>
             <p className={cn('text-sm', flagged ? 'font-semibold text-qr-ink' : 'text-qr-muted')}>
               {groupHint(min, max)}
             </p>
@@ -364,7 +370,7 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
           aria-hidden="true"
           className="absolute inset-x-0 top-6 z-10 flex h-14 items-center border-b border-qr-line bg-qr-surface pe-16 ps-5 text-lg font-bold sm:top-0"
         >
-          <span className="truncate">{product.name}</span>
+          <span className="truncate"><bdi>{product.name}</bdi></span>
         </p>
       )}
 
@@ -379,7 +385,7 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
       <div className="space-y-5 p-5">
         <div>
           <h2 ref={titleRef} className={cn('text-2xl font-bold leading-tight', !hasPhoto && 'pe-12')}>
-            {product.name}
+            <bdi>{product.name}</bdi>
           </h2>
           {showPrices && (
             <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold tabular-nums">
@@ -408,7 +414,7 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
           )}
           {showDescription && product.description && (
             <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-qr-muted">
-              {product.description}
+              <bdi>{product.description}</bdi>
             </p>
           )}
         </div>

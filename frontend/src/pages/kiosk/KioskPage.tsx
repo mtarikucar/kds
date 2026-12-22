@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ShoppingBag, UtensilsCrossed, Plus, Minus, Trash2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import ProductDetailModalWithCart from '../qr-menu/ProductDetailModalWithCart';
 import { useCartStore } from '../../store/cartStore';
+import { menuImageUrl } from '../../features/qr-menu/imageUrl';
 import { buildMenuTheme, onWhiteCard, themeStyle } from '../../features/qr-menu/theme';
 import { formatCurrency } from '../../lib/utils';
 import type { Product } from '../../types';
@@ -145,7 +146,7 @@ export default function KioskPage() {
         onPointerUp={endHold}
         onPointerLeave={endHold}
       >
-        {menu?.settings.logoUrl && <img src={menu.settings.logoUrl} alt="" className="h-10 w-10 rounded-lg object-cover" />}
+        {menu?.settings.logoUrl && <img src={menuImageUrl(menu.settings.logoUrl)!} alt="" className="h-10 w-10 rounded-lg object-cover" />}
         <span className="text-xl font-bold text-slate-900">{menu?.tenant.name}</span>
       </div>
       {step !== 'welcome' && step !== 'done' && (
@@ -285,7 +286,7 @@ export default function KioskPage() {
               className="flex flex-col rounded-2xl bg-white border overflow-hidden text-left active:scale-95 transition"
             >
               {menu?.settings.showImages && p.image && (
-                <img src={p.image} alt="" className="h-36 w-full object-cover" />
+                <img src={menuImageUrl(p.image)!} alt="" className="h-36 w-full object-cover" />
               )}
               <div className="p-4">
                 <p className="text-lg font-semibold text-slate-900">{p.name}</p>
