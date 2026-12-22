@@ -81,6 +81,12 @@ export async function bootE2EApp(): Promise<{
 /**
  * Wipe every row between tests. TRUNCATE ... CASCADE on every public table
  * (except Prisma's migration bookkeeping) — order-independent and fast.
+ *
+ * The app keeps writing briefly after a response (audit rows, projections), so
+ * the previous test's last write can still hold one table while TRUNCATE holds
+ * another. Postgres breaks that deadlock by cancelling one side; when it is
+ * ours, nothing was wiped and the other side has finished or moves on, so try
+ * again.
  */
 export async function resetDb(prisma: PrismaService): Promise<void> {
   const rows = await prisma.$queryRawUnsafe<{ tablename: string }[]>(
@@ -88,9 +94,17 @@ export async function resetDb(prisma: PrismaService): Promise<void> {
   );
   if (rows.length === 0) return;
   const list = rows.map((r) => `"public"."${r.tablename}"`).join(", ");
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`,
-  );
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await prisma.$executeRawUnsafe(
+        `TRUNCATE TABLE ${list} RESTART IDENTITY CASCADE`,
+      );
+      return;
+    } catch (error) {
+      const deadlock = String((error as Error)?.message).includes("40P01");
+      if (!deadlock || attempt === 5) throw error;
+    }
+  }
 }
 
 /**
