@@ -17,7 +17,7 @@ export const adminTourSteps: TourStep[] = [
     target: '[data-tour="quick-actions"]',
     content: '',
     title: '',
-    placement: 'bottom',
+    placement: 'top',
     disableBeacon: true,
     route: '/dashboard',
     spotlightPadding: 8,

@@ -6,7 +6,7 @@ import { useEnterDemo } from '../../features/demo/useDemo';
 
 /**
  * /demo — try the product without an account. Opens the shared demo
- * restaurant (daily reset; payments and outbound messages are blocked there)
+ * restaurant (reset regularly; payments and outbound messages are blocked there)
  * and drops the visitor on its dashboard, with a banner inviting them to
  * open their own restaurant.
  */

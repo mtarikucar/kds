@@ -1,12 +1,18 @@
-import { Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva';
+import { Group, Rect, Text } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import { FloorElementType } from '../../../types';
+import { FloorElementType, FloorZoneKind, type FloorZone } from '../../../types';
 import type { EditorElement } from '../floorEditorStore';
-import { spriteForElementType } from '../sprites';
-import useSpriteImage from '../useSpriteImage';
+import { DEFAULT_WALL, paletteOf } from '../palette';
+import { INK, SELECTED_TONE, drawElement } from '../planArt';
+import { WALL_CUT } from '../venue3d/building';
+import { counterFrame } from '../venue3d/life';
+import PlanShape from './PlanShape';
 
 interface Props {
   element: EditorElement;
+  zone: FloorZone;
+  /** Plan units in a metre. */
+  unit: number;
   selected: boolean;
   editable: boolean;
   onSelect: (additive: boolean) => void;
@@ -15,33 +21,13 @@ interface Props {
 }
 
 /**
- * A decorative/structural floor element. DOOR/BAR/KITCHEN/PLANT/DECOR render
- * their pixel-art sprite when loaded (styled rectangle while loading / with no
- * asset); WALL/RECT stay rectangles, TEXT renders as a label. Geometry edits
+ * A wall, a counter or a piece of furniture, drawn from above. Geometry edits
  * mirror the table node (scale baked back into width/height on transform end).
  */
-export default function FloorElementNode({
-  element,
-  selected,
-  editable,
-  onSelect,
-  onDragEnd,
-  onTransformEnd,
-}: Props) {
+export default function FloorElementNode({ element, zone, unit, selected, editable, onSelect, onDragEnd, onTransformEnd }: Props) {
   const style = element.style ?? {};
-  const isText = element.type === FloorElementType.TEXT;
-  const loadedSprite = useSpriteImage(spriteForElementType(element.type));
-  // Aspect guard: sprites are authored at each type's DEFAULT footprint aspect,
-  // but persisted elements may carry older defaults (e.g. pre-sprite 60×12
-  // doors) or extreme user resizes. Past ~1.6× mismatch a stretched sprite
-  // reads as a smear — fall back to the vector rendering instead.
-  const sprite = (() => {
-    if (!loadedSprite) return null;
-    const boxAspect = element.width / Math.max(1, element.height);
-    const imgAspect = loadedSprite.width / Math.max(1, loadedSprite.height);
-    const mismatch = boxAspect > imgAspect ? boxAspect / imgAspect : imgAspect / boxAspect;
-    return mismatch <= 1.6 ? loadedSprite : null;
-  })();
+  const { type, width: w, height: h } = element;
+  const isText = type === FloorElementType.TEXT;
 
   const handleTransformEnd = (e: KonvaEventObject<Event>) => {
     const node = e.target;
@@ -52,11 +38,17 @@ export default function FloorElementNode({
     onTransformEnd({
       x: node.x(),
       y: node.y(),
-      width: Math.max(8, element.width * scaleX),
-      height: Math.max(8, element.height * scaleY),
+      width: Math.max(8, w * scaleX),
+      height: Math.max(8, h * scaleY),
       rotation: node.rotation(),
     });
   };
+
+  // Which side of a counter or a door the room is on, as in the 3D view.
+  const side = counterFrame(element, zone).guest;
+  const height = typeof style.height === 'number' ? style.height : zone.wallHeight;
+  const hedge = zone.kind === FloorZoneKind.OUTDOOR && (type === FloorElementType.DOOR || height <= WALL_CUT + 0.05);
+  const custom = typeof style.fill === 'string' && /^#[0-9a-f]{6}$/i.test(style.fill) ? style.fill : undefined;
 
   return (
     <Group
@@ -66,6 +58,8 @@ export default function FloorElementNode({
       y={element.y}
       rotation={element.rotation}
       draggable={editable}
+      listening={editable}
+      opacity={(style.opacity as number) ?? 1}
       onClick={(e) => { e.cancelBubble = true; onSelect(e.evt.shiftKey); }}
       onTap={(e) => { e.cancelBubble = true; onSelect(false); }}
       onDragEnd={(e) => onDragEnd(e.target.x(), e.target.y())}
@@ -74,68 +68,36 @@ export default function FloorElementNode({
       {isText ? (
         <Text
           text={element.label || 'Text'}
-          width={element.width}
+          width={w}
           fontSize={(style.fontSize as number) || 18}
-          fontStyle="bold"
-          fill={(style.color as string) || '#0f172a'}
-        />
-      ) : sprite ? (
-        // Pixel-art sprite; the node layer draws with smoothing disabled
-        // (Konva only honors imageSmoothingEnabled at the Layer level).
-        <KonvaImage
-          image={sprite}
-          width={element.width}
-          height={element.height}
-          opacity={(style.opacity as number) ?? 1}
+          fontStyle="800"
+          fontFamily="Gabarito, system-ui, sans-serif"
+          fill={(style.color as string) || INK}
         />
       ) : (
-        <Rect
-          width={element.width}
-          height={element.height}
-          fill={(style.fill as string) || '#cbd5e1'}
-          stroke={selected ? '#0ea5e9' : (style.stroke as string) || undefined}
-          strokeWidth={selected ? 3 : (style.strokeWidth as number) || 0}
-          cornerRadius={(style.cornerRadius as number) || 2}
-          opacity={(style.opacity as number) ?? 1}
+        <PlanShape
+          width={w}
+          height={h}
+          draw={(g) => drawElement(g, {
+            type, w, h, u: unit, p: paletteOf(zone), wall: zone.theme?.wall ?? DEFAULT_WALL,
+            guest: side, fill: custom, hedge, seed: element.id,
+          })}
         />
       )}
-      {/* steps across the shorter side: the usual plan symbol for stairs */}
-      {element.type === FloorElementType.STAIRS &&
-        Array.from({ length: 10 }, (_, i) => {
-          const k = (i + 1) / 11;
-          const { width: w, height: h } = element;
-          return (
-            <Line
-              key={i}
-              points={h >= w ? [0, h * k, w, h * k] : [w * k, 0, w * k, h]}
-              stroke="#94a3b8"
-              strokeWidth={1.5}
-              listening={false}
-            />
-          );
-        })}
-      {/* crossed box: the usual plan symbol for a lift shaft; doors at the bottom */}
-      {element.type === FloorElementType.ELEVATOR &&
-        [
-          [0, 0, element.width, element.height],
-          [element.width, 0, 0, element.height],
-          [element.width * 0.1, element.height, element.width * 0.9, element.height],
-        ].map((points, i) => (
-          <Line key={i} points={points} stroke={i === 2 ? '#475569' : '#94a3b8'} strokeWidth={i === 2 ? 6 : 1.5} listening={false} />
-        ))}
-      {/* selection ring for text + sprites (neither has a stroke of its own) */}
-      {(isText || sprite) && selected && (
-        <Rect width={element.width} height={element.height} stroke="#0ea5e9" strokeWidth={2} dash={[4, 4]} listening={false} />
-      )}
-      {/* label on filled blocks (bar/kitchen) */}
+      {selected && <Rect width={w} height={h} stroke={SELECTED_TONE} strokeWidth={0.04 * unit} dash={[0.08 * unit, 0.06 * unit]} listening={false} />}
       {!isText && element.label && (
         <Text
-          y={element.height / 2 - 8}
-          width={element.width}
+          y={h / 2 - 0.1 * unit}
+          width={w}
           align="center"
           text={element.label}
-          fontSize={13}
+          fontSize={0.2 * unit}
+          fontStyle="800"
+          fontFamily="Gabarito, system-ui, sans-serif"
           fill="#ffffff"
+          stroke={INK}
+          strokeWidth={0.05 * unit}
+          fillAfterStrokeEnabled
           listening={false}
         />
       )}

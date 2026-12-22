@@ -8,6 +8,7 @@ import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { UserRole } from '../../types';
 import type { User } from '../../types';
 import api from '../../lib/api';
+import { takeEntry } from '../arrival/arrivalStore';
 
 /**
  * Guards the demo enter/exit flow: a real session must be stashed, the demo
@@ -68,6 +69,7 @@ describe('useDemo', () => {
     useAuthStore.getState().logout();
     useBranchScopeStore.getState().clear();
     localStorage.clear();
+    sessionStorage.clear();
     // Start from a real, branch-scoped session.
     useAuthStore.getState().login(realUser(), 'real-token');
     useBranchScopeStore.getState().hydrateFromUser(realUser());
@@ -90,6 +92,30 @@ describe('useDemo', () => {
     expect(useBranchScopeStore.getState().branchId).toBe('demo-branch');
     expect(useBranchScopeStore.getState().tenantId).toBe('demo-tenant');
     expect(navigateMock).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('enterDemo goes straight to the main one of several branches, and lands there again', async () => {
+    postMock.mockResolvedValueOnce({
+      data: { ...demoSession, user: { ...demoSession.user, primaryBranchId: null, allowedBranchIds: [] } },
+    });
+    const first = renderHook(() => useEnterDemo(), { wrapper });
+    await act(async () => {
+      await first.result.current.enterDemo();
+    });
+    // Without a main branch the visitor picks one, as in any other account.
+    expect(useBranchScopeStore.getState().branchId).toBeNull();
+
+    const leave = renderHook(() => useExitDemo(), { wrapper });
+    act(() => leave.result.current.exitDemo());
+    expect(takeEntry()).toBe(true);
+    expect(takeEntry()).toBe(false);
+    postMock.mockResolvedValueOnce({ data: demoSession });
+    const { result } = renderHook(() => useEnterDemo(), { wrapper });
+    await act(async () => {
+      await result.current.enterDemo();
+    });
+    expect(useBranchScopeStore.getState().branchId).toBe('demo-branch');
+    expect(takeEntry()).toBe(true);
   });
 
   it('enterDemo without an account uses the public entry; leaving signs the visitor out', async () => {

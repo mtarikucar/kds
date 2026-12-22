@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import QRCode from 'react-qr-code';
 import { CheckCircle2, Circle, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
-import { useSetupProgress } from './setupApi';
+import { useSetupProgress, type SetupProgress } from './setupApi';
 import SupportPanel from '../support/SupportPanel';
 
 const qrSeenKey = (tenantId: string) => `ht.firstSteps.qrSeen.${tenantId}`;
@@ -23,6 +23,21 @@ function writeFlag(key: string) {
   } catch {
     /* private mode: the flag just won't stick */
   }
+}
+
+/** Which of the first steps are done; the order is the order on the card. */
+function firstStepsDone(p: SetupProgress, qrSeen: boolean) {
+  return { menu: p.products >= 3, tables: p.tables > 0, order: p.orders > 0, qr: qrSeen, team: p.staff > 0 };
+}
+
+/** How far the first steps have come; null once there is nothing to show. */
+export function useFirstStepsCount(): { done: number; total: number } | null {
+  const tenantId = useAuthStore((s) => s.user?.tenantId) ?? '';
+  const { data: p } = useSetupProgress();
+  if (!p || !tenantId || readFlag(hiddenKey(tenantId))) return null;
+  const all = Object.values(firstStepsDone(p, readFlag(qrSeenKey(tenantId))));
+  const done = all.filter(Boolean).length;
+  return done === all.length ? null : { done, total: all.length };
 }
 
 /**
@@ -44,36 +59,37 @@ export default function FirstStepsChecklist() {
   if (!p || !tenantId || hidden) return null;
 
   const qrUrl = `${window.location.origin}/qr-menu/${tenantId}`;
+  const done = firstStepsDone(p, qrSeen);
   const items = [
     {
       key: 'menu',
-      done: p.products >= 3,
+      done: done.menu,
       label: t('firstSteps.menu', 'Add at least 3 items to your menu'),
       hint: p.products > 0 ? t('firstSteps.menuCount', { count: p.products, defaultValue: '{{count}} items so far' }) : undefined,
       cta: p.products === 0 ? { to: '/setup', label: t('firstSteps.menuCtaSetup', 'Quick setup') } : { to: '/admin/menu', label: t('firstSteps.menuCta', 'Open menu') },
     },
     {
       key: 'tables',
-      done: p.tables > 0,
+      done: done.tables,
       label: t('firstSteps.tables', 'Add your tables (QR codes are created automatically)'),
       cta: { to: '/admin/tables', label: t('firstSteps.tablesCta', 'Add tables') },
     },
     {
       key: 'order',
-      done: p.orders > 0,
+      done: done.order,
       label: t('firstSteps.order', 'Place a test order and see it on the kitchen screen'),
       cta: { to: '/pos?coach=1', label: t('firstSteps.orderCta', 'Open POS') },
     },
     {
       key: 'qr',
-      done: qrSeen,
+      done: done.qr,
       label: t('firstSteps.qr', 'Open your QR menu on your phone'),
       action: () => setShowQr((s) => !s),
       actionLabel: t('firstSteps.qrCta', 'Show QR'),
     },
     {
       key: 'team',
-      done: p.staff > 0,
+      done: done.team,
       label: t('firstSteps.team', 'Add your staff (waiter, kitchen)'),
       cta: { to: '/admin/team', label: t('firstSteps.teamCta', 'Add staff') },
     },

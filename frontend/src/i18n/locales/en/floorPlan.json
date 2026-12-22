@@ -163,9 +163,6 @@
   "panel": {
     "title": "Your venue",
     "edit": "Edit",
-    "occupied": "Occupied",
-    "reserved": "Reserved",
-    "openOrders": "Open orders",
     "waiting": "Tables waiting",
     "table": "Table {{number}}",
     "minutes": "{{n}} min",
@@ -184,7 +181,9 @@
     "sample": "Sample venue",
     "sampleTitle": "Run your venue like a game",
     "sampleBody": "Your dining room comes alive here in 3D: busy tables, waiter calls and orders appear right above the tables. Just enter the kind of place and its size.",
-    "later": "Not now"
+    "later": "Not now",
+    "toEvening": "Switch to evening light",
+    "toDay": "Switch to daylight"
   },
   "arrival": {
     "title": "Landing at {{name}}",

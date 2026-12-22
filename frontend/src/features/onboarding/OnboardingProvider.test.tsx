@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, screen, renderHook } from '@testing-library/react';
 
 /**
  * Specs for OnboardingProvider — exposes the onboarding state from
@@ -28,14 +28,20 @@ const onboardingState = {
 };
 vi.mock('./hooks/useOnboarding', () => ({ useOnboarding: () => onboardingState }));
 vi.mock('react-joyride', () => ({ default: () => <div data-testid="joyride" /> }));
-vi.mock('./WelcomeModal', () => ({ WelcomeModal: () => <div data-testid="welcome-modal" /> }));
+vi.mock('./WelcomeModal', () => ({
+  WelcomeModal: (p: { isOpen: boolean; onExploreDemo?: () => void }) => (
+    <button data-testid="welcome-modal" data-open={p.isOpen} onClick={p.onExploreDemo} />
+  ),
+}));
 vi.mock('./TourTooltip', () => ({ TourTooltip: () => null }));
 // Demo hook pulls in router + react-query context; stub it so the provider can
 // render standalone here.
+const enterDemo = vi.fn();
 vi.mock('../demo/useDemo', () => ({
-  useEnterDemo: () => ({ enterDemo: vi.fn(), isPending: false }),
+  useEnterDemo: () => ({ enterDemo, isPending: false }),
 }));
 
+import { useArrivalStore } from '../arrival/arrivalStore';
 import { OnboardingProvider, useOnboardingContext } from './OnboardingProvider';
 
 function Consumer() {
@@ -45,9 +51,11 @@ function Consumer() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  onboardingState.isWelcomeModalOpen = false;
   onboardingState.isTourRunning = false;
   onboardingState.steps = [];
   onboardingState.tourId = null;
+  useArrivalStore.getState().end();
 });
 
 describe('OnboardingProvider — context', () => {
@@ -96,6 +104,45 @@ describe('OnboardingProvider — tour mount gating', () => {
       </OnboardingProvider>,
     );
     expect(screen.getByTestId('joyride')).toBeInTheDocument();
+  });
+});
+
+describe('OnboardingProvider — landing at the venue', () => {
+  const place = { name: 'Karaköy', lat: 41, lng: 29 };
+
+  it('keeps the welcome and the tour back until the camera is down', () => {
+    onboardingState.isWelcomeModalOpen = true;
+    onboardingState.isTourRunning = true;
+    onboardingState.steps = [{ target: 'body' }];
+    useArrivalStore.getState().start({ from: null, to: place });
+    render(
+      <OnboardingProvider>
+        <span />
+      </OnboardingProvider>,
+    );
+    expect(screen.queryByTestId('joyride')).toBeNull();
+    expect(screen.getByTestId('welcome-modal')).toHaveAttribute('data-open', 'false');
+
+    act(() => useArrivalStore.getState().end());
+    expect(screen.getByTestId('joyride')).toBeInTheDocument();
+    expect(screen.getByTestId('welcome-modal')).toHaveAttribute('data-open', 'true');
+  });
+
+  it('starts the tour of the demo only once a landing could have begun', async () => {
+    vi.useFakeTimers();
+    enterDemo.mockResolvedValue(true);
+    render(
+      <OnboardingProvider>
+        <span />
+      </OnboardingProvider>,
+    );
+    fireEvent.click(screen.getByTestId('welcome-modal'));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    expect(enterDemo).toHaveBeenCalled();
+    expect(onboardingState.startTour).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(onboardingState.startTour).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 });
 

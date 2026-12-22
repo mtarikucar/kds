@@ -6,6 +6,7 @@ import { TourTooltip } from './TourTooltip';
 import { TOUR_STYLES } from './constants';
 import { TourStep } from './tours/types';
 import { useEnterDemo } from '../demo/useDemo';
+import { canFly, useArrivalStore } from '../arrival/arrivalStore';
 
 interface OnboardingContextValue {
   isWelcomeModalOpen: boolean;
@@ -57,6 +58,8 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   } = useOnboarding();
 
   const { enterDemo } = useEnterDemo();
+  // Nothing opens over the landing at the venue; it waits for the ground.
+  const flying = useArrivalStore((s) => !!s.flight);
 
   // New-user CTA: switch into the seeded demo restaurant, then auto-run the
   // guided tour so the system introduces itself on real data. Marking the
@@ -65,7 +68,8 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   const exploreDemo = useCallback(async () => {
     closeWelcomeModal();
     const ok = await enterDemo();
-    if (ok) startTour();
+    // The landing starts as soon as the demo's branches are known.
+    if (ok) setTimeout(startTour, canFly() ? 1500 : 0);
   }, [closeWelcomeModal, enterDemo, startTour]);
 
   const contextValue: OnboardingContextValue = {
@@ -89,7 +93,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
       {/* Welcome Modal */}
       <WelcomeModal
-        isOpen={isWelcomeModalOpen}
+        isOpen={isWelcomeModalOpen && !flying}
         onClose={closeWelcomeModal}
         onStartTour={startTour}
         onSkip={skipTour}
@@ -97,7 +101,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       />
 
       {/* Joyride Tour */}
-      {isTourRunning && steps.length > 0 && (
+      {isTourRunning && !flying && steps.length > 0 && (
         <Joyride
           key={`tour-${tourId}-${isTourRunning}-${retryNonce}`}
           callback={handleJoyrideCallback}

@@ -17,47 +17,7 @@ import { useListBridges } from '../bridges/bridgesApi';
  */
 export default function SetupChecklist() {
   const { t } = useTranslation('common');
-  const { data: ents } = useGetMyEntitlements();
-  const { data: branches = [] } = useListBranches();
-  const { data: devices = [] } = useListDevices();
-  const { data: bridges = [] } = useListBridges();
-
-  const items = [
-    {
-      key: 'branch',
-      label: t('hummytummy.setupChecklist.items.branch'),
-      done: branches.length > 0,
-      link: { to: '/admin/branches', label: t('navigation.branches') },
-    },
-    {
-      key: 'kds',
-      label: t('hummytummy.setupChecklist.items.kds'),
-      done: devices.some((d) => d.kind === 'kds_screen' && d.status !== 'unprovisioned'),
-      link: { to: '/admin/branches', label: t('navigation.branches') },
-      skip: !(ents?.features['feature.kdsIntegration']),
-    },
-    {
-      key: 'tablet',
-      label: t('hummytummy.setupChecklist.items.tablet'),
-      done: devices.some((d) => d.kind === 'tablet_waiter' && d.status !== 'unprovisioned'),
-      link: { to: '/admin/branches', label: t('navigation.branches') },
-    },
-    {
-      key: 'bridge',
-      label: t('hummytummy.setupChecklist.items.bridge'),
-      done: bridges.some((b) => b.status === 'online'),
-      link: { to: '/admin/branches', label: t('navigation.branches') },
-      skip:
-        !devices.some((d) => ['yazarkasa', 'receipt_printer', 'kitchen_printer', 'pos_terminal'].includes(d.kind)),
-    },
-    {
-      key: 'fiscal',
-      label: t('hummytummy.setupChecklist.items.fiscal'),
-      done: (ents?.integrations['integration.fiscal'] ?? []).length > 0,
-      link: { to: '/admin/store?tab=addons&kind=integration', label: t('navigation.marketplace') },
-    },
-  ].filter((i) => !i.skip);
-
+  const items = useSetupItems();
   const remaining = items.filter((i) => !i.done);
   if (remaining.length === 0 || items.length === 0) return null;
 
@@ -101,4 +61,49 @@ export default function SetupChecklist() {
       </ul>
     </section>
   );
+}
+
+/** What a grown restaurant still has to connect. */
+export function useSetupItems() {
+  const { t } = useTranslation('common');
+  const { data: ents } = useGetMyEntitlements();
+  const { data: branches = [] } = useListBranches();
+  const { data: devices = [] } = useListDevices();
+  const { data: bridges = [] } = useListBridges();
+
+  return [
+    {
+      key: 'branch',
+      label: t('hummytummy.setupChecklist.items.branch'),
+      done: branches.length > 0,
+      link: { to: '/admin/branches', label: t('navigation.branches') },
+    },
+    {
+      key: 'kds',
+      label: t('hummytummy.setupChecklist.items.kds'),
+      done: devices.some((d) => d.kind === 'kds_screen' && d.status !== 'unprovisioned'),
+      link: { to: '/admin/branches', label: t('navigation.branches') },
+      skip: !(ents?.features['feature.kdsIntegration']),
+    },
+    {
+      key: 'tablet',
+      label: t('hummytummy.setupChecklist.items.tablet'),
+      done: devices.some((d) => d.kind === 'tablet_waiter' && d.status !== 'unprovisioned'),
+      link: { to: '/admin/branches', label: t('navigation.branches') },
+    },
+    {
+      key: 'bridge',
+      label: t('hummytummy.setupChecklist.items.bridge'),
+      done: bridges.some((b) => b.status === 'online'),
+      link: { to: '/admin/branches', label: t('navigation.branches') },
+      skip:
+        !devices.some((d) => ['yazarkasa', 'receipt_printer', 'kitchen_printer', 'pos_terminal'].includes(d.kind)),
+    },
+    {
+      key: 'fiscal',
+      label: t('hummytummy.setupChecklist.items.fiscal'),
+      done: (ents?.integrations['integration.fiscal'] ?? []).length > 0,
+      link: { to: '/admin/store?tab=addons&kind=integration', label: t('navigation.marketplace') },
+    },
+  ].filter((i) => !i.skip);
 }

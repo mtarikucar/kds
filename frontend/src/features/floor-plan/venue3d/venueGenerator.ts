@@ -297,6 +297,64 @@ function serviceDepth(depth: number): number {
   return depth < 5 ? 1.4 : Math.min(3.2, Math.max(1.4, depth * 0.24));
 }
 
+/**
+ * Outer walls of a zone with its street door and windows. Outdoor areas get a
+ * parapet instead of a full wall. No windows beside the `service` strip along
+ * the back, nor behind the stairs in `block`.
+ */
+export function perimeter(
+  { kind, level, width: W, depth: D }: Pick<FloorSpec, 'kind' | 'level' | 'width' | 'depth'>,
+  service = 0,
+  block: Rect | null = null,
+): VenueElement[] {
+  const outdoor = kind === FloorZoneKind.OUTDOOR;
+  const elements: VenueElement[] = [];
+  const wall = (r: Rect) =>
+    elements.push(
+      element(FloorElementType.WALL, r, {
+        style: outdoor ? { fill: '#94a3b8', height: 0.9 } : { fill: '#475569' },
+      }),
+    );
+  wall({ x: 0, y: 0, w: W, h: WALL });
+  wall({ x: 0, y: D - WALL, w: W, h: WALL });
+  wall({ x: 0, y: 0, w: WALL, h: D });
+  wall({ x: W - WALL, y: 0, w: WALL, h: D });
+
+  const openingAt = (type: FloorElementType, r: Rect) =>
+    elements.push(
+      element(type, r, {
+        zIndex: 1,
+        style: { fill: type === FloorElementType.DOOR ? '#a16207' : '#7dd3fc' },
+      }),
+    );
+
+  // A street door only makes sense on the ground floor.
+  const hasDoor = level === 0;
+  const doorW = W < 5 ? 1 : 1.4;
+  const doorX = (W - doorW) / 2;
+  if (hasDoor) openingAt(FloorElementType.DOOR, { x: doorX, y: D - WALL, w: doorW, h: WALL });
+
+  if (!outdoor && level >= 0) {
+    const front: [number, number][] = hasDoor
+      ? [[WALL + 0.3, doorX - 0.3], [doorX + doorW + 0.3, W - WALL - 0.3]]
+      : [[WALL + 0.3, W - WALL - 0.3]];
+    for (const [a, b] of front) {
+      for (const x of openings(a, b, 1.6, 0.6)) {
+        openingAt(FloorElementType.WINDOW, { x, y: D - WALL, w: 1.6, h: WALL });
+      }
+    }
+    const sideFrom = service ? service + 0.3 : 0.6;
+    const leftFrom = block ? Math.max(sideFrom, block.y + block.h + 0.3) : sideFrom;
+    for (const y of openings(leftFrom, D - 0.6, 1.4, 1)) {
+      openingAt(FloorElementType.WINDOW, { x: 0, y, w: WALL, h: 1.4 });
+    }
+    for (const y of openings(sideFrom, D - 0.6, 1.4, 1)) {
+      openingAt(FloorElementType.WINDOW, { x: W - WALL, y, w: WALL, h: 1.4 });
+    }
+  }
+  return elements;
+}
+
 export function generateVenue(spec: VenueSpec): GeneratedVenue {
   const tpl = TEMPLATES[spec.template];
   const theme = { ...tpl.theme, ...spec.theme };
@@ -332,52 +390,7 @@ export function generateVenue(spec: VenueSpec): GeneratedVenue {
     seenLevels.add(f.level);
     const block = isMain ? stairs : null;
     const service = f === serviceFloor && tpl.bar + tpl.kitchen > 0;
-    const elements: VenueElement[] = [];
-
-    // Perimeter. Outdoor areas get a parapet instead of a full wall.
-    const wall = (r: Rect) =>
-      elements.push(
-        element(FloorElementType.WALL, r, {
-          style: outdoor ? { fill: '#94a3b8', height: 0.9 } : { fill: '#475569' },
-        }),
-      );
-    wall({ x: 0, y: 0, w: W, h: WALL });
-    wall({ x: 0, y: D - WALL, w: W, h: WALL });
-    wall({ x: 0, y: 0, w: WALL, h: D });
-    wall({ x: W - WALL, y: 0, w: WALL, h: D });
-
-    const openingAt = (type: FloorElementType, r: Rect) =>
-      elements.push(
-        element(type, r, {
-          zIndex: 1,
-          style: { fill: type === FloorElementType.DOOR ? '#a16207' : '#7dd3fc' },
-        }),
-      );
-
-    // A street door only makes sense on the ground floor.
-    const hasDoor = f.level === 0;
-    const doorW = W < 5 ? 1 : 1.4;
-    const doorX = (W - doorW) / 2;
-    if (hasDoor) openingAt(FloorElementType.DOOR, { x: doorX, y: D - WALL, w: doorW, h: WALL });
-
-    if (!outdoor && f.level >= 0) {
-      const front: [number, number][] = hasDoor
-        ? [[WALL + 0.3, doorX - 0.3], [doorX + doorW + 0.3, W - WALL - 0.3]]
-        : [[WALL + 0.3, W - WALL - 0.3]];
-      for (const [a, b] of front) {
-        for (const x of openings(a, b, 1.6, 0.6)) {
-          openingAt(FloorElementType.WINDOW, { x, y: D - WALL, w: 1.6, h: WALL });
-        }
-      }
-      const sideFrom = service ? serviceDepth(D) + 0.3 : 0.6;
-      const leftFrom = block ? Math.max(sideFrom, block.y + block.h + 0.3) : sideFrom;
-      for (const y of openings(leftFrom, D - 0.6, 1.4, 1)) {
-        openingAt(FloorElementType.WINDOW, { x: 0, y, w: WALL, h: 1.4 });
-      }
-      for (const y of openings(sideFrom, D - 0.6, 1.4, 1)) {
-        openingAt(FloorElementType.WINDOW, { x: W - WALL, y, w: WALL, h: 1.4 });
-      }
-    }
+    const elements = perimeter(f, service ? serviceDepth(D) : 0, block);
 
     // Counter and kitchen along the back wall.
     let top = WALL + SIDE_MARGIN;

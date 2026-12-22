@@ -90,7 +90,7 @@ const Layout = () => {
             </ProfileCompletionGate>
             {import.meta.env.VITE_APP_VERSION && (
               <div
-                className="fixed bottom-4 right-4 text-xs bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/60 z-10 cursor-help hover:shadow-md transition-all duration-200"
+                className="hidden md:block fixed bottom-4 right-4 text-xs bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/60 z-10 cursor-help hover:shadow-md transition-all duration-200"
                 title={`Version: ${import.meta.env.VITE_APP_VERSION}\nCommit: ${import.meta.env.VITE_COMMIT_SHA || 'N/A'}\nBuilt: ${import.meta.env.VITE_BUILD_TIME ? new Date(import.meta.env.VITE_BUILD_TIME).toLocaleString() : 'N/A'}`}
               >
                 <div className="text-slate-600 font-medium">

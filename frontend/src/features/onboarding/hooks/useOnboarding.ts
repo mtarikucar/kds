@@ -154,8 +154,11 @@ export function useOnboarding(): UseOnboardingReturn {
   // on the account doesn't flash the modal before hydration lands.
   const onboardingHydrated = !enableServerSync || serverOnboarding !== undefined;
 
+  // Not in the demo: the restaurant at work is the welcome there, and its
+  // banner offers the tour.
   const shouldShowWelcome =
     !!user &&
+    !demoMode &&
     onboardingHydrated &&
     !onboarding.hasSeenWelcome &&
     !onboarding.skipAllTours &&

@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
+import { DEMO_BRANCHES } from './demo-restaurant';
 import { DemoService } from './demo.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PlanProjectorService } from '../entitlements/plan-projector.service';
@@ -20,7 +22,9 @@ import {
  *  - ensureDemoTenant SHORT-CIRCUITS when the demo admin already exists (no
  *    re-seed, so concurrent demo-session requests don't duplicate the tenant).
  *  - a cold ensureDemoTenant seeds the full showcase (plan/tenant/branch/
- *    subscription/admin + menu/tables/orders).
+ *    subscription/admin + menu, and the restaurant of demo-restaurant.ts).
+ *  - whoever walks in finds a restaurant at work: a bare or stale one is put
+ *    back first, one in use is left alone.
  *  - resetDemoData is a no-op before the demo exists (lazy seed contract).
  */
 describe('DemoService', () => {
@@ -49,6 +53,10 @@ describe('DemoService', () => {
     // only the tests that care about repair have to arrange it.
     (prisma.marketplaceAddOn.findMany as jest.Mock).mockResolvedValue([]);
     (prisma.tenantAddOn.findMany as jest.Mock).mockResolvedValue([]);
+    // The same goes for the restaurant: drawn, and busy a moment ago.
+    (prisma.floorElement.count as jest.Mock).mockResolvedValue(20);
+    (prisma.branch.count as jest.Mock).mockResolvedValue(DEMO_BRANCHES.length);
+    (prisma.order.findFirst as jest.Mock).mockResolvedValue({ updatedAt: new Date() });
     // resetDemoData now runs under a Postgres advisory lock (multi-replica
     // guard). Grant it by default so the body runs; a dedicated test overrides
     // this to assert the lock actually gates the destructive wipe.
@@ -79,7 +87,7 @@ describe('DemoService', () => {
   });
 
   it('seeds the full demo on a cold start (plan, tenant, branch, sub, admin, content)', async () => {
-    (prisma.user.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.user.findFirst as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue({ id: 'admin-demo' });
     (prisma.subscriptionPlan.upsert as jest.Mock).mockResolvedValue({ id: 'plan-demo' });
     (prisma.tenant.upsert as jest.Mock).mockResolvedValue({
       id: 'tenant-demo',
@@ -107,11 +115,15 @@ describe('DemoService', () => {
     (prisma.product.create as jest.Mock).mockImplementation(() =>
       Promise.resolve({ id: `prod-${prod++}`, price: 100, name: `p${prod}` }),
     );
-    let tbl = 0;
-    (prisma.table.create as jest.Mock).mockImplementation(() =>
-      Promise.resolve({ id: `tbl-${tbl++}`, number: String(tbl) }),
-    );
-    (prisma.order.create as jest.Mock).mockResolvedValue({ id: 'order-demo' });
+    (prisma.floorElement.count as jest.Mock).mockResolvedValue(0);
+    (prisma.order.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.tenant.findFirst as jest.Mock).mockResolvedValue({ id: 'tenant-demo' });
+    (prisma.product.findMany as jest.Mock).mockResolvedValue([
+      { id: 'prod-0', price: 245 },
+      { id: 'prod-1', price: 35 },
+    ]);
+    (prisma.floorZone.create as jest.Mock).mockResolvedValue({ id: 'zone-demo' });
+    (prisma.table.upsert as jest.Mock).mockResolvedValue({ id: 'table-demo' });
 
     const admin = await service.ensureDemoTenant();
 
@@ -120,6 +132,10 @@ describe('DemoService', () => {
     const planArgs = (prisma.subscriptionPlan.upsert as jest.Mock).mock.calls[0][0];
     expect(planArgs.create.isActive).toBe(false);
     expect(planArgs.create.isPublic).toBe(false);
+    // Prisma refuses a row that names a column the table does not have, and
+    // then the demo cannot open on a new database at all.
+    const columns = Object.keys(Prisma.SubscriptionPlanScalarFieldEnum);
+    expect(Object.keys(planArgs.create).filter((k) => !columns.includes(k))).toEqual([]);
     // Drift fix (DRIFT-4): aiContentGeneration must be granted AND the AI
     // quota must be discoverable (non-zero) — pre-fix the flag was true but
     // the schema-default 0 quota silently blocked the AI menu studio.
@@ -138,6 +154,8 @@ describe('DemoService', () => {
       .create.featureOverrides;
     for (const paid of [
       "license",
+      // Without it every visitor reads "your trial has ended".
+      "coreAccess",
       "advancedReports",
       "inventoryTracking",
       "reservationSystem",
@@ -167,14 +185,20 @@ describe('DemoService', () => {
     expect(tenantArgs.create.countryCode).toBe('TR');
     expect(tenantArgs.create.currency).toBe('TRY');
     expect(prisma.tenant.upsert).toHaveBeenCalledTimes(1);
-    expect(prisma.branch.upsert).toHaveBeenCalledTimes(1);
+    // Once for the main branch, then each branch with its place on the map.
+    expect(prisma.branch.upsert).toHaveBeenCalledTimes(1 + DEMO_BRANCHES.length);
     expect(prisma.user.upsert).toHaveBeenCalledTimes(1);
     expect(prisma.subscription.create).toHaveBeenCalledTimes(1);
     // Showcase content seeded.
     expect((prisma.category.create as jest.Mock).mock.calls.length).toBeGreaterThan(0);
     expect((prisma.product.create as jest.Mock).mock.calls.length).toBeGreaterThan(0);
-    expect((prisma.table.create as jest.Mock).mock.calls.length).toBe(8);
-    expect((prisma.order.create as jest.Mock).mock.calls.length).toBe(6);
+    const zones = DEMO_BRANCHES.flatMap((b) => b.zones);
+    expect(prisma.floorZone.create).toHaveBeenCalledTimes(zones.length);
+    expect(prisma.table.upsert).toHaveBeenCalledTimes(zones.flatMap((z) => z.tables).length);
+    expect(prisma.order.createMany).toHaveBeenCalledTimes(1);
+    // The grants were written with the tenant: nothing is stale and, without a
+    // catalog, nothing is comped, yet they have to reach the engine.
+    expect(projector.projectTenant).toHaveBeenCalledWith('tenant-demo');
   });
 
   it('self-heals a partial prior seed without re-creating the tenant or content', async () => {
@@ -206,8 +230,53 @@ describe('DemoService', () => {
     // Tenant upsert is a no-op (existing) — no second subscription, no dup menu.
     expect(prisma.subscription.create).not.toHaveBeenCalled();
     expect(prisma.category.create).not.toHaveBeenCalled();
-    expect(prisma.table.create).not.toHaveBeenCalled();
-    expect(prisma.order.create).not.toHaveBeenCalled();
+    expect(prisma.floorZone.create).not.toHaveBeenCalled();
+    expect(prisma.order.createMany).not.toHaveBeenCalled();
+  });
+
+  describe('the restaurant a visitor walks into', () => {
+    beforeEach(() => {
+      (prisma.user.findFirst as jest.Mock).mockResolvedValue({ id: 'demo-admin', tenantId: 'demo-tenant' });
+      (prisma.tenant.findFirst as jest.Mock).mockResolvedValue({ id: 'demo-tenant' });
+      (prisma.product.findMany as jest.Mock).mockResolvedValue([{ id: 'p', price: 100 }]);
+      (prisma.branch.upsert as jest.Mock).mockResolvedValue({ id: 'branch' });
+      (prisma.floorZone.create as jest.Mock).mockResolvedValue({ id: 'zone' });
+      (prisma.table.upsert as jest.Mock).mockResolvedValue({ id: 'table' });
+    });
+
+    it('is left alone while somebody is using it', async () => {
+      await service.ensureDemoTenant();
+      expect(prisma.order.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.floorZone.create).not.toHaveBeenCalled();
+    });
+
+    it('is put back when nothing has happened for a while', async () => {
+      (prisma.order.findFirst as jest.Mock).mockResolvedValue({ updatedAt: new Date(Date.now() - 61 * 60_000) });
+      await service.ensureDemoTenant();
+      expect(prisma.order.deleteMany).toHaveBeenCalled();
+      expect(prisma.order.createMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('is put back when it has no plan, as every demo had before', async () => {
+      (prisma.floorElement.count as jest.Mock).mockResolvedValue(0);
+      await service.ensureDemoTenant();
+      expect(prisma.floorZone.create).toHaveBeenCalled();
+    });
+
+    it('is put back when a branch is missing, busy or not', async () => {
+      (prisma.branch.count as jest.Mock).mockResolvedValue(1);
+      await service.ensureDemoTenant();
+      expect(prisma.branch.upsert).toHaveBeenCalledTimes(DEMO_BRANCHES.length);
+      expect(prisma.floorZone.create).toHaveBeenCalled();
+    });
+
+    it('opens anyway when putting it back fails', async () => {
+      const error = jest.spyOn(service['logger'], 'error').mockImplementation(() => undefined);
+      (prisma.floorElement.count as jest.Mock).mockResolvedValue(0);
+      (prisma.floorZone.create as jest.Mock).mockRejectedValue(new Error('timed out'));
+      await expect(service.ensureDemoTenant()).resolves.toMatchObject({ id: 'demo-admin' });
+      expect(error).toHaveBeenCalled();
+    });
   });
 
   it('resetDemoData is a no-op before the demo tenant exists', async () => {
