@@ -3,15 +3,15 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { FloorZoneKind, type FloorZone } from '../../../types';
+import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
 import { useArrivalStore } from '../../arrival/arrivalStore';
-import { arrangeStudio, arrangeVenue, type Arrangement } from './arrange';
+import { arrangeStudio, arrangeVenue, type Arrangement, type ShownZone } from './arrange';
 import { doorwayInto, placeZones, type PlacedZone } from './building';
 import { City, PAVEMENT } from './city';
 import { eveningAt } from './daylight';
 import { FrameMeter, judge, type Quality } from './frameMeter';
+import { frameVenue, type Edges, type Panels } from './framing';
 import { roomGlow } from './glow';
-import { fitDistance } from './venueModel';
 import { FOV, ZoneView, lightRooms, type Air, type TableEvents } from './ZoneView';
 
 /** The slice of drei's OrbitControls the camera rig drives. */
@@ -44,7 +44,9 @@ export interface Venue3DProps extends TableEvents {
   /** Light of the living venue; `auto` follows the clock. */
   dayTime?: DayTime;
   /** Pixels at the edges that are covered by something else. */
-  inset?: { top?: number; right?: number; bottom?: number; left?: number };
+  inset?: Partial<Edges>;
+  /** Panels in the top corners: the venue keeps clear of them. */
+  panels?: Panels;
   /** Called when the graphics context is lost and the view cannot go on. */
   onFail?: () => void;
   /** Called when even the light version crawls on this device. */
@@ -233,34 +235,46 @@ interface Move {
 interface RigProps {
   center: THREE.Vector3;
   size: THREE.Vector3;
+  /** From the centre. */
+  tables: THREE.Vector3[];
   viewKey: string;
   direction: THREE.Vector3;
   alive: boolean;
   calm: boolean;
-  inset: Required<NonNullable<Venue3DProps['inset']>>;
+  inset: Edges;
+  panels?: Panels;
   /** Table to step up to; leaving it brings the old view back. */
   close: { key: string; at: THREE.Vector3 } | null;
   air: Air;
 }
 
 /** Frames the shown zones whenever they, or the shape of the view, change. */
-function CameraRig({ center, size, viewKey, direction, alive, calm, inset, close, air }: RigProps) {
+function CameraRig({ center, size, tables, viewKey, direction, alive, calm, inset, panels, close, air }: RigProps) {
   const { camera, controls, size: view, invalidate } = useThree();
   const orbit = controls as unknown as OrbitLike | null;
   const move = useRef<Move | null>(null);
   const first = useRef(true);
+  const held = useRef(false);
   const touched = useRef(0);
   const home = useRef<{ eye: THREE.Vector3; aim: THREE.Vector3 } | null>(null);
 
-  const w = Math.max(1, view.width - inset.left - inset.right);
-  const h = Math.max(1, view.height - inset.top - inset.bottom);
+  const framing = frameVenue({ size, tables, direction }, { width: view.width, height: view.height, fov: FOV }, inset, alive ? 0.98 : 1.06, panels);
   // Things on top of the picture push the venue into the part that is free.
-  useEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    cam.setViewOffset(view.width, view.height, (inset.right - inset.left) / 2, (inset.bottom - inset.top) / 2, view.width, view.height);
-    invalidate();
-    return () => cam.clearViewOffset();
-  }, [camera, view.width, view.height, inset.left, inset.right, inset.top, inset.bottom, invalidate]);
+  const offset = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => invalidate(), [framing.x, framing.y, view.width, view.height, invalidate]);
+  useEffect(() => () => (camera as THREE.PerspectiveCamera).clearViewOffset(), [camera]);
+  useFrame((_, delta) => {
+    const now = (offset.current ??= { x: framing.x, y: framing.y });
+    const k = alive && !calm ? 1 - Math.exp(-4 * Math.min(delta, 0.05)) : 1;
+    for (const axis of ['x', 'y'] as const) {
+      const rest = framing[axis] - now[axis];
+      now[axis] = Math.abs(rest) < 0.3 ? framing[axis] : now[axis] + rest * k;
+    }
+    (camera as THREE.PerspectiveCamera).setViewOffset(view.width, view.height, -now.x, -now.y, view.width, view.height);
+    if (!orbit) return;
+    const metresPerPixel = (2 * camera.position.distanceTo(orbit.target) * Math.tan((FOV * Math.PI) / 360)) / view.height;
+    air.far = metresPerPixel > (air.far ? 0.032 : 0.035);
+  }, -4);
 
   const go = (eye: THREE.Vector3, aim: THREE.Vector3, seconds: number) => {
     if (!orbit) return;
@@ -273,24 +287,33 @@ function CameraRig({ center, size, viewKey, direction, alive, calm, inset, close
     invalidate();
   };
 
-  const shape = `${(w / h).toFixed(2)}:${(h / view.height).toFixed(2)}`;
+  /** Where the camera stands to see everything there is to see. */
+  const post = () => direction.clone().setLength(framing.distance).add(center);
+
+  useEffect(() => {
+    // A panel that grew takes room from the picture; a camera in hand stays put.
+    if (!orbit || first.current || held.current || home.current) return;
+    const rest = move.current ? (1 - move.current.t) * move.current.seconds : 0;
+    orbit.maxDistance = framing.distance * 2.2;
+    go(post(), center.clone(), Math.max(1.3, rest));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [framing.distance, orbit]);
+
+  const shape = [view.width / view.height, inset.top / view.height, inset.bottom / view.height, inset.left / view.width, inset.right / view.width]
+    .map((n) => n.toFixed(2)).join();
   useEffect(() => {
     if (!orbit) return;
-    // The free part of the picture sees less than the whole field of view.
-    const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) * (h / view.height)) * 360) / Math.PI;
-    const distance = fitDistance(size, direction, fov, w / h) * (alive ? 0.98 : 1.06);
-    const eye = direction.clone().normalize().multiplyScalar(distance).add(center);
-    orbit.maxDistance = distance * (alive ? 1.9 : 2.2);
+    orbit.maxDistance = framing.distance * 2.2;
     home.current = null;
-    if (!first.current) go(eye, center.clone(), alive ? 1.3 : 0.6);
+    held.current = false;
+    if (!first.current) go(post(), center.clone(), alive ? 1.3 : 0.6);
     else if (alive && !calm) {
       // Enter over the roofs, from the side, and settle in front of the venue.
-      camera.position.copy(eye).sub(center).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.75).multiplyScalar(2).add(center);
-      orbit.maxDistance = distance * 2.2;
+      camera.position.copy(post()).sub(center).applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.75).multiplyScalar(2).add(center);
       orbit.target.copy(center);
       orbit.update();
-      go(eye, center.clone(), 3.2);
-    } else go(eye, center.clone(), 0);
+      go(post(), center.clone(), 3.2);
+    } else go(post(), center.clone(), 0);
     first.current = false;
     // The key stands for centre and size; fresh vectors of equal value must not
     // throw the operator's own camera angle away.
@@ -318,6 +341,7 @@ function CameraRig({ center, size, viewKey, direction, alive, calm, inset, close
       // A hand on the picture wins over any flight.
       move.current = null;
       home.current = null;
+      held.current = true;
       touched.current = performance.now();
     };
     const release = () => (touched.current = performance.now());
@@ -470,15 +494,21 @@ function boundsOf(arrangement: Arrangement, alive: boolean): THREE.Box3 {
   return box;
 }
 
+/** A table at the height where its number floats. */
+function tableAt({ placed: p, y }: ShownZone, t: FloorPlanTable): THREE.Vector3 {
+  const k = p.zone.unitsPerMeter || 100;
+  return new THREE.Vector3(p.x + (t.posX + t.width / 2) / k, y + 1, p.y + (t.posY + t.height / 2) / k);
+}
+
 /** The 3D venue. Loaded on demand (three.js is heavy): use `Venue3D` instead. */
 export default function Venue3DCanvas({
-  zones, focusZoneId, focusLevel = null, alive = false, name, dayTime = 'auto', inset, onFail, onSlow, ...events
+  zones, focusZoneId, focusLevel = null, alive = false, name, dayTime = 'auto', inset, panels, onFail, onSlow, ...events
 }: Venue3DProps) {
   const [quality, setQuality] = useState<Quality>(deviceQuality);
   const [ready, setReady] = useState(false);
   const light = quality === 'light';
   const calm = useMemo(wantsCalm, []);
-  const air = useMemo<Air>(() => ({ evening: 0, time: 0, dt: 0 }), []);
+  const air = useMemo<Air>(() => ({ evening: 0, time: 0, dt: 0, far: false }), []);
   const placed = useMemo(() => placeZones(zones), [zones]);
   const arrangement = useMemo(
     () => (alive ? arrangeVenue(placed, { zoneId: focusZoneId, level: focusLevel }) : arrangeStudio(placed, focusZoneId)),
@@ -505,9 +535,7 @@ export default function Venue3DCanvas({
     for (const s of picked && alive ? shown : []) {
       if (s.mode === 'closed') continue;
       const table = s.placed.zone.tables.find((t) => t.id === picked);
-      if (!table) continue;
-      const k = s.placed.zone.unitsPerMeter || 100;
-      return { key: table.id, at: new THREE.Vector3(s.placed.x + (table.posX + table.width / 2) / k, s.y + 1, s.placed.y + (table.posY + table.height / 2) / k) };
+      if (table) return { key: table.id, at: tableAt(s, table) };
     }
     return null;
   }, [picked, alive, shown]);
@@ -575,11 +603,13 @@ export default function Venue3DCanvas({
       <CameraRig
         center={center}
         size={size}
+        tables={arrangement.framed.flatMap((s) => s.placed.zone.tables.map((t) => tableAt(s, t).sub(center)))}
         viewKey={viewKey}
         direction={alive && shown.every((s) => s.mode !== 'stacked') ? STREET_DIRECTION : STUDIO_DIRECTION}
         alive={alive}
         calm={calm}
         inset={edges}
+        panels={panels}
         close={close}
         air={air}
       />

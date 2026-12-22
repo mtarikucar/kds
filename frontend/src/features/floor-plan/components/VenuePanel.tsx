@@ -176,7 +176,7 @@ function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } 
                     >
                       <Icon className="w-[1.1rem] h-[1.1rem]" />
                       <strong>{t('floorPlan:panel.table', { number: a.tableNumber })}</strong>
-                      {t(`floorPlan:panel.calls.${a.kind}`)}
+                      <span className="group-data-[tight]/stage:sr-only">{t(`floorPlan:panel.calls.${a.kind}`)}</span>
                       <span className="opacity-75 tabular-nums">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
                     </button>
                   </li>

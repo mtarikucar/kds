@@ -76,18 +76,22 @@ export default function FloorCanvas({
   const bgImage = useBackgroundImage(zone.backgroundImageUrl);
 
   const { top = 0, right = 0, bottom = 0, left = 0 } = inset ?? {};
+  // A map to look at has to show the whole room, however little space it gets.
+  const least = editable ? ZOOM_MIN : ZOOM_MIN / 3;
+  // On a phone the plan is as wide as the screen: the zoom buttons go under it.
+  const under = !editable && width < 640 ? 44 : 0;
   const fitToView = useCallback(() => {
     const pad = 48;
     const w = width - left - right;
-    const h = height - top - bottom;
+    const h = height - top - bottom - under;
     const s = Math.min((w - pad) / zone.canvasWidth, (h - pad) / zone.canvasHeight, editable ? 1 : 1.6);
-    const ns = Math.max(ZOOM_MIN, s);
+    const ns = Math.max(least, s);
     setScale(ns);
     setPos({
       x: left + (w - zone.canvasWidth * ns) / 2,
       y: top + (h - zone.canvasHeight * ns) / 2,
     });
-  }, [width, height, zone.canvasWidth, zone.canvasHeight, editable, top, right, bottom, left]);
+  }, [width, height, zone.canvasWidth, zone.canvasHeight, editable, least, under, top, right, bottom, left]);
 
   // Fit whenever the zone or viewport changes.
   useEffect(() => { fitToView(); }, [fitToView, zone.id]);
@@ -118,13 +122,13 @@ export default function FloorCanvas({
     const oldScale = scale;
     const mousePoint = { x: (pointer.x - pos.x) / oldScale, y: (pointer.y - pos.y) / oldScale };
     const direction = e.evt.deltaY > 0 ? 1 / ZOOM_STEP : ZOOM_STEP;
-    const newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, oldScale * direction));
+    const newScale = Math.min(ZOOM_MAX, Math.max(least, oldScale * direction));
     setScale(newScale);
     setPos({ x: pointer.x - mousePoint.x * newScale, y: pointer.y - mousePoint.y * newScale });
   };
 
   const zoomBy = (factor: number) => {
-    const newScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale * factor));
+    const newScale = Math.min(ZOOM_MAX, Math.max(least, scale * factor));
     // zoom around the viewport center
     const cx = width / 2;
     const cy = height / 2;
@@ -257,7 +261,7 @@ export default function FloorCanvas({
       </Stage>
 
       {/* zoom overlay; where nothing is edited, the version badge of the shell sits in that corner */}
-      <div className={`absolute right-3 flex gap-1.5 ${height < 480 ? '' : 'flex-col'}`} style={{ bottom: 12 + Math.max(bottom, editable ? 0 : 44) }}>
+      <div className={`absolute right-3 flex gap-1.5 ${under || height < 480 ? '' : 'flex-col'}`} style={{ bottom: 12 + Math.max(bottom, editable || under ? 0 : 44) }}>
         <button type="button" onClick={() => zoomBy(ZOOM_STEP)} className="w-9 h-9 rounded-lg bg-white shadow border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50" aria-label="zoom in">
           <ZoomIn className="w-4 h-4" />
         </button>

@@ -96,12 +96,12 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500/10 to-primary-500/5 ring-1 ring-primary-500/20 flex items-center justify-center flex-shrink-0">
               <User className="h-4 w-4 text-primary-600" />
             </div>
-            {/* Name + role only from lg up. At the md band the sidebar is
-                already docked (256px), so the header has ~460px to work with
-                and this block plus the logout label used to push the cluster
-                ~90px past the right edge — where the shell clips it and the
-                logout button becomes unclickable. */}
-            <div className="hidden lg:block">
+            {/* Name + role only from xl up. The sidebar is docked (256px) from md
+                on, so a tablet's header has 500-770px to work with, and this
+                block plus the logout label push the cluster past the right
+                edge, where the shell clips it and the logout button becomes
+                unclickable. */}
+            <div className="hidden xl:block">
               <p className="text-sm font-medium text-slate-900">
                 {user?.firstName} {user?.lastName}
               </p>
@@ -117,7 +117,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             size="sm"
             onClick={() => logout()}
             isLoading={isPending}
-            className="hidden lg:flex text-slate-600 hover:text-slate-900"
+            className="hidden xl:flex text-slate-600 hover:text-slate-900"
           >
             <LogOut className="h-4 w-4 mr-2" />
             {t('app.logout')}
@@ -129,7 +129,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             size="sm"
             onClick={() => logout()}
             isLoading={isPending}
-            className="lg:hidden p-2"
+            className="xl:hidden p-2"
             aria-label={t('app.logout')}
           >
             <LogOut className="h-4 w-4" />

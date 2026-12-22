@@ -32,6 +32,7 @@ import { useListBranches } from '../features/branches/branchesApi';
 import { useBranchScopeStore } from '../store/branchScopeStore';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useFormatCurrency } from '../hooks/useFormatCurrency';
+import { useFormatNumber } from '../hooks/useFormatNumber';
 import StageLoading from '../features/floor-plan/components/StageLoading';
 import { lazyWithReload } from '../utils/lazyWithReload';
 
@@ -278,6 +279,7 @@ function TodayKpiStrip({ compact = false }: { compact?: boolean }) {
 function TodayKpiStripInner({ compact, branchId }: { compact: boolean; branchId?: string }) {
   const { t } = useTranslation('common');
   const formatCurrency = useFormatCurrency();
+  const { formatPercent } = useFormatNumber();
   // Window = [today 00:00, tomorrow 00:00]; the comparison endpoint mirrors
   // the same span backwards, so "previous" is exactly yesterday.
   const now = new Date();
@@ -298,7 +300,7 @@ function TodayKpiStripInner({ compact, branchId }: { compact: boolean; branchId?
         <strong className="tabular-nums">{formatCurrency(sales?.totalSales ?? 0)}</strong>
         {trend && (
           <span className={`text-xs font-semibold tabular-nums ${trend.isPositive ? 'text-emerald-700' : 'text-red-700'}`} title={t('dashboard.vsYesterday')}>
-            {trend.isPositive ? '↑' : '↓'} %{trend.value}
+            {trend.isPositive ? '↑' : '↓'} {formatPercent(trend.value / 100)}
           </span>
         )}
       </p>
@@ -344,6 +346,7 @@ function KpiPill({
   trend?: { value: number; isPositive: boolean };
   vsLabel: string;
 }) {
+  const { formatPercent } = useFormatNumber();
   return (
     <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
       <Icon className="h-4 w-4 text-slate-700" />
@@ -357,7 +360,7 @@ function KpiPill({
                 trend.isPositive ? 'text-green-600' : 'text-red-600'
               }`}
             >
-              {trend.isPositive ? '↑' : '↓'} %{trend.value} {vsLabel}
+              {trend.isPositive ? '↑' : '↓'} {formatPercent(trend.value / 100)} {vsLabel}
             </span>
           )}
         </div>

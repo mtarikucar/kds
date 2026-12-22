@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STREET, Traffic, overlaps, planCity, type Rect } from './cityPlan';
+import { randomFrom } from '../surfacePaint';
+import { STREET, Traffic, overlaps, passerAt, planCity, planPassers, type Rect } from './cityPlan';
 
 const venues: Record<string, Rect> = {
   kiosk: { x0: 0, z0: 0, x1: 4, z1: 3 },
@@ -73,5 +74,38 @@ describe('Traffic', () => {
       seen.add(`${traffic.green(0)}/${traffic.green(1)}`);
     }
     expect(seen).toEqual(new Set(['true/false', 'false/true', 'false/false']));
+  });
+});
+
+describe('people passing by', () => {
+  for (const [name, foot] of Object.entries(venues)) {
+    it(`walk round each other, the trees, the houses and the venue: ${name}`, () => {
+      const plan = planCity(foot);
+      const people = planPassers(plan.strolls, 48, randomFrom(3));
+      expect(people).toHaveLength(48);
+      const posts = [...plan.trees, ...plan.lamps];
+      const solid = [...plan.buildings, foot].map((b) => ({ x0: b.x0 - 0.25, x1: b.x1 + 0.25, z0: b.z0 - 0.25, z1: b.z1 + 0.25 }));
+      let nearest = Infinity;
+      let post = Infinity;
+      for (let time = 0; time < 300; time += 0.7) {
+        const now = people.map((p) => passerAt(p, time));
+        now.forEach((a, i) => {
+          for (const b of now.slice(i + 1)) nearest = Math.min(nearest, Math.hypot(a.x - b.x, a.z - b.z));
+          for (const t of posts) post = Math.min(post, Math.hypot(a.x - t.x, a.z - t.z));
+          expect(solid.some((b) => a.x > b.x0 && a.x < b.x1 && a.z > b.z0 && a.z < b.z1)).toBe(false);
+        });
+      }
+      expect(nearest).toBeGreaterThan(0.7);
+      expect(post).toBeGreaterThan(0.55);
+    });
+  }
+
+  it('move at a walking pace, without a jump at the corners', () => {
+    const [p] = planPassers(planCity(venues['hall and garden']).strolls, 1, randomFrom(3));
+    for (let time = 0; time < 200; time += 0.05) {
+      const [a, b] = [passerAt(p, time), passerAt(p, time + 0.05)];
+      expect(Math.hypot(b.x - a.x, b.z - a.z) / 0.05).toBeLessThan(1.75);
+      expect(b.walked - a.walked).toBeGreaterThan(0.03);
+    }
   });
 });

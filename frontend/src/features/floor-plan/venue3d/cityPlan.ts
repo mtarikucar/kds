@@ -47,8 +47,14 @@ export interface CityPlan {
   /** Middle lines of the streets, for the markings. */
   streets: { x: number; z: number; length: number; alongX: boolean }[];
   zebras: { x: number; z: number; alongX: boolean }[];
-  /** Closed walks round a block for people passing by. */
-  strolls: Spot[][];
+  strolls: Stroll[];
+}
+
+/** A closed walk round a block. Everybody on it goes the same way. */
+export interface Stroll {
+  way: Spot[];
+  /** Round the block the venue stands on. */
+  own: boolean;
 }
 
 export const STREET = 9;
@@ -59,6 +65,11 @@ export const CAR_TONES = ['#f4efe8', '#c8502e', '#2f4858', '#8a8f98', '#e7c27d',
 const WALLS = ['#f1cba6', '#e9b792', '#f4dcb8', '#dfa27c', '#eac6a5', '#f2d1b0', '#cc8670', '#f2dec3', '#db946f', '#bd705b', '#e8c98f', '#a9c2b6'];
 
 const grow = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, z0: r.z0 - m, x1: r.x1 + m, z1: r.z1 + m });
+/** Round a block, `cut` metres short of each corner. */
+const round = (r: Rect, cut: number): Spot[] => [
+  [r.x0 + cut, r.z1], [r.x1 - cut, r.z1], [r.x1, r.z1 - cut], [r.x1, r.z0 + cut],
+  [r.x1 - cut, r.z0], [r.x0 + cut, r.z0], [r.x0, r.z0 + cut], [r.x0, r.z1 - cut], [r.x0 + cut, r.z1],
+];
 export const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
 
 /** Cuts [from, to] into pieces of roughly `size`. */
@@ -149,8 +160,8 @@ export function planCity(foot: Rect, seed = 5): CityPlan {
       if (far < 60) {
         for (const x of [edge.x0 + 0.6, edge.x1 - 0.6]) for (const z of [edge.z0 + 0.6, edge.z1 - 0.6]) plan.lamps.push({ x, z });
         if (edge.x1 - edge.x0 > 30) plan.lamps.push({ x: (edge.x0 + edge.x1) / 2 + 3.4, z: edge.z1 });
-        const walk = grow(area, -2);
-        plan.strolls.push([[walk.x0, walk.z1], [walk.x1, walk.z1], [walk.x1, walk.z0], [walk.x0, walk.z0], [walk.x0, walk.z1]]);
+        // One way along the street trees, the other way along the houses.
+        plan.strolls.push({ way: round(grow(area, -1.6), 0.9), own }, { way: round(grow(area, -2.45), 0.5).reverse(), own });
       }
     });
   });
@@ -236,4 +247,49 @@ export class Traffic {
       car.at = (car.at + car.speed * dt) % lane.length;
     }
   }
+}
+
+export interface Passer {
+  way: Spot[];
+  /** Distance from the start of the way to each of its points. */
+  marks: number[];
+  start: number;
+  pace: number;
+  mood: number;
+}
+
+/**
+ * People passing by. All those on one walk keep one pace, give or take a step,
+ * so nobody walks through anybody.
+ */
+export function planPassers(strolls: Stroll[], count: number, random: () => number): Passer[] {
+  const own = strolls.filter((s) => s.own);
+  const crowd = new Map<Stroll, number>();
+  for (let i = 0; i < count; i++) {
+    // Every other one on the pavement of the venue.
+    const s = i % 2 === 0 ? own[(i / 2) % own.length] : strolls[Math.floor(random() * strolls.length)];
+    crowd.set(s, (crowd.get(s) ?? 0) + 1);
+  }
+  return [...crowd].flatMap(([{ way }, n]) => {
+    const marks = [0];
+    for (let k = 1; k < way.length; k++) marks.push(marks[k - 1] + Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]));
+    const total = marks[marks.length - 1];
+    const pace = 1.1 + random() * 0.3;
+    const first = random() * total;
+    return Array.from({ length: n }, (_, i): Passer => ({
+      way, marks, pace, start: first + ((i + random() * 0.5) * total) / n, mood: random() * 6,
+    }));
+  });
+}
+
+/** How far somebody has walked after `time` seconds, where that is, and where they are heading. */
+export function passerAt(p: Passer, time: number) {
+  const walked = p.start + p.pace * time + Math.sin(time * 0.5 + p.mood) * 0.6;
+  const total = p.marks[p.marks.length - 1];
+  const at = ((walked % total) + total) % total;
+  let k = 1;
+  while (k < p.marks.length - 1 && p.marks[k] < at) k++;
+  const [a, b] = [p.way[k - 1], p.way[k]];
+  const q = (at - p.marks[k - 1]) / (p.marks[k] - p.marks[k - 1]);
+  return { walked, x: a[0] + (b[0] - a[0]) * q, z: a[1] + (b[1] - a[1]) * q, heading: Math.atan2(b[0] - a[0], b[1] - a[1]) };
 }
