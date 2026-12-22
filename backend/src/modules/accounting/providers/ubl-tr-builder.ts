@@ -3,34 +3,39 @@ import { Prisma } from "@prisma/client";
 import { AccountingInvoiceData } from "../adapters/accounting-adapter.interface";
 
 /**
- * Shared UBL-TR 1.2 invoice XML builder. Extracted verbatim from
- * ForibaEfaturaAdapter so every e-belge integrator adapter (Foriba, Nilvera,
- * …) dispatches the SAME GİB-validated document: Decimal-precise totals
- * (kuruş-drift-free), EFATURA→TICARIFATURA / EARSIVFATURA profile selection,
- * withholding (tevkifat) support and seller/customer party blocks.
+ * Shared UBL-TR 1.2 invoice XML builder used by every e-belge integrator
+ * adapter (Foriba, Nilvera, NES …).
+ *
+ * The output follows the GİB UBL-TR 1.2.1 XSD (element order + mandatory
+ * elements) and the main Schematron party/ID rules. NES's test system
+ * rejected the previous version at the schema check (missing CopyIndicator,
+ * UBLExtensions, LineCountNumeric, Signature, PartyIdentification,
+ * PostalAddress city fields, TaxSubtotal …), so the structure below mirrors
+ * GİB's own sample invoices element for element. The adapter spec validates
+ * the shape; the full XSD was checked offline with xmllint.
+ *
+ * - Decimal-precise totals (kuruş-drift-free), only toFixed(2) at output.
+ * - EFATURA → TICARIFATURA, otherwise EARSIVFATURA.
+ * - KDV tevkifatı → InvoiceTypeCode TEVKIFAT + invoice- and line-level
+ *   WithholdingTaxTotal.
+ * - Parties: 10-digit id → VKN (+PartyName), 11-digit → TCKN (+Person).
+ *   An anonymous final consumer gets the GİB convention TCKN 11111111111.
+ * - Signing is left to the integrator (or the local signer). ExtensionContent carries
+ *   the same placeholder element as GİB's own sample invoices); the cac:Signature reference block is emitted
+ *   because the schema requires it.
  */
 export function generateUblTrXml(invoice: AccountingInvoiceData): string {
-  const uuid = crypto.randomUUID();
-  // Profile selection: e-Fatura (B2B) → TICARIFATURA, e-Arşiv (B2C) →
-  // EARSIVFATURA. Was hardcoded to TICARIFATURA, which GİB rejects for a
-  // final-consumer sale. Defaults to e-Arşiv when the type wasn't resolved.
+  const uuid = crypto.randomUUID().toUpperCase();
+  const cur = invoice.currency || "TRY";
   const profileId =
     invoice.eDocumentType === "EFATURA" ? "TICARIFATURA" : "EARSIVFATURA";
 
-  // UBL-TR rejects XML where header totals don't match the line items
-  // bit-for-bit. JS Number was accumulating rounding error across the
-  // reduce + per-line calculations, so the tax authority bounced random
-  // submissions back. Stay in Prisma.Decimal end-to-end and only call
-  // toFixed(2) at serialization time.
   const lineTotals = invoice.items.map((i) => {
     const qty = new Prisma.Decimal(i.quantity);
     const unit = new Prisma.Decimal(i.unitPrice);
     const rate = new Prisma.Decimal(i.taxRate);
     // Prefer the STORED net line subtotal/tax (already reconciled with the
-    // order total) over unitPrice×qty. Recomputing from a 2-dp unit price
-    // reintroduces kuruş drift so TaxExclusive+TaxTotal ≠ TaxInclusive and
-    // GİB rejects the document. Fall back to the computed values only when
-    // the caller didn't supply the stored figures.
+    // order total) over unitPrice×qty, which reintroduces kuruş drift.
     const lineExt =
       i.lineSubtotal != null
         ? new Prisma.Decimal(i.lineSubtotal)
@@ -42,164 +47,332 @@ export function generateUblTrXml(invoice: AccountingInvoiceData): string {
     return { lineExt, lineTax, rate, unit, qty, item: i };
   });
 
-  const totalExcTax = lineTotals.reduce<Prisma.Decimal>(
-    (s, l) => s.add(l.lineExt),
-    new Prisma.Decimal(0),
-  );
-  const totalTax = lineTotals.reduce<Prisma.Decimal>(
-    (s, l) => s.add(l.lineTax),
-    new Prisma.Decimal(0),
-  );
+  const zero = new Prisma.Decimal(0);
+  const totalExcTax = lineTotals.reduce((s, l) => s.add(l.lineExt), zero);
+  const totalTax = lineTotals.reduce((s, l) => s.add(l.lineTax), zero);
 
-  // KDV tevkifatı — when the buyer withholds part of the VAT, emit a
-  // WithholdingTaxTotal and reduce the payable by the withheld amount.
+  // Header TaxTotal needs one TaxSubtotal per KDV rate.
+  const byRate = new Map<
+    string,
+    { rate: Prisma.Decimal; base: Prisma.Decimal; tax: Prisma.Decimal }
+  >();
+  for (const l of lineTotals) {
+    const key = l.rate.toString();
+    const acc = byRate.get(key) ?? { rate: l.rate, base: zero, tax: zero };
+    acc.base = acc.base.add(l.lineExt);
+    acc.tax = acc.tax.add(l.lineTax);
+    byRate.set(key, acc);
+  }
+
+  // KDV tevkifatı — buyer withholds part of the VAT.
   const withheld =
     invoice.withholdingTaxAmount != null
       ? new Prisma.Decimal(invoice.withholdingTaxAmount)
-      : new Prisma.Decimal(0);
-  const payable = new Prisma.Decimal(invoice.totalAmount).sub(withheld);
-  const withholdingXml = withheld.gt(0)
-    ? `
-  <cac:WithholdingTaxTotal>
-  <cbc:TaxAmount currencyID="${invoice.currency}">${withheld.toFixed(2)}</cbc:TaxAmount>
-  <cac:TaxSubtotal>
-    <cbc:TaxAmount currencyID="${invoice.currency}">${withheld.toFixed(2)}</cbc:TaxAmount>
-    <cac:TaxCategory>
-      <cac:TaxScheme>
-        <cbc:Name>KDV Tevkifati</cbc:Name>
-        <cbc:TaxTypeCode>${escapeXml(invoice.withholdingCode || "")}</cbc:TaxTypeCode>
-      </cac:TaxScheme>
-    </cac:TaxCategory>
-  </cac:TaxSubtotal>
-  </cac:WithholdingTaxTotal>`
-    : "";
+      : zero;
+  const hasWithholding = withheld.gt(0) && totalTax.gt(0);
+  const withholdingPercent = hasWithholding
+    ? withheld.div(totalTax).mul(100).toDecimalPlaces(0)
+    : zero;
+  const withholdingCode = escapeXml(invoice.withholdingCode || "");
+  // Spread the withheld amount over the lines by their KDV share; the last
+  // line takes the remainder so the lines add up exactly.
+  const lineWithheld: Prisma.Decimal[] = [];
+  if (hasWithholding) {
+    let left = withheld;
+    lineTotals.forEach((l, idx) => {
+      const share =
+        idx === lineTotals.length - 1
+          ? left
+          : withheld.mul(l.lineTax).div(totalTax).toDecimalPlaces(2);
+      lineWithheld.push(share);
+      left = left.sub(share);
+    });
+  }
+  const payable = new Prisma.Decimal(invoice.totalAmount).sub(
+    hasWithholding ? withheld : zero,
+  );
+
+  const withholdingBlock = (
+    indent: string,
+    taxable: Prisma.Decimal,
+    amount: Prisma.Decimal,
+  ) => `
+${indent}<cac:WithholdingTaxTotal>
+${indent}  <cbc:TaxAmount currencyID="${cur}">${amount.toFixed(2)}</cbc:TaxAmount>
+${indent}  <cac:TaxSubtotal>
+${indent}    <cbc:TaxableAmount currencyID="${cur}">${taxable.toFixed(2)}</cbc:TaxableAmount>
+${indent}    <cbc:TaxAmount currencyID="${cur}">${amount.toFixed(2)}</cbc:TaxAmount>
+${indent}    <cbc:Percent>${withholdingPercent.toString()}</cbc:Percent>
+${indent}    <cac:TaxCategory>
+${indent}      <cac:TaxScheme>
+${indent}        <cbc:Name>KDV Tevkifati</cbc:Name>
+${indent}        <cbc:TaxTypeCode>${withholdingCode}</cbc:TaxTypeCode>
+${indent}      </cac:TaxScheme>
+${indent}    </cac:TaxCategory>
+${indent}  </cac:TaxSubtotal>
+${indent}</cac:WithholdingTaxTotal>`;
+
+  const kdvSubtotal = (
+    indent: string,
+    base: Prisma.Decimal,
+    tax: Prisma.Decimal,
+    rate: Prisma.Decimal,
+  ) => `
+${indent}<cac:TaxSubtotal>
+${indent}  <cbc:TaxableAmount currencyID="${cur}">${base.toFixed(2)}</cbc:TaxableAmount>
+${indent}  <cbc:TaxAmount currencyID="${cur}">${tax.toFixed(2)}</cbc:TaxAmount>
+${indent}  <cbc:Percent>${rate.toString()}</cbc:Percent>
+${indent}  <cac:TaxCategory>
+${indent}    <cac:TaxScheme>
+${indent}      <cbc:Name>KDV</cbc:Name>
+${indent}      <cbc:TaxTypeCode>0015</cbc:TaxTypeCode>
+${indent}    </cac:TaxScheme>
+${indent}  </cac:TaxCategory>
+${indent}</cac:TaxSubtotal>`;
 
   const lineItems = lineTotals
     .map(
       ({ lineExt, lineTax, rate, unit, qty, item }, index) => `
-    <cac:InvoiceLine>
-      <cbc:ID>${index + 1}</cbc:ID>
-      <cbc:InvoicedQuantity unitCode="C62">${qty.toString()}</cbc:InvoicedQuantity>
-      <cbc:LineExtensionAmount currencyID="${invoice.currency}">${lineExt.toFixed(2)}</cbc:LineExtensionAmount>
-      <cac:TaxTotal>
-        <cbc:TaxAmount currencyID="${invoice.currency}">${lineTax.toFixed(2)}</cbc:TaxAmount>
-        <cac:TaxSubtotal>
-          <cbc:TaxableAmount currencyID="${invoice.currency}">${lineExt.toFixed(2)}</cbc:TaxableAmount>
-          <cbc:TaxAmount currencyID="${invoice.currency}">${lineTax.toFixed(2)}</cbc:TaxAmount>
-          <cbc:Percent>${rate.toString()}</cbc:Percent>
-          <cac:TaxCategory>
-            <cac:TaxScheme>
-              <cbc:Name>KDV</cbc:Name>
-              <cbc:TaxTypeCode>0015</cbc:TaxTypeCode>
-            </cac:TaxScheme>
-          </cac:TaxCategory>
-        </cac:TaxSubtotal>
-      </cac:TaxTotal>
-      <cac:Item><cbc:Name>${escapeXml(item.description)}</cbc:Name></cac:Item>
-      <cac:Price><cbc:PriceAmount currencyID="${invoice.currency}">${unit.toFixed(2)}</cbc:PriceAmount></cac:Price>
-    </cac:InvoiceLine>`,
+  <cac:InvoiceLine>
+    <cbc:ID>${index + 1}</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="C62">${qty.toString()}</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="${cur}">${lineExt.toFixed(2)}</cbc:LineExtensionAmount>
+    <cac:TaxTotal>
+      <cbc:TaxAmount currencyID="${cur}">${lineTax.toFixed(2)}</cbc:TaxAmount>${kdvSubtotal("      ", lineExt, lineTax, rate)}
+    </cac:TaxTotal>${
+      hasWithholding
+        ? withholdingBlock("    ", lineTax, lineWithheld[index])
+        : ""
+    }
+    <cac:Item>
+      <cbc:Name>${escapeXml(item.description || "Urun")}</cbc:Name>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="${cur}">${unit.toFixed(2)}</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>`,
     )
-    .join("\n");
+    .join("");
+
+  const seller = buildParty({
+    id: invoice.sellerTaxId,
+    name: invoice.sellerName || "Satici",
+    taxOffice: invoice.sellerTaxOffice,
+    address: invoice.sellerAddress,
+    phone: invoice.sellerPhone,
+    email: invoice.sellerEmail,
+    fallbackId: "1111111111",
+  });
+  const buyer = buildParty({
+    id: invoice.customerTaxId,
+    name: invoice.customerName || "Nihai Tuketici",
+    taxOffice: invoice.customerTaxOffice,
+    // The buyer's address isn't captured; GİB requires city fields, so a
+    // walk-in sale is addressed to the seller's district/city.
+    address: invoice.sellerAddress,
+    fallbackId: "11111111111",
+  });
+
+  const note = invoice.notes?.trim()
+    ? `
+  <cbc:Note>${escapeXml(invoice.notes.trim())}</cbc:Note>`
+    : "";
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
-       xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
-       xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+         xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+  <ext:UBLExtensions>
+    <ext:UBLExtension>
+      <ext:ExtensionContent>
+        <n4:auto-generated_for_wildcard xmlns:n4="http://www.altova.com/samplexml/other-namespace"/>
+      </ext:ExtensionContent>
+    </ext:UBLExtension>
+  </ext:UBLExtensions>
   <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
   <cbc:CustomizationID>TR1.2</cbc:CustomizationID>
   <cbc:ProfileID>${profileId}</cbc:ProfileID>
-  <cbc:ID>${invoice.invoiceNumber}</cbc:ID>
+  <cbc:ID>${toGibInvoiceId(invoice.invoiceNumber, invoice.issueDate)}</cbc:ID>
+  <cbc:CopyIndicator>false</cbc:CopyIndicator>
   <cbc:UUID>${uuid}</cbc:UUID>
   <cbc:IssueDate>${invoice.issueDate}</cbc:IssueDate>
-  <cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>
-  <cbc:DocumentCurrencyCode>${invoice.currency}</cbc:DocumentCurrencyCode>
-${supplierPartyXml(invoice)}
-${customerPartyXml(invoice)}
+  <cbc:InvoiceTypeCode>${hasWithholding ? "TEVKIFAT" : "SATIS"}</cbc:InvoiceTypeCode>${note}
+  <cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>
+  <cbc:LineCountNumeric>${lineTotals.length}</cbc:LineCountNumeric>
+  <cac:Signature>
+    <cbc:ID schemeID="VKN_TCKN">${seller.id}</cbc:ID>
+    <cac:SignatoryParty>${seller.xml("      ")}
+    </cac:SignatoryParty>
+    <cac:DigitalSignatureAttachment>
+      <cac:ExternalReference>
+        <cbc:URI>#Signature_${escapeXml(seller.id)}</cbc:URI>
+      </cac:ExternalReference>
+    </cac:DigitalSignatureAttachment>
+  </cac:Signature>
+  <cac:AccountingSupplierParty>
+    <cac:Party>${seller.xml("      ")}
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>${buyer.xml("      ")}
+    </cac:Party>
+  </cac:AccountingCustomerParty>
   <cac:TaxTotal>
-  <cbc:TaxAmount currencyID="${invoice.currency}">${totalTax.toFixed(2)}</cbc:TaxAmount>
-  </cac:TaxTotal>${withholdingXml}
+    <cbc:TaxAmount currencyID="${cur}">${totalTax.toFixed(2)}</cbc:TaxAmount>${[
+      ...byRate.values(),
+    ]
+      .map((r) => kdvSubtotal("    ", r.base, r.tax, r.rate))
+      .join("")}
+  </cac:TaxTotal>${hasWithholding ? withholdingBlock("  ", totalTax, withheld) : ""}
   <cac:LegalMonetaryTotal>
-  <cbc:LineExtensionAmount currencyID="${invoice.currency}">${totalExcTax.toFixed(2)}</cbc:LineExtensionAmount>
-  <cbc:TaxExclusiveAmount currencyID="${invoice.currency}">${totalExcTax.toFixed(2)}</cbc:TaxExclusiveAmount>
-  <cbc:TaxInclusiveAmount currencyID="${invoice.currency}">${new Prisma.Decimal(invoice.totalAmount).toFixed(2)}</cbc:TaxInclusiveAmount>
-  <cbc:PayableAmount currencyID="${invoice.currency}">${payable.toFixed(2)}</cbc:PayableAmount>
-  </cac:LegalMonetaryTotal>
-  ${lineItems}
+    <cbc:LineExtensionAmount currencyID="${cur}">${totalExcTax.toFixed(2)}</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="${cur}">${totalExcTax.toFixed(2)}</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="${cur}">${new Prisma.Decimal(invoice.totalAmount).toFixed(2)}</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="${cur}">${payable.toFixed(2)}</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>${lineItems}
 </Invoice>`;
 }
 
 /**
- * cac:AccountingCustomerParty — the buyer (alıcı) block. e-Fatura (B2B)
- * REQUIRES a PartyTaxScheme carrying the buyer VKN/TCKN + tax office; the
- * pre-fix code emitted only a "Musteri" placeholder name, so GİB rejected
- * every B2B invoice. e-Arşiv (B2C, final consumer) can carry just the name.
- * The tax scheme is emitted only when a tax id is present.
+ * GİB requires a 16-char invoice ID: 3-char series + 4-digit year + 9-digit
+ * sequence (e.g. HTA2026000000001). Internal numbers like "FTR-000123" are
+ * mapped onto that format; an ID already in GİB format is kept.
  */
-function customerPartyXml(invoice: AccountingInvoiceData): string {
-  const name = invoice.customerName?.trim() || "Musteri";
-  const taxId = invoice.customerTaxId?.trim();
-  const taxOffice = invoice.customerTaxOffice?.trim();
-  const taxSchemeXml = taxId
-    ? `
-    <cac:PartyTaxScheme>
-      <cbc:CompanyID>${escapeXml(taxId)}</cbc:CompanyID>
-      <cac:TaxScheme><cbc:Name>${escapeXml(taxOffice || "")}</cbc:Name></cac:TaxScheme>
-    </cac:PartyTaxScheme>`
-    : "";
-  return `  <cac:AccountingCustomerParty>
-  <cac:Party>
-    <cac:PartyName><cbc:Name>${escapeXml(name)}</cbc:Name></cac:PartyName>${taxSchemeXml}
-  </cac:Party>
-  </cac:AccountingCustomerParty>`;
+export function toGibInvoiceId(
+  invoiceNumber: string,
+  issueDate: string,
+): string {
+  const raw = (invoiceNumber || "").trim().toUpperCase();
+  if (/^[A-Z0-9]{3}20\d{2}\d{9}$/.test(raw)) return raw;
+  const ascii = raw
+    .replace(/Ç/g, "C")
+    .replace(/Ğ/g, "G")
+    .replace(/İ/g, "I")
+    .replace(/Ö/g, "O")
+    .replace(/Ş/g, "S")
+    .replace(/Ü/g, "U");
+  const series = (ascii.match(/[A-Z]/g)?.join("") ?? "")
+    .slice(0, 3)
+    .padEnd(3, "X");
+  const yearMatch = /^(20\d{2})/.exec(issueDate || "");
+  const year = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+  const digits = (ascii.match(/\d/g)?.join("") ?? "")
+    .slice(-9)
+    .padStart(9, "0");
+  return `${series}${year}${digits}`;
 }
 
 /**
- * cac:AccountingSupplierParty — the seller (satıcı) block. A valid UBL-TR
- * document REQUIRES a supplier party; pre-fix the issuer identity the
- * operator configured in Accounting "Company Info" was never emitted, so
- * the XML carried no seller at all. Built from the seller* fields
- * snapshotted onto the invoice. PartyTaxScheme/TaxScheme/Name carries the
- * tax office (vergi dairesi); CompanyID under PartyTaxScheme is the VKN.
- * Optional sub-elements are omitted when blank rather than emitting empty
- * tags. When no seller name/VKN is configured we emit a minimal party with
- * a "Satici" placeholder so the document still validates structurally.
+ * Split a free-text address into street / district / city. Recognises the
+ * Turkish "District/City" ending ("… No:14 Ereğli/Konya") and a trailing
+ * comma-separated city ("…, Kadıköy, İstanbul"). Falls back to "-" so the
+ * mandatory GİB fields are never empty.
  */
-function supplierPartyXml(invoice: AccountingInvoiceData): string {
-  const name = invoice.sellerName?.trim();
-  const vkn = invoice.sellerTaxId?.trim();
-  const taxOffice = invoice.sellerTaxOffice?.trim();
-  const address = invoice.sellerAddress?.trim();
-  const phone = invoice.sellerPhone?.trim();
-  const email = invoice.sellerEmail?.trim();
+export function splitAddress(address?: string): {
+  street?: string;
+  district: string;
+  city: string;
+} {
+  const a = (address || "").trim();
+  if (!a) return { district: "-", city: "-" };
+  const slash = /([^\s,/]+)\s*\/\s*([^\s,/]+)\s*$/.exec(a);
+  if (slash) {
+    const street = a.slice(0, slash.index).replace(/[\s,]+$/, "");
+    return { street: street || undefined, district: slash[1], city: slash[2] };
+  }
+  const parts = a
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 3) {
+    return {
+      street: parts.slice(0, -2).join(", "),
+      district: parts[parts.length - 2],
+      city: parts[parts.length - 1],
+    };
+  }
+  if (parts.length === 2) {
+    return { street: parts[0], district: parts[1], city: parts[1] };
+  }
+  return { street: a, district: "-", city: "-" };
+}
 
-  const taxSchemeXml = vkn
-    ? `
-    <cac:PartyTaxScheme>
-      <cbc:CompanyID>${escapeXml(vkn)}</cbc:CompanyID>
-      <cac:TaxScheme><cbc:Name>${escapeXml(taxOffice || "")}</cbc:Name></cac:TaxScheme>
-    </cac:PartyTaxScheme>`
-    : "";
-  const addressXml = address
-    ? `
-    <cac:PostalAddress><cbc:StreetName>${escapeXml(address)}</cbc:StreetName></cac:PostalAddress>`
-    : "";
-  const contactXml =
-    phone || email
-      ? `
-    <cac:Contact>${
-      phone ? `<cbc:Telephone>${escapeXml(phone)}</cbc:Telephone>` : ""
-    }${
-      email
-        ? `<cbc:ElectronicMail>${escapeXml(email)}</cbc:ElectronicMail>`
-        : ""
-    }</cac:Contact>`
-      : "";
+function buildParty(p: {
+  id?: string;
+  name: string;
+  taxOffice?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  fallbackId: string;
+}): { id: string; xml: (indent: string) => string } {
+  const cleaned = (p.id || "").replace(/\D/g, "");
+  const id =
+    cleaned.length === 10 || cleaned.length === 11 ? cleaned : p.fallbackId;
+  const scheme = id.length === 11 ? "TCKN" : "VKN";
+  const name = p.name.trim();
+  const addr = splitAddress(p.address);
+  const taxOffice = p.taxOffice?.trim();
+  const phone = p.phone?.trim();
+  const email = p.email?.trim();
 
-  return `  <cac:AccountingSupplierParty>
-  <cac:Party>
-    <cac:PartyName><cbc:Name>${escapeXml(name || "Satici")}</cbc:Name></cac:PartyName>${taxSchemeXml}${addressXml}${contactXml}
-  </cac:Party>
-  </cac:AccountingSupplierParty>`;
+  // TCKN parties need a Person with first + family name.
+  const words = name.split(/\s+/).filter(Boolean);
+  const family = words.length > 1 ? words[words.length - 1] : name || "-";
+  const first = words.length > 1 ? words.slice(0, -1).join(" ") : name || "-";
+
+  const xml = (i: string) => {
+    const out: string[] = [
+      `${i}<cac:PartyIdentification>`,
+      `${i}  <cbc:ID schemeID="${scheme}">${id}</cbc:ID>`,
+      `${i}</cac:PartyIdentification>`,
+      `${i}<cac:PartyName>`,
+      `${i}  <cbc:Name>${escapeXml(name || "-")}</cbc:Name>`,
+      `${i}</cac:PartyName>`,
+      `${i}<cac:PostalAddress>`,
+    ];
+    if (addr.street)
+      out.push(
+        `${i}  <cbc:StreetName>${escapeXml(addr.street)}</cbc:StreetName>`,
+      );
+    out.push(
+      `${i}  <cbc:CitySubdivisionName>${escapeXml(addr.district)}</cbc:CitySubdivisionName>`,
+      `${i}  <cbc:CityName>${escapeXml(addr.city)}</cbc:CityName>`,
+      `${i}  <cac:Country>`,
+      `${i}    <cbc:IdentificationCode>TR</cbc:IdentificationCode>`,
+      `${i}    <cbc:Name>Türkiye</cbc:Name>`,
+      `${i}  </cac:Country>`,
+      `${i}</cac:PostalAddress>`,
+    );
+    if (taxOffice)
+      out.push(
+        `${i}<cac:PartyTaxScheme>`,
+        `${i}  <cac:TaxScheme>`,
+        `${i}    <cbc:Name>${escapeXml(taxOffice)}</cbc:Name>`,
+        `${i}  </cac:TaxScheme>`,
+        `${i}</cac:PartyTaxScheme>`,
+      );
+    if (phone || email) {
+      out.push(`${i}<cac:Contact>`);
+      if (phone)
+        out.push(`${i}  <cbc:Telephone>${escapeXml(phone)}</cbc:Telephone>`);
+      if (email)
+        out.push(
+          `${i}  <cbc:ElectronicMail>${escapeXml(email)}</cbc:ElectronicMail>`,
+        );
+      out.push(`${i}</cac:Contact>`);
+    }
+    if (scheme === "TCKN")
+      out.push(
+        `${i}<cac:Person>`,
+        `${i}  <cbc:FirstName>${escapeXml(first)}</cbc:FirstName>`,
+        `${i}  <cbc:FamilyName>${escapeXml(family)}</cbc:FamilyName>`,
+        `${i}</cac:Person>`,
+      );
+    return "\n" + out.join("\n");
+  };
+  return { id, xml };
 }
 
 function escapeXml(str: string): string {
