@@ -81,6 +81,7 @@ const ALLOW = new Set(
     "mm",
     "%",
     "{{count}}",
+    "{{count}} kcal", // unit, spelled the same in Turkish
     "{{date}}",
     "—",
     "-",
