@@ -58,7 +58,7 @@ function topLevelOrder(xml: string): string[] {
 describe("generateUblTrXml (UBL-TR 1.2)", () => {
   it("emits the header elements in the GİB XSD order (NES rejected CopyIndicator/UUID order)", () => {
     const order = topLevelOrder(generateUblTrXml(base));
-    expect(order.slice(0, 14)).toEqual([
+    expect(order.slice(0, 15)).toEqual([
       "ext:UBLExtensions",
       "cbc:UBLVersionID",
       "cbc:CustomizationID",
@@ -71,10 +71,11 @@ describe("generateUblTrXml (UBL-TR 1.2)", () => {
       "cbc:InvoiceTypeCode",
       "cbc:DocumentCurrencyCode",
       "cbc:LineCountNumeric",
+      "cac:AdditionalDocumentReference",
       "cac:Signature",
       "cac:AccountingSupplierParty",
     ]);
-    expect(order.slice(14)).toEqual([
+    expect(order.slice(15)).toEqual([
       "cac:AccountingCustomerParty",
       "cac:TaxTotal",
       "cac:LegalMonetaryTotal",
@@ -106,6 +107,9 @@ describe("generateUblTrXml (UBL-TR 1.2)", () => {
   it("addresses an anonymous e-Arşiv buyer as TCKN 11111111111 with a Person", () => {
     const xml = generateUblTrXml(base);
     expect(xml).toContain("<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>");
+    expect(xml).toContain(
+      "<cbc:DocumentTypeCode>SEND_TYPE</cbc:DocumentTypeCode>",
+    );
     expect(xml).toContain('<cbc:ID schemeID="TCKN">11111111111</cbc:ID>');
     expect(xml).toContain("<cbc:FirstName>Nihai</cbc:FirstName>");
     expect(xml).toContain("<cbc:FamilyName>Tuketici</cbc:FamilyName>");

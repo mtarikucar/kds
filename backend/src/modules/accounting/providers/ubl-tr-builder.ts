@@ -20,6 +20,9 @@ import { AccountingInvoiceData } from "../adapters/accounting-adapter.interface"
  *   WithholdingTaxTotal.
  * - Parties: 10-digit id → VKN (+PartyName), 11-digit → TCKN (+Person).
  *   An anonymous final consumer gets the GİB convention TCKN 11111111111.
+ * - e-Arşiv carries the GİB "gönderim şekli" reference
+ *   (AdditionalDocumentReference ID=ELEKTRONIK, DocumentTypeCode=SEND_TYPE);
+ *   NES rejects it otherwise ("GONDERIM TIPI GECERSIZ").
  * - Signing is left to the integrator (or the local signer). ExtensionContent carries
  *   the same placeholder element as GİB's own sample invoices); the cac:Signature reference block is emitted
  *   because the schema requires it.
@@ -200,7 +203,16 @@ ${indent}</cac:TaxSubtotal>`;
   <cbc:IssueTime>${issueTime(invoice.issueTime)}</cbc:IssueTime>
   <cbc:InvoiceTypeCode>${hasWithholding ? "TEVKIFAT" : "SATIS"}</cbc:InvoiceTypeCode>${note}
   <cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>
-  <cbc:LineCountNumeric>${lineTotals.length}</cbc:LineCountNumeric>
+  <cbc:LineCountNumeric>${lineTotals.length}</cbc:LineCountNumeric>${
+    profileId === "EARSIVFATURA"
+      ? `
+  <cac:AdditionalDocumentReference>
+    <cbc:ID>ELEKTRONIK</cbc:ID>
+    <cbc:IssueDate>${invoice.issueDate}</cbc:IssueDate>
+    <cbc:DocumentTypeCode>SEND_TYPE</cbc:DocumentTypeCode>
+  </cac:AdditionalDocumentReference>`
+      : ""
+  }
   <cac:Signature>
     <cbc:ID schemeID="VKN_TCKN">${seller.id}</cbc:ID>
     <cac:SignatoryParty>${seller.xml("      ")}
