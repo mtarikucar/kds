@@ -82,7 +82,7 @@
     "fixScale": "Chizmani haqiqiy o'lchamga keltirish",
     "fixScaleHint": "Chizma to'g'ri, lekin o'lchami noma'lum bo'lsa: eni yoki bo'yini yozing, qolgani moslashadi.",
     "gridCm": "To'r (sm)",
-    "diagonal": "Diagonal {{n}} (m)",
+    "diagonal": "{{n}}-diagonal (m)",
     "diagonalHint": "O'lchamni tekshiring: burchakdan burchakka ikkala masofani o'lchab yozing.",
     "diagonalOk": "O'lchamlar mos (farq {{a}} sm va {{b}} sm). Saqlangach hudud tasdiqlangan hisoblanadi.",
     "diagonalOff": "Farq bor: {{a}} sm va {{b}} sm ({{limit}} sm gacha bo'lishi mumkin). Eni va bo'yini qayta o'lchang.",
