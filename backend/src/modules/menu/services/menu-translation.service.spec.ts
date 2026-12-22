@@ -4,7 +4,7 @@ import { MenuTranslationService } from "./menu-translation.service";
 jest.mock("axios");
 const mockedPost = axios.post as jest.Mock;
 
-const makeService = (opts: { key?: string } = { key: "k" }) => {
+const makeService = (opts: Record<string, string | undefined> = { key: "k" }) => {
   const prisma: any = {
     product: {
       findMany: jest.fn().mockResolvedValue([
@@ -25,7 +25,7 @@ const makeService = (opts: { key?: string } = { key: "k" }) => {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  const config: any = { get: (k: string) => (k === "ANTHROPIC_API_KEY" ? opts.key : undefined) };
+  const config: any = { get: (k: string) => (k === "ANTHROPIC_API_KEY" ? opts.key : opts[k]) };
   const cache: any = { invalidate: jest.fn().mockResolvedValue(undefined) };
   return { svc: new MenuTranslationService(prisma, config, cache), prisma, cache };
 };
@@ -36,6 +36,27 @@ describe("MenuTranslationService", () => {
   it("refuses when no AI key is configured", async () => {
     const { svc } = makeService({ key: undefined });
     await expect(svc.translateMenu("t1")).rejects.toThrow(/not configured/);
+  });
+
+  it("uses Workers AI when the Claude call fails", async () => {
+    mockedPost.mockImplementation(async (url: string) => {
+      if (url.includes("anthropic")) throw new Error("credit too low");
+      const items = [{ id: "c0", t: { en: { name: "Soups" } } }];
+      return {
+        data: {
+          result: {
+            choices: [{ message: { content: JSON.stringify({ items }) } }],
+          },
+        },
+      };
+    });
+    const { svc } = makeService({
+      key: "k",
+      CLOUDFLARE_AI_API_TOKEN: "cf",
+      CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+    });
+    const res = await svc.translateMenu("t1", { languages: ["en"] });
+    expect(res.categoriesUpdated).toBe(1);
   });
 
   it("translates only what is missing and keeps hand-edited text", async () => {

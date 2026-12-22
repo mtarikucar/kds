@@ -13,6 +13,7 @@ import axios from "axios";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 import { MenuAiQuotaService } from "./menu-ai-quota.service";
+import { askWorkersAi, providerErrorDetail } from "./workers-ai-text";
 
 const FAL_QUEUE = "https://queue.fal.run";
 /**
@@ -1028,41 +1029,21 @@ export class ProductMediaService {
 
   /** One or two English sentences on what the plated dish looks like
       (shape, colours, textures, garnish, serving vessel), or null when no
-      Anthropic key is set or the call fails — the caller then falls back to
+      text AI is set up or the call fails — the caller then falls back to
       name + description + ingredients. */
   private async describeDishLooks(
     name: string,
     description: string | null,
     ingredients: string,
   ): Promise<string | null> {
-    const key = this.config.get<string>("ANTHROPIC_API_KEY");
-    if (!key) return null;
     try {
-      const model =
-        this.config.get<string>("MENU_IMPORT_MODEL") ||
-        "claude-haiku-4-5-20251001";
-      const res = await axios.post(
-        "https://api.anthropic.com/v1/messages",
-        {
-          model,
-          max_tokens: 200,
-          messages: [
-            {
-              role: "user",
-              content: `You write prompts for a food image generator that does not know regional dishes by name. Describe in English, in at most 55 words, exactly what this menu item looks like when served the traditional way: its shape, colours, textures, garnish and serving plate or bowl. Be concrete (e.g. "minced lamb shaped along one long flat skewer", "smooth orange-yellow soup"). No dish name, no adjectives like delicious, no preamble.\nDish: ${JSON.stringify(name)}${description ? `\nMenu description: ${JSON.stringify(description)}` : ""}${ingredients ? `\nIngredients: ${JSON.stringify(ingredients)}` : ""}`,
-            },
-          ],
-        },
-        {
-          headers: {
-            "x-api-key": key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-          },
-          timeout: 20_000,
-        },
-      );
-      const text = String(res.data?.content?.[0]?.text ?? "")
+      const text = (
+        await this.askText(
+          `You write prompts for a food image generator that does not know regional dishes by name. Describe in English, in at most 55 words, exactly what this menu item looks like when served the traditional way: its shape, colours, textures, garnish and serving plate or bowl. Be concrete (e.g. "minced lamb shaped along one long flat skewer", "smooth orange-yellow soup"). No dish name, no adjectives like delicious, no preamble.\nDish: ${JSON.stringify(name)}${description ? `\nMenu description: ${JSON.stringify(description)}` : ""}${ingredients ? `\nIngredients: ${JSON.stringify(ingredients)}` : ""}`,
+          200,
+          20_000,
+        )
+      )
         .replace(/\s+/g, " ")
         .trim();
       return text ? text.slice(0, 600) : null;
@@ -1073,34 +1054,12 @@ export class ProductMediaService {
   }
 
   private async translateIngredients(names: string[]): Promise<string[]> {
-    const key = this.config.get<string>("ANTHROPIC_API_KEY");
-    if (!key) return names;
     try {
-      const model =
-        this.config.get<string>("MENU_IMPORT_MODEL") ||
-        "claude-haiku-4-5-20251001";
-      const res = await axios.post(
-        "https://api.anthropic.com/v1/messages",
-        {
-          model,
-          max_tokens: 500,
-          messages: [
-            {
-              role: "user",
-              content: `Translate each Turkish food ingredient to a short, concrete English food term good for an image generator (e.g. "közlenmiş patlıcan" → "roasted eggplant"). Reply with ONLY a JSON array of strings, same order and length. Ingredients: ${JSON.stringify(names)}`,
-            },
-          ],
-        },
-        {
-          headers: {
-            "x-api-key": key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-          },
-          timeout: 30_000,
-        },
+      const text = await this.askText(
+        `Translate each Turkish food ingredient to a short, concrete English food term good for an image generator (e.g. "közlenmiş patlıcan" → "roasted eggplant"). Reply with ONLY a JSON array of strings, same order and length. Ingredients: ${JSON.stringify(names)}`,
+        500,
+        30_000,
       );
-      const text: string = res.data?.content?.[0]?.text ?? "";
       const match = text.match(/\[[\s\S]*\]/);
       const arr = JSON.parse(match ? match[0] : text);
       if (Array.isArray(arr) && arr.length === names.length) {
@@ -1110,6 +1069,45 @@ export class ProductMediaService {
       this.logger.warn(`ingredient translate failed: ${(e as Error).message}`);
     }
     return names;
+  }
+
+  /** Short text answer: Claude, or Workers AI when Claude is not set up or
+      fails. Throws when neither answers. */
+  private async askText(
+    prompt: string,
+    maxTokens: number,
+    timeoutMs: number,
+  ): Promise<string> {
+    const key = this.config.get<string>("ANTHROPIC_API_KEY");
+    if (key) {
+      try {
+        const res = await axios.post(
+          "https://api.anthropic.com/v1/messages",
+          {
+            model:
+              this.config.get<string>("MENU_IMPORT_MODEL") ||
+              "claude-haiku-4-5-20251001",
+            max_tokens: maxTokens,
+            messages: [{ role: "user", content: prompt }],
+          },
+          {
+            headers: {
+              "x-api-key": key,
+              "anthropic-version": "2023-06-01",
+              "content-type": "application/json",
+            },
+            timeout: timeoutMs,
+          },
+        );
+        return String(res.data?.content?.[0]?.text ?? "");
+      } catch (e) {
+        this.logger.warn(`Anthropic call failed: ${providerErrorDetail(e)}`);
+      }
+    }
+    return askWorkersAi(this.config, [{ type: "text", text: prompt }], {
+      maxTokens,
+      timeoutMs,
+    });
   }
 
   /** Add a generated asset to the tenant MEDIA LIBRARY (a ProductImage). It is
