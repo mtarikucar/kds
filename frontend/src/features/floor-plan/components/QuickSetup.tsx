@@ -235,6 +235,7 @@ function QuickSetupForm({ onClose, plan, onCreated }: Omit<Props, 'isOpen'>) {
         <div className="flex-1 min-w-0 order-1 lg:order-2 lg:sticky lg:top-0 self-start w-full">
           <div className="relative h-[38dvh] lg:h-[62dvh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
             <Venue3D
+              alive
               zones={zones}
               focusZoneId={focusIndex >= 0 ? (zones[focusIndex]?.id ?? null) : null}
               fallback={<div className="h-full flex items-center justify-center text-center px-6 text-sm text-slate-500">{t('floorPlan:venue.no3d')}</div>}

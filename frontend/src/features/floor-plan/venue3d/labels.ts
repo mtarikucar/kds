@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { TableStatus, type FloorPlanTable } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
 
@@ -13,20 +12,14 @@ export const SELECTED = '#0ea5e9';
 const INK = '#2c1226';
 const FONT = 'Gabarito, "Trebuchet MS", system-ui, sans-serif';
 
-export interface Label {
-  texture: THREE.CanvasTexture;
-  aspect: number;
-}
+export type Label = HTMLCanvasElement;
 
 function label(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void): Label {
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(width);
   canvas.height = height;
   draw(canvas.getContext('2d')!);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  return { texture, aspect: canvas.width / height };
+  return canvas;
 }
 
 let ruler: CanvasRenderingContext2D | null = null;
@@ -137,17 +130,38 @@ export function drawSign(text: string): Label {
   });
 }
 
-/** The restaurant's own name, for the board on the back wall. */
-export function drawName(text: string): Label {
-  return label(1536, 256, (g) => {
-    g.fillStyle = INK;
-    g.fillRect(0, 0, 1536, 256);
-    let px = 172;
-    do g.font = `800 ${px}px ${FONT}`;
-    while (g.measureText(text).width > 1390 && (px -= 8) > 56);
+/** Letters on a dark wall, on a pale one, and once the lights are on. */
+const LETTERS = {
+  pale: { face: '#fffaf2', side: '#8d8175', shade: 'rgba(20,10,8,.55)', blur: 14, off: [-9, 12] },
+  dark: { face: '#40372f', side: '#a8987f', shade: 'rgba(20,10,8,.55)', blur: 14, off: [-9, 12] },
+  lit: { face: '#fff0cf', side: '#c08a4c', shade: 'rgba(255,176,92,.95)', blur: 34, off: [0, 0] },
+} as const;
+
+/** The restaurant's own name in letters that stand off the wall. */
+export function drawName(text: string, look: keyof typeof LETTERS): Label {
+  const { face, side, shade, blur, off } = LETTERS[look];
+  const font = (px: number) => `800 ${px}px ${FONT}`;
+  let px = 150;
+  while (measure(text, font(px)) > 1400 && px > 60) px -= 6;
+  const width = Math.min(1460, measure(text, font(px)) + 60);
+  return label(width, 220, (g) => {
+    g.font = font(px);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = '#ffe9c9';
-    g.fillText(text, 768, 138, 1440);
+    // Shade or light on the wall behind, then the side of the letters, then their face.
+    g.shadowColor = shade;
+    g.shadowBlur = blur;
+    [g.shadowOffsetX, g.shadowOffsetY] = off;
+    g.fillStyle = side;
+    for (let k = 5; k > 0; k--) {
+      g.fillText(text, width / 2 - k, 112 + k, width - 40);
+      g.shadowColor = 'transparent';
+    }
+    g.fillStyle = face;
+    g.fillText(text, width / 2, 112, width - 40);
   });
 }
+
+let ready: Promise<void> | null = null;
+/** Settles once the typeface of the labels can be drawn with. */
+export const typefaceReady = () => (ready ??= (document.fonts?.load?.(`800 40px ${FONT}`) ?? Promise.resolve([])).then(() => undefined, () => undefined));

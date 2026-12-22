@@ -4,6 +4,7 @@ import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucid
 import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
 import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
 import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
+import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
 import { useLiveView } from '../useLiveView';
 import type { AlertKind } from '../venueAlerts';
@@ -150,14 +151,15 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
       data-tour="dashboard-container"
       {...{ [LANDING_ATTRIBUTE]: '' }}
       data-tight={!narrow && size.width > 0 && size.width < TIGHT ? '' : undefined}
-      className={`group/stage ${full ? 'fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden bg-[#f6dcc4] text-[#2c1226]`}
+      className={`group/stage ${full ? 'fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden text-[#2c1226]`}
       // The card of a table stands on top of the bar.
-      style={{ '--stage-bar': `${overBar + 20}px` } as CSSProperties}
+      style={{ '--stage-bar': `${overBar + 20}px`, background: BACKDROP } as CSSProperties}
     >
       <div ref={ref} className="absolute inset-0">
         {waiting || !size.width ? null : is3d ? (
           <Venue3D
             alive
+            street
             zones={zones}
             focusZoneId={zoneId}
             focusLevel={focus.level}
@@ -176,8 +178,6 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
         ) : (
           plan2d
         )}
-        {/* A little darker at the rim, so that the panels and the middle stand out. */}
-        {is3d && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_48%,transparent_62%,rgba(44,18,38,.26))]" aria-hidden />}
       </div>
 
       <div ref={hudRef} className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} pointer-events-none [&>*]:pointer-events-auto`}>{hud}</div>

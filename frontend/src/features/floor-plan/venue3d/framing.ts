@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { Reach } from '../useElementSize';
-import { fitDistance } from './venueModel';
 
 export interface Edges {
   top: number;
@@ -37,6 +36,30 @@ export interface Framing {
   /** Where the middle of the venue goes, in pixels from the middle of the picture. */
   x: number;
   y: number;
+}
+
+/** Distance along `dir` at which every corner of the box is inside the view. */
+export function fitDistance(size: THREE.Vector3, dir: THREE.Vector3, fovDeg: number, aspect: number): number {
+  const tanV = Math.tan((fovDeg * Math.PI) / 360);
+  const tanH = tanV * aspect;
+  const forward = dir.clone().normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
+  const up = forward.clone().cross(right);
+  let distance = 1;
+  for (const x of [-0.5, 0.5]) {
+    for (const y of [-0.5, 0.5]) {
+      for (const z of [-0.5, 0.5]) {
+        const corner = new THREE.Vector3(x * size.x, y * size.y, z * size.z);
+        const near = corner.dot(forward);
+        distance = Math.max(
+          distance,
+          near + Math.abs(corner.dot(right)) / tanH,
+          near + Math.abs(corner.dot(up)) / tanV,
+        );
+      }
+    }
+  }
+  return distance;
 }
 
 /** Pixels a table needs around it: its number and the people at it. */

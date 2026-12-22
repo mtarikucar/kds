@@ -1,9 +1,9 @@
 import type { FloorMaterial } from '../../types';
 
 /**
- * Floor materials painted on a canvas: one seamless tile per material, drawn
- * once. The 3D floor and the 2D plan use the same tile, so a hall looks like
- * itself in both. No image files to download.
+ * The floors of the 2D plan, painted on a canvas: one seamless tile per
+ * material, drawn once, in the colours of the 3D floors. No image files to
+ * download: a till that only shows the plan needs none.
  */
 export interface FloorTile {
   canvas: HTMLCanvasElement;
@@ -52,7 +52,7 @@ function wood(g: G, rnd: () => number) {
   // Herringbone: every plank is four times as long as it is wide.
   const W = 64;
   const L = 256;
-  const shades = ['#c58a5a', '#b67848', '#cf9766', '#ad7040', '#bd8253', '#c99060'];
+  const shades = ['#d3c1a9', '#cbb79c', '#dccbb5', '#c5b092', '#d0bda3', '#d8c7b0'];
   const plank = (x: number, y: number, w: number, h: number) => {
     const shade = shades[Math.floor(rnd() * shades.length)];
     const veins = Array.from({ length: 5 }, () => [rnd(), rnd() * 6 - 3, 0.05 + rnd() * 0.1]);
@@ -63,7 +63,7 @@ function wood(g: G, rnd: () => number) {
       g.rect(0, 0, w, h);
       g.clip();
       for (const [at, bend, alpha] of veins) {
-        g.strokeStyle = `rgba(82,40,18,${alpha})`;
+        g.strokeStyle = `rgba(120,88,54,${alpha})`;
         g.lineWidth = 2;
         g.beginPath();
         if (w > h) {
@@ -75,7 +75,7 @@ function wood(g: G, rnd: () => number) {
         }
         g.stroke();
       }
-      g.strokeStyle = 'rgba(74,34,16,.55)';
+      g.strokeStyle = 'rgba(112,84,56,.42)';
       g.lineWidth = 3;
       g.strokeRect(0, 0, w, h);
     });
@@ -89,41 +89,32 @@ function wood(g: G, rnd: () => number) {
   }
 }
 
-function tile(g: G) {
+function tile(g: G, rnd: () => number) {
+  // Plain squares with a few chips of stone in them.
   const n = 4;
   const s = PX / n;
-  g.fillStyle = '#cbb9a4';
+  g.fillStyle = '#b9b1a4';
   g.fillRect(0, 0, PX, PX);
   for (let x = 0; x < n; x++) {
     for (let y = 0; y < n; y++) {
-      g.save();
-      g.translate((x + 0.5) * s, (y + 0.5) * s);
-      g.fillStyle = (x + y) % 2 ? '#f7eee1' : '#f1e5d4';
-      g.fillRect(-s / 2 + 3, -s / 2 + 3, s - 6, s - 6);
-      g.fillStyle = '#5fa09c';
-      for (let i = 0; i < 4; i++) {
-        g.rotate(Math.PI / 2);
+      g.fillStyle = ['#e4dfd5', '#dfd9ce', '#e8e3da'][Math.floor(rnd() * 3)];
+      g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = ['#c9bfae', '#bfa58c', '#aab3a6', '#f6f3ec'][Math.floor(rnd() * 4)];
         g.beginPath();
-        g.moveTo(0, 0);
-        g.quadraticCurveTo(s * 0.27, s * 0.11, s * 0.43, 0);
-        g.quadraticCurveTo(s * 0.27, -s * 0.11, 0, 0);
+        g.ellipse(x * s + 16 + rnd() * (s - 32), y * s + 16 + rnd() * (s - 32), 3 + rnd() * 6, 2 + rnd() * 4, rnd() * 3, 0, 7);
         g.fill();
       }
-      g.fillStyle = '#d98a68';
-      g.beginPath();
-      g.arc(0, 0, s * 0.08, 0, 7);
-      g.fill();
-      g.restore();
     }
   }
 }
 
 function stone(g: G, rnd: () => number) {
-  g.fillStyle = '#ab9a86';
+  g.fillStyle = '#b3a897';
   g.fillRect(0, 0, PX, PX);
   const rows = 6;
   const h = PX / rows;
-  const shades = ['#dccdb8', '#d2c2ab', '#e4d8c6', '#cdbca6', '#d8c6b0'];
+  const shades = ['#d8cfc1', '#cfc5b5', '#ded6c9', '#cac0af', '#d4cabb'];
   for (let r = 0; r < rows; r++) {
     // Slabs of uneven length, each row shifted against the last.
     const cuts = [0];
@@ -141,15 +132,15 @@ function stone(g: G, rnd: () => number) {
       });
     }
   }
-  speckle(g, rnd, 2600, ['rgba(110,88,66,.10)', 'rgba(255,255,255,.14)'], 2, 7);
+  speckle(g, rnd, 2600, ['rgba(100,88,74,.09)', 'rgba(255,255,255,.14)'], 2, 7);
 }
 
 function grass(g: G, rnd: () => number) {
-  g.fillStyle = '#86b567';
+  g.fillStyle = '#8eb062';
   g.fillRect(0, 0, PX, PX);
-  speckle(g, rnd, 900, ['rgba(108,158,80,.35)', 'rgba(158,198,122,.3)'], 14, 46);
+  speckle(g, rnd, 900, ['rgba(112,150,74,.35)', 'rgba(164,194,120,.3)'], 14, 46);
   for (let i = 0; i < 5200; i++) {
-    g.strokeStyle = ['#74a657', '#97c477', '#6a9a50', '#a5cd84'][Math.floor(rnd() * 4)];
+    g.strokeStyle = ['#7ca052', '#9dbd72', '#72964b', '#aac982'][Math.floor(rnd() * 4)];
     g.lineWidth = 2;
     const x = rnd() * PX;
     const y = 12 + rnd() * (PX - 14);
@@ -161,7 +152,7 @@ function grass(g: G, rnd: () => number) {
 }
 
 function concrete(g: G, rnd: () => number) {
-  g.fillStyle = '#cbc6c0';
+  g.fillStyle = '#c4beb4';
   g.fillRect(0, 0, PX, PX);
   for (let i = 0; i < 60; i++) {
     const r = 60 + rnd() * 150;

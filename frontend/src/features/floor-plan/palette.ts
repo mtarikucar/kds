@@ -1,36 +1,48 @@
-import { FloorZoneKind, type FloorZone, type FurnitureStyle } from '../../types';
+import { FloorZoneKind, type FloorMaterial, type FloorZone, type FurnitureStyle } from '../../types';
 
-/** Colours of a venue, the same in 2D and in 3D. */
+/** Colours of a venue, the same in 2D and in 3D: white walls, natural wood, quiet cloth. */
 export interface FurniturePalette {
+  /** Table tops. */
   top: string;
+  /** Shelves, frames, doors and everything else made of wood. */
+  wood: string;
   leg: string;
   chair: string;
   bar: string;
   barTop: string;
-  /** The wall behind the counter, and small touches. */
+  /** The wall at the back, the one made to be looked at. */
   accent: string;
-  /** Slab under the floor. */
-  base: string;
+  /** Lamp shades. */
+  shade: string;
+  rug: string;
 }
 
 const FURNITURE: Record<FurnitureStyle, FurniturePalette> = {
-  WARM: { top: '#8a4a2c', leg: '#3a1a2c', chair: '#d9512c', bar: '#0f6f72', barTop: '#f6e7d5', accent: '#c9553a', base: '#8e3b2f' },
-  DARK: { top: '#6d4029', leg: '#231a1c', chair: '#8f3a34', bar: '#27424a', barTop: '#d9b88a', accent: '#35525a', base: '#5b3430' },
-  LIGHT: { top: '#e2c79c', leg: '#b9bec4', chair: '#7fae9c', bar: '#f1ede4', barTop: '#b98d5e', accent: '#8fb0a2', base: '#a97c5c' },
-  COLORFUL: { top: '#fbfbf7', leg: '#30343b', chair: '#f2a51a', bar: '#d9342b', barTop: '#fff4dc', accent: '#0f8b8d', base: '#9c3a30' },
+  WARM: { top: '#cda679', wood: '#cda679', leg: '#2f2d2c', chair: '#b7705a', bar: '#cda679', barTop: '#f1ece3', accent: '#b8846f', shade: '#fffaf0', rug: '#b5654a' },
+  DARK: { top: '#7d5439', wood: '#7d5439', leg: '#2f2d2c', chair: '#55685d', bar: '#7d5439', barTop: '#3a3837', accent: '#56665e', shade: '#c79a52', rug: '#55685d' },
+  LIGHT: { top: '#e2c9a2', wood: '#e2c9a2', leg: '#e9e6df', chair: '#a9b8a4', bar: '#e2c9a2', barTop: '#f6f3ec', accent: '#f1ece4', shade: '#f4f0e8', rug: '#c9b79c' },
+  COLORFUL: { top: '#f4efe6', wood: '#cda679', leg: '#2f2d2c', chair: '#dba03c', bar: '#3f8a8c', barTop: '#f1ece3', accent: '#5aa3a0', shade: '#dba03c', rug: '#3f8a8c' },
 };
-/** The same style out of doors: lighter tables, other chairs. */
-const GARDEN: Record<FurnitureStyle, Partial<FurniturePalette>> = {
-  WARM: { top: '#fff1e0', chair: '#0f8b8d' },
-  DARK: { top: '#ecdcc6', chair: '#3d6f6b' },
-  LIGHT: { top: '#fffaf4', chair: '#e5a04a' },
-  COLORFUL: { chair: '#0f8b8d' },
-};
-export const DEFAULT_WALL = '#efe0cf';
 
-export function paletteOf(zone: FloorZone): FurniturePalette {
-  const style = zone.theme?.furniture && FURNITURE[zone.theme.furniture] ? zone.theme.furniture : 'WARM';
-  return zone.kind === FloorZoneKind.OUTDOOR ? { ...FURNITURE[style], ...GARDEN[style] } : FURNITURE[style];
+/** The style somebody chose, or the one a venue starts with. */
+export function furnitureOf(zone: Pick<FloorZone, 'theme'>): FurnitureStyle {
+  const style = zone.theme?.furniture;
+  return style && FURNITURE[style] ? style : 'WARM';
+}
+export const paletteOf = (zone: Pick<FloorZone, 'theme'>): FurniturePalette => FURNITURE[furnitureOf(zone)];
+
+export const FLOOR_TINT: Record<FloorMaterial, string> = { WOOD: '#d5c4ad', TILE: '#ded8cd', CONCRETE: '#c4beb4', STONE: '#d3c9ba', GRASS: '#8eb062' };
+export function floorOf(zone: Pick<FloorZone, 'theme' | 'kind'>): FloorMaterial {
+  const floor = zone.theme?.floor;
+  return floor && FLOOR_TINT[floor] ? floor : zone.kind === FloorZoneKind.OUTDOOR ? 'STONE' : 'WOOD';
 }
 
-export const GREENS = ['#4d8a4a', '#6aa454', '#3f7a48', '#7fb35c'];
+export const DEFAULT_WALL = '#f4f0ea';
+/** Offered to choose from: chalk, sand, honey, sage, mist, clay, brick, slate. */
+export const WALL_COLORS = [DEFAULT_WALL, '#e6d8c3', '#e3c587', '#b9c4ac', '#aebfcb', '#d9a68b', '#b56a50', '#8f9296'];
+
+export const GREENS = ['#3f7d3c', '#4f9148', '#5da352', '#357036'];
+
+/** What a venue stands in front of: a photographer's plain backdrop, by day and in the evening. */
+export const BACKDROP = 'radial-gradient(ellipse 85% 80% at 50% 42%, #e3ddd5, #d3cbc1 62%, #c5bcb1)';
+export const EVENING_BACKDROP = 'radial-gradient(ellipse 85% 80% at 50% 42%, #575061, #3d3746 62%, #2b2733)';

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layers, Loader2, Map as MapIcon, X } from 'lucide-react';
 import { useFloorPlan } from '../floorPlanApi';
+import { useElementSize } from '../useElementSize';
 import { useFloorPlanSocket } from '../useFloorPlanSocket';
 import { useLiveView } from '../useLiveView';
 import { withShell } from '../shell';
@@ -16,6 +17,11 @@ const STATUS_DOT: Record<TableStatus, string> = {
   [TableStatus.OCCUPIED]: 'bg-red-500',
   [TableStatus.RESERVED]: 'bg-amber-500',
 };
+
+/** The legend and the buttons lie over the top corners: a plan goes below them or between them. */
+const FREE = [{ top: 56, right: 8, bottom: 8, left: 8 }, { top: 8, right: 116, bottom: 8, left: 232 }];
+/** Narrower than this, the venue in 3D goes below them too. */
+const NARROW = 640;
 
 interface Props {
   /** Fired when a table on the live map is tapped (open order, change status…). */
@@ -37,6 +43,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
 
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [whole, setWhole] = useState(false);
+  const { ref, size } = useElementSize();
   const { view, change, no3d, dismiss, insist, leave3d } = useLiveView('floorPlan.liveView', '2d');
   const zones = useMemo(() => (plan?.zones ?? []).map(withShell), [plan?.zones]);
 
@@ -64,7 +71,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
   const is3d = view === '3d';
   const showWhole = is3d && whole && zones.length > 1;
-  const plan2d = <LivePlan2D zone={activeZone} onTableClick={onTableClick} />;
+  const plan2d = <LivePlan2D zone={activeZone} insets={FREE} onTableClick={onTableClick} />;
 
   return (
     <div className="flex flex-col h-full">
@@ -79,11 +86,13 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
         onAddZone={() => {}}
         onOpenSettings={() => {}}
       />
-      <div className="flex-1 min-h-0 relative">
+      <div ref={ref} className="flex-1 min-h-0 relative">
         {is3d ? (
           <Venue3D
+            alive
             zones={zones}
             focusZoneId={showWhole ? null : activeZone.id}
+            inset={{ top: size.width < NARROW ? 88 : 0 }}
             onTableClick={onTableClick}
             fallback={plan2d}
             insist={insist}

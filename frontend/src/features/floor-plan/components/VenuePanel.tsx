@@ -17,6 +17,7 @@ import OnTop from '../../../components/ui/OnTop';
 import { useGetPosSettings } from '../../pos/posApi';
 import { useFloorPlan } from '../floorPlanApi';
 import { useFloorPlanSocket } from '../useFloorPlanSocket';
+import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
 import { useVenueAlerts } from '../useVenueAlerts';
 import { firstAlertByTable, minutesSince, type AlertKind } from '../venueAlerts';
@@ -280,10 +281,10 @@ function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater:
   const inset = phone ? { bottom: 330 } : { left: 420, bottom: 70 };
 
   return (
-    <section className="absolute inset-0 overflow-hidden bg-[#f6dcc4] text-[#2c1226]" aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
+    <section className="absolute inset-0 overflow-hidden text-[#2c1226]" style={{ background: BACKDROP }} aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
       {!noPicture && !setup && (
         <div className="absolute inset-0" aria-hidden>
-          <Venue3D alive zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
+          <Venue3D alive street zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
         </div>
       )}
       {!noPicture && <span className="absolute top-3 right-3 rounded-full bg-[#2c1226]/85 text-white text-xs px-3 py-1.5">{t('floorPlan:panel.sample')}</span>}

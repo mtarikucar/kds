@@ -170,7 +170,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 9,
         theme: {
           floor: FloorMaterial.WOOD,
-          wall: "#f3d3b8",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.WARM,
         },
         elements: [
@@ -211,7 +211,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 9,
         theme: {
           floor: FloorMaterial.STONE,
-          wall: "#f3d3b8",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.WARM,
         },
         elements: [
@@ -239,7 +239,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 9,
         theme: {
           floor: FloorMaterial.WOOD,
-          wall: "#e6d9cb",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.DARK,
         },
         elements: [
@@ -273,7 +273,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 9,
         theme: {
           floor: FloorMaterial.WOOD,
-          wall: "#e6d9cb",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.WARM,
         },
         elements: [
@@ -304,7 +304,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 8,
         theme: {
           floor: FloorMaterial.TILE,
-          wall: "#cfe3dc",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.LIGHT,
         },
         elements: [
@@ -337,7 +337,7 @@ export const DEMO_BRANCHES: DemoBranch[] = [
         depth: 8,
         theme: {
           floor: FloorMaterial.STONE,
-          wall: "#cfe3dc",
+          wall: "#f4f0ea",
           furniture: FurnitureStyle.LIGHT,
         },
         elements: [

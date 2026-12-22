@@ -65,25 +65,6 @@ export function placeZones(zones: FloorZone[]): PlacedZone[] {
   });
 }
 
-/**
- * Where the rooms next door open onto this one: the terrace has no door of its
- * own, the hall beside it does. Metres in `room`.
- */
-export function doorwayInto(room: PlacedZone, all: PlacedZone[]): [x: number, z: number] | null {
-  for (const other of all) {
-    if (other === room || other.zone.level !== room.zone.level) continue;
-    const s = upm(other.zone);
-    for (const e of other.zone.elements) {
-      if (e.type !== FloorElementType.DOOR) continue;
-      const c = elementCenter(e);
-      const x = other.x + c.x / s - room.x;
-      const z = other.y + c.y / s - room.y;
-      if (x > -0.6 && z > -0.6 && x < room.width + 0.6 && z < room.depth + 0.6) return [x, z];
-    }
-  }
-  return null;
-}
-
 export interface LocalBox {
   /** Centre and size along the wall, metres; `z0`/`z1` are heights. */
   center: number;
