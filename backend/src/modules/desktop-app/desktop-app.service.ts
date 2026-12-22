@@ -61,7 +61,10 @@ export class DesktopAppService {
   }
 
   /**
-   * Get latest published release
+   * Get latest published release.
+   *
+   * CI publishes Windows and Linux even when no macOS build could be made, so
+   * the macOS links then come from the newest release that has them.
    */
   async findLatest() {
     const release = await this.prisma.desktopRelease.findFirst({
@@ -73,7 +76,23 @@ export class DesktopAppService {
       throw new NotFoundException("No published releases found");
     }
 
-    return release;
+    if (release.macArmUrl) {
+      return release;
+    }
+    const mac = await this.prisma.desktopRelease.findFirst({
+      where: { published: true, macArmUrl: { not: null } },
+      orderBy: { pubDate: "desc" },
+    });
+    if (!mac) {
+      return release;
+    }
+    return {
+      ...release,
+      macArmUrl: mac.macArmUrl,
+      macArmSignature: mac.macArmSignature,
+      macIntelUrl: mac.macIntelUrl,
+      macIntelSignature: mac.macIntelSignature,
+    };
   }
 
   /**
@@ -212,9 +231,17 @@ export class DesktopAppService {
     platform: string,
     currentVersion: string,
   ): Promise<UpdateManifestDto | null> {
-    // Get latest published release
+    // Latest published release. A Mac asks for the latest one that has a
+    // macOS build: a release can go out without it (see findLatest).
+    const platformKey = this.normalizePlatform(platform);
+    const macFilter =
+      platformKey === "darwin-aarch64"
+        ? { macArmUrl: { not: null } }
+        : platformKey === "darwin-x86_64"
+          ? { macIntelUrl: { not: null } }
+          : {};
     const latestRelease = await this.prisma.desktopRelease.findFirst({
-      where: { published: true },
+      where: { published: true, ...macFilter },
       orderBy: { pubDate: "desc" },
     });
 
@@ -290,7 +317,6 @@ export class DesktopAppService {
     }
 
     // Check if requested platform is available
-    const platformKey = this.normalizePlatform(platform);
     if (!platforms[platformKey]) {
       this.logger.warn(
         `Platform ${platform} not available for version ${latestRelease.version}`,

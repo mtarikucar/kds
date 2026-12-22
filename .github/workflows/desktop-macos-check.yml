@@ -8,6 +8,7 @@ on:
     paths:
       - 'frontend/src-tauri/**'
       - '.github/workflows/desktop-macos-check.yml'
+      - '.github/workflows/desktop-build.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,9 @@ concurrency:
 
 jobs:
   build-macos:
-    runs-on: macos-latest
+    # Intel pool: macos-latest (Apple Silicon) is often out of capacity, and
+    # GitHub cancels a job that waits 15 minutes for a runner.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

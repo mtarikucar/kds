@@ -21,10 +21,6 @@ concurrency:
   group: desktop-release
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: '18.x'
-  RUST_VERSION: 'stable'
-
 jobs:
   # Extract version and prepare release
   prepare:
@@ -106,6 +102,7 @@ jobs:
 
           - **Windows (x64):** .msi installer
           - **Linux (x64):** .AppImage file
+          - **macOS (Apple Silicon + Intel):** .dmg disk image
 
           ### 🔄 Auto-Updates
 
@@ -137,359 +134,102 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Build desktop app for each platform
+  # Windows and Linux: required, nothing is published without them.
   build:
-    name: Build ${{ matrix.platform }}
+    name: Build
     needs: [prepare, create-release]
-    runs-on: ${{ matrix.os }}
-
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: 'windows-x86_64'
-            os: windows-latest
+            runner: windows-latest
             target: 'x86_64-pc-windows-msvc'
             bundles: 'msi nsis'
-            artifact_name: '*.msi'
-            artifact_path: 'src-tauri/target/release/bundle/msi/'
 
           - platform: 'linux-x86_64'
-            os: ubuntu-latest
+            runner: ubuntu-latest
             target: 'x86_64-unknown-linux-gnu'
             bundles: 'appimage'
-            artifact_name: '*.AppImage'
-            artifact_path: 'src-tauri/target/release/bundle/appimage/'
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      platform: ${{ matrix.platform }}
+      runner: ${{ matrix.runner }}
+      target: ${{ matrix.target }}
+      bundles: ${{ matrix.bundles }}
+      version: ${{ needs.prepare.outputs.version }}
+      version_number: ${{ needs.prepare.outputs.version_number }}
+    secrets: inherit
 
-          # One universal build serves both Apple Silicon and Intel Macs; the
-          # update manifest lists the same signed .app.tar.gz for
-          # darwin-aarch64 and darwin-x86_64.
-          - platform: 'macos-universal'
-            os: macos-latest
-            target: 'universal-apple-darwin'
-            rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
-            bundles: 'app,dmg'
-            artifact_name: '*.app.tar.gz'
-            artifact_path: 'src-tauri/target/universal-apple-darwin/release/bundle/macos/'
+  # macOS. One universal build serves both Apple Silicon and Intel Macs; the
+  # update manifest lists the same signed .app.tar.gz for darwin-aarch64 and
+  # darwin-x86_64.
+  #
+  # GitHub drops a job that gets no runner within 15 minutes ("The job was not
+  # acquired by Runner of type hosted"). On 22 Dec 2026 the Apple Silicon pool
+  # (macos-latest) was so short that 8 of 12 releases ended that way, and the
+  # Windows and Linux builds went unpublished with them. So try up to three
+  # free runner pools in turn, starting with the Intel one; an attempt only
+  # starts when the ones before it produced no build.
+  build-macos:
+    name: Build macOS (attempt 1)
+    needs: [prepare, create-release]
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      platform: 'macos-universal'
+      runner: 'macos-26-intel'
+      target: 'universal-apple-darwin'
+      rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+      bundles: 'app,dmg'
+      version: ${{ needs.prepare.outputs.version }}
+      version_number: ${{ needs.prepare.outputs.version_number }}
+      optional: true
+    secrets: inherit
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+  build-macos-retry:
+    name: Build macOS (attempt 2)
+    needs: [prepare, create-release, build-macos]
+    if: >-
+      always() && needs.create-release.result == 'success'
+      && needs.build-macos.outputs.built != 'true'
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      platform: 'macos-universal'
+      runner: 'macos-latest'
+      target: 'universal-apple-darwin'
+      rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+      bundles: 'app,dmg'
+      version: ${{ needs.prepare.outputs.version }}
+      version_number: ${{ needs.prepare.outputs.version_number }}
+      optional: true
+    secrets: inherit
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: ${{ matrix.rust_targets || matrix.target }}
-
-      - name: Install Linux dependencies
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libgtk-3-dev \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libssl-dev \
-            libudev-dev
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Update version in tauri.conf.json
-        working-directory: frontend/src-tauri
-        shell: bash
-        run: |
-          VERSION_NUMBER="${{ needs.prepare.outputs.version_number }}"
-          # Update version using node
-          node -e "
-            const fs = require('fs');
-            const config = JSON.parse(fs.readFileSync('tauri.conf.json', 'utf8'));
-            config.version = '$VERSION_NUMBER';
-            fs.writeFileSync('tauri.conf.json', JSON.stringify(config, null, 2));
-          "
-          echo "✅ Updated tauri.conf.json version to $VERSION_NUMBER"
-
-      - name: Create production .env file
-        working-directory: frontend
-        shell: bash
-        run: |
-          echo "Creating .env file with production URLs..."
-          cat > .env << EOF
-          VITE_API_URL=https://hummytummy.com/api
-          VITE_SOCKET_URL=https://hummytummy.com
-          VITE_WS_URL=wss://hummytummy.com
-          VITE_APP_VERSION=${{ needs.prepare.outputs.version }}
-          EOF
-          echo "✅ .env file created:"
-          cat .env
-
-      - name: Build Tauri app
-        working-directory: frontend
-        env:
-          # Production API URLs
-          VITE_API_URL: https://hummytummy.com/api
-          VITE_SOCKET_URL: https://hummytummy.com
-          VITE_WS_URL: wss://hummytummy.com
-          # Tauri signing
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
-          # Windows signing
-          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-          # macOS signing + notarization. Passed under MAC_* names and only
-          # exported as Tauri's APPLE_* variables when present: an empty
-          # APPLE_CERTIFICATE makes the bundler try (and fail) to import it.
-          MAC_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          MAC_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          MAC_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          MAC_APPLE_ID: ${{ secrets.APPLE_ID }}
-          MAC_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          MAC_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        shell: bash
-        run: |
-          if [ "${{ runner.os }}" = "macOS" ]; then
-            if [ -n "${MAC_CERTIFICATE:-}" ] && [ -n "${MAC_SIGNING_IDENTITY:-}" ]; then
-              export APPLE_CERTIFICATE="$MAC_CERTIFICATE"
-              export APPLE_CERTIFICATE_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
-              export APPLE_SIGNING_IDENTITY="$MAC_SIGNING_IDENTITY"
-              if [ -n "${MAC_APPLE_ID:-}" ]; then
-                export APPLE_ID="$MAC_APPLE_ID" APPLE_PASSWORD="$MAC_APPLE_PASSWORD" APPLE_TEAM_ID="$MAC_TEAM_ID"
-              fi
-              echo "🔐 macOS build will be signed with a Developer ID"
-            else
-              # Ad-hoc signature: the app runs, but Gatekeeper asks the user to
-              # approve it once (System Settings → Privacy & Security → Open Anyway).
-              export APPLE_SIGNING_IDENTITY="-"
-              echo "::warning title=Ad-hoc signed macOS build::APPLE_CERTIFICATE / APPLE_SIGNING_IDENTITY are not set - the macOS app is ad-hoc signed and not notarized; users approve it once in System Settings → Privacy & Security."
-            fi
-          fi
-          echo "🔨 Starting Tauri build for target: ${{ matrix.target }}"
-          echo "Bundles: ${{ matrix.bundles }}"
-          npm run tauri build -- --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --verbose || {
-            echo "❌ Tauri build failed!"
-            echo "Checking if target directory was created..."
-            ls -lah src-tauri/target/ 2>/dev/null || echo "No target directory found"
-            exit 1
-          }
-          echo "✅ Tauri build completed"
-
-      - name: Debug - List build output
-        if: always()
-        working-directory: frontend
-        shell: bash
-        run: |
-          echo "📦 Checking build output..."
-          echo ""
-          echo "=== Target directory structure ==="
-          find src-tauri/target -type d -maxdepth 3 2>/dev/null || echo "No target directory found"
-          echo ""
-          echo "=== Release directory ==="
-          ls -lah src-tauri/target/release/ 2>/dev/null || echo "No release directory found"
-          echo ""
-          echo "=== Bundle directory ==="
-          ls -lah src-tauri/target/release/bundle/ 2>/dev/null || echo "No bundle directory found"
-          echo ""
-          echo "=== Looking for any installer files ==="
-          find src-tauri/target -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.AppImage" -o -name "*.deb" -o -name "*.rpm" -o -name "*.dmg" -o -name "*.app.tar.gz" \) 2>/dev/null || echo "No installer files found anywhere"
-
-      - name: Sign Windows binary
-        if: matrix.platform == 'windows-x86_64'
-        working-directory: frontend
-        shell: pwsh
-        env:
-          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: |
-          if ($env:WINDOWS_CERTIFICATE) {
-            Write-Host "🔐 Signing Windows binary..."
-
-            # Decode certificate from base64
-            $certBytes = [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE)
-            $certPath = ".\certificate.pfx"
-            [IO.File]::WriteAllBytes($certPath, $certBytes)
-
-            # Sign MSI files (Tauri 2.0 uses target-specific paths)
-            Get-ChildItem -Path "src-tauri/target" -Recurse -Filter "*.msi" | ForEach-Object {
-              Write-Host "Signing: $($_.FullName)"
-              & signtool sign /f $certPath /p $env:WINDOWS_CERTIFICATE_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 $_.FullName
-            }
-
-            # Also sign NSIS installers if they exist
-            Get-ChildItem -Path "src-tauri/target" -Recurse -Filter "*-setup.exe" | ForEach-Object {
-              Write-Host "Signing: $($_.FullName)"
-              & signtool sign /f $certPath /p $env:WINDOWS_CERTIFICATE_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 $_.FullName
-            }
-
-            # Clean up certificate
-            Remove-Item $certPath
-            Write-Host "✅ Signing completed"
-          } else {
-            Write-Host "⚠️ Windows certificate not configured, skipping signing"
-            # Surface the unsigned build LOUDLY. A buried log line let unsigned
-            # binaries ship silently — every customer install then hits a
-            # Windows SmartScreen warning. The ::warning:: annotation shows on
-            # the run page + PR checks; the step summary makes it unmissable.
-            Write-Output "::warning title=UNSIGNED Windows build::WINDOWS_CERTIFICATE secret is not configured - this release ships an UNSIGNED .msi/.exe (SmartScreen warns on every install). Set WINDOWS_CERTIFICATE / WINDOWS_CERTIFICATE_PASSWORD to sign."
-            @'
-          ## ⚠️ UNSIGNED Windows build
-
-          `WINDOWS_CERTIFICATE` is not configured, so the Windows installer in this release is **unsigned** — Windows SmartScreen will warn every customer at install time.
-
-          **Fix:** obtain an Authenticode/EV code-signing certificate and set the `WINDOWS_CERTIFICATE` (base64 PFX) and `WINDOWS_CERTIFICATE_PASSWORD` repo secrets; signing then happens automatically.
-          '@ | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          }
-
-      - name: Find and rename artifacts
-        shell: bash
-        working-directory: frontend
-        run: |
-          echo "🔍 Finding build artifacts..."
-
-          # Debug: Show all potential artifacts
-          echo "📋 Debug - All installer files in src-tauri/target:"
-          find src-tauri/target -type f \( -name "*.msi" -o -name "*-setup.exe" -o -name "*.exe" -o -name "*.AppImage" \) 2>/dev/null | while read file; do
-            echo "  - $(basename "$file") (full path: $file)"
-          done
-
-          # Tauri 2.0 uses target-specific directories: src-tauri/target/$TARGET/release/bundle
-          if [ "${{ matrix.platform }}" == "windows-x86_64" ]; then
-            echo "🪟 Looking for Windows artifacts (.msi or -setup.exe)..."
-            # Prefer MSI, fallback to NSIS installer
-            ARTIFACT=$(find src-tauri/target -type f -name "*.msi" | head -n 1)
-            if [ -z "$ARTIFACT" ]; then
-              ARTIFACT=$(find src-tauri/target -type f -name "*-setup.exe" | head -n 1)
-              EXT="exe"
-              NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_x64_en-US-setup.exe"
-            else
-              EXT="msi"
-              NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_x64_en-US.msi"
-            fi
-          elif [ "${{ matrix.platform }}" == "macos-universal" ]; then
-            echo "🍎 Looking for macOS artifacts (.app.tar.gz updater bundle + .dmg)..."
-            # The updater needs the signed .app.tar.gz; that is also what the
-            # download page links (Safari unpacks it to the .app). The .dmg is
-            # uploaded alongside for people who prefer a disk image.
-            ARTIFACT=$(find src-tauri/target -type f -name "*.app.tar.gz" | head -n 1)
-            EXT="app.tar.gz"
-            NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_universal.app.tar.gz"
-            DMG=$(find src-tauri/target -type f -name "*.dmg" | head -n 1)
-            if [ -n "$DMG" ]; then
-              mkdir -p output
-              DMG_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_universal.dmg"
-              cp "$DMG" "output/$DMG_NAME"
-              echo "DMG_NAME=$DMG_NAME" >> $GITHUB_ENV
-            fi
-          else
-            echo "🐧 Looking for Linux artifacts (.AppImage)..."
-            # Look for AppImage
-            ARTIFACT=$(find src-tauri/target -type f -name "*.AppImage" | head -n 1)
-            EXT="AppImage"
-            NEW_NAME="hummytummy-kds_${{ needs.prepare.outputs.version_number }}_amd64.AppImage"
-          fi
-
-          if [ -z "$ARTIFACT" ]; then
-            echo "❌ No artifact found!"
-            echo "Searched in entire src-tauri/target directory"
-            echo "All installer files found:"
-            find src-tauri/target -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.AppImage" \) 2>/dev/null || echo "No installer files found"
-            exit 1
-          fi
-
-          echo "✅ Found artifact: $ARTIFACT (extension: $EXT)"
-          echo "📝 Original filename: $(basename "$ARTIFACT")"
-          echo "📝 Will rename to: $NEW_NAME"
-
-          # Create output directory and copy artifact
-          mkdir -p output
-          cp "$ARTIFACT" "output/$NEW_NAME"
-
-          echo "✅ Renamed and copied: $(basename $ARTIFACT) -> $NEW_NAME"
-          echo "ARTIFACT_NAME=$NEW_NAME" >> $GITHUB_ENV
-          # The signature must be derived from THIS file, not found independently:
-          # the sig is only valid for the exact bytes the client downloads.
-          echo "ARTIFACT_SOURCE_PATH=$ARTIFACT" >> $GITHUB_ENV
-          echo "ARTIFACT_PATH=output/$NEW_NAME" >> $GITHUB_ENV
-          echo "ARTIFACT_EXTENSION=$EXT" >> $GITHUB_ENV
-
-      - name: Find updater signature
-        shell: bash
-        working-directory: frontend
-        run: |
-          # Tauri v2 ships the installer ITSELF as the updater artifact and writes
-          # the signature next to it as "<installer>.sig". Tauri v1 wrapped it in
-          # .msi.zip / .AppImage.tar.gz — this step used to search for those v1
-          # names, matched nothing on every run, and took the "not configured"
-          # branch. Result: every release since the v2 upgrade shipped with no
-          # signature while the workflow stayed green, so no client could ever
-          # auto-update. Derive the path from the installer we actually upload.
-          UPDATER_SIG="${ARTIFACT_SOURCE_PATH}.sig"
-          echo "Looking for signature: $UPDATER_SIG"
-
-          if [ -f "$UPDATER_SIG" ]; then
-            # Name it after the RENAMED installer so asset and signature pair up.
-            SIG_NAME="${ARTIFACT_NAME}.sig"
-            cp "$UPDATER_SIG" "output/$SIG_NAME"
-            echo "Found signature -> output/$SIG_NAME"
-
-            echo "UPDATER_SIG_NAME=$SIG_NAME" >> $GITHUB_ENV
-            echo "HAS_UPDATER_SIG=true" >> $GITHUB_ENV
-
-            SIGNATURE_CONTENT=$(cat "$UPDATER_SIG")
-            echo "SIGNATURE_CONTENT<<EOF" >> $GITHUB_ENV
-            echo "$SIGNATURE_CONTENT" >> $GITHUB_ENV
-            echo "EOF" >> $GITHUB_ENV
-          elif [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-            echo "HAS_UPDATER_SIG=false" >> $GITHUB_ENV
-            echo "::warning title=Updater disabled::TAURI_SIGNING_PRIVATE_KEY is not set - this release ships without an update signature, so installed clients cannot auto-update."
-          else
-            # The key IS configured, so a missing signature means the bundler did
-            # not emit one. Failing here is the point: a silent skip is what hid
-            # this for every prior release.
-            echo "::error title=Updater signature missing::TAURI_SIGNING_PRIVATE_KEY is set but no signature was produced next to $ARTIFACT_SOURCE_PATH. Check that bundle.createUpdaterArtifacts is true in tauri.conf.json."
-            find src-tauri/target -type f -name "*.sig" 2>/dev/null || echo "no .sig files anywhere"
-            exit 1
-          fi
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-
-      - name: Upload installer to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.version }}
-          files: frontend/output/${{ env.ARTIFACT_NAME }}
-
-      - name: Upload macOS disk image to GitHub Release
-        if: env.DMG_NAME != ''
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.version }}
-          files: frontend/output/${{ env.DMG_NAME }}
-
-      - name: Upload updater signature to GitHub Release
-        if: env.HAS_UPDATER_SIG == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.version }}
-          files: frontend/output/${{ env.UPDATER_SIG_NAME }}
-          draft: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  build-macos-last:
+    name: Build macOS (attempt 3)
+    needs: [prepare, create-release, build-macos, build-macos-retry]
+    if: >-
+      always() && needs.create-release.result == 'success'
+      && needs.build-macos.outputs.built != 'true'
+      && needs.build-macos-retry.outputs.built != 'true'
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      platform: 'macos-universal'
+      runner: 'macos-15-intel'
+      target: 'universal-apple-darwin'
+      rust_targets: 'aarch64-apple-darwin,x86_64-apple-darwin'
+      bundles: 'app,dmg'
+      version: ${{ needs.prepare.outputs.version }}
+      version_number: ${{ needs.prepare.outputs.version_number }}
+      optional: true
+    secrets: inherit
 
   # Get asset URLs after builds complete
   get-asset-urls:
     name: Get Asset Download URLs
-    needs: [prepare, build]
+    needs: [prepare, build, build-macos, build-macos-retry, build-macos-last]
+    # always(): the macOS attempts may be skipped or dropped by GitHub, and a
+    # plain `needs` would then skip publishing Windows and Linux too.
+    if: always() && needs.prepare.result == 'success' && needs.build.result == 'success'
     runs-on: ubuntu-latest
     outputs:
       windows_url: ${{ steps.upload.outputs.windows_url }}
@@ -645,6 +385,8 @@ jobs:
   sync-backend:
     name: Sync with Backend API
     needs: [prepare, get-asset-urls]
+    # always(): a skipped macOS attempt further up would skip this job as well.
+    if: always() && needs.get-asset-urls.result == 'success'
     runs-on: ubuntu-latest
     continue-on-error: false  # Fail the workflow if backend sync fails so we catch issues
     env:
@@ -854,6 +596,7 @@ jobs:
   verify:
     name: Verify Release
     needs: [prepare, get-asset-urls, sync-backend]
+    if: always() && needs.sync-backend.result == 'success'
     runs-on: ubuntu-latest
     env:
       SERVER_HOST: '38.242.233.166'
@@ -1045,3 +788,14 @@ jobs:
           echo ""
           echo "Users can now download the new version from:"
           echo "https://github.com/${{ github.repository }}/releases/tag/${{ needs.prepare.outputs.version }}"
+
+      # Last on purpose: Windows and Linux are already published and checked.
+      - name: Require a macOS build
+        if: always()
+        env:
+          MAC_URL: ${{ needs.get-asset-urls.outputs.mac_url }}
+        run: |
+          if [ -z "$MAC_URL" ]; then
+            echo "::error title=No macOS build::No attempt produced a macOS build. Windows and Linux are published; Macs keep getting the last release that has one."
+            exit 1
+          fi

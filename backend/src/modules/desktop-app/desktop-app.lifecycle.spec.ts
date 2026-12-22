@@ -65,6 +65,27 @@ describe("DesktopAppService — release lifecycle", () => {
       prisma.desktopRelease.findFirst.mockResolvedValue(null as any);
       await expect(svc.findLatest()).rejects.toBeInstanceOf(NotFoundException);
     });
+
+    it("takes the macOS links from the newest release that has them", async () => {
+      prisma.desktopRelease.findFirst
+        .mockResolvedValueOnce(
+          release({ version: "1.3.0", macArmUrl: null }) as any,
+        )
+        .mockResolvedValueOnce(
+          release({
+            version: "1.2.0",
+            windowsUrl: "https://cdn/old.msi",
+            macArmUrl: "https://cdn/mac",
+            macIntelUrl: "https://cdn/mac",
+          }) as any,
+        );
+      expect(await svc.findLatest()).toMatchObject({
+        version: "1.3.0",
+        windowsUrl: "https://cdn/win.msi",
+        macArmUrl: "https://cdn/mac",
+        macIntelUrl: "https://cdn/mac",
+      });
+    });
   });
 
   describe("publish / unpublish guards", () => {
@@ -165,6 +186,23 @@ describe("DesktopAppService — release lifecycle", () => {
       );
       const manifest = await svc.checkForUpdates("windows-x86_64", "1.2.0");
       expect(manifest).not.toBeNull();
+    });
+
+    it("asks for the newest release with a macOS build on a Mac", async () => {
+      prisma.desktopRelease.findFirst.mockResolvedValue(
+        release({
+          version: "1.2.0",
+          macArmUrl: "https://cdn/mac",
+          macArmSignature: "sigmac",
+        }) as any,
+      );
+      const manifest = await svc.checkForUpdates("darwin-aarch64", "1.1.0");
+      expect(manifest!.version).toBe("1.2.0");
+      expect(prisma.desktopRelease.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { published: true, macArmUrl: { not: null } },
+        }),
+      );
     });
 
     it("returns null when the newer release does not build the requested platform", async () => {
