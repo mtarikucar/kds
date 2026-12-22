@@ -86,6 +86,12 @@ describe('useOnboarding.shouldShowWelcome', () => {
     expect(result.current.shouldShowWelcome).toBe(false);
   });
 
+  it('is false in the demo, where the restaurant at work is the welcome', () => {
+    demoMode = true;
+    const { result } = renderHook(() => useOnboarding());
+    expect(result.current.shouldShowWelcome).toBe(false);
+  });
+
   it('is false once the welcome has been seen', () => {
     onboarding = { ...onboarding, hasSeenWelcome: true };
     const { result } = renderHook(() => useOnboarding());

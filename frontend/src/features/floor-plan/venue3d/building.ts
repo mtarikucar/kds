@@ -12,6 +12,8 @@ import {
  * and robots on the same map.
  */
 
+/** Height at which walls open up when they stand between camera and room. */
+export const WALL_CUT = 0.9;
 export const SLAB = 0.3;
 const DEFAULT_STOREY = 3 + SLAB;
 
@@ -61,6 +63,25 @@ export function placeZones(zones: FloorZone[]): PlacedZone[] {
     cursor.set(zone.level, Math.max(next, x + width));
     return { zone, x, y: zone.originY ?? 0, elevation: elevation(zone.level), width, depth };
   });
+}
+
+/**
+ * Where the rooms next door open onto this one: the terrace has no door of its
+ * own, the hall beside it does. Metres in `room`.
+ */
+export function doorwayInto(room: PlacedZone, all: PlacedZone[]): [x: number, z: number] | null {
+  for (const other of all) {
+    if (other === room || other.zone.level !== room.zone.level) continue;
+    const s = upm(other.zone);
+    for (const e of other.zone.elements) {
+      if (e.type !== FloorElementType.DOOR) continue;
+      const c = elementCenter(e);
+      const x = other.x + c.x / s - room.x;
+      const z = other.y + c.y / s - room.y;
+      if (x > -0.6 && z > -0.6 && x < room.width + 0.6 && z < room.depth + 0.6) return [x, z];
+    }
+  }
+  return null;
 }
 
 export interface LocalBox {

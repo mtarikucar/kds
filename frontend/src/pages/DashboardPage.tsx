@@ -15,26 +15,30 @@ import {
   BarChart3,
   Settings,
   ArrowRight,
-  Building2,
-  Package,
   Banknote,
   Receipt,
 } from 'lucide-react';
 import { UserRole } from '../types';
 import SetupChecklist from '../features/onboarding/SetupChecklist';
 import FirstStepsChecklist from '../features/onboarding/FirstStepsChecklist';
+import StepsChip from '../features/onboarding/StepsChip';
 import { useSetupProgress } from '../features/onboarding/setupApi';
 import {
   useSalesReport,
   useSalesComparison,
   metricTrend,
 } from '../features/reports/reportsApi';
+import { useListBranches } from '../features/branches/branchesApi';
+import { useBranchScopeStore } from '../store/branchScopeStore';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useFormatCurrency } from '../hooks/useFormatCurrency';
+import StageLoading from '../features/floor-plan/components/StageLoading';
 import { lazyWithReload } from '../utils/lazyWithReload';
 
 // Brings the drawing libraries along; this page is in the first bundle.
 const VenuePanel = lazyWithReload(() => import('../features/floor-plan/components/VenuePanel'));
+
+const GLASS = 'bg-white/[.94] shadow-[0_6px_24px_-6px_rgba(44,18,38,.35)] ring-1 ring-[#2c1226]/[.06]';
 
 interface QuickAction {
   to: string;
@@ -160,7 +164,8 @@ const DashboardPage = () => {
     </Link>
   );
 
-  return (
+  // Whoever cannot use the venue (or has none yet) gets the plain page.
+  const plain = (
     // min-h-full, not a calc(100vh - guess): the shell's content area is
     // 100dvh minus the header minus whichever banners are up, and only
     // <main> knows that number (see Layout.tsx). "min-" rather than plain
@@ -168,36 +173,9 @@ const DashboardPage = () => {
     // more room than one screen — then the page grows and <main> scrolls,
     // instead of squeezing the quick-action tiles until their labels clip.
     <div className="min-h-full flex flex-col" data-tour="dashboard-container">
-      {/* v2.8.88: quota mini-cards. ADMIN/MANAGER only — quotas don't
-          matter for KDS/POS roles. Surfaces "X/Y users" / "branches" /
-          "products" / "monthly orders" so the tenant sees a 403 coming
-          before they hit it. */}
-      {canManage && (
-        <>
-          {/* UX-8: today's revenue + order count with a vs-yesterday trend.
-              Reuses /reports/sales + /reports/sales-comparison; hidden for
-              tenants without the advancedReports feature (the endpoints 403). */}
-          <TodayKpiStrip />
-        </>
-      )}
-
-      {/* The venue itself, live, is the dashboard. Whoever cannot use it (or has
-          none yet) gets the plain way into the POS. */}
-      {primaryAction && (
-        <Suspense fallback={posHero}>
-          <VenuePanel
-            canEdit={canManage}
-            fallback={
-              <>
-                {firstSteps}
-                {posHero}
-              </>
-            }
-          >
-            {firstSteps}
-          </VenuePanel>
-        </Suspense>
-      )}
+      {canManage && <TodayKpiStrip />}
+      {firstSteps}
+      {posHero}
 
       {/* Secondary Actions Grid */}
       {/* Fills the leftover height, but never below one readable tile row:
@@ -244,19 +222,60 @@ const DashboardPage = () => {
       )}
     </div>
   );
+  if (!primaryAction) return plain;
+
+  // The venue itself, live, is the dashboard: it takes the whole content area
+  // and the ways to the other pages lie along its bottom edge.
+  const dock = (
+    <nav
+      data-tour="quick-actions"
+      aria-label={t('dashboard.quickActions')}
+      className={`flex max-w-full gap-1 overflow-x-auto rounded-3xl p-1.5 [scrollbar-width:none] ${GLASS}`}
+    >
+      {[primaryAction, ...secondaryActions].map((action) => (
+        <Link
+          key={action.to}
+          to={action.to}
+          title={t(action.description)}
+          className={`flex h-[3.75rem] min-w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-2 text-xs font-semibold transition-colors ${
+            action.isPrimary ? 'bg-[#f2600c] px-6 text-white hover:bg-[#d9520a]' : 'text-[#2c1226]/80 hover:bg-[#2c1226]/[.07] hover:text-[#2c1226]'
+          }`}
+        >
+          <action.icon className="h-[1.4rem] w-[1.4rem]" />
+          <span className="max-w-24 truncate">{t(action.label)}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+
+  return (
+    <Suspense fallback={<StageLoading />}>
+      <VenuePanel
+        canEdit={canManage}
+        fallback={plain}
+        dock={dock}
+        numbers={canManage && <TodayKpiStrip compact />}
+        steps={canManage && <StepsChip className={`rounded-2xl ${GLASS}`} />}
+      />
+    </Suspense>
+  );
 };
 
 // UX-8 — today's headline numbers, gated on the advancedReports feature so
 // tenants whose plan lacks /reports/* never fire (and 403) the queries. The
 // feature check lives in this wrapper so the inner component can call its
 // query hooks unconditionally (rules of hooks).
-function TodayKpiStrip() {
+function TodayKpiStrip({ compact = false }: { compact?: boolean }) {
   const { hasFeature } = useSubscription();
-  if (!hasFeature('advancedReports')) return null;
-  return <TodayKpiStripInner />;
+  const { data: branches, isLoading } = useListBranches();
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  if (!hasFeature('advancedReports') || (compact && isLoading)) return null;
+  // Under the name of one of several branches stands that branch's own money.
+  const own = compact && branches && branches.length > 1 ? branchId ?? undefined : undefined;
+  return <TodayKpiStripInner compact={compact} branchId={own} />;
 }
 
-function TodayKpiStripInner() {
+function TodayKpiStripInner({ compact, branchId }: { compact: boolean; branchId?: string }) {
   const { t } = useTranslation('common');
   const formatCurrency = useFormatCurrency();
   // Window = [today 00:00, tomorrow 00:00]; the comparison endpoint mirrors
@@ -265,10 +284,26 @@ function TodayKpiStripInner() {
   const range = {
     startDate: format(now, 'yyyy-MM-dd'),
     endDate: format(addDays(now, 1), 'yyyy-MM-dd'),
+    branchId,
   };
   const { data: sales, isLoading, isError } = useSalesReport(range);
   const { data: comparison } = useSalesComparison(range);
 
+  if (compact) {
+    if (isError || isLoading) return null;
+    const trend = metricTrend(comparison, 'totalSales');
+    return (
+      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 border-t border-[#2c1226]/10 pt-1.5 text-sm">
+        <span className="text-[#2c1226]/65">{t('dashboard.todaysSales')}</span>
+        <strong className="tabular-nums">{formatCurrency(sales?.totalSales ?? 0)}</strong>
+        {trend && (
+          <span className={`text-xs font-semibold tabular-nums ${trend.isPositive ? 'text-emerald-700' : 'text-red-700'}`} title={t('dashboard.vsYesterday')}>
+            {trend.isPositive ? '↑' : '↓'} %{trend.value}
+          </span>
+        )}
+      </p>
+    );
+  }
   if (isError) {
     return (
       <p className="mb-4 flex-shrink-0 text-xs text-slate-400">

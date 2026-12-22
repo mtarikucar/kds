@@ -163,9 +163,6 @@
   "panel": {
     "title": "Maskaningiz",
     "edit": "Tahrirlash",
-    "occupied": "Band stollar",
-    "reserved": "Bron qilingan",
-    "openOrders": "Ochiq buyurtmalar",
     "waiting": "Kutayotgan stollar",
     "table": "Stol {{number}}",
     "minutes": "{{n}} daq",
@@ -184,7 +181,9 @@
     "sample": "Namunaviy maskan",
     "sampleTitle": "Maskaningizni o'yindek boshqaring",
     "sampleBody": "Zalingiz bu yerda 3D da jonlanadi: band stollar, ofitsiant chaqiruvlari va buyurtmalar stollar ustida ko'rinadi. Maskan turi va o'lchamini yozish kifoya.",
-    "later": "Hozir emas"
+    "later": "Hozir emas",
+    "toEvening": "Kechki yorug‘likka o‘tish",
+    "toDay": "Kunduzgi yorug‘likka o‘tish"
   },
   "arrival": {
     "title": "{{name}} manziliga qo‘nish",

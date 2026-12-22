@@ -1,159 +1,207 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, MapPin, Pencil, ShoppingCart } from 'lucide-react';
+import { Box, MapPin, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { FloorZoneKind, TableStatus, type FloorPlan } from '../../../types';
 import { lazyWithReload } from '../../../utils/lazyWithReload';
-import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
 import { canFly, useArrivalStore } from '../../arrival/arrivalStore';
 import { useLandOnEntry, useVenuePlaces } from '../../arrival/useVenuePlace';
+import { useAuthStore } from '../../../store/authStore';
 import { useBranchScopeStore } from '../../../store/branchScopeStore';
+import { useGetTenantSettings } from '../../../hooks/useCurrency';
+import { getTableStatusLabel } from '../../../lib/tableStatus';
 import Button from '../../../components/ui/Button';
+import OnTop from '../../../components/ui/OnTop';
 import { useGetPosSettings } from '../../pos/posApi';
 import { useFloorPlan } from '../floorPlanApi';
+import { useFloorPlanSocket } from '../useFloorPlanSocket';
+import { useIsPhone } from '../useIsPhone';
 import { useVenueAlerts } from '../useVenueAlerts';
-import { firstAlertByTable, minutesSince } from '../venueAlerts';
+import { firstAlertByTable, minutesSince, type AlertKind } from '../venueAlerts';
+import { withShell } from '../shell';
 import Venue3D from '../venue3d/Venue3D';
 import { generateVenue } from '../venue3d/venueGenerator';
 import { toZones } from '../venue3d/previewZones';
-import LiveFloorMap from './LiveFloorMap';
 import QuickSetup from './QuickSetup';
+import StageLoading from './StageLoading';
+import VenueStage, { GLASS } from './VenueStage';
 import VenueTableCard, { ALERT_ICON, useNow } from './VenueTableCard';
 
 const VenueLocationModal = lazyWithReload(() => import('../../arrival/VenueLocationModal'));
 
-const MAP_HEIGHT = 'h-[clamp(22rem,64dvh,52rem)]';
 const LATER_KEY = 'floorPlan.sampleHidden';
 
 interface Props {
   /** May design the venue (owner, manager). */
   canEdit: boolean;
-  /** Shown instead when there is no venue to show. */
+  /** The whole page shown instead when there is no venue to show. */
   fallback: ReactNode;
-  /** Goes under the live venue. */
-  children?: ReactNode;
+  /** Floats along the bottom of the venue: the ways to the other pages. */
+  dock: ReactNode;
+  /** Today's money, under the name of the venue. */
+  numbers?: ReactNode;
+  /** What a new restaurant still has to do. */
+  steps?: ReactNode;
 }
 
 /**
- * The venue as the heart of the dashboard: the live map in 3D (or 2D), what
- * each table is waiting for, and a card to act on a table without leaving.
+ * The venue is the dashboard: it fills the page, alive, with what each table
+ * is waiting for and a card to act on a table without leaving.
  */
-export default function VenuePanel({ canEdit, fallback, children }: Props) {
+export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: Props) {
   const { data: plan, isError } = useFloorPlan();
   const { data: pos } = useGetPosSettings();
+  useFloorPlanSocket();
   useLandOnEntry();
+  const [later, setLater] = useState(() => {
+    try {
+      return localStorage.getItem(LATER_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
   if (isError) return <>{fallback}</>;
-  if (!plan) return <div className={`${MAP_HEIGHT} mb-4 shrink-0 rounded-2xl bg-slate-100 animate-pulse`} />;
-  if (plan.zones.length > 0) {
-    return (
-      <>
-        <LiveVenue plan={plan} canEdit={canEdit} />
-        {children}
-      </>
-    );
-  }
+  if (!plan) return <StageLoading />;
+  if (plan.zones.length > 0) return <LiveVenue plan={plan} canEdit={canEdit} dock={dock} numbers={numbers} steps={steps} />;
+  if (!canEdit || later || pos?.enableTablelessMode) return <>{fallback}</>;
   return (
-    <>
-      {canEdit && !pos?.enableTablelessMode && <SampleVenue plan={plan} />}
-      {fallback}
-    </>
+    <SampleVenue
+      plan={plan}
+      dock={dock}
+      steps={steps}
+      onLater={() => {
+        setLater(true);
+        try {
+          localStorage.setItem(LATER_KEY, '1');
+        } catch {
+          /* private mode: it comes back next time */
+        }
+      }}
+    />
   );
 }
 
-function LiveVenue({ plan, canEdit }: { plan: FloorPlan; canEdit: boolean }) {
+/** The restaurant's name; the branch goes with it once there are several. */
+function useVenueName() {
+  const { data: settings } = useGetTenantSettings();
+  const tenantName = useAuthStore((s) => s.user?.tenantName);
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  const { branches } = useVenuePlaces();
+  const branch = branches && branches.length > 1 ? branches.find((b) => b.id === branchId)?.name : undefined;
+  return { name: settings?.name || tenantName || '', branch };
+}
+
+const ALERT_TONE: Record<AlertKind, string> = {
+  order: 'bg-[#ffc91f] text-[#2c1226]',
+  bill: 'bg-[#c2185b] text-white',
+  waiter: 'bg-[#0f8b8d] text-white',
+};
+const ALERTS_SHOWN = 4;
+
+function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } & Omit<Props, 'fallback'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const alerts = useVenueAlerts();
   const byTable = useMemo(() => firstAlertByTable(alerts), [alerts]);
   const now = useNow();
+  const { name, branch } = useVenueName();
   // While the camera is in the air the graphics chip belongs to the city.
   const inTheAir = useArrivalStore((s) => !!s.flight && !s.landed);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const zones = useMemo(() => plan.zones.map(withShell), [plan.zones]);
 
   const tables = [...plan.zones.flatMap((z) => z.tables), ...plan.unplacedTables];
   const selected = tables.find((tb) => tb.id === selectedId) ?? null;
   const count = (s: TableStatus) => tables.filter((tb) => tb.status === s).length;
+  // Doubles as the legend of the colours on the floor.
   const stats = [
-    { label: t('floorPlan:panel.occupied'), value: `${count(TableStatus.OCCUPIED)}/${tables.length}` },
-    { label: t('floorPlan:panel.reserved'), value: count(TableStatus.RESERVED) },
-    { label: t('floorPlan:panel.openOrders'), value: tables.reduce((n, tb) => n + tb.activeOrderCount, 0) },
+    { status: TableStatus.OCCUPIED, dot: 'bg-red-500' },
+    { status: TableStatus.AVAILABLE, dot: 'bg-emerald-500' },
+    { status: TableStatus.RESERVED, dot: 'bg-amber-500' },
   ];
 
   return (
-    <section className="mb-4 shrink-0" aria-label={t('floorPlan:panel.title')}>
-      <div className="mb-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <h2 className="text-lg font-bold text-slate-900">{t('floorPlan:panel.title')}</h2>
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {stats.map((s) => (
-            <div key={s.label} className="flex items-baseline gap-1.5">
-              <dt className="text-slate-500">{s.label}</dt>
-              <dd className="font-semibold text-slate-900 tabular-nums">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="ml-auto flex gap-2">
-          {canEdit && <LocationButton />}
-          {canEdit && (
-            <Link to="/admin/tables?view=edit" className="h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 flex items-center gap-1.5 hover:bg-slate-50">
-              <Pencil className="w-4 h-4" /> {t('floorPlan:panel.edit')}
-            </Link>
-          )}
-          <Link to="/pos" className="h-10 px-4 rounded-xl bg-slate-900 text-white text-sm font-semibold flex items-center gap-2 hover:bg-slate-800">
-            <ShoppingCart className="w-4 h-4" /> {t('common:navigation.pos')}
+    <VenueStage
+      zones={zones}
+      name={name}
+      selectedId={selectedId}
+      alerts={byTable}
+      waiting={inTheAir}
+      onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
+      dock={dock}
+      tools={canEdit && (
+        <div className={`flex overflow-hidden rounded-2xl ${GLASS}`}>
+          <LocationButton />
+          <Link
+            to="/admin/tables?view=edit"
+            title={t('floorPlan:panel.edit')}
+            aria-label={t('floorPlan:panel.edit')}
+            className="h-11 min-w-11 px-3 flex items-center justify-center text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]"
+          >
+            <Pencil className="w-5 h-5" />
           </Link>
         </div>
-      </div>
-
-      {alerts.length > 0 && (
-        <ul className="mb-2 flex gap-2 overflow-x-auto pb-1" aria-label={t('floorPlan:panel.waiting')}>
-          {alerts.map((a) => {
-            const Icon = ALERT_ICON[a.kind];
-            return (
-              <li key={a.id} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedId(a.tableId)}
-                  className="h-10 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-center gap-2 hover:bg-amber-100"
-                >
-                  <Icon className="w-4 h-4" />
-                  <strong>{t('floorPlan:panel.table', { number: a.tableNumber })}</strong>
-                  {t(`floorPlan:panel.calls.${a.kind}`)}
-                  <span className="text-amber-700">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
       )}
-
-      <div className={`${MAP_HEIGHT} rounded-2xl border border-slate-200 bg-white overflow-hidden`} {...{ [LANDING_ATTRIBUTE]: '' }}>
-        {!inTheAir && <LiveFloorMap
-          preferredView="3d"
-          viewKey="dashboard.venueView"
-          startWhole
-          inPage
-          selectedId={selectedId}
-          alerts={byTable}
-          onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
-        >
-          {selected && (
-            <VenueTableCard
-              key={selected.id}
-              table={selected}
-              zoneName={plan.zones.find((z) => z.id === selected.zoneId)?.name ?? null}
-              alerts={alerts.filter((a) => a.tableId === selected.id)}
-              onClose={() => setSelectedId(null)}
-            />
+      hud={
+        <div className="flex flex-col items-start gap-2">
+          <div className={`max-w-full rounded-3xl px-4 py-3 ${GLASS}`}>
+            <h1 className="truncate font-[Gabarito,system-ui] text-xl sm:text-2xl font-extrabold leading-tight tracking-tight">{name || t('floorPlan:panel.title')}</h1>
+            {branch && <p className="truncate text-sm text-[#2c1226]/65">{branch}</p>}
+            <dl className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm">
+              {stats.map((s) => (
+                <div key={s.status} className="flex items-center gap-1.5">
+                  <span className={`h-2.5 w-2.5 rounded-full ${s.dot}`} aria-hidden />
+                  <dt className="text-[#2c1226]/65">{getTableStatusLabel(s.status, t)}</dt>
+                  <dd className="font-bold tabular-nums">{count(s.status)}</dd>
+                </div>
+              ))}
+            </dl>
+            {numbers}
+          </div>
+          {alerts.length > 0 && (
+            <ul className="flex max-w-full gap-1.5 overflow-x-auto sm:flex-col sm:items-start sm:overflow-visible" aria-label={t('floorPlan:panel.waiting')}>
+              {alerts.slice(0, ALERTS_SHOWN).map((a) => {
+                const Icon = ALERT_ICON[a.kind];
+                return (
+                  <li key={a.id} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(a.tableId)}
+                      className={`h-11 pl-3 pr-4 rounded-2xl shadow-[0_6px_18px_-6px_rgba(44,18,38,.5)] text-sm flex items-center gap-2 transition-transform hover:translate-x-1 ${ALERT_TONE[a.kind]}`}
+                    >
+                      <Icon className="w-[1.1rem] h-[1.1rem]" />
+                      <strong>{t('floorPlan:panel.table', { number: a.tableNumber })}</strong>
+                      {t(`floorPlan:panel.calls.${a.kind}`)}
+                      <span className="opacity-75 tabular-nums">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
+                    </button>
+                  </li>
+                );
+              })}
+              {alerts.length > ALERTS_SHOWN && (
+                <li className={`shrink-0 rounded-2xl px-3 py-2 text-sm font-semibold ${GLASS}`}>+{alerts.length - ALERTS_SHOWN}</li>
+              )}
+            </ul>
           )}
-        </LiveFloorMap>}
-      </div>
-      {canEdit && plan.unplacedTables.length > 0 && (
-        <Link to="/admin/tables?view=edit" className="mt-1.5 inline-block text-xs text-slate-500 underline hover:text-slate-700">
-          {t('floorPlan:unplaced', { count: plan.unplacedTables.length })}
-        </Link>
+          {steps}
+          {canEdit && plan.unplacedTables.length > 0 && (
+            <Link to="/admin/tables?view=edit" className={`rounded-2xl px-3 py-2 text-sm font-medium hover:underline ${GLASS}`}>
+              {t('floorPlan:unplaced', { count: plan.unplacedTables.length })}
+            </Link>
+          )}
+        </div>
+      }
+    >
+      {selected && (
+        <VenueTableCard
+          key={selected.id}
+          table={selected}
+          zoneName={plan.zones.find((z) => z.id === selected.zoneId)?.name ?? null}
+          alerts={alerts.filter((a) => a.tableId === selected.id)}
+          onClose={() => setSelectedId(null)}
+        />
       )}
-    </section>
+    </VenueStage>
   );
 }
 
@@ -171,99 +219,95 @@ function LocationButton() {
     <>
       <button
         type="button"
-        title={place ? undefined : t('floorPlan:arrival.addHint')}
+        title={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addHint')}
+        aria-label={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation')}
         onClick={() => setOpen(true)}
-        className={`h-10 px-3 rounded-xl border text-sm flex items-center gap-1.5 ${
-          place ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50' : 'border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100'
+        className={`h-11 min-w-11 px-3 text-sm font-semibold flex items-center justify-center gap-1.5 ${
+          place ? 'text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]' : 'bg-[#f2600c] text-white hover:bg-[#d9520a]'
         }`}
       >
-        <MapPin className="w-4 h-4" /> {t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation')}
+        <MapPin className="w-5 h-5" /> {!place && <span className="hidden sm:inline">{t('floorPlan:arrival.addLocation')}</span>}
       </button>
       {open && (
-        <Suspense fallback={null}>
-          <VenueLocationModal
-            branch={branch}
-            current={place}
-            onClose={() => setOpen(false)}
-            onSaved={(spot) => {
-              setOpen(false);
-              const to = { ...spot, name: place?.name ?? spot.name };
-              if (canFly()) start({ from: null, to });
-              else toast.success(t('floorPlan:arrival.saved'));
-            }}
-          />
-        </Suspense>
+        <OnTop>
+          <Suspense fallback={null}>
+            <VenueLocationModal
+              branch={branch}
+              current={place}
+              onClose={() => setOpen(false)}
+              onSaved={(spot) => {
+                setOpen(false);
+                const to = { ...spot, name: place?.name ?? spot.name };
+                if (canFly()) start({ from: null, to });
+                else toast.success(t('floorPlan:arrival.saved'));
+              }}
+            />
+          </Suspense>
+        </OnTop>
       )}
     </>
   );
 }
 
-/** No venue yet: a living example, and the setup form one tap away. */
-function SampleVenue({ plan }: { plan: FloorPlan }) {
+/** No venue yet: a living example in its street, and the setup one tap away. */
+function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater: () => void } & Pick<Props, 'dock' | 'steps'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const queryClient = useQueryClient();
+  const { name } = useVenueName();
+  const phone = useIsPhone();
   const [setup, setSetup] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return localStorage.getItem(LATER_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
   const zones = useMemo(() => {
     const floor = { kind: FloorZoneKind.INDOOR, width: 11, depth: 8, tableCount: 11, level: 0, name: 'sample' };
     const { floors, adopted } = generateVenue({ template: 'CAFE', floors: [floor], unplaced: [], takenNumbers: [] });
     // A few guests, so that it reads as a place at work.
     return toZones(floors, adopted).map((z) => ({
       ...z,
-      tables: z.tables.map((tb, i) => ({
-        ...tb,
-        status: i % 3 === 1 ? TableStatus.OCCUPIED : i === 5 ? TableStatus.RESERVED : TableStatus.AVAILABLE,
-      })),
+      tables: z.tables.map((tb, i) => {
+        const taken = i % 3 !== 0;
+        return {
+          ...tb,
+          status: taken ? TableStatus.OCCUPIED : i === 6 ? TableStatus.RESERVED : TableStatus.AVAILABLE,
+          activeOrderCount: taken && i % 2 ? 1 : 0,
+        };
+      }),
     }));
   }, []);
-  if (hidden) return null;
-
-  const later = () => {
-    setHidden(true);
-    try {
-      localStorage.setItem(LATER_KEY, '1');
-    } catch {
-      /* private mode: it comes back next time */
-    }
-  };
+  const inset = phone ? { bottom: 330 } : { left: 420, bottom: 70 };
 
   return (
-    <section className="mb-4 shrink-0 rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col lg:flex-row" aria-label={t('floorPlan:panel.sampleTitle')}>
-      <div className="p-5 lg:p-7 lg:w-96 shrink-0 flex flex-col justify-center">
-        <h2 className="text-2xl font-bold text-slate-900">{t('floorPlan:panel.sampleTitle')}</h2>
-        <p className="mt-2 text-slate-600">{t('floorPlan:panel.sampleBody')}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="primary" onClick={() => setSetup(true)}>
-            <Box className="w-4 h-4 mr-2" /> {t('floorPlan:venue.create')}
-          </Button>
-          <Button variant="outline" onClick={later}>{t('floorPlan:panel.later')}</Button>
-        </div>
-      </div>
-      {!noPicture && (
-        <div className="relative h-64 lg:h-96 flex-1 min-w-0">
-          {/* A picture, not a map: the page scrolls right over it. */}
-          <div className="h-full pointer-events-none" aria-hidden>
-            <Venue3D zones={zones} focusZoneId={null} fallback={null} onUnavailable={() => setNoPicture(true)} />
-          </div>
-          <span className="absolute top-3 right-3 rounded-full bg-slate-900/80 text-white text-xs px-3 py-1">{t('floorPlan:panel.sample')}</span>
+    <section className="absolute inset-0 overflow-hidden bg-[#f6dcc4] text-[#2c1226]" aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
+      {!noPicture && !setup && (
+        <div className="absolute inset-0" aria-hidden>
+          <Venue3D alive zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
         </div>
       )}
-      <QuickSetup
-        isOpen={setup}
-        onClose={() => setSetup(false)}
-        plan={plan}
-        onCreated={() => {
-          setSetup(false);
-          queryClient.invalidateQueries({ queryKey: ['floorPlan'] });
-        }}
-      />
+      {!noPicture && <span className="absolute top-3 right-3 rounded-full bg-[#2c1226]/85 text-white text-xs px-3 py-1.5">{t('floorPlan:panel.sample')}</span>}
+      <div className="absolute z-10 inset-x-3 bottom-24 sm:inset-x-auto sm:left-6 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:w-96 flex flex-col items-start gap-2">
+        <div className={`rounded-3xl p-5 sm:p-7 ${GLASS}`}>
+          <h1 className="font-[Gabarito,system-ui] text-2xl sm:text-4xl font-extrabold leading-[1.05] tracking-tight">{t('floorPlan:panel.sampleTitle')}</h1>
+          <p className="mt-2 sm:mt-3 text-sm sm:text-base text-[#2c1226]/75">{t('floorPlan:panel.sampleBody')}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => setSetup(true)}>
+              <Box className="w-4 h-4 mr-2" /> {t('floorPlan:venue.create')}
+            </Button>
+            <Button variant="outline" onClick={onLater}>{t('floorPlan:panel.later')}</Button>
+          </div>
+        </div>
+        {steps}
+      </div>
+      <div className="absolute z-10 inset-x-0 bottom-0 flex justify-center px-3 pb-3 md:pr-32">{dock}</div>
+      <OnTop>
+        <QuickSetup
+          isOpen={setup}
+          onClose={() => setSetup(false)}
+          plan={plan}
+          onCreated={() => {
+            setSetup(false);
+            queryClient.invalidateQueries({ queryKey: ['floorPlan'] });
+          }}
+        />
+      </OnTop>
     </section>
   );
 }

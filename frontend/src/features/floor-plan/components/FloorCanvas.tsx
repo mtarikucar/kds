@@ -1,13 +1,18 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Stage, Layer, Line, Rect, Image as KonvaImage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
-import type { FloorZone } from '../../../types';
 import type { EditorElement, EditorTable, Selection } from '../floorEditorStore';
+import { FloorElementType, FloorZoneKind, type FloorZone } from '../../../types';
+import type { AlertKind } from '../venueAlerts';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../constants';
+import { paletteOf } from '../palette';
+import { FLOOR_VEIL, VEIL } from '../planArt';
+import { floorTile } from '../surfacePaint';
 import TableShapeNode from './TableShapeNode';
 import FloorElementNode from './FloorElementNode';
+import PlanCalls from './PlanCalls';
 
 interface Props {
   zone: FloorZone;
@@ -27,7 +32,21 @@ interface Props {
   onCanvasClick?: (x: number, y: number, opts: { shiftKey: boolean }) => void;
   /** Armed click-to-place mode: show a crosshair cursor over the stage. */
   placing?: boolean;
+  /** Tables that are waiting for something. */
+  alerts?: ReadonlyMap<string, AlertKind>;
+  /** Pixels at the edges that are covered by something else. */
+  inset?: { top?: number; right?: number; bottom?: number; left?: number };
 }
+
+/** Things that lie flat or stand under others are drawn first. */
+const ORDER: Partial<Record<FloorElementType, number>> = {
+  [FloorElementType.DECOR]: 0,
+  [FloorElementType.WALL]: 1,
+  [FloorElementType.WINDOW]: 2,
+  [FloorElementType.DOOR]: 2,
+  [FloorElementType.PLANT]: 4,
+  [FloorElementType.TEXT]: 5,
+};
 
 function useBackgroundImage(url?: string | null) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -45,7 +64,7 @@ function useBackgroundImage(url?: string | null) {
 
 export default function FloorCanvas({
   zone, tables, elements, selection, editable, showGrid, width, height,
-  onSelect, onTableDragEnd, onTableTransformEnd, onElementDragEnd, onElementTransformEnd, onCanvasClick, placing,
+  onSelect, onTableDragEnd, onTableTransformEnd, onElementDragEnd, onElementTransformEnd, onCanvasClick, placing, alerts, inset,
 }: Props) {
   const stageRef = useRef<Konva.Stage>(null);
   const layerRef = useRef<Konva.Layer>(null);
@@ -56,20 +75,19 @@ export default function FloorCanvas({
 
   const bgImage = useBackgroundImage(zone.backgroundImageUrl);
 
+  const { top = 0, right = 0, bottom = 0, left = 0 } = inset ?? {};
   const fitToView = useCallback(() => {
-    const pad = 40;
-    const s = Math.min(
-      (width - pad) / zone.canvasWidth,
-      (height - pad) / zone.canvasHeight,
-      1,
-    );
+    const pad = 48;
+    const w = width - left - right;
+    const h = height - top - bottom;
+    const s = Math.min((w - pad) / zone.canvasWidth, (h - pad) / zone.canvasHeight, editable ? 1 : 1.6);
     const ns = Math.max(ZOOM_MIN, s);
     setScale(ns);
     setPos({
-      x: (width - zone.canvasWidth * ns) / 2,
-      y: (height - zone.canvasHeight * ns) / 2,
+      x: left + (w - zone.canvasWidth * ns) / 2,
+      y: top + (h - zone.canvasHeight * ns) / 2,
     });
-  }, [width, height, zone.canvasWidth, zone.canvasHeight]);
+  }, [width, height, zone.canvasWidth, zone.canvasHeight, editable, top, right, bottom, left]);
 
   // Fit whenever the zone or viewport changes.
   useEffect(() => { fitToView(); }, [fitToView, zone.id]);
@@ -139,9 +157,18 @@ export default function FloorCanvas({
   }
 
   const selectedIds = new Set(selection.map((s) => s.id));
+  const unit = zone.unitsPerMeter > 0 ? zone.unitsPerMeter : 100;
+  const furniture = zone.theme?.furniture;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const palette = useMemo(() => paletteOf(zone), [furniture, zone.kind]);
+  const material = zone.theme?.floor ?? (zone.kind === FloorZoneKind.OUTDOOR ? 'STONE' : 'WOOD');
+  const floor = useMemo(() => floorTile(material), [material]);
+  const perPixel = (floor.size * unit) / floor.canvas.width;
+  const sorted = useMemo(() => [...elements].sort((a, b) => (ORDER[a.type] ?? 3) - (ORDER[b.type] ?? 3)), [elements]);
+  const rim = 0.24 * unit;
 
   return (
-    <div className={['relative w-full h-full overflow-hidden bg-slate-100', placing ? 'cursor-crosshair' : ''].join(' ')}>
+    <div className={['relative w-full h-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#fbe9d6,#e9cdb2)]', placing ? 'cursor-crosshair' : ''].join(' ')}>
       <Stage
         ref={stageRef}
         width={width}
@@ -159,29 +186,39 @@ export default function FloorCanvas({
           if (e.target === e.target.getStage()) setPos({ x: e.target.x(), y: e.target.y() });
         }}
       >
-        {/* Surface layer keeps default smoothing (zone background photos must
-            stay interpolated); the bg Rect stays listening — stage-click
-            detection matches on its name. */}
         <Layer>
-          {/* canvas surface */}
-          <Rect name="bg" x={0} y={0} width={zone.canvasWidth} height={zone.canvasHeight} fill="#ffffff" stroke="#e2e8f0" strokeWidth={1} />
+          {/* plinth with its shadow, then the floor itself; the bg Rect stays
+              listening — stage-click detection matches on its name. */}
+          <Rect x={-rim - 0.2 * unit} y={-rim + 0.22 * unit} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.12 * unit} fill="#2c1226" opacity={0.16} listening={false} />
+          <Rect x={-rim} y={-rim} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.08 * unit} fill={palette.base} listening={false} />
+          <Rect
+            name="bg"
+            x={0}
+            y={0}
+            width={zone.canvasWidth}
+            height={zone.canvasHeight}
+            // Konva types name an <img>, the canvas API takes a canvas as well.
+            fillPatternImage={floor.canvas as unknown as HTMLImageElement}
+            fillPatternScaleX={perPixel}
+            fillPatternScaleY={perPixel}
+          />
+          <Rect width={zone.canvasWidth} height={zone.canvasHeight} fill={VEIL} opacity={FLOOR_VEIL[material] ?? 0.2} listening={false} />
           {bgImage && (
             <KonvaImage image={bgImage} x={0} y={0} width={zone.canvasWidth} height={zone.canvasHeight} opacity={zone.backgroundOpacity} listening={false} />
           )}
           {/* grid */}
           {gridLines.map((pts, i) => (
-            <Line key={i} points={pts} stroke="#eef2f7" strokeWidth={1} listening={false} />
+            <Line key={i} points={pts} stroke="#2c1226" opacity={0.13} strokeWidth={1 / scale} listening={false} />
           ))}
         </Layer>
-        {/* Node layer draws unsmoothed: Konva only honors imageSmoothingEnabled
-            at the Layer level, and the pixel-art sprites need nearest-neighbor
-            scaling to stay crisp (vector shapes are unaffected). */}
-        <Layer ref={layerRef} imageSmoothingEnabled={false}>
+        <Layer ref={layerRef}>
           {/* elements (behind tables) */}
-          {elements.map((el) => (
+          {sorted.map((el) => (
             <FloorElementNode
               key={el.id}
               element={el}
+              zone={zone}
+              unit={unit}
               selected={selectedIds.has(el.id)}
               editable={editable}
               onSelect={(additive) => onSelect({ kind: 'element', id: el.id }, additive)}
@@ -194,6 +231,9 @@ export default function FloorCanvas({
             <TableShapeNode
               key={t.id}
               table={t}
+              unit={unit}
+              zoom={scale}
+              palette={palette}
               selected={selectedIds.has(t.id)}
               editable={editable}
               onSelect={(additive) => onSelect({ kind: 'table', id: t.id }, additive)}
@@ -209,10 +249,15 @@ export default function FloorCanvas({
             />
           )}
         </Layer>
+        {alerts && alerts.size > 0 && (
+          <Layer listening={false}>
+            <PlanCalls tables={tables} alerts={alerts} unit={unit} zoom={scale} />
+          </Layer>
+        )}
       </Stage>
 
       {/* zoom overlay */}
-      <div className="absolute bottom-3 right-3 flex flex-col gap-1.5">
+      <div className={`absolute right-3 flex gap-1.5 ${height < 480 ? '' : 'flex-col'}`} style={{ bottom: 12 + bottom }}>
         <button type="button" onClick={() => zoomBy(ZOOM_STEP)} className="w-9 h-9 rounded-lg bg-white shadow border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50" aria-label="zoom in">
           <ZoomIn className="w-4 h-4" />
         </button>
@@ -223,9 +268,11 @@ export default function FloorCanvas({
           <Maximize className="w-4 h-4" />
         </button>
       </div>
-      <div className="absolute bottom-3 left-3 text-xs text-slate-400 bg-white/70 rounded px-2 py-1">
-        {Math.round(scale * 100)}%
-      </div>
+      {editable && (
+        <div className="absolute bottom-3 left-3 text-xs text-slate-500 bg-white/80 rounded px-2 py-1">
+          {Math.round(scale * 100)}%
+        </div>
+      )}
     </div>
   );
 }

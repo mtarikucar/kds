@@ -163,9 +163,6 @@
   "panel": {
     "title": "Mekanınız",
     "edit": "Düzenle",
-    "occupied": "Dolu masa",
-    "reserved": "Rezerve",
-    "openOrders": "Açık sipariş",
     "waiting": "Bekleyen masalar",
     "table": "Masa {{number}}",
     "minutes": "{{n}} dk",
@@ -184,7 +181,9 @@
     "sample": "Örnek mekan",
     "sampleTitle": "Mekanınızı bir oyun gibi yönetin",
     "sampleBody": "Salonunuz burada 3D olarak canlanır: dolu masalar, garson çağrıları ve siparişler masaların üstünde görünür. Mekan türünü ve ölçüyü yazmanız yeterli.",
-    "later": "Şimdi değil"
+    "later": "Şimdi değil",
+    "toEvening": "Akşam ışığına geç",
+    "toDay": "Gün ışığına geç"
   },
   "arrival": {
     "title": "{{name}} mekanına iniş",

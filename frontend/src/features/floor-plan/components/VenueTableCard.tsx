@@ -65,7 +65,7 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
   return (
     <section
       aria-label={t('floorPlan:panel.table', { number: table.number })}
-      className="absolute z-10 inset-x-2 bottom-2 sm:right-auto sm:left-3 sm:bottom-3 sm:w-80 max-h-[calc(100%-1rem)] overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200 p-4 text-sm"
+      className="absolute z-30 inset-x-2 bottom-2 sm:right-auto sm:left-3 sm:bottom-[var(--stage-bar)] sm:w-80 max-h-[calc(100%-1rem)] sm:max-h-[calc(100%-var(--stage-bar)-7rem)] overflow-y-auto rounded-3xl bg-white shadow-[0_18px_50px_-12px_rgba(44,18,38,.5)] p-4 text-sm"
     >
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">

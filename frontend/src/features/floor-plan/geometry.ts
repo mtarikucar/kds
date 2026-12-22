@@ -131,3 +131,14 @@ export function computeSeatPositions(
   }
   return out;
 }
+
+/** Direction a seat faces away from the table, in the table's own frame. */
+export function seatOutward(shape: TableShape, w: number, h: number, p: { x: number; y: number }): [number, number] {
+  if (shape === TableShape.ROUND) {
+    const l = Math.hypot(p.x - w / 2, p.y - h / 2) || 1;
+    return [(p.x - w / 2) / l, (p.y - h / 2) / l];
+  }
+  if (p.y < 0) return [0, -1];
+  if (p.y > h) return [0, 1];
+  return p.x < 0 ? [-1, 0] : [1, 0];
+}
