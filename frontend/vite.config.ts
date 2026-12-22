@@ -101,6 +101,11 @@ export default defineConfig({
         '@tauri-apps/plugin-process',
       ],
       output: {
+        // The map's worker is an .mjs file. nginx has no JavaScript type for
+        // that ending, and browsers refuse to run a worker without one.
+        // (Vite itself calls this without names while it resolves CSS.)
+        assetFileNames: (asset) =>
+          asset.names?.some((n) => n.endsWith('.mjs')) ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]',
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
           if (id.includes('@huggingface/transformers') || id.includes('onnxruntime')) return 'ml';
