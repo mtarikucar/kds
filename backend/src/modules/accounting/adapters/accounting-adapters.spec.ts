@@ -156,7 +156,7 @@ describe("ForibaEfaturaAdapter", () => {
     ).toString();
     expect(xml).toContain("<cac:AccountingSupplierParty>");
     expect(xml).toContain("Lezzet Lokantası A.Ş."); // name present (no XML-special chars)
-    expect(xml).toContain("<cbc:CompanyID>1234567890</cbc:CompanyID>"); // VKN
+    expect(xml).toContain('<cbc:ID schemeID="VKN">1234567890</cbc:ID>'); // VKN
     expect(xml).toContain("Kadıköy"); // tax office
     expect(xml).toContain("Bağdat Cad. No:1"); // address
     expect(xml).toContain("+902161234567"); // phone
@@ -197,7 +197,7 @@ describe("ForibaEfaturaAdapter", () => {
     ).toString();
     expect(xml).toContain("<cbc:ProfileID>TICARIFATURA</cbc:ProfileID>");
     expect(xml).toContain("<cac:AccountingCustomerParty>");
-    expect(xml).toContain("<cbc:CompanyID>9876543210</cbc:CompanyID>"); // buyer VKN
+    expect(xml).toContain('<cbc:ID schemeID="VKN">9876543210</cbc:ID>'); // buyer VKN
     expect(xml).toContain("Şişli"); // buyer tax office
   });
 
@@ -232,6 +232,9 @@ describe("ForibaEfaturaAdapter", () => {
     ).toString();
     expect(xml).toContain("<cac:WithholdingTaxTotal>");
     expect(xml).toContain("KDV Tevkifati");
+    expect(xml).toContain(
+      "<cbc:InvoiceTypeCode>TEVKIFAT</cbc:InvoiceTypeCode>",
+    );
     expect(xml).toContain("601"); // tevkifat code
     // payable reduced by the withheld amount: 118 − 9 = 109.00
     expect(xml).toContain(

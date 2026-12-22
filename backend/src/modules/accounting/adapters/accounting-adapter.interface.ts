@@ -1,6 +1,9 @@
 export interface AccountingInvoiceData {
   invoiceNumber: string;
   issueDate: string;
+  // HH:mm:ss (Istanbul). Required by GİB for e-Arşiv; the UBL builder falls
+  // back to the current time when absent.
+  issueTime?: string;
   dueDate?: string;
   customerName?: string;
   customerTaxId?: string;
