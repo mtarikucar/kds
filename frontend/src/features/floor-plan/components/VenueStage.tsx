@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucide-react';
 import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
 import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
-import { useElementSize } from '../useElementSize';
+import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
 import { useIsPhone } from '../useIsPhone';
 import { useLiveView } from '../useLiveView';
 import type { AlertKind } from '../venueAlerts';
@@ -56,7 +56,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
-  const { ref: hudRef, size: panel } = useElementSize();
+  const { ref: hudRef, panels } = useColumnReach();
   // Next to an open side menu a tablet leaves no more room than a phone has.
   const narrow = size.width > 0 ? size.width < NARROW : phone;
   const levels = useMemo(() => [...new Set(zones.map((z) => z.level))].sort((a, b) => b - a), [zones]);
@@ -100,9 +100,11 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const inset = narrow
     ? { top: underPanels, bottom: selectedId ? 330 : overBar }
     : { top: 44, bottom: overBar, left: 240 * tight, right: 110 * tight };
+  // The column itself stands 12 px off the corner.
+  const corners = freeCorners(panels, 12);
   const flatInsets = narrow
-    ? [{ top: Math.min(panel.height + 12, size.height * 0.4), right: 0, bottom: overBar, left: 0 }]
-    : [{ top: 8, right: 124, bottom: overBar, left: panel.width + 16 }, { top: panel.height + 16, right: 124, bottom: overBar, left: 0 }];
+    ? [{ top: Math.min(corners[corners.length - 1].top, size.height * 0.4), right: 0, bottom: overBar, left: 0 }]
+    : corners.map((c) => ({ top: Math.max(8, c.top), right: 124, bottom: overBar, left: c.left }));
 
   const isShown = (z: FloorZone) => (is3d ? (zoneId ? z.id === zoneId : focus.level === null || z.level === focus.level) : z.id === flat?.id);
   const pick = (z: FloorZone) => {

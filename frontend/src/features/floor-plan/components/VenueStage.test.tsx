@@ -99,13 +99,15 @@ describe('VenueStage', () => {
 
   it('keeps the plan beside the panels when there is room, below them when not', () => {
     localStorage.setItem('dashboard.venueView', '2d');
-    const wide = render(stage());
+    const hud = <div><p>name</p><p>calls</p></div>;
+    const wide = render(stage({ hud }));
+    expect(last2d().insets).toHaveLength(3);
     expect(last2d().insets.some((i) => i.left > 0)).toBe(true);
     wide.unmount();
 
     // A phone, or a tablet next to an open side menu.
     width = 560;
-    render(stage());
+    render(stage({ hud }));
     expect(last2d().insets.every((i) => i.left === 0 && i.right === 0 && i.top > 0)).toBe(true);
     // The floors lie along the bottom there, on top of the ways to other pages.
     const floors = screen.getByRole('navigation');
