@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { floorSurface, foliage, Batch, ball, block, cyl, soft, type Vec3 } from './venueModel';
 import { randomFrom } from '../surfacePaint';
-import { planCity, STREET, Traffic, type CityPlan, type Rect, type VehicleKind } from './cityPlan';
+import { passerAt, planCity, planPassers, STREET, Traffic, type CityPlan, type Passer, type Rect, type VehicleKind } from './cityPlan';
 import { figure, guestLook, stride, type Figure } from './life';
 import { Crowd } from './figures';
-import type { Spot } from './nav';
 
 /**
  * Draws the neighbourhood of `cityPlan`: a few dozen instanced meshes, so the
@@ -225,15 +224,6 @@ let spot: THREE.CanvasTexture | null = null;
 /** Round soft light, shared by lamps, headlights and the pools under them. */
 export const lightSpot = () => (spot ??= softSpot());
 
-interface Stroller {
-  f: Figure;
-  way: Spot[];
-  marks: number[];
-  at: number;
-  speed: number;
-  aside: number;
-}
-
 export interface CityOptions {
   /** Ground floor of the venue, in building coordinates. */
   foot: Rect;
@@ -256,7 +246,7 @@ export class City {
   private lit: THREE.MeshBasicMaterial[] = [];
   private bulbs: THREE.MeshBasicMaterial;
   private crowd: Crowd;
-  private strollers: Stroller[] = [];
+  private passers: { f: Figure; p: Passer }[] = [];
   private gulls: THREE.InstancedMesh;
   private helper = new THREE.Object3D();
   private clock = 0;
@@ -401,17 +391,8 @@ export class City {
     this.beams = this.glows(this.traffic.cars.length, '#ffe2ae', 0.5);
 
     /* people passing by */
-    const strolls = plan.strolls;
     const people = light ? 12 : 48;
-    for (let i = 0; i < people; i++) {
-      // Most of them on the venue's own pavement and across the road.
-      const own = strolls.findIndex((s) => Math.abs(s[0][0] - plan.block.x0) < 3 && Math.abs(s[0][1] - plan.block.z1) < 3);
-      const loop = strolls[i % 2 === 0 ? own : Math.floor(random() * strolls.length)];
-      const way = random() < 0.5 ? loop : [...loop].reverse();
-      const marks = [0];
-      for (let k = 1; k < way.length; k++) marks.push(marks[k - 1] + Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]));
-      this.strollers.push({ f: figure(guestLook(random)), way, marks, at: random() * marks[marks.length - 1], speed: 1.05 + random() * 0.45, aside: random() * 0.9 - 0.45 });
-    }
+    this.passers = planPassers(plan.strolls, people, random).map((p) => ({ p, f: figure(guestLook(random)) }));
     this.crowd = new Crowd(people);
     this.group.add(this.crowd.mesh);
 
@@ -592,22 +573,16 @@ export class City {
     for (const mesh of this.vehicles.values()) mesh.instanceMatrix.needsUpdate = true;
     this.beams.instanceMatrix.needsUpdate = true;
 
-    for (const s of this.strollers) {
-      const total = s.marks[s.marks.length - 1];
-      s.at = (s.at + s.speed * dt) % total;
-      let k = 1;
-      while (s.marks[k] < s.at) k++;
-      const [a, b] = [s.way[k - 1], s.way[k]];
-      const q = (s.at - s.marks[k - 1]) / (s.marks[k] - s.marks[k - 1]);
-      const heading = Math.atan2(b[0] - a[0], b[1] - a[1]);
-      s.f.x = a[0] + (b[0] - a[0]) * q + Math.cos(heading) * s.aside;
-      s.f.z = a[1] + (b[1] - a[1]) * q - Math.sin(heading) * s.aside;
-      const turn = ((((heading - s.f.heading + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-      s.f.heading += turn * Math.min(1, dt * 7);
-      stride(s.f, s.at * 4.4, 1);
-      s.f.y += PAVEMENT;
+    for (const { p, f } of this.passers) {
+      const { walked, x, z, heading } = passerAt(p, this.clock);
+      f.x = x;
+      f.z = z;
+      const turn = ((((heading - f.heading + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+      f.heading += turn * Math.min(1, dt * 7);
+      stride(f, walked * 4.4, 1);
+      f.y += PAVEMENT;
     }
-    this.crowd.draw(this.strollers.map((s) => s.f));
+    this.crowd.draw(this.passers.map((s) => s.f));
 
     for (let i = 0; i < this.gulls.count; i++) {
       const a = this.clock * 0.13 + i * 0.24 + (i % 3) * 0.05;

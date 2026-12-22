@@ -20,16 +20,19 @@ export function useElementSize() {
   return { ref, size };
 }
 
-/** Where a panel of a column ends, seen from the corner the column stands in. */
+/** How far a panel reaches from the top corner of the picture its column hangs in. */
 export interface Reach {
-  right: number;
-  bottom: number;
+  across: number;
+  down: number;
 }
 
-const same = (a: Reach[], b: Reach[]) => a.length === b.length && a.every((r, i) => r.right === b[i].right && r.bottom === b[i].bottom);
+const same = (a: Reach[], b: Reach[]) => a.length === b.length && a.every((r, i) => r.across === b[i].across && r.down === b[i].down);
 
-/** Measure the panels in a column that floats over a picture, top to bottom. */
-export function useColumnReach() {
+/**
+ * Measure the panels in a column that floats over a picture, top to bottom.
+ * The column stands `edge` pixels off the corner.
+ */
+export function useColumnReach(side: 'left' | 'right', edge: number) {
   const [el, ref] = useState<HTMLDivElement | null>(null);
   const [panels, setPanels] = useState<Reach[]>([]);
   useLayoutEffect(() => {
@@ -37,23 +40,25 @@ export function useColumnReach() {
     const ro = new ResizeObserver(() => {
       const next = Array.from(el.firstElementChild?.children ?? [], (c) => {
         const p = c as HTMLElement;
-        return { right: p.offsetLeft + p.offsetWidth, bottom: p.offsetTop + p.offsetHeight };
+        const across = side === 'left' ? p.offsetLeft + p.offsetWidth : el.offsetWidth - p.offsetLeft;
+        return { across: edge + across, down: edge + p.offsetTop + p.offsetHeight };
       });
       setPanels((now) => (same(now, next) ? now : next));
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [el]);
+  }, [el, side, edge]);
   return { ref, panels };
 }
 
 /**
- * The corners from which a picture is free of the panels: beside all of them,
- * under the first and beside the rest, and so on, down to under them all.
+ * The corners from which a picture is free of the panels on its left: beside
+ * all of them, under the first and beside the rest, and so on, down to under
+ * them all.
  */
 export function freeCorners(panels: Reach[], gap: number): { top: number; left: number }[] {
   return [...panels, null].map((p, i) => ({
-    top: i ? panels[i - 1].bottom + gap : 0,
-    left: p ? Math.max(...panels.slice(i).map((q) => q.right)) + gap : 0,
+    top: i ? panels[i - 1].down + gap : 0,
+    left: p ? Math.max(...panels.slice(i).map((q) => q.across)) + gap : 0,
   }));
 }

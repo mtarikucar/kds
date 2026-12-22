@@ -26,6 +26,8 @@ export interface Air {
   time: number;
   /** Length of this frame, seconds. */
   dt: number;
+  /** Seen from so far away that there is no room for words above the tables. */
+  far: boolean;
 }
 
 export interface TableEvents {
@@ -97,10 +99,12 @@ function TableLabels({ table, selected, hidden, call, text, air }: {
     pillRef.current.position.y = foot + h / 2;
     const bubble = callRef.current;
     if (!bubble) return;
-    const aspect = (bubble.userData as { aspect: number }).aspect;
+    const { words, sign } = bubble.userData as { words: Label; sign: Label };
+    const l = air.far ? sign : words;
+    bubble.material.map = l.texture;
     const b = clamp(46 * px, 0.72, 2);
     const bounce = Math.abs(Math.sin(air.time * 3.4)) * b * 0.22;
-    bubble.scale.set(b * aspect, b, 1);
+    bubble.scale.set(b * l.aspect, b, 1);
     bubble.position.y = foot + h * 0.86 + b / 2 + bounce;
   }, -1);
   return (
@@ -114,10 +118,11 @@ function TableLabels({ table, selected, hidden, call, text, air }: {
 }
 
 function CallBubble({ kind, text, spriteRef }: { kind: AlertKind; text?: string; spriteRef: React.RefObject<THREE.Sprite> }) {
-  const l = useLabel(() => drawCall(kind, text), [kind, text]);
+  const words = useLabel(() => drawCall(kind, text), [kind, text]);
+  const sign = useLabel(() => drawCall(kind), [kind]);
   return (
-    <sprite ref={spriteRef} renderOrder={12} userData={{ aspect: l.aspect }}>
-      <spriteMaterial map={l.texture} depthTest={false} depthWrite={false} transparent toneMapped={false} fog={false} />
+    <sprite ref={spriteRef} renderOrder={12} userData={{ words, sign }}>
+      <spriteMaterial map={words.texture} depthTest={false} depthWrite={false} transparent toneMapped={false} fog={false} />
     </sprite>
   );
 }
