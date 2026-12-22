@@ -16,9 +16,17 @@ import {
   mergeMenuTranslations,
   sanitizeMenuTranslations,
 } from "./menu-translations.util";
+import {
+  askWorkersAi,
+  backupBudgetMs,
+  isWorkersAiTextConfigured,
+  providerErrorDetail,
+} from "./workers-ai-text";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const CHUNK = 60;
+/** Chunks asked at once: one after another, a long menu outlives the request. */
+const PARALLEL = 5;
 const MAX_ITEMS = 600;
 
 const LANG_NAMES: Record<MenuTranslationLang, string> = {
@@ -62,7 +70,10 @@ export class MenuTranslationService {
   ) {}
 
   isConfigured(): boolean {
-    return !!this.config.get<string>("ANTHROPIC_API_KEY");
+    return (
+      !!this.config.get<string>("ANTHROPIC_API_KEY") ||
+      isWorkersAiTextConfigured(this.config)
+    );
   }
 
   async translateMenu(
@@ -130,10 +141,17 @@ export class MenuTranslationService {
 
     let productsUpdated = 0;
     let categoriesUpdated = 0;
+    const chunks: SourceItem[][] = [];
     for (let i = 0; i < todo.length; i += CHUNK) {
-      const chunk = todo.slice(i, i + CHUNK);
-      const result = await this.translateChunk(chunk, languages);
-      for (const it of chunk) {
+      chunks.push(todo.slice(i, i + CHUNK));
+    }
+    for (let i = 0; i < chunks.length; i += PARALLEL) {
+      const batch = chunks.slice(i, i + PARALLEL);
+      const results = await Promise.all(
+        batch.map((chunk) => this.translateChunk(chunk, languages)),
+      );
+      const result = Object.assign({}, ...results);
+      for (const it of batch.flat()) {
         const incoming = sanitizeMenuTranslations(result[it.key]);
         if (!incoming) continue;
         const merged = mergeMenuTranslations(
@@ -226,6 +244,8 @@ ${JSON.stringify(payload)}`;
       this.config.get<string>("MENU_TRANSLATE_MODEL") ||
       this.config.get<string>("MENU_IMPORT_MODEL") ||
       "claude-sonnet-5";
+    const startedAt = Date.now();
+    if (!apiKey) return this.askBackup(prompt, startedAt);
     try {
       const res = await axios.post(
         ANTHROPIC_URL,
@@ -248,11 +268,30 @@ ${JSON.stringify(payload)}`;
         .map((b: any) => b.text)
         .join("\n");
     } catch (err: any) {
-      const detail = err?.response?.data?.error?.message ?? err?.message;
-      this.logger.error(`Anthropic translate call failed: ${detail}`);
-      throw new ServiceUnavailableException(
-        "Translation service is temporarily unavailable — try again.",
+      this.logger.error(
+        `Anthropic translate call failed: ${providerErrorDetail(err)}`,
       );
+      return this.askBackup(prompt, startedAt);
     }
+  }
+
+  private async askBackup(prompt: string, startedAt: number): Promise<string> {
+    const timeoutMs = backupBudgetMs(startedAt);
+    if (isWorkersAiTextConfigured(this.config) && timeoutMs) {
+      try {
+        return await askWorkersAi(
+          this.config,
+          [{ type: "text", text: prompt }],
+          { maxTokens: 16000, timeoutMs },
+        );
+      } catch (err) {
+        this.logger.error(
+          `Workers AI translate failed: ${providerErrorDetail(err)}`,
+        );
+      }
+    }
+    throw new ServiceUnavailableException(
+      "Translation service is temporarily unavailable — try again.",
+    );
   }
 }

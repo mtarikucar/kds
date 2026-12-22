@@ -53,7 +53,10 @@
     "DOMAIN_TOO_LONG": "The domain is too long.",
     "DOMAIN_TAKEN": "This domain is connected to another business.",
     "PUSH_DAILY_LIMIT": "At most 3 campaigns a day, so guests don't get tired of them.",
-    "DOMAIN_LIMIT": "New domains can't be connected right now. Please contact support."
+    "DOMAIN_LIMIT": "New domains can't be connected right now. Please contact support.",
+    "MENU_AI_UNAVAILABLE": "The menu reader isn't answering right now. Your credit was not used; please try again in a few minutes.",
+    "MENU_PHOTO_UNREADABLE": "We couldn't read a menu in this photo. Try a brighter, sharper photo taken straight on.",
+    "MENU_SOURCE_UNREADABLE": "We couldn't read a menu from that source. Check the file or link and try again."
   },
   "errors": {
     "title": "Error",

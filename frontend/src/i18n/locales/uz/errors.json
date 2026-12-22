@@ -53,7 +53,10 @@
     "DOMAIN_TOO_LONG": "Domen juda uzun.",
     "DOMAIN_TAKEN": "Bu domen boshqa biznesga ulangan.",
     "PUSH_DAILY_LIMIT": "Kuniga ko'pi bilan 3 ta kampaniya, mehmonlar zerikmasligi uchun.",
-    "DOMAIN_LIMIT": "Hozir yangi domen ulab bo'lmaydi. Qo'llab-quvvatlash xizmatiga murojaat qiling."
+    "DOMAIN_LIMIT": "Hozir yangi domen ulab bo'lmaydi. Qo'llab-quvvatlash xizmatiga murojaat qiling.",
+    "MENU_AI_UNAVAILABLE": "Menyuni o'qish xizmati hozir javob bermayapti. Limitingiz kamaymadi, bir necha daqiqadan keyin qayta urinib ko'ring.",
+    "MENU_PHOTO_UNREADABLE": "Bu suratdan menyuni o'qib bo'lmadi. Yorug'roq va aniqroq, to'g'ridan olingan suratni sinab ko'ring.",
+    "MENU_SOURCE_UNREADABLE": "Bu manbadan menyuni o'qib bo'lmadi. Fayl yoki havolani tekshirib, qayta urinib ko'ring."
   },
   "errors": {
     "title": "Xatolik",
