@@ -95,6 +95,34 @@ describe("NesAdapter", () => {
     );
   });
 
+  it("e-Fatura prefers NES's own sender alias over other integrators' ones", async () => {
+    const { adapter, http } = withHttp();
+    http.get.mockImplementation(async (url: string) => {
+      if (url.includes("/users/1234567890/"))
+        return {
+          data: {
+            aliases: [
+              { alias: "urn:mail:defaultgb-x@mersel.io", type: "GB" },
+              { alias: "urn:mail:defaultgb@nes.com.tr", type: "GB" },
+            ],
+          },
+        };
+      return {
+        data: { aliases: [{ alias: "urn:mail:pk@b.com", type: "PK" }] },
+      };
+    });
+    http.post.mockResolvedValue({ data: { uuid: "u-3" } });
+    await adapter.pushInvoice("k1", "", {
+      ...invoice,
+      eDocumentType: "EFATURA",
+      customerTaxId: "9876543210",
+    });
+    const [, form] = http.post.mock.calls[0];
+    expect((form as FormData).get("SenderAlias")).toBe(
+      "urn:mail:defaultgb@nes.com.tr",
+    );
+  });
+
   it("e-Fatura fails loudly when the seller has no sender alias", async () => {
     const { adapter, http } = withHttp();
     http.get.mockRejectedValue({ response: { status: 404 } });

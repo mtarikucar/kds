@@ -1,5 +1,7 @@
 import {
   generateUblTrXml,
+  istanbulDateTime,
+  issueTime,
   splitAddress,
   toGibInvoiceId,
 } from "./ubl-tr-builder";
@@ -56,7 +58,7 @@ function topLevelOrder(xml: string): string[] {
 describe("generateUblTrXml (UBL-TR 1.2)", () => {
   it("emits the header elements in the GİB XSD order (NES rejected CopyIndicator/UUID order)", () => {
     const order = topLevelOrder(generateUblTrXml(base));
-    expect(order.slice(0, 13)).toEqual([
+    expect(order.slice(0, 14)).toEqual([
       "ext:UBLExtensions",
       "cbc:UBLVersionID",
       "cbc:CustomizationID",
@@ -65,13 +67,14 @@ describe("generateUblTrXml (UBL-TR 1.2)", () => {
       "cbc:CopyIndicator",
       "cbc:UUID",
       "cbc:IssueDate",
+      "cbc:IssueTime",
       "cbc:InvoiceTypeCode",
       "cbc:DocumentCurrencyCode",
       "cbc:LineCountNumeric",
       "cac:Signature",
       "cac:AccountingSupplierParty",
     ]);
-    expect(order.slice(13)).toEqual([
+    expect(order.slice(14)).toEqual([
       "cac:AccountingCustomerParty",
       "cac:TaxTotal",
       "cac:LegalMonetaryTotal",
@@ -189,5 +192,25 @@ describe("splitAddress", () => {
       district: "-",
       city: "-",
     });
+  });
+});
+
+describe("issue date/time on the Istanbul clock", () => {
+  it("uses the given HH:mm:ss or falls back to the Istanbul time", () => {
+    expect(issueTime("09:05:00")).toBe("09:05:00");
+    expect(issueTime(undefined, new Date("2026-12-22T08:00:00Z"))).toBe(
+      "11:00:00",
+    );
+  });
+  it("rolls the date over at Istanbul midnight, not UTC midnight", () => {
+    expect(istanbulDateTime(new Date("2026-12-22T22:30:00Z"))).toEqual({
+      date: "2026-12-23",
+      time: "01:30:00",
+    });
+  });
+  it("emits the caller's IssueTime", () => {
+    expect(generateUblTrXml({ ...base, issueTime: "14:15:16" })).toContain(
+      "<cbc:IssueTime>14:15:16</cbc:IssueTime>",
+    );
   });
 });

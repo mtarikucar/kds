@@ -37,6 +37,8 @@ const einvoiceUserPath = (vkn: string) =>
 
 // NES upload'ı zorunlu bir SourceApp alanı ister (gönderen yazılım adı).
 const SOURCE_APP = "HummyTummy";
+// Sender (GB) aliases issued by NES end with this domain.
+const NES_ALIAS_DOMAIN = "nes.com.tr";
 
 type NesAlias = { alias?: string; type?: string };
 
@@ -119,15 +121,27 @@ export class NesAdapter implements AccountingAdapter {
     }
   }
 
-  private pickAlias(aliases: NesAlias[] | null, type: "GB" | "PK") {
+  private pickAlias(
+    aliases: NesAlias[] | null,
+    type: "GB" | "PK",
+    preferDomain?: string,
+  ) {
     if (!aliases) return undefined;
-    return (
-      aliases.find((a) => a.alias && a.type === type)?.alias ??
-      // Some responses carry no type; GB etiketleri "urn:mail:defaultgb@…",
-      // PK etiketleri "urn:mail:defaultpk@…" biçimindedir.
-      aliases.find((a) => a.alias?.toLowerCase().includes(type.toLowerCase()))
-        ?.alias
-    );
+    const ofType = aliases.filter((a) => a.alias && a.type === type);
+    // Some responses carry no type; GB etiketleri "urn:mail:defaultgb@…",
+    // PK etiketleri "urn:mail:defaultpk@…" biçimindedir.
+    const candidates = ofType.length
+      ? ofType
+      : aliases.filter((a) =>
+          a.alias?.toLowerCase().includes(type.toLowerCase()),
+        );
+    if (preferDomain) {
+      const own = candidates.find((a) =>
+        a.alias?.toLowerCase().endsWith(`@${preferDomain}`),
+      );
+      if (own) return own.alias;
+    }
+    return candidates[0]?.alias;
   }
 
   async pushInvoice(
@@ -154,6 +168,9 @@ export class NesAdapter implements AccountingAdapter {
       const sender = this.pickAlias(
         await this.fetchAliases(token, base, invoice.sellerTaxId),
         "GB",
+        // The GİB list holds the seller's aliases at EVERY integrator; NES
+        // only accepts its own ("GONDERICI ETIKETI HATALI" otherwise).
+        NES_ALIAS_DOMAIN,
       );
       if (!sender) {
         throw new Error(

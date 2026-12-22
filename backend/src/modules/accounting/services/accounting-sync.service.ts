@@ -1,3 +1,4 @@
+import { istanbulDateTime } from "../providers/ubl-tr-builder";
 import { Injectable, Logger, Inject } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { AccountingSettingsService } from "./accounting-settings.service";
@@ -249,7 +250,8 @@ export class AccountingSyncService {
 
       const invoiceData: AccountingInvoiceData = {
         invoiceNumber: invoice.invoiceNumber,
-        issueDate: invoice.issueDate.toISOString().split("T")[0],
+        issueDate: istanbulDateTime(invoice.issueDate).date,
+        issueTime: istanbulDateTime(invoice.issueDate).time,
         dueDate: invoice.dueDate?.toISOString().split("T")[0],
         customerName: invoice.customerName || undefined,
         customerTaxId: invoice.customerTaxId || undefined,

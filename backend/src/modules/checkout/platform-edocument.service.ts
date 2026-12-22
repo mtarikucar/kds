@@ -4,6 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
 import { NesAdapter } from "../accounting/adapters/nes.adapter";
 import { AccountingInvoiceData } from "../accounting/adapters/accounting-adapter.interface";
+import { istanbulDateTime } from "../accounting/providers/ubl-tr-builder";
 import {
   isValidTaxId,
   resolveEDocumentType,
@@ -301,7 +302,8 @@ export class PlatformEDocumentService {
 
     return {
       invoiceNumber: number,
-      issueDate: new Date(inv.issuedAt).toISOString().split("T")[0],
+      issueDate: istanbulDateTime(new Date(inv.issuedAt)).date,
+      issueTime: istanbulDateTime(new Date(inv.issuedAt)).time,
       customerName: buyer.name,
       customerTaxId: buyer.taxId,
       customerTaxOffice: buyer.taxOffice,

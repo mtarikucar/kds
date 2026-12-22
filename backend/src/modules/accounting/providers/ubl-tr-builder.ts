@@ -197,6 +197,7 @@ ${indent}</cac:TaxSubtotal>`;
   <cbc:CopyIndicator>false</cbc:CopyIndicator>
   <cbc:UUID>${uuid}</cbc:UUID>
   <cbc:IssueDate>${invoice.issueDate}</cbc:IssueDate>
+  <cbc:IssueTime>${issueTime(invoice.issueTime)}</cbc:IssueTime>
   <cbc:InvoiceTypeCode>${hasWithholding ? "TEVKIFAT" : "SATIS"}</cbc:InvoiceTypeCode>${note}
   <cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>
   <cbc:LineCountNumeric>${lineTotals.length}</cbc:LineCountNumeric>
@@ -232,6 +233,44 @@ ${indent}</cac:TaxSubtotal>`;
     <cbc:PayableAmount currencyID="${cur}">${payable.toFixed(2)}</cbc:PayableAmount>
   </cac:LegalMonetaryTotal>${lineItems}
 </Invoice>`;
+}
+
+/**
+ * cbc:IssueTime (HH:mm:ss). Optional in the XSD but required by GİB for
+ * e-Arşiv ("GECERSIZ BELGE ZAMANI DEGERI" on NES). Uses the caller's time
+ * when valid, else the current Istanbul wall-clock time.
+ */
+export function issueTime(given?: string, now: Date = new Date()): string {
+  if (given && /^\d{2}:\d{2}:\d{2}$/.test(given)) return given;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Istanbul",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+}
+
+/**
+ * A timestamp as GİB date + time on the Istanbul clock. Callers must not use
+ * toISOString() (UTC): between 21:00 and 24:00 UTC that gives the wrong day.
+ */
+export function istanbulDateTime(d: Date): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${get("hour")}:${get("minute")}:${get("second")}`,
+  };
 }
 
 /**
