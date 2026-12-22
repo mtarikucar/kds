@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     meta: {
       title: 'Özellikler — Restoran POS, Adisyon, Mutfak Ekranı ve Daha Fazlası',
       description:
-        'HummyTummy’nin restoran yönetim modülleri: QR menü, POS ve adisyon, masa ve sipariş yönetimi, mutfak ekranı (KDS), stok, çoklu şube, e-Fatura ve donanım. Çekirdek modüller ücretsiz ve sınırsız.',
+        'HummyTummy’nin restoran yönetim modülleri: QR menü, POS ve adisyon, masa ve sipariş yönetimi, mutfak ekranı (KDS), stok, çoklu şube, e-Fatura ve donanım. Pro’yu 14 gün ücretsiz deneyin, paketler aylık 420 TL’den başlar.',
       keywords:
         'restoran yazılımı özellikleri, adisyon programı özellikleri, restoran pos modülleri, mutfak ekranı, kds, stok takibi restoran',
     },

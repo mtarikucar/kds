@@ -130,7 +130,7 @@ function renderRegister() {
 }
 
 const REQUIRED = 'This field is required';
-const OWNER_SUBMIT = 'Open my free account';
+const OWNER_SUBMIT = 'Open my account and start the trial';
 const STAFF_SUBMIT = 'Send join request';
 
 function fillCommonFields(password = 'Password1') {

@@ -197,7 +197,7 @@ const RegisterPage = () => {
           <h1 className="mb-2 pe-14 font-[Gabarito,system-ui] text-[2rem] font-extrabold leading-[1.05] tracking-tight text-[#2c1226] sm:text-[2.5rem] lg:pe-0">
             {joinMode
               ? t('auth:register.staffTitle', 'Join your team')
-              : t('auth:register.ownerTitle', 'Open your free account')}
+              : t('auth:register.ownerTitle', 'Try free for 14 days')}
           </h1>
           <p className="text-slate-600">
             {joinMode
@@ -324,7 +324,7 @@ const RegisterPage = () => {
             >
               {joinMode
                 ? t('auth:register.submitStaff', 'Send join request')
-                : t('auth:register.submitOwner', 'Open my free account')}
+                : t('auth:register.submitOwner', 'Open my account and start the trial')}
             </Button>
             <p className="mt-3 text-xs leading-relaxed text-slate-500 text-center">
               <Trans
