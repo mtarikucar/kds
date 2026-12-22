@@ -3,8 +3,10 @@ version: '3.8'
 # ─────────────────────────────────────────────────────────────────────────────
 # ONE colour (blue OR green) of the STATELESS app tier for blue-green prod.
 #
-# postgres/redis are NOT here — they live in docker-compose.data.yml (shared,
-# never recreated). This file duplicates only the stateless-compute services
+# postgres/redis are NOT here — they stay in docker-compose.prod.yml (project
+# kds-prod) and are never touched by an app release. The colours join that
+# project's network and mount its invoice/upload volumes as externals, so
+# adopting blue-green moves no data. This file duplicates only the stateless-compute services
 # (backend + frontend) so two colours can run side-by-side on distinct
 # container_names + loopback host ports while sharing the one DB/Redis and the
 # same invoice/upload volumes.
@@ -34,10 +36,12 @@ services:
     environment:
       NODE_ENV: production
       TZ: ${TZ:-Europe/Istanbul}
+      # Same value as docker-compose.prod.yml — see the note there.
+      DEPLOYMENT_COUNTRIES: ${DEPLOYMENT_COUNTRIES:-TR,UZ}
       PORT: 3000
       # connection_limit caps THIS colour's Prisma pool so blue+green together
       # stay under Postgres max_connections during the deploy overlap window.
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-restaurant_pos_prod}?connection_limit=${DB_CONNECTION_LIMIT:-10}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-restaurant_pos_prod}?connection_limit=${DB_CONNECTION_LIMIT:-15}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/2
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
@@ -74,8 +78,8 @@ services:
     ports:
       - '127.0.0.1:${BACKEND_HOST_PORT:?BACKEND_HOST_PORT must be set}:3000'
     volumes:
-      - kds_invoice_storage:/app/storage
-      - kds_uploads_storage:/app/uploads
+      - invoice_storage:/app/storage
+      - uploads_storage:/app/uploads
     # Give socket.io / Redis pub-sub a chance to drain on colour retire instead
     # of hard-cutting live kitchen-display clients.
     stop_grace_period: 60s
@@ -86,7 +90,12 @@ services:
       retries: 5
       start_period: 240s
     networks:
-      - kds_bluegreen
+      kds_network:
+        # `backend` (landing's INTERNAL_API_URL) comes from the service name;
+        # the legacy container name keeps Prometheus and any sibling stack that
+        # addresses it working whichever colour is live.
+        aliases:
+          - kds_backend_prod
 
   frontend:
     env_file:
@@ -103,14 +112,17 @@ services:
       retries: 3
       start_period: 20s
     networks:
-      - kds_bluegreen
+      - kds_network
 
 volumes:
-  kds_invoice_storage:
+  invoice_storage:
     external: true
-  kds_uploads_storage:
+    name: kds-prod_invoice_storage
+  uploads_storage:
     external: true
+    name: kds-prod_uploads_storage
 
 networks:
-  kds_bluegreen:
+  kds_network:
     external: true
+    name: kds-prod_kds_network
