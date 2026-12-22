@@ -49,7 +49,7 @@ jobs:
           }
           check "API" "https://hummytummy.com/api/health"
           check "Uygulama" "https://hummytummy.com/"
-          check "Tanıtım sitesi" "https://landing.hummytummy.com/"
+          check "Tanıtım sitesi" "https://hummytummy.com/tr/qr-menu"
           if [ -n "$failed" ]; then
             {
               echo "down=true"

@@ -10,16 +10,10 @@ import { useTranslations } from 'next-intl';
  * backend's class-validator pipeline is the security boundary, the
  * client form is convenience).
  *
- * Submission flow:
- *   1. The form posts to `/api/contact` on the landing's Next.js
- *      runtime so the backend's CORS allowlist doesn't have to
- *      include the landing origin (the route handler proxies).
- *   2. The Next.js handler forwards to `${NEXT_PUBLIC_API_URL}/api/contact`
- *      which is the public Throttle({3/hr}) endpoint already wired
- *      to backend's ContactService.
- *   3. The honeypot `website` field stays in the form (visually hidden);
- *      real users leave it blank, naive bots fill anything called
- *      "website".
+ * Submission flow: the page is served on the same origin as the backend, so
+ * the form posts straight to its public, throttled `/api/contact` endpoint.
+ * The honeypot `website` field stays in the form (visually hidden); the
+ * backend accepts and ignores any submission that fills it.
  */
 export default function ContactForm() {
   const t = useTranslations('contact.form');
@@ -71,7 +65,7 @@ export default function ContactForm() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setErrorMessage((body?.message as string) ?? t('errors.generic'));
+        setErrorMessage((Array.isArray(body?.message) ? body.message[0] : body?.message) ?? t('errors.generic'));
         setOutcome('error');
         setSubmitting(false);
         return;

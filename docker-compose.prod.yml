@@ -195,7 +195,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://hummytummy.com/api}
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://hummytummy.com}
-        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_LANDING_BASE_URL:-https://landing.hummytummy.com}
+        NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_LANDING_BASE_URL:-https://hummytummy.com}
     container_name: kds_landing_prod
     restart: always
     environment:
@@ -203,7 +203,7 @@ services:
       # Runtime copy of the build arg: robots.ts / sitemap.ts evaluate on
       # request (not at build), so they read the container env. Must match
       # the vhost that actually serves this container — see Dockerfile note.
-      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_LANDING_BASE_URL:-https://landing.hummytummy.com}
+      NEXT_PUBLIC_BASE_URL: ${NEXT_PUBLIC_LANDING_BASE_URL:-https://hummytummy.com}
       # Google Search Console verification token.
       #
       # layout.tsx reads this in generateMetadata, which runs at BUILD time for

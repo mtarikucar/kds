@@ -11,7 +11,7 @@
  * Reads the deployed sitemap so it submits exactly what is published, rather
  * than a hand-maintained list that drifts.
  *
- *   node scripts/indexnow-submit.mjs https://landing.hummytummy.com
+ *   node scripts/indexnow-submit.mjs https://hummytummy.com
  *   node scripts/indexnow-submit.mjs http://127.0.0.1:3386 --dry-run
  *
  * The key must be reachable at <host>/<key>.txt containing the key and nothing

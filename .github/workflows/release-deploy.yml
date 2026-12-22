@@ -288,7 +288,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=https://hummytummy.com/api
             NEXT_PUBLIC_SITE_URL=https://hummytummy.com
-            NEXT_PUBLIC_BASE_URL=https://landing.hummytummy.com
+            NEXT_PUBLIC_BASE_URL=https://hummytummy.com
             GOOGLE_SITE_VERIFICATION=${{ secrets.GOOGLE_SITE_VERIFICATION }}
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
             SENTRY_ORG=${{ secrets.SENTRY_ORG }}
@@ -440,7 +440,7 @@ jobs:
           # backend with its own session secrets, so it never needs to call the
           # prod API. (Dropped https://staging.hummytummy.com to remove the
           # cross-environment request path.)
-          CORS_ORIGIN=https://hummytummy.com,https://marketing.hummytummy.com,https://landing.hummytummy.com,http://tauri.localhost,tauri://localhost,https://tauri.localhost
+          CORS_ORIGIN=https://hummytummy.com,https://marketing.hummytummy.com,http://tauri.localhost,tauri://localhost,https://tauri.localhost
           FRONTEND_URL=https://hummytummy.com
 
           PAYTR_MERCHANT_ID=${PAYTR_MERCHANT_ID}

@@ -83,7 +83,6 @@ function numericConsts(source, names, file) {
 const MONTHLY_PRICE_CONSTS = ["MONTHLY_MARKUP_PERCENT", "MONTHLY_ROUNDING_CENTS"];
 const BACKEND_MONTHLY_PRICE = "backend/src/modules/licensing/monthly-price.ts";
 const FRONTEND_MONTHLY_PRICE = "frontend/src/lib/monthlyPrice.ts";
-const LANDING_MONTHLY_PRICE = "landing/src/lib/monthlyPrice.ts";
 
 const BACKEND_ROLES = "backend/src/common/constants/roles.enum.ts";
 const BACKEND_ORDER = "backend/src/common/constants/order-status.enum.ts";
@@ -162,21 +161,14 @@ const CHECKS = [
       ),
   },
   {
-    // Monthly list price = yearly / 12 × (1 + markup), rounded. The store,
-    // the marketing pricing page and the landing site derive it locally for
+    // Monthly list price = yearly / 12 × (1 + markup), rounded. The store
+    // and the marketing pricing page derive it locally for
     // display; a drifted constant would advertise a price checkout won't charge.
     name: "Monthly price constants (frontend)",
     backend: () =>
       numericConsts(read(BACKEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, BACKEND_MONTHLY_PRICE),
     frontend: () =>
       numericConsts(read(FRONTEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, FRONTEND_MONTHLY_PRICE),
-  },
-  {
-    name: "Monthly price constants (landing)",
-    backend: () =>
-      numericConsts(read(BACKEND_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, BACKEND_MONTHLY_PRICE),
-    frontend: () =>
-      numericConsts(read(LANDING_MONTHLY_PRICE), MONTHLY_PRICE_CONSTS, LANDING_MONTHLY_PRICE),
   },
 ];
 

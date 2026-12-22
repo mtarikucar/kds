@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
+import { appHref } from '@/lib/urls';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { buildPageMetadata } from '@/lib/seo';
-import { Link } from '@/i18n/routing';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/sections/Footer';
 import ContactForm from '@/components/contact/ContactForm';
@@ -26,12 +26,12 @@ export default async function ContactPage({ params }: Props) {
       <main className="min-h-screen bg-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="mb-8">
-            <Link
-              href="/"
+            <a
+              href={appHref('/')}
               className="text-sm text-slate-500 hover:text-slate-900 transition-colors"
             >
               ← {t('backToHome')}
-            </Link>
+            </a>
           </div>
 
           <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
@@ -157,9 +157,9 @@ export default async function ContactPage({ params }: Props) {
               <p className="text-slate-600 mt-2 text-sm">
                 {t.rich('sections.kvkk.linkHint', {
                   link: (chunks) => (
-                    <Link href="/legal/kvkk" className="text-primary-600 hover:text-primary-700 underline">
+                    <a href={appHref('/legal/kvkk')} className="text-primary-600 hover:text-primary-700 underline">
                       {chunks}
-                    </Link>
+                    </a>
                   ),
                 })}
               </p>
@@ -174,44 +174,44 @@ export default async function ContactPage({ params }: Props) {
               </p>
               <ul className="mt-4 space-y-2">
                 <li>
-                  <Link
-                    href="/legal/kvkk"
+                  <a
+                    href={appHref('/legal/kvkk')}
                     className="text-primary-600 hover:text-primary-700"
                   >
                     {t('sections.legal.links.kvkk')}
-                  </Link>
+                  </a>
                 </li>
                 <li>
-                  <Link
-                    href="/legal/distance-sales"
+                  <a
+                    href={appHref('/legal/distance-sales')}
                     className="text-primary-600 hover:text-primary-700"
                   >
                     {t('sections.legal.links.distanceSales')}
-                  </Link>
+                  </a>
                 </li>
                 <li>
-                  <Link
-                    href="/legal/refund-policy"
+                  <a
+                    href={appHref('/legal/refund-policy')}
                     className="text-primary-600 hover:text-primary-700"
                   >
                     {t('sections.legal.links.refundPolicy')}
-                  </Link>
+                  </a>
                 </li>
                 <li>
-                  <Link
-                    href="/privacy"
+                  <a
+                    href={appHref('/privacy')}
                     className="text-primary-600 hover:text-primary-700"
                   >
                     {t('sections.legal.links.privacy')}
-                  </Link>
+                  </a>
                 </li>
                 <li>
-                  <Link
-                    href="/terms"
+                  <a
+                    href={appHref('/terms')}
                     className="text-primary-600 hover:text-primary-700"
                   >
                     {t('sections.legal.links.terms')}
-                  </Link>
+                  </a>
                 </li>
               </ul>
             </section>

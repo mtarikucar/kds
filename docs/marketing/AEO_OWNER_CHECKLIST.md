@@ -7,9 +7,12 @@ olmayan müşteriler gerektirir. Repo tarafındaki iş bittiğinde bunlar kalır
 asıl kaldıraç bunlardır: ölçülen veriye göre AI alıntılarının yaklaşık %84'ü
 başkasının sayfasından gelir; kendi siteniz yüzeyin %10–18'i kadardır.
 
+> 22 Aralık 2026: `landing.hummytummy.com` kapatıldı. İçerik sayfaları artık
+> `hummytummy.com/tr/...` altında; eski adres kalıcı olarak (301) oraya yönlenir.
+
 ## 1. Hemen yapılabilir (dakikalar)
 
-- [ ] **Google Search Console** — `landing.hummytummy.com` mülkünü ekleyin.
+- [ ] **Google Search Console** — `hummytummy.com` mülkünü ekleyin.
       Doğrulama kodunu **GitHub deposunda `GOOGLE_SITE_VERIFICATION` secret'ı
       olarak** tanımlayın, `.env` dosyasına değil: `layout.tsx` bu değeri
       `generateMetadata` içinde okur ve o fonksiyon statik üretilen sayfalar
@@ -19,14 +22,14 @@ başkasının sayfasından gelir; kendi siteniz yüzeyin %10–18'i kadardır.
       derleme ister, yeniden başlatma yetmez).
 
       Beklemek istemiyorsanız **DNS TXT** yöntemiyle doğrulama, dağıtımdan
-      bağımsız çalışır ve aynı anda dört host için de kullanılabilir.
+      bağımsız çalışır ve aynı anda üç host için de kullanılabilir.
 
       Bu adım olmadan sitemap hiç gönderilmemiş sayılır ve hangi sorgudan
       geldiğinizi göremezsiniz.
-- [ ] Aynı işlemi `hummytummy.com`, `help.hummytummy.com` ve
+- [ ] Aynı işlemi `help.hummytummy.com` ve
       `developer.hummytummy.com` için de yapın, her birinin sitemap'ini
       gönderin.
-- [ ] **Bing Webmaster Tools** — aynı dört host. Bing, Copilot'u besler ve
+- [ ] **Bing Webmaster Tools** — aynı üç host. Bing, Copilot'u besler ve
       "AI Performance" raporu, AI alıntılarınızı *görebildiğiniz* tek yerdir.
 - [ ] **Google İşletme Profili** — kategorisinde görünen tek puan şu an
       rakibinizin.
@@ -37,10 +40,10 @@ başkasının sayfasından gelir; kendi siteniz yüzeyin %10–18'i kadardır.
       taranmayı beklemeden bildirir. Google IndexNow kullanmadığını açıkça
       söylüyor; bu adım Bing/Copilot içindir.
 
-          node --use-system-ca landing/scripts/indexnow-submit.mjs https://landing.hummytummy.com
+          node --use-system-ca landing/scripts/indexnow-submit.mjs https://hummytummy.com
 
       Anahtar dosyası `landing/public/` içinde ve dağıtımla birlikte
-      `https://landing.hummytummy.com/<anahtar>.txt` adresinden servis edilir;
+      `https://hummytummy.com/<anahtar>.txt` adresinden servis edilir;
       motor sahipliği bu dosyayla doğrular. Dosya yayında değilken göndermeyin.
       Önce `--dry-run` ile ne gönderileceğini görebilirsiniz.
 
@@ -174,15 +177,15 @@ canlıda çalışıyor; aşağıdaki ikisi ayrı.
   edin:
 
       curl -s -A "Mozilla/5.0 (compatible; OAI-SearchBot/1.0)" -o /dev/null \
-        -w "%{http_code}\n" https://landing.hummytummy.com/tr
+        -w "%{http_code}\n" https://hummytummy.com/tr
 
   200 beklenir. 403 görürseniz blok geri gelmiştir.
 
 - **Canonical**: her dağıtımdan sonra çalıştırın —
 
       node --use-system-ca landing/scripts/canonical-check.mjs \
-        https://landing.hummytummy.com \
-        --expect-origin=https://landing.hummytummy.com
+        https://hummytummy.com \
+        --expect-origin=https://hummytummy.com
 
   Sitemap'teki her URL'in kendisini gösterdiğini doğrular. `--expect-origin`
   host'u da kontrol eder: yaşanan gerçek olay yanlış host'tu (canonical'lar

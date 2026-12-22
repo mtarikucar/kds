@@ -67,19 +67,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // (homepage > store > pricing > contact > legal), and a
   // changeFrequency hint that lets crawlers schedule re-visits
   // sensibly.
-  // NOTE: there is intentionally no '/pricing' entry — no such page exists
-  // (pricing is the '#pricing' section on the homepage), and a sitemap URL
-  // that 404s erodes crawl trust. The v2.8.97 entry was removed for that
-  // reason. /qr-menu sits just below the homepage because "qr menü /
+  // NOTE: the homepage, prices and legal texts are not here — they belong to
+  // the app and are added below. /qr-menu sits just below the homepage because "qr menü /
   // karekod menü" is the highest-intent query family we target.
   const routes: Array<{ path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' }> = [
-    { path: '', priority: 1.0, changeFrequency: 'weekly' },
     { path: '/qr-menu', priority: 0.95, changeFrequency: 'weekly' },
     { path: '/store', priority: 0.9, changeFrequency: 'weekly' },
     { path: '/bulut-mutfak', priority: 0.85, changeFrequency: 'weekly' },
     { path: '/contact', priority: 0.7, changeFrequency: 'monthly' },
-    { path: '/terms', priority: 0.3, changeFrequency: 'monthly' },
-    { path: '/privacy', priority: 0.3, changeFrequency: 'monthly' },
   ];
 
   // Turkish-only routes. These answer questions about Turkish regulation and
@@ -111,6 +106,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = [];
   const now = new Date();
+
+  // This is the sitemap of the whole of hummytummy.com, so it also names the
+  // public pages the app itself serves at the root.
+  const appRoutes = [
+    { path: '/', priority: 1.0, changeFrequency: 'weekly' as const },
+    { path: '/fiyatlandirma', priority: 0.9, changeFrequency: 'weekly' as const },
+    { path: '/entegrasyonlar', priority: 0.7, changeFrequency: 'monthly' as const },
+    { path: '/kurumsal', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/privacy', priority: 0.3, changeFrequency: 'monthly' as const },
+    { path: '/terms', priority: 0.3, changeFrequency: 'monthly' as const },
+    { path: '/legal/kvkk', priority: 0.3, changeFrequency: 'monthly' as const },
+  ];
+  for (const { path, ...rest } of appRoutes) {
+    entries.push({ url: `${baseUrl}${path}`, lastModified: now, ...rest });
+  }
 
   // Per-URL hreflang includes x-default pointing at the Turkish page. This is
   // a Türkiye-first product and a crawler sends no Accept-Language, so the
