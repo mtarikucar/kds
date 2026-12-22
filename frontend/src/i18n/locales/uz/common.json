@@ -1025,7 +1025,9 @@
     "logoUploadFailed": "Logoni yuklab bo'lmadi",
     "maxFileSize": "Maks. fayl hajmi: 5 MB",
     "uploadingLogo": "Yuklanmoqda...",
-    "qrReadableHint": "Telefon o'qiy olishi uchun fon doim oq bo'ladi. Asosiy rang juda och bo'lsa, kod qora rangda chiqadi."
+    "qrReadableHint": "Telefon o'qiy olishi uchun fon doim oq bo'ladi. Asosiy rang juda och bo'lsa, kod qora rangda chiqadi.",
+    "cardInfoNotice": "Tarkibi, allergenlar va kaloriya haqida shu QR kod orqali bilib oling.",
+    "cardStaffNotice": "Xohlasangiz, xodimlarimiz bu ma'lumotni bosma yoki og'zaki beradi."
   },
   "pricing": {
     "title": "Narxlar",

@@ -79,6 +79,8 @@ function fitText(
     ctx.font = `${weight} ${px}px Inter, Arial, sans-serif`;
     px -= 4;
   } while (px > 28 && ctx.measureText(text).width > max);
+  // Keeps the full stop on the correct side of an Arabic sentence.
+  ctx.direction = /[\u0590-\u06FF]/.test(text) ? 'rtl' : 'ltr';
   ctx.fillStyle = color;
   ctx.fillText(text, CARD.w / 2, y, max);
 }
@@ -86,7 +88,7 @@ function fitText(
 /** One-page A6 PDF: restaurant, code, table, "scan to see the menu". */
 export async function qrPdf(
   markup: string,
-  text: { title: string; label: string; caption: string },
+  text: { title: string; label: string; caption: string; notices: string[] },
 ): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = CARD.w;
@@ -102,7 +104,11 @@ export async function qrPdf(
   // The restaurant's own code has no table: its label is the name again.
   const hasLabel = text.label !== text.title;
   if (hasLabel) fitText(ctx, text.label, 1420, 76, 700, '#1C1917');
-  fitText(ctx, text.caption, hasLabel ? 1530 : 1430, 48, 400, '#57534E');
+  fitText(ctx, text.caption, hasLabel ? 1515 : 1430, 48, 400, '#57534E');
+  // Food rules let the QR carry the ingredients only if the table says so.
+  text.notices.forEach((notice, i) =>
+    fitText(ctx, notice, 1620 + i * 48, 34, 400, '#57534E'),
+  );
   const jpeg = Uint8Array.from(
     atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]),
     (c) => c.charCodeAt(0),

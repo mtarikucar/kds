@@ -174,6 +174,10 @@ const QRManagementPage = () => {
                 <h3>${escapeHtml(qr.label)}</h3>
                 ${svgElement}
                 <p class="instructions">${tableQRCaption}</p>
+                <p style="margin: 6px 0 0; font-size: 11px; color: #666;">
+                  ${escapeHtml(t('qrDesigner.cardInfoNotice'))}<br />
+                  ${escapeHtml(t('qrDesigner.cardStaffNotice'))}
+                </p>
               </div>
             `).join('')}
           </div>

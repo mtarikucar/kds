@@ -1045,7 +1045,9 @@
     "logoUploadFailed": "Failed to upload the logo",
     "maxFileSize": "Max file size: 5MB",
     "uploadingLogo": "Uploading...",
-    "qrReadableHint": "The background is always white so phones can read it. If the main colour is too pale, the code is printed in black."
+    "qrReadableHint": "The background is always white so phones can read it. If the main colour is too pale, the code is printed in black.",
+    "cardInfoNotice": "Scan the code for ingredients, allergens and calories.",
+    "cardStaffNotice": "If you prefer, our staff will give you this in print or in person."
   },
   "pricing": {
     "title": "Pricing",

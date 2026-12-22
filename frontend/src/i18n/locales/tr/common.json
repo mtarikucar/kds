@@ -1045,7 +1045,9 @@
     "logoUploadFailed": "Logo yüklenemedi",
     "maxFileSize": "En büyük dosya boyutu: 5 MB",
     "uploadingLogo": "Yükleniyor...",
-    "qrReadableHint": "Telefon okuyabilsin diye zemin hep beyazdır. Ana renk çok açıksa kod siyah basılır."
+    "qrReadableHint": "Telefon okuyabilsin diye zemin hep beyazdır. Ana renk çok açıksa kod siyah basılır.",
+    "cardInfoNotice": "İçindekiler, alerjen ve kalori bilgisine bu karekodla ulaşabilirsiniz.",
+    "cardStaffNotice": "Dilerseniz personelimiz bu bilgiyi basılı ya da sözlü olarak verir."
   },
   "pricing": {
     "title": "Fiyatlandırma",

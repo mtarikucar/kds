@@ -92,6 +92,7 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
               title: tenant?.name ?? '',
               label: qrCode.label,
               caption: resolvedCaption,
+              notices: [t('qrDesigner.cardInfoNotice'), t('qrDesigner.cardStaffNotice')],
             });
       const url = URL.createObjectURL(blob);
       saveFile(url, `${fileName}.${format}`);
@@ -168,6 +169,10 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
             ${svgData}
             <p>${escapeHtml(qrCode.label)}</p>
             <p style="font-size: 14px;">${escapeHtml(resolvedCaption)}</p>
+            <p style="font-size: 11px;">
+              ${escapeHtml(t('qrDesigner.cardInfoNotice'))}<br />
+              ${escapeHtml(t('qrDesigner.cardStaffNotice'))}
+            </p>
           </div>
         </body>
       </html>
