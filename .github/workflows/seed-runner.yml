@@ -94,6 +94,12 @@ jobs:
           # tsx is a swc-based runner so it's faster too.
           # The container's already-configured DATABASE_URL is honoured;
           # no secrets ship through the workflow.
+          # Under blue-green the live prod backend is kds_backend_<colour>.
+          if [[ "$CONTAINER" == kds_backend_prod ]]; then
+            color=$(ssh -n -o StrictHostKeyChecking=no root@$SERVER_HOST \
+              "sed -n 's/^ACTIVE_COLOR=//p' /var/lib/kds-deploy/active-color-prod 2>/dev/null || true")
+            [[ "$color" =~ ^(blue|green)$ ]] && CONTAINER="kds_backend_$color"
+          fi
           ssh -n -o StrictHostKeyChecking=no root@$SERVER_HOST \
             "docker exec -i $CONTAINER sh -c 'cd /app && npx -y tsx \"$SEED_PATH\"'"
 
@@ -106,7 +112,10 @@ jobs:
           # cleanly. We hit the loopback API on the server itself rather
           # than the public hostname to avoid Cloudflare WAF noise.
           PORT=3002
-          [[ "${{ inputs.environment }}" == "prod" ]] && PORT=3000
+          if [[ "${{ inputs.environment }}" == "prod" ]]; then
+            PORT=$(ssh -n -o StrictHostKeyChecking=no root@$SERVER_HOST \
+              "grep -q '^ACTIVE_COLOR=green' /var/lib/kds-deploy/active-color-prod 2>/dev/null && echo 3010 || echo 3000")
+          fi
           ssh -n -o StrictHostKeyChecking=no root@$SERVER_HOST \
             "curl -s http://localhost:$PORT/api/v1/catalog/products | \
               python3 -c 'import sys,json; d=json.load(sys.stdin); print(f\"published products: {len(d)}\"); assert len(d) >= 15, f\"expected >= 15, got {len(d)}\"'"

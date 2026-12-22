@@ -83,11 +83,15 @@ log "Target: $BACKUP_FILE"
 # pg_dump in stream mode → gzip → file. The PIPESTATUS check below
 # catches the case where pg_dump fails but gzip succeeds writing an
 # empty (or partial) stream.
+# (Captured in one assignment: the next command, even an assignment, resets
+# PIPESTATUS. `|| true` would too, hence the set +e.)
+set +e
 docker exec "$POSTGRES_CONTAINER" pg_dump -U "$DB_USER" -d "$DB_NAME" \
   | gzip -c > "$BACKUP_FILE"
-
-dump_rc=${PIPESTATUS[0]}
-gzip_rc=${PIPESTATUS[1]}
+rcs=("${PIPESTATUS[@]}")
+set -e
+dump_rc=${rcs[0]}
+gzip_rc=${rcs[1]}
 if [ "$dump_rc" -ne 0 ] || [ "$gzip_rc" -ne 0 ]; then
   err "Pipeline failed: pg_dump=$dump_rc gzip=$gzip_rc"
   rm -f "$BACKUP_FILE"
