@@ -55,6 +55,7 @@ describe('DemoService', () => {
     (prisma.tenantAddOn.findMany as jest.Mock).mockResolvedValue([]);
     // The same goes for the restaurant: drawn, and busy a moment ago.
     (prisma.floorElement.count as jest.Mock).mockResolvedValue(20);
+    (prisma.branch.count as jest.Mock).mockResolvedValue(DEMO_BRANCHES.length);
     (prisma.order.findFirst as jest.Mock).mockResolvedValue({ updatedAt: new Date() });
     // resetDemoData now runs under a Postgres advisory lock (multi-replica
     // guard). Grant it by default so the body runs; a dedicated test overrides
@@ -259,6 +260,13 @@ describe('DemoService', () => {
     it('is put back when it has no plan, as every demo had before', async () => {
       (prisma.floorElement.count as jest.Mock).mockResolvedValue(0);
       await service.ensureDemoTenant();
+      expect(prisma.floorZone.create).toHaveBeenCalled();
+    });
+
+    it('is put back when a branch is missing, busy or not', async () => {
+      (prisma.branch.count as jest.Mock).mockResolvedValue(1);
+      await service.ensureDemoTenant();
+      expect(prisma.branch.upsert).toHaveBeenCalledTimes(DEMO_BRANCHES.length);
       expect(prisma.floorZone.create).toHaveBeenCalled();
     });
 

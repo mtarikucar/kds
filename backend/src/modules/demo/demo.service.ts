@@ -519,13 +519,17 @@ export class DemoService {
 
   /**
    * Put the restaurant back when what a visitor would find is not one at work:
-   * no floor plan yet, or the last thing happened too long ago.
+   * no floor plan or not all branches yet, or the last thing happened too long
+   * ago.
    */
   private async refreshIfStale(tenantId: string): Promise<void> {
     try {
-      const [walls, last] = await Promise.all([
+      const [walls, branches, last] = await Promise.all([
         this.prisma.floorElement.count({
           where: { tenantId, type: FloorElementType.WALL },
+        }),
+        this.prisma.branch.count({
+          where: { tenantId, code: { in: DEMO_BRANCHES.map((b) => b.code) } },
         }),
         this.prisma.order.findFirst({
           where: { tenantId },
@@ -536,7 +540,8 @@ export class DemoService {
       const fresh =
         last &&
         Date.now() - last.updatedAt.getTime() < DemoService.FRESH_FOR_MS;
-      if (!walls || !fresh) await this.resetDemoData();
+      const whole = walls > 0 && branches === DEMO_BRANCHES.length;
+      if (!whole || !fresh) await this.resetDemoData();
     } catch (err) {
       // An untidy demo is better than a closed one.
       this.logger.error(
