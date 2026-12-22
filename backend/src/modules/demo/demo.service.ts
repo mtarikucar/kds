@@ -10,11 +10,8 @@ import { resolveCountryProfile } from "../../common/country/country.service";
 import { DEFAULT_COUNTRY } from "../../common/country/country-profile.const";
 import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
 import { UserRole } from "../../common/constants/roles.enum";
-import {
-  OrderStatus,
-  OrderType,
-  TableStatus,
-} from "../../common/constants/order-status.enum";
+import { FloorElementType } from "../tables/dto/floor-element.dto";
+import { DEMO_BRANCHES, restoreDemoRestaurant } from "./demo-restaurant";
 
 /**
  * Self-contained, idempotent demo environment. A single shared "demo restaurant"
@@ -24,10 +21,12 @@ import {
  * demo-scoped access token for the demo admin user so the switch needs no
  * separate login and never touches the real user's session.
  *
- * Interactive: changes a visitor makes (placing orders, moving tickets) land on
- * the demo tenant; a daily reset re-seeds the transactional data so it stays
- * presentable. The seed is idempotent and runs lazily on the first demo-session
- * request, so the demo exists everywhere (incl. prod) with no manual seed step.
+ * Interactive: changes a visitor makes (placing orders, moving tables) land on
+ * the demo tenant. The restaurant itself (demo-restaurant.ts) is put back every
+ * night, and whenever somebody walks in after nothing has happened for a while,
+ * so everyone finds it in the middle of a fresh service. The seed is idempotent
+ * and runs lazily on the first demo-session request, so the demo exists
+ * everywhere (incl. prod) with no manual seed step.
  */
 @Injectable()
 export class DemoService {
@@ -43,12 +42,39 @@ export class DemoService {
   // else in this file has to change — DemoGuardService imports
   // DEMO_PLAN_NAME directly so both sides can never drift apart.
   private static readonly PLAN_NAME = DEMO_PLAN_NAME;
-  private static readonly BRANCH_CODE = "MAIN";
+  /** Orders older than this no longer look like a service going on. */
+  private static readonly FRESH_FOR_MS = 60 * 60_000;
   // The demo restaurant is explicitly Turkish (its sample menu is in
-  // Turkish — see seedContent below). Resolved once through the ONE door
+  // Turkish — see seedMenu below). Resolved once through the ONE door
   // to a country profile rather than hardcoding "TR"/"TRY" a second time.
   private static readonly COUNTRY_PROFILE =
     resolveCountryProfile(DEFAULT_COUNTRY);
+
+  /**
+   * The features that are columns of the plan table. Newer ones are not (plans
+   * no longer decide anything), and naming one of those in the plan row makes
+   * Prisma refuse it: on a fresh database the demo could not open at all.
+   */
+  private static readonly PLAN_FEATURES = {
+    advancedReports: true,
+    multiLocation: true,
+    customBranding: true,
+    apiAccess: true,
+    externalDisplay: true,
+    prioritySupport: true,
+    inventoryTracking: true,
+    kdsIntegration: true,
+    reservationSystem: true,
+    personnelManagement: true,
+    deliveryIntegration: true,
+    posAccess: true,
+    // Drift fix: aiContentGeneration was missing from this mirror, and the
+    // DEMO plan's AI limits were left at the schema default (0) — a demo
+    // visitor could never open the AI menu studio, contradicting "every
+    // screen reachable in the demo". Fixed alongside the AI limits below
+    // (see plan-mapper-parity.spec.ts for the drift-class tripwire).
+    aiContentGeneration: true,
+  } satisfies Partial<Prisma.SubscriptionPlanCreateInput>;
 
   /**
    * Everything the demo tenant is given, as `override:admin` GRANTS.
@@ -67,34 +93,21 @@ export class DemoService {
    * the point of the demo being representative.
    */
   private static readonly ALL_FEATURES = {
-    advancedReports: true,
-    multiLocation: true,
-    customBranding: true,
-    apiAccess: true,
-    externalDisplay: true,
-    prioritySupport: true,
-    inventoryTracking: true,
-    kdsIntegration: true,
-    reservationSystem: true,
-    personnelManagement: true,
-    deliveryIntegration: true,
-    posAccess: true,
+    ...DemoService.PLAN_FEATURES,
     // Card Shift: the demo must be able to open /card-shift like every other
     // screen. The demo owns no products, so the projector has nothing to
     // suppress — this mirror is the only thing that grants it.
     cardShift: true,
     customDomain: true,
-    // Drift fix: aiContentGeneration was missing from this mirror, and the
-    // DEMO plan's AI limits were left at the schema default (0) — a demo
-    // visitor could never open the AI menu studio, contradicting "every
-    // screen reachable in the demo". Fixed alongside the AI limits below
-    // (see plan-mapper-parity.spec.ts for the drift-class tripwire).
-    aiContentGeneration: true,
     // Without this the demo would be dark: the projector suppresses every
     // requiresLicense product for an unlicensed tenant, and the demo owns no
     // products to be suppressed — but the guard still reads feature.license
     // when deciding whether a denial is "you need a licence".
     license: true,
+    // The key that keeps an account open once its trial is over. The licence
+    // product carries it too, but a catalog without that product must not show
+    // the demo's visitors "your trial has ended".
+    coreAccess: true,
   };
 
   constructor(
@@ -139,6 +152,7 @@ export class DemoService {
       // couple of queries on a cold path and makes that class of failure
       // self-healing.
       await this.reconcileEntitlements(existing.tenantId);
+      await this.refreshIfStale(existing.tenantId);
       return existing;
     }
 
@@ -163,7 +177,10 @@ export class DemoService {
    *     go untested. SMS settings, e-Belge/ÖKC and caller-ID were unreachable
    *     in the demo for this reason even before the migration.
    */
-  private async reconcileEntitlements(tenantId: string): Promise<void> {
+  private async reconcileEntitlements(
+    tenantId: string,
+    firstTime = false,
+  ): Promise<void> {
     const desired = DemoService.featureOverridePayload();
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -189,7 +206,9 @@ export class DemoService {
 
     const comped = await this.compIntegrationProducts(tenantId);
 
-    if (featuresStale || comped > 0) {
+    // A new demo is created with its grants in place, and an environment without
+    // a catalog has nothing to comp: it still has to be projected once.
+    if (firstTime || featuresStale || comped > 0) {
       await this.projector.projectTenant(tenantId);
     }
   }
@@ -323,7 +342,7 @@ export class DemoService {
         maxMonthlyAiPhotos: 200,
         maxMonthlyAiVideos: 20,
         maxMonthlyAi3dModels: 30,
-        ...DemoService.ALL_FEATURES,
+        ...DemoService.PLAN_FEATURES,
       },
     });
 
@@ -353,14 +372,14 @@ export class DemoService {
       where: {
         tenantId_code: {
           tenantId: tenant.id,
-          code: DemoService.BRANCH_CODE,
+          code: DEMO_BRANCHES[0].code,
         },
       },
       update: {},
       create: {
         tenantId: tenant.id,
-        name: "Merkez",
-        code: DemoService.BRANCH_CODE,
+        name: DEMO_BRANCHES[0].name,
+        code: DEMO_BRANCHES[0].code,
         status: "active",
       },
     });
@@ -414,28 +433,23 @@ export class DemoService {
       },
     });
 
-    // Showcase content once — only when the menu is still empty so re-runs
-    // don't pile up duplicate categories/products/tables.
+    // The menu once — only while it is still empty, so re-runs don't pile up
+    // duplicate categories and products.
     const categoryCount = await this.prisma.category.count({
       where: { tenantId: tenant.id },
     });
-    if (categoryCount === 0) {
-      await this.seedContent(tenant.id, branch.id, admin.id);
-    }
+    if (categoryCount === 0) await this.seedMenu(tenant.id);
+    await this.refreshIfStale(tenant.id);
     // Integrations + the licence they hang off, and the projection that makes
     // any of it visible.
-    await this.reconcileEntitlements(tenant.id);
+    await this.reconcileEntitlements(tenant.id, true);
 
     this.logger.log(`Ensured demo tenant ${tenant.id} (${tenant.subdomain})`);
     return admin;
   }
 
-  /** Menu + tables + sample orders — the showcase content. */
-  private async seedContent(
-    tenantId: string,
-    branchId: string,
-    userId: string,
-  ) {
+  /** The menu: the sample orders pick from it. */
+  private async seedMenu(tenantId: string): Promise<void> {
     const catalog: { cat: string; items: [string, number][] }[] = [
       {
         cat: "Başlangıçlar",
@@ -478,7 +492,6 @@ export class DemoService {
       },
     ];
 
-    const products: { id: string; price: number; name: string }[] = [];
     let displayOrder = 0;
     for (const { cat, items } of catalog) {
       const category = await this.prisma.category.create({
@@ -490,7 +503,7 @@ export class DemoService {
         },
       });
       for (const [name, price] of items) {
-        const p = await this.prisma.product.create({
+        await this.prisma.product.create({
           data: {
             name,
             price: new Prisma.Decimal(price),
@@ -499,87 +512,49 @@ export class DemoService {
             isAvailable: true,
             stockTracked: false,
           },
-          select: { id: true, price: true, name: true },
         });
-        products.push({ id: p.id, price: Number(p.price), name: p.name });
       }
-    }
-
-    // 8 tables, a couple already occupied for a lively floor view.
-    const tables: { id: string; number: string }[] = [];
-    for (let i = 1; i <= 8; i++) {
-      const t = await this.prisma.table.create({
-        data: {
-          number: String(i),
-          capacity: i % 3 === 0 ? 6 : 4,
-          tenantId,
-          branchId,
-          status: i <= 2 ? TableStatus.OCCUPIED : TableStatus.AVAILABLE,
-        },
-        select: { id: true, number: true },
-      });
-      tables.push({ id: t.id, number: t.number });
-    }
-
-    await this.seedOrders(tenantId, branchId, userId, products, tables);
-  }
-
-  /** A spread of orders across statuses so KDS / dashboard look real. */
-  private async seedOrders(
-    tenantId: string,
-    branchId: string,
-    userId: string,
-    products: { id: string; price: number; name: string }[],
-    tables: { id: string; number: string }[],
-  ) {
-    const statuses = [
-      OrderStatus.PENDING,
-      OrderStatus.PREPARING,
-      OrderStatus.PREPARING,
-      OrderStatus.READY,
-      OrderStatus.SERVED,
-      OrderStatus.PAID,
-    ];
-    let seq = 1;
-    for (const status of statuses) {
-      const picks = [
-        products[seq % products.length],
-        products[(seq + 3) % products.length],
-      ];
-      const items = picks.map((p) => ({
-        productId: p.id,
-        quantity: 1 + (seq % 2),
-        unitPrice: new Prisma.Decimal(p.price),
-        subtotal: new Prisma.Decimal(p.price * (1 + (seq % 2))),
-      }));
-      const total = items.reduce((a, it) => a + Number(it.subtotal), 0);
-      await this.prisma.order.create({
-        data: {
-          orderNumber: `DEMO-${String(seq).padStart(4, "0")}`,
-          type: OrderType.DINE_IN,
-          status,
-          tenantId,
-          branchId,
-          userId,
-          tableId: tables[seq % tables.length].id,
-          totalAmount: new Prisma.Decimal(total),
-          finalAmount: new Prisma.Decimal(total),
-          orderItems: { create: items },
-        },
-      });
-      seq++;
     }
   }
 
   /**
-   * Daily reset: wipe the demo tenant's transactional data and re-seed the
-   * sample orders so accumulated visitor activity doesn't pile up. Menu + tables
-   * are kept stable. No-op until the demo tenant has been created.
+   * Put the restaurant back when what a visitor would find is not one at work:
+   * no floor plan yet, or the last thing happened too long ago.
+   */
+  private async refreshIfStale(tenantId: string): Promise<void> {
+    try {
+      const [walls, last] = await Promise.all([
+        this.prisma.floorElement.count({
+          where: { tenantId, type: FloorElementType.WALL },
+        }),
+        this.prisma.order.findFirst({
+          where: { tenantId },
+          orderBy: { updatedAt: "desc" },
+          select: { updatedAt: true },
+        }),
+      ]);
+      const fresh =
+        last &&
+        Date.now() - last.updatedAt.getTime() < DemoService.FRESH_FOR_MS;
+      if (!walls || !fresh) await this.resetDemoData();
+    } catch (err) {
+      // An untidy demo is better than a closed one.
+      this.logger.error(
+        `Demo tenant ${tenantId}: could not restore the restaurant — ${
+          (err as Error).message
+        }`,
+      );
+    }
+  }
+
+  /**
+   * Put the demo restaurant back: plan, tables and orders. The menu and the
+   * users are kept. No-op until the demo tenant has been created.
    */
   @Cron(CronExpression.EVERY_DAY_AT_4AM)
   async resetDemoData(): Promise<void> {
     // Multi-replica guard: only one replica runs the destructive wipe + reseed
-    // per tick. Without it every replica deletes and re-seeds the demo tenant,
+    // at a time. Without it every replica deletes and re-seeds the demo tenant,
     // double-seeding the sample orders.
     await withAdvisoryLock(
       this.prisma,
@@ -594,45 +569,15 @@ export class DemoService {
       where: { subdomain: DemoService.SUBDOMAIN },
       select: { id: true },
     });
-    if (!tenant) return;
     const admin = await this.prisma.user.findFirst({
       where: { email: DemoService.ADMIN_EMAIL },
       select: { id: true },
     });
-    const branch = await this.prisma.branch.findFirst({
-      where: { tenantId: tenant.id },
-      orderBy: { createdAt: "asc" },
-      select: { id: true },
-    });
-    if (!admin || !branch) return;
-
-    await this.prisma.$transaction([
-      this.prisma.orderItemModifier.deleteMany({
-        where: { orderItem: { order: { tenantId: tenant.id } } },
-      }),
-      this.prisma.orderItem.deleteMany({
-        where: { order: { tenantId: tenant.id } },
-      }),
-      this.prisma.payment.deleteMany({ where: { tenantId: tenant.id } }),
-      this.prisma.order.deleteMany({ where: { tenantId: tenant.id } }),
-    ]);
-
-    const products = await this.prisma.product.findMany({
-      where: { tenantId: tenant.id },
-      select: { id: true, price: true, name: true },
-    });
-    const tables = await this.prisma.table.findMany({
-      where: { tenantId: tenant.id },
-      select: { id: true, number: true },
-    });
-    if (products.length === 0 || tables.length === 0) return;
-    await this.seedOrders(
-      tenant.id,
-      branch.id,
-      admin.id,
-      products.map((p) => ({ id: p.id, price: Number(p.price), name: p.name })),
-      tables,
+    if (!tenant || !admin) return;
+    await this.prisma.$transaction(
+      (tx) => restoreDemoRestaurant(tx, tenant.id, admin.id),
+      { timeout: 30_000, maxWait: 10_000 },
     );
-    this.logger.log(`Reset demo tenant ${tenant.id} transactional data`);
+    this.logger.log(`Restored the demo restaurant ${tenant.id}`);
   }
 }
