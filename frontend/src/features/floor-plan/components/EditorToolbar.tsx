@@ -2,13 +2,17 @@ import { useTranslation } from 'react-i18next';
 import {
   Undo2, Redo2, Save, Grid3x3, Circle, Square, RectangleHorizontal,
   Minus, DoorOpen, Wine, CookingPot, Sprout, Shapes, Type,
+  AppWindow, ArrowUpNarrowWide, ArrowUpDown, RectangleVertical, Wand2, Box, Columns2,
 } from 'lucide-react';
 import { FloorElementType, TableShape } from '../../../types';
 import { ELEMENT_PALETTE } from '../constants';
 
 const ELEMENT_ICON: Record<string, typeof Minus> = {
   Minus, DoorOpen, Wine, CookingPot, Sprout, Shapes, Type, Square,
+  AppWindow, ArrowUpNarrowWide, ArrowUpDown, RectangleVertical,
 };
+
+export type EditorView = '2d' | 'split' | '3d';
 
 interface Props {
   dirty: boolean;
@@ -26,6 +30,9 @@ interface Props {
   onRedo: () => void;
   onToggleGrid: () => void;
   onSave: () => void;
+  view: EditorView;
+  onChangeView: (view: EditorView) => void;
+  onQuickSetup: () => void;
 }
 
 const TbBtn = ({ onClick, disabled, title, children, active, pressed }: any) => (
@@ -48,6 +55,7 @@ const TbBtn = ({ onClick, disabled, title, children, active, pressed }: any) => 
 export default function EditorToolbar({
   dirty, saving, canUndo, canRedo, showGrid, armedElement, armedTableShape,
   onAddTable, onAddElement, onUndo, onRedo, onToggleGrid, onSave,
+  view, onChangeView, onQuickSetup,
 }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
 
@@ -59,6 +67,11 @@ export default function EditorToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-white border-b border-slate-200">
+      <TbBtn onClick={onQuickSetup} disabled={dirty} title={t(dirty ? 'floorPlan:venue.saveFirst' : 'floorPlan:venue.quickSetupHint')}>
+        <Wand2 className="w-4 h-4" />
+        {t('floorPlan:venue.quickSetup')}
+      </TbBtn>
+      <div className="w-px h-6 bg-slate-200 mx-1" />
       {/* Tables */}
       <span className="text-xs font-medium text-slate-400 uppercase tracking-wide mr-1">{t('floorPlan:addTable')}</span>
       {TABLE_SHAPE_BUTTONS.map(({ shape, labelKey, Icon }) => {
@@ -85,6 +98,27 @@ export default function EditorToolbar({
       })}
 
       <div className="flex-1" />
+
+      <div className="flex rounded-lg border border-slate-200 overflow-hidden" role="group" aria-label={t('floorPlan:venue.view')}>
+        {([['2d', Square, '2D'], ['split', Columns2, null], ['3d', Box, '3D']] as const).map(([key, Icon, text]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChangeView(key)}
+            aria-pressed={view === key}
+            title={text ?? t('floorPlan:venue.sideBySide')}
+            aria-label={text ?? t('floorPlan:venue.sideBySide')}
+            className={[
+              'h-9 px-2.5 text-sm flex items-center gap-1.5 transition-colors',
+              key === 'split' ? 'hidden md:flex' : '',
+              view === key ? 'bg-primary-50 text-primary-700' : 'bg-white text-slate-600 hover:bg-slate-50',
+            ].join(' ')}
+          >
+            <Icon className="w-4 h-4" />
+            {text}
+          </button>
+        ))}
+      </div>
 
       {/* History + grid + save */}
       <TbBtn onClick={onUndo} disabled={!canUndo} title={t('floorPlan:undo')}>

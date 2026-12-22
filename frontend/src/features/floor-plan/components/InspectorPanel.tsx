@@ -36,13 +36,16 @@ function GeoField({
     if (draft === null) return;
     const n = Number(draft);
     setDraft(null);
-    if (Number.isFinite(n) && n !== value) onCommit(n);
+    // Compare with what was shown: 1.234 m displays as 1.23, and leaving the
+    // field untouched must not round the table's size.
+    if (Number.isFinite(n) && n !== Math.round(value * 100) / 100) onCommit(n);
   };
   return (
     <label className="block">
       <span className="text-[11px] text-slate-500 mb-0.5 block">{label}</span>
       <input
         type="number"
+        step="any"
         value={draft ?? String(Math.round(value * 100) / 100)}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={() => setDraft(String(Math.round(value * 100) / 100))}
@@ -60,9 +63,11 @@ function GeoField({
 }
 
 function GeometryFields({
-  x, y, width, height, rotation, onPatch,
+  x, y, width, height, rotation, unitsPerMeter, onPatch,
 }: {
   x: number; y: number; width: number; height: number; rotation: number;
+  /** Fields read and write metres; the plan itself keeps design units. */
+  unitsPerMeter: number;
   onPatch: (patch: GeometryPatch) => void;
 }) {
   const { t } = useTranslation(['floorPlan']);
@@ -70,10 +75,10 @@ function GeometryFields({
     <div>
       <div className="text-xs text-slate-500 mb-1.5">{t('floorPlan:inspector.geometry.title')}</div>
       <div className="grid grid-cols-2 gap-1.5">
-        <GeoField label={t('floorPlan:inspector.geometry.x')} value={x} onCommit={(v) => onPatch({ x: v })} />
-        <GeoField label={t('floorPlan:inspector.geometry.y')} value={y} onCommit={(v) => onPatch({ y: v })} />
-        <GeoField label={t('floorPlan:inspector.geometry.width')} value={width} onCommit={(v) => onPatch({ width: v })} />
-        <GeoField label={t('floorPlan:inspector.geometry.height')} value={height} onCommit={(v) => onPatch({ height: v })} />
+        <GeoField label={t('floorPlan:inspector.geometry.x')} value={x / unitsPerMeter} onCommit={(v) => onPatch({ x: v * unitsPerMeter })} />
+        <GeoField label={t('floorPlan:inspector.geometry.y')} value={y / unitsPerMeter} onCommit={(v) => onPatch({ y: v * unitsPerMeter })} />
+        <GeoField label={t('floorPlan:inspector.geometry.width')} value={width / unitsPerMeter} onCommit={(v) => onPatch({ width: v * unitsPerMeter })} />
+        <GeoField label={t('floorPlan:inspector.geometry.height')} value={height / unitsPerMeter} onCommit={(v) => onPatch({ height: v * unitsPerMeter })} />
         <GeoField label={t('floorPlan:inspector.geometry.rotation')} value={rotation} onCommit={(v) => onPatch({ rotation: v })} />
       </div>
     </div>
@@ -86,6 +91,7 @@ export default function InspectorPanel({
   onMoveTableToZone, onDuplicateElements, onDeleteSelected,
 }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
+  const scaleOf = (zoneId: string | null) => zones.find((z) => z.id === zoneId)?.unitsPerMeter || 100;
 
   if (selection.length === 0) {
     return (
@@ -148,6 +154,7 @@ export default function InspectorPanel({
           width={table.width}
           height={table.height}
           rotation={table.rotation}
+          unitsPerMeter={scaleOf(table.zoneId)}
           onPatch={(patch) => onSetTableGeometry(table.id, patch)}
         />
         {zones.length > 0 && (
@@ -201,6 +208,7 @@ export default function InspectorPanel({
         width={el.width}
         height={el.height}
         rotation={el.rotation}
+        unitsPerMeter={scaleOf(el.zoneId)}
         onPatch={(patch) => onSetElementGeometry(el.id, patch)}
       />
       <button type="button" onClick={onDuplicateElements} className="w-full h-9 rounded-lg border border-slate-200 text-slate-600 text-sm flex items-center justify-center gap-2 hover:bg-slate-50">

@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Map as MapIcon, Loader2, MousePointerClick, X } from 'lucide-react';
+import { Layers, Map as MapIcon, Loader2, MousePointerClick, Wand2, X } from 'lucide-react';
 import {
   useFloorPlan, useCreateZone, useUpdateZone, useDeleteZone,
   useCreateElement, useDeleteElement, useSaveLayout,
@@ -10,7 +10,10 @@ import { useCreateTable } from '../../features/tables/tablesApi';
 import { useFloorEditorStore } from '../../features/floor-plan/floorEditorStore';
 import { ELEMENT_PALETTE, DEFAULT_TABLE_SIZE } from '../../features/floor-plan/constants';
 import { snapPoint } from '../../features/floor-plan/geometry';
-import EditorToolbar from '../../features/floor-plan/components/EditorToolbar';
+import { useElementSize } from '../../features/floor-plan/useElementSize';
+import EditorToolbar, { type EditorView } from '../../features/floor-plan/components/EditorToolbar';
+import QuickSetup from '../../features/floor-plan/components/QuickSetup';
+import Venue3D from '../../features/floor-plan/venue3d/Venue3D';
 import ZoneTabs from '../../features/floor-plan/components/ZoneTabs';
 import InspectorPanel from '../../features/floor-plan/components/InspectorPanel';
 import UnplacedTray from '../../features/floor-plan/components/UnplacedTray';
@@ -20,25 +23,9 @@ import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { FloorElementType, TableShape } from '../../types';
 
-/** Measure a container element for the Konva stage. */
-function useElementSize() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver((entries) => {
-      const r = entries[0].contentRect;
-      setSize({ width: Math.floor(r.width), height: Math.floor(r.height) });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, size };
-}
-
 /**
- * The 2D floor-plan editor. Rendered standalone (its own header) OR embedded
+ * The floor-plan editor: the plan is drawn in 2D and shown in 3D, both from the
+ * same working copy. Rendered standalone (its own header) OR embedded
  * inside the Tables page as the "Salon Planı" mode (`embedded` hides the header
  * and drops the full-viewport negative margins so it fits under the mode
  * switcher). Folding it into Tables removes the separate sidebar tab.
@@ -62,6 +49,9 @@ export default function FloorPlanEditorPage({
   const saveLayout = useSaveLayout();
   const createTable = useCreateTable();
 
+  const [view, setView] = useState<EditorView>('2d');
+  const [whole, setWhole] = useState(false);
+  const [quickSetup, setQuickSetup] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [saving, setSaving] = useState(false);
   const [settingsZoneId, setSettingsZoneId] = useState<string | null>(null);
@@ -170,6 +160,18 @@ export default function FloorPlanEditorPage({
     return () => window.removeEventListener('beforeunload', handler);
   }, [store.dirty]);
 
+  // What the 3D view shows: the server's zones with the unsaved edits in them.
+  const liveZones = useMemo(() => {
+    const tables = Object.values(store.tables);
+    const elements = Object.values(store.elements);
+    return (plan?.zones ?? []).map((z) => ({
+      ...z,
+      tables: tables.filter((tbl) => tbl.zoneId === z.id),
+      elements: elements.filter((e) => e.zoneId === z.id),
+    }));
+  }, [plan, store.tables, store.elements]);
+  const selectedIds = useMemo(() => new Set(store.selection.map((s) => s.id)), [store.selection]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-[60vh] text-slate-400">
@@ -222,11 +224,20 @@ export default function FloorPlanEditorPage({
 
   // Palette buttons toggle the armed type; the actual add happens on canvas click.
   const handleArmElement = (type: FloorElementType) => {
+    if (view === '3d') setView('2d'); // things are placed on the plan
     setArmed((cur) => (cur?.kind === 'element' && cur.type === type ? null : { kind: 'element', type }));
   };
 
   const handleArmTable = (shape: TableShape) => {
+    if (view === '3d') setView('2d');
     setArmed((cur) => (cur?.kind === 'table' && cur.shape === shape ? null : { kind: 'table', shape }));
+  };
+
+  // Palette sizes are real sizes (1 unit = 1 cm); follow the zone's scale.
+  const unitScale = (activeZone?.unitsPerMeter || 100) / 100;
+  const tableSize = {
+    width: DEFAULT_TABLE_SIZE.width * unitScale,
+    height: DEFAULT_TABLE_SIZE.height * unitScale,
   };
 
   const handleCanvasClick = (x: number, y: number, opts: { shiftKey: boolean }) => {
@@ -234,7 +245,7 @@ export default function FloorPlanEditorPage({
     if (armed.kind === 'table') {
       // Capture the pointed spot and let the modal finish the create there.
       const p = snapPoint(
-        { x: x - DEFAULT_TABLE_SIZE.width / 2, y: y - DEFAULT_TABLE_SIZE.height / 2 },
+        { x: x - tableSize.width / 2, y: y - tableSize.height / 2 },
         activeZone.gridSize,
       );
       setNewTable({ shape: armed.shape, pos: p });
@@ -242,13 +253,15 @@ export default function FloorPlanEditorPage({
       return;
     }
     const def = ELEMENT_PALETTE.find((p) => p.type === armed.type)!;
+    const width = def.defaultWidth * unitScale;
+    const height = def.defaultHeight * unitScale;
     // center the new element on the click point, snapped to the grid
     const p = snapPoint(
-      { x: x - def.defaultWidth / 2, y: y - def.defaultHeight / 2 },
+      { x: x - width / 2, y: y - height / 2 },
       activeZone.gridSize,
     );
     store.addElement(armed.type, activeZone.id, {
-      x: p.x, y: p.y, width: def.defaultWidth, height: def.defaultHeight,
+      x: p.x, y: p.y, width, height,
       style: def.defaultStyle, label: armed.type === 'TEXT' ? t('floorPlan:elements.text') : undefined,
     });
     if (!opts.shiftKey) setArmed(null);
@@ -272,7 +285,7 @@ export default function FloorPlanEditorPage({
         capacity: Math.min(200, Math.max(1, Number(newTableCapacity) || 1)),
         zoneId: activeZone.id,
         posX: c.x, posY: c.y,
-        width: DEFAULT_TABLE_SIZE.width, height: DEFAULT_TABLE_SIZE.height,
+        width: tableSize.width, height: tableSize.height,
         shape: newTable.shape,
       });
       setNewTable(null);
@@ -389,6 +402,9 @@ export default function FloorPlanEditorPage({
         onRedo={store.redo}
         onToggleGrid={() => setShowGrid((g) => !g)}
         onSave={handleSave}
+        view={view}
+        onChangeView={setView}
+        onQuickSetup={() => setQuickSetup(true)}
       />
 
       <ZoneTabs
@@ -397,6 +413,7 @@ export default function FloorPlanEditorPage({
         editable
         onSelect={(zoneId) => {
           centerDropSeq.current = 0; // cascade restarts per zone
+          setWhole(false);
           store.setActiveZone(zoneId);
         }}
         onAddZone={() => {
@@ -407,8 +424,20 @@ export default function FloorPlanEditorPage({
       />
 
       <div className="flex flex-1 min-h-0">
+        {(view !== '3d' || !activeZone) && (
         <div ref={canvasWrapRef} className="flex-1 min-w-0 relative">
-          {activeZone && size.width > 0 ? (
+          {!activeZone ? (
+            <div className="flex flex-col items-center justify-center h-full gap-4 px-6 text-center">
+              <MapIcon className="w-12 h-12 text-slate-300" />
+              <div>
+                <h2 className="font-heading font-semibold text-slate-900 text-lg">{t('floorPlan:venue.emptyTitle')}</h2>
+                <p className="text-sm text-slate-500 mt-1 max-w-md">{t('floorPlan:venue.emptyBody')}</p>
+              </div>
+              <Button variant="primary" onClick={() => setQuickSetup(true)}>
+                <Wand2 className="w-4 h-4 mr-2" /> {t('floorPlan:venue.quickSetup')}
+              </Button>
+            </div>
+          ) : size.width > 0 && (
             <FloorCanvas
               zone={activeZone}
               tables={zoneTables}
@@ -426,10 +455,6 @@ export default function FloorPlanEditorPage({
               onElementTransformEnd={(id, geo) => store.transformElement(id, geo)}
               onCanvasClick={handleCanvasClick}
             />
-          ) : (
-            <div className="flex items-center justify-center h-full text-slate-400 text-sm px-6 text-center">
-              {zones.length === 0 ? t('floorPlan:noZones') : t('common:common.loading', 'Loading…')}
-            </div>
           )}
           {armed && !placeHintDismissed && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-slate-900/85 text-white text-xs shadow-lg whitespace-nowrap">
@@ -446,6 +471,39 @@ export default function FloorPlanEditorPage({
             </div>
           )}
         </div>
+        )}
+
+        {view !== '2d' && activeZone && (
+          <div className="flex-1 min-w-0 relative border-l border-slate-200">
+            <Venue3D
+              zones={liveZones}
+              focusZoneId={whole && liveZones.length > 1 ? null : activeZone.id}
+              selectedIds={selectedIds}
+              onTableClick={(tbl) => {
+                if (tbl.zoneId && tbl.zoneId !== activeZone.id) store.setActiveZone(tbl.zoneId);
+                store.select({ kind: 'table', id: tbl.id });
+              }}
+              fallback={
+                <div className="h-full flex items-center justify-center px-6 text-center text-sm text-slate-500">
+                  {t('floorPlan:venue.no3d')}
+                </div>
+              }
+            />
+            {liveZones.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setWhole((w) => !w)}
+                aria-pressed={whole}
+                className={[
+                  'absolute top-3 right-3 h-9 px-3 rounded-lg border shadow-sm text-sm flex items-center gap-1.5',
+                  whole ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
+                ].join(' ')}
+              >
+                <Layers className="w-4 h-4" /> {t('floorPlan:venue.wholeBuilding')}
+              </button>
+            )}
+          </div>
+        )}
 
         <aside className="w-72 shrink-0 border-l border-slate-200 bg-white overflow-y-auto hidden lg:block">
           <InspectorPanel {...inspectorProps} />
@@ -495,6 +553,21 @@ export default function FloorPlanEditorPage({
           onDelete={() => setConfirmingZoneDelete(true)}
         />
       )}
+
+      <QuickSetup
+        isOpen={quickSetup && !!plan}
+        onClose={() => setQuickSetup(false)}
+        plan={plan ?? { zones: [], unplacedTables: [] }}
+        onCreated={async (firstZoneId) => {
+          setQuickSetup(false);
+          const fresh = await refetch();
+          if (fresh.data) {
+            store.load(fresh.data, firstZoneId);
+            setWhole(fresh.data.zones.length > 1);
+            setView('3d');
+          }
+        }}
+      />
 
       {/* zone-delete confirm — styled like the new-area modal, no window.confirm */}
       <Modal

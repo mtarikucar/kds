@@ -61,7 +61,7 @@ interface FloorEditorState {
    * Zone canvas dims captured at load — lets zone-targeted actions (e.g. the
    * Inspector's move-to-zone re-center) run store-side without zone props.
    */
-  zoneMeta: Record<string, { canvasWidth: number; canvasHeight: number; gridSize: number }>;
+  zoneMeta: Record<string, { canvasWidth: number; canvasHeight: number; gridSize: number; unitsPerMeter: number }>;
   tables: Record<string, EditorTable>;
   elements: Record<string, EditorElement>;
   /** Persisted element ids the user removed; flushed on save. */
@@ -211,7 +211,7 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
       for (const z of plan.zones) {
         for (const t of z.tables) tables[t.id] = { ...t };
         for (const e of z.elements) elements[e.id] = { ...e };
-        zoneMeta[z.id] = { canvasWidth: z.canvasWidth, canvasHeight: z.canvasHeight, gridSize: z.gridSize };
+        zoneMeta[z.id] = { canvasWidth: z.canvasWidth, canvasHeight: z.canvasHeight, gridSize: z.gridSize, unitsPerMeter: z.unitsPerMeter || 100 };
       }
       for (const t of plan.unplacedTables) tables[t.id] = { ...t };
       const zoneIds = plan.zones.map((z) => z.id);
@@ -415,14 +415,18 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
       const meta = s.zoneMeta[zoneId];
       if (!t || !meta || t.zoneId === zoneId) return;
       touchTable(tableId);
+      // Halls may be drawn at different scales; the table keeps its real size.
+      const k = meta.unitsPerMeter / (s.zoneMeta[t.zoneId ?? '']?.unitsPerMeter ?? meta.unitsPerMeter);
+      const width = clampTableSize(t.width * k);
+      const height = clampTableSize(t.height * k);
       const c = snapPoint(
-        { x: meta.canvasWidth / 2 - t.width / 2, y: meta.canvasHeight / 2 - t.height / 2 },
+        { x: meta.canvasWidth / 2 - width / 2, y: meta.canvasHeight / 2 - height / 2 },
         meta.gridSize,
       );
       pushHistory({
         tables: {
           ...s.tables,
-          [tableId]: { ...t, zoneId, posX: clampCoord(c.x), posY: clampCoord(c.y) },
+          [tableId]: { ...t, zoneId, width, height, posX: clampCoord(c.x), posY: clampCoord(c.y) },
         },
       });
     },

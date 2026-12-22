@@ -968,6 +968,24 @@ model FloorZone {
   backgroundImageUrl String?
   backgroundOpacity  Float   @default(1.0)
 
+  // Real-world scale. Everything on the canvas stays in design units; this is
+  // how many of them make one metre. 100 (1 unit = 1 cm) matches the sizes the
+  // editor has always dropped (an 80-unit table is an 80 cm table), so plans
+  // drawn before the scale existed read correctly without a migration.
+  unitsPerMeter   Float     @default(100)
+  // Set when the operator confirmed the plan against tape-measured diagonals.
+  scaleVerifiedAt DateTime?
+  // Storey in the building: 0 = ground, 1 = first floor, -1 = basement.
+  level           Int       @default(0)
+  // Metres.
+  wallHeight      Float     @default(3)
+  // Where this zone's top-left corner sits in the building, in metres. Null =
+  // laid out automatically next to the other zones of the same storey.
+  originX         Float?
+  originY         Float?
+  // 3D look: { floor, wall, furniture } (see FloorThemeDto).
+  theme           Json?
+
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   branchId String
@@ -989,7 +1007,7 @@ model FloorZone {
 // the feel of a real restaurant blueprint.
 model FloorElement {
   id       String  @id @default(uuid())
-  type     String // WALL, DOOR, BAR, KITCHEN, PLANT, DECOR, TEXT, RECT
+  type     String // WALL, DOOR, WINDOW, STAIRS, COLUMN, BAR, KITCHEN, PLANT, DECOR, TEXT, RECT
   x        Float   @default(0)
   y        Float   @default(0)
   width    Float   @default(100)
