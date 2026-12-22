@@ -107,7 +107,7 @@ function fillOwner(phone = '+905551234567') {
 }
 
 async function submitOwner() {
-  fireEvent.click(screen.getByRole('button', { name: 'Open my free account' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open my account and start the trial' }));
   await waitFor(() => expect(registerUser).toHaveBeenCalledTimes(1));
   return registerUser.mock.calls[0];
 }

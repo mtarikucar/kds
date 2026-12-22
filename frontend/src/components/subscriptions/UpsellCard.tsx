@@ -114,7 +114,7 @@ export default function UpsellCard({
       : freeCore
       ? t('upsell.freeCoreDescription', {
           defaultValue:
-            'Bu ekran ücretsiz çekirdeğe dahildir, ancak hesabınızda kapatılmış görünüyor. Destek ekibimizle iletişime geçin.',
+            'Bu ekran her pakete dahildir, ancak hesabınızda kapatılmış görünüyor. Deneme süreniz bittiyse Mağazadan bir paket seçin; değilse destek ekibimizle iletişime geçin.',
         })
       : offer
         ? t('upsell.moduleDescription', {
