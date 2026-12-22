@@ -7,21 +7,21 @@ import { QrCode, Download, Palette, Printer, LayoutGrid, Store, Search, X } from
 import DesignEditor from '../../components/qr/DesignEditor';
 import QrCodeDisplay from '../../components/qr/QrCodeDisplay';
 import MenuBoardLinkCard from '../../components/qr/MenuBoardLinkCard';
+import {
+  escapeHtml,
+  qrFileName,
+  qrPng,
+  qrSvgMarkup,
+  saveFile,
+} from '../../features/qr-menu/qrImage';
 import { useAuthStore } from '../../store/authStore';
 import type { QrCodeData, UpdateQrSettingsDto } from '../../types';
 
 /** prisma `QrMenuSettings.tableQRMessage` @default — never chosen by the operator. */
 const LEGACY_DEFAULT_TABLE_QR_MESSAGE = 'Scan to view our menu';
 
-// Escape operator-supplied free text before injecting it into the raw
-// print-window HTML (the table-QR caption can contain `<`, `&`, quotes).
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+/** Print quality for a 7 cm code; batch files stay small. */
+const TABLE_PNG_PX = 1000;
 
 const QRManagementPage = () => {
   const { t } = useTranslation('common');
@@ -93,7 +93,7 @@ const QRManagementPage = () => {
         document.getElementById(`qr-${qr.id}`);
       return {
         qr,
-        svgElement: svg ? new XMLSerializer().serializeToString(svg) : null
+        svgElement: svg ? qrSvgMarkup(svg) : null
       };
     });
 
@@ -116,7 +116,7 @@ const QRManagementPage = () => {
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${tenantName || 'Restaurant'} - Table QR Codes</title>
+          <title>${escapeHtml(`${tenantName || 'Restaurant'} - ${t('admin.tableQRCodes')}`)}</title>
           <style>
             body {
               font-family: Arial, sans-serif;
@@ -155,6 +155,7 @@ const QRManagementPage = () => {
               font-style: italic;
             }
             svg {
+              width: 65mm;
               max-width: 100%;
               height: auto;
             }
@@ -166,18 +167,18 @@ const QRManagementPage = () => {
           </style>
         </head>
         <body>
-          <h1>${tenantName || 'Restaurant'} - ${t('admin.tableQRCodes')}</h1>
+          <h1>${escapeHtml(tenantName || 'Restaurant')} - ${t('admin.tableQRCodes')}</h1>
           <div class="qr-grid">
             ${validQRs.map(({ qr, svgElement }) => `
               <div class="qr-item">
-                <h3>${qr.label}</h3>
+                <h3>${escapeHtml(qr.label)}</h3>
                 ${svgElement}
                 <p class="instructions">${tableQRCaption}</p>
               </div>
             `).join('')}
           </div>
           <div style="margin-top: 30px; text-align: center; color: #999; font-size: 12px;">
-            ${t('admin.generatedOn')} ${new Date().toLocaleDateString()} - ${validQRs.length} QR codes
+            ${t('admin.generatedOn')} ${new Date().toLocaleDateString()} - ${validQRs.length}
           </div>
         </body>
       </html>
@@ -213,39 +214,15 @@ const QRManagementPage = () => {
           console.warn(`QR element not found for ${qr.id}`);
           return null;
         }
-        return { qr, svgData: new XMLSerializer().serializeToString(svg) };
+        return { qr, svgData: qrSvgMarkup(svg) };
       })
       .filter((item): item is { qr: QrCodeData; svgData: string } => item !== null);
 
     snapshots.forEach(({ qr, svgData }, index) => {
       setTimeout(() => {
-        try {
-          const canvas = document.createElement('canvas');
-          const ctx = canvas.getContext('2d');
-
-          if (!ctx) return;
-
-          const img = new Image();
-          canvas.width = 600;
-          canvas.height = 600;
-
-          img.onload = () => {
-            try {
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              const pngFile = canvas.toDataURL('image/png');
-              const downloadLink = document.createElement('a');
-              downloadLink.download = `${tenantName || 'restaurant'}-${qr.label.replace(/\\s/g, '-').replace(/[^a-zA-Z0-9-]/g, '')}.png`;
-              downloadLink.href = pngFile;
-              downloadLink.click();
-            } catch (error) {
-              console.error('Error generating download:', error);
-            }
-          };
-
-          img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-        } catch (error) {
-          console.error('Error processing QR code:', error);
-        }
+        qrPng(svgData, TABLE_PNG_PX)
+          .then((png) => saveFile(png, `${qrFileName(tenantName, qr.label)}.png`))
+          .catch((error) => console.error('Error generating download:', error));
       }, index * 500); // Stagger downloads to avoid browser blocking
     });
   };
@@ -343,7 +320,6 @@ const QRManagementPage = () => {
                   caption={tableQRMessage}
                   settings={{
                     primaryColor: settings?.primaryColor,
-                    backgroundColor: settings?.backgroundColor
                   }}
                 />
               ))}
@@ -448,7 +424,6 @@ const QRManagementPage = () => {
                         caption={tableQRMessage}
                         settings={{
                           primaryColor: settings?.primaryColor,
-                          backgroundColor: settings?.backgroundColor
                         }}
                       />
                     ))}

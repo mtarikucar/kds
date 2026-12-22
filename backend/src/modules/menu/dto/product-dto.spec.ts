@@ -114,6 +114,43 @@ describe('Menu DTOs (iter-57)', () => {
     });
   });
 
+  describe('guest information (allergens, energy)', () => {
+    const base = {
+      name: 'Künefe',
+      price: 240,
+      categoryId: '11111111-1111-4111-8111-111111111111',
+    };
+
+    it('accepts known codes, kcal and flags', async () => {
+      const dto = plainToInstance(CreateProductDto, {
+        ...base,
+        allergens: ['MILK', 'NUTS'],
+        allergensReviewed: true,
+        containsAlcohol: false,
+        containsPork: false,
+        calories: 690,
+        dietaryTags: ['VEGETARIAN'],
+      });
+      expect(await errors(dto)).toEqual([]);
+    });
+
+    it('lets the energy value be cleared', async () => {
+      const dto = plainToInstance(CreateProductDto, { ...base, calories: null });
+      expect(await errors(dto)).toEqual([]);
+    });
+
+    it.each([
+      [{ allergens: ['CHOCOLATE'] }, /allergens/],
+      [{ allergens: ['MILK', 'MILK'] }, /allergens/],
+      [{ dietaryTags: ['HEALTHY'] }, /dietaryTags/],
+      [{ calories: -5 }, /calories/],
+      [{ calories: 12.5 }, /calories/],
+    ])('rejects %j', async (extra, re) => {
+      const dto = plainToInstance(CreateProductDto, { ...base, ...extra });
+      expect((await errors(dto)).some((m) => re.test(m))).toBe(true);
+    });
+  });
+
   describe('CreateCategoryDto', () => {
     it('accepts a typical category', async () => {
       const dto = plainToInstance(CreateCategoryDto, { name: 'Main Dishes' });

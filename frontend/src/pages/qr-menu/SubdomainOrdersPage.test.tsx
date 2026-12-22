@@ -60,10 +60,12 @@ vi.mock('./QRMenuLayout', () => ({
   ),
 }));
 
+import { resetTableServiceCooldowns } from '../../features/qr-menu/useTableService';
 import SubdomainOrdersPage from './SubdomainOrdersPage';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetTableServiceCooldowns();
   tableIdParam = 'tbl-2';
   menuFixture = { settings: {}, tenant: { id: 'tenant-z' }, enableCustomerSelfPay: false };
 });

@@ -2,23 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 /**
- * Specs for OrdersContent — review C3 (money): "Reorder" on a past order
- * must NOT re-add combo rows. Combos are stored as a 0₺ parent + child rows
- * carrying the money; naively looping every row re-added the parent at raw
- * menu price AND each child at full menu price (~2× charge). Plain rows are
- * re-added at the CHARGED unit price from the order row (campaign safety),
- * and the guest is told combo lines were skipped.
+ * What the guest sees of their orders. Which lines a repeat puts back in the
+ * cart, and at what price, is covered in features/qr-menu/orders.test.ts.
  */
-
-const addItem = vi.fn();
-vi.mock('../../store/cartStore', () => ({
-  useCartStore: (selector: (s: unknown) => unknown) => selector({ addItem }),
-}));
-
-const toastInfo = vi.fn();
-vi.mock('sonner', () => ({
-  toast: { info: (...a: unknown[]) => toastInfo(...a), error: vi.fn(), success: vi.fn() },
-}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -26,32 +12,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('framer-motion', () => {
-  const MOTION_ONLY_PROPS = new Set([
-    'initial', 'animate', 'exit', 'transition', 'whileHover', 'whileTap', 'layout',
-  ]);
-  return {
-    motion: new Proxy({}, {
-      get: (_t, tag: string) => ({ children, ...p }: any) => {
-        const Tag = tag as any;
-        const rest = Object.fromEntries(
-          Object.entries(p).filter(([k]) => !MOTION_ONLY_PROPS.has(k)),
-        );
-        return <Tag {...rest}>{children}</Tag>;
-      },
-    }),
-    AnimatePresence: ({ children }: any) => <>{children}</>,
-  };
-});
-
-vi.mock('./OrderStatusTimeline', () => ({ default: () => null }));
-
 import OrdersContent from './OrdersContent';
-
-const settings: any = {
-  primaryColor: '#111',
-  secondaryColor: '#222',
-};
 
 // Mixed PAST order: one plain (campaign-charged) item + a combo stored as
 // 0₺ parent with two money-carrying children.
@@ -109,12 +70,11 @@ function renderOrders(orders: any[], tableId: string | null = null) {
   return render(
     <OrdersContent
       orders={orders}
-      settings={settings}
-      tenantId="t-1"
       tableId={tableId}
       onCallWaiter={onCallWaiter}
       onRequestBill={onRequestBill}
       onBrowseMenu={vi.fn()}
+      onReorder={onReorder}
       currency="TRY"
     />,
   );
@@ -122,6 +82,7 @@ function renderOrders(orders: any[], tableId: string | null = null) {
 
 const onCallWaiter = vi.fn();
 const onRequestBill = vi.fn();
+const onReorder = vi.fn();
 
 /** The <button> wrapping a label (the label itself is a <span>). */
 function buttonFor(label: string) {
@@ -132,54 +93,18 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('OrdersContent — reorder (C3)', () => {
-  it('re-adds ONLY plain rows, at the charged unit price, and skips combo parent + children', () => {
+describe('OrdersContent — past orders', () => {
+  it('hands the whole order to the page to be repeated from the menu', () => {
     renderOrders([mixedOrder]);
     fireEvent.click(screen.getByText('Reorder'));
-
-    // Exactly one cart add: the plain item. No 0₺ parent, no full-price children.
-    expect(addItem).toHaveBeenCalledTimes(1);
-    const [product, quantity] = addItem.mock.calls[0];
-    expect(product.id).toBe('p-plain');
-    // Charged (campaign) price from the order row — NOT the current menu 40.
-    expect(product.price).toBe(25);
-    expect(quantity).toBe(2);
-
-    // The guest is told combo lines need re-picking from the menu.
-    expect(toastInfo).toHaveBeenCalledWith(
-      'Combo items were skipped — please add them from the menu again.',
-    );
+    expect(onReorder).toHaveBeenCalledWith(mixedOrder);
   });
 
-  it('shows no skip notice when the order has no combo rows', () => {
-    const plainOnly = {
-      ...mixedOrder,
-      id: 'o-2',
-      orderItems: [mixedOrder.orderItems[0]],
-    };
-    renderOrders([plainOnly]);
-    fireEvent.click(screen.getByText('Reorder'));
-
-    expect(addItem).toHaveBeenCalledTimes(1);
-    expect(toastInfo).not.toHaveBeenCalled();
-  });
-
-  it('skips a combo parent even when productType is missing, via child back-references', () => {
-    const legacyPayload = {
-      ...mixedOrder,
-      id: 'o-3',
-      orderItems: mixedOrder.orderItems.map((it: any) =>
-        it.id === 'oi-combo-parent'
-          ? { ...it, product: { ...it.product, productType: undefined } }
-          : it,
-      ),
-    };
-    renderOrders([legacyPayload]);
-    fireEvent.click(screen.getByText('Reorder'));
-
-    expect(addItem).toHaveBeenCalledTimes(1);
-    expect(addItem.mock.calls[0][0].id).toBe('p-plain');
-    expect(toastInfo).toHaveBeenCalled();
+  it('shows a combo once, with its money and its parts, not as a 0 line', () => {
+    renderOrders([mixedOrder]);
+    expect(screen.getByText('Mega Menü')).toBeInTheDocument();
+    expect(screen.getByText(/Burger, Cola/)).toBeInTheDocument();
+    expect(screen.queryByText(/^₺0,00$/)).toBeNull();
   });
 });
 

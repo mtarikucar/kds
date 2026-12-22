@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -20,6 +21,7 @@ import {
 } from "class-validator";
 import { Transform, Type } from "class-transformer";
 import { IsCountryTaxRate } from "../../../common/country/country-tax-rate.validator";
+import { ALLERGEN_CODES, DIETARY_TAGS } from "../menu-info.const";
 import { COUNTRY_PROFILES } from "../../../common/country/country-profile.const";
 
 export class ComboGroupItemDto {
@@ -132,6 +134,45 @@ export class CreateProductDto {
   @IsOptional()
   @MaxLength(5000)
   ingredients?: string;
+
+  @ApiPropertyOptional({ enum: ALLERGEN_CODES, isArray: true })
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(ALLERGEN_CODES, { each: true })
+  @IsOptional()
+  allergens?: string[];
+
+  @ApiPropertyOptional({
+    description:
+      "true once the restaurant has checked the allergens, so an empty list means none",
+  })
+  @IsBoolean()
+  @IsOptional()
+  allergensReviewed?: boolean;
+
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  containsAlcohol?: boolean;
+
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  containsPork?: boolean;
+
+  @ApiPropertyOptional({ example: 420, nullable: true, description: "kcal" })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(20_000)
+  calories?: number | null;
+
+  @ApiPropertyOptional({ enum: DIETARY_TAGS, isArray: true })
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(DIETARY_TAGS, { each: true })
+  @IsOptional()
+  dietaryTags?: string[];
 
   // Name/description in other QR menu languages:
   // { en: { name, description }, ru: {...}, ... }. Sanitised in the service

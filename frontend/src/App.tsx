@@ -245,6 +245,7 @@ import { useNotificationSocket } from "./features/notifications/notificationsApi
 import { useAuthStore } from "./store/authStore";
 import { useBranchScopeStore } from "./store/branchScopeStore";
 import { UserRole } from "./types";
+import MenuSkeleton from "./components/qr-menu/MenuSkeleton";
 import { detectSubdomain } from "./utils/subdomain";
 
 function App() {
@@ -296,7 +297,7 @@ function App() {
   // Subdomain access - only show QR menu routes
   if (subdomainInfo.isSubdomainAccess && subdomainInfo.subdomain) {
     return (
-      <Suspense fallback={null}>
+      <Suspense fallback={<MenuSkeleton />}>
         <Routes>
           <Route
             path="/"
@@ -334,7 +335,9 @@ function App() {
 
   return (
     <>
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={window.location.pathname.startsWith("/qr-menu/") ? <MenuSkeleton /> : null}
+      >
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />

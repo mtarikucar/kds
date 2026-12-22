@@ -126,6 +126,12 @@ export class ProductsService {
         name: createProductDto.name,
         description: createProductDto.description,
         ingredients: createProductDto.ingredients,
+        allergens: createProductDto.allergens ?? [],
+        allergensReviewed: createProductDto.allergensReviewed ?? false,
+        containsAlcohol: createProductDto.containsAlcohol ?? false,
+        containsPork: createProductDto.containsPork ?? false,
+        calories: createProductDto.calories ?? null,
+        dietaryTags: createProductDto.dietaryTags ?? [],
         translations: (sanitizeMenuTranslations(
           createProductDto.translations,
         ) ?? undefined) as any,

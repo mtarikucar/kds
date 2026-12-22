@@ -1,428 +1,263 @@
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, useMotionValue, useTransform, animate } from 'framer-motion';
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { GripVertical, ArrowLeft, ShoppingBag } from 'lucide-react';
-import { formatCurrency, cn } from '../../lib/utils';
+import { Loader2, MessageSquareText, Plus, ShoppingBag } from 'lucide-react';
+import { toast } from 'sonner';
+import type { CartItem, Product } from '../../types';
+import { formatCurrency } from '../../lib/utils';
+import { menuImageUrl } from '../../features/qr-menu/imageUrl';
+import { productImage } from '../../features/qr-menu/dishInfo';
 import { useCartStore } from '../../store/cartStore';
-import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
-import { buildQRMenuUrl } from '../../utils/subdomain';
-import SortableCartItem from './SortableCartItem';
-import SwipeableCartItem from './SwipeableCartItem';
-import EmptyCart from './EmptyCart';
-import { useIsRTL } from './RTLIcon';
+import QuantityStepper from './QuantityStepper';
 
 interface CartContentProps {
-  settings: MenuSettings;
   enableCustomerOrdering: boolean;
   currency: string;
   onSubmitOrder: () => void;
-  onShowTableSelection: () => void;
+  onBrowseMenu: () => void;
   isSubmitting: boolean;
-  tenantId?: string;
-  tableId?: string | null;
-  subdomain?: string;
   // Review C4: order-level notes are OWNED by the page (controlled input) so
-  // the submit handler can actually send them — the previous local state was
-  // captured here and silently discarded on submit.
+  // the submit handler can actually send them.
   specialNotes: string;
   onSpecialNotesChange: (notes: string) => void;
   /** Order-level fee added on top of the items (e.g. teslimat ücreti). */
   extraFee?: { label: string; amount: number } | null;
+  /** Dishes offered under the order; empty = no shelf. */
+  suggestions?: Product[];
+  /** Something in the way of ordering, shown right above the button. */
+  notice?: React.ReactNode;
+  /** Delivery / pickup form. */
+  children?: React.ReactNode;
 }
 
-// A visible gap between the last cart row and the summary panel, matching the
-// scrolling column's own py-6 rhythm.
-const SUMMARY_GAP_PX = 24;
+/** Server limit on the order note. */
+const NOTE_MAX = 500;
 
-// Animated number component
-const AnimatedNumber: React.FC<{ value: number; currency: string; className?: string; style?: React.CSSProperties }> = ({
-  value,
-  currency,
-  className,
-  style,
-}) => {
-  const [displayValue, setDisplayValue] = useState(value);
-  const prevValue = useRef(value);
-
-  useEffect(() => {
-    if (prevValue.current !== value) {
-      const controls = animate(prevValue.current, value, {
-        duration: 0.4,
-        ease: 'easeOut',
-        onUpdate: (v) => setDisplayValue(v),
-      });
-      prevValue.current = value;
-      return () => controls.stop();
-    }
-  }, [value]);
-
-  return (
-    <span className={className} style={style}>
-      {formatCurrency(displayValue, currency)}
-    </span>
-  );
-};
+const comboPicks = (item: CartItem): string[] =>
+  (item.comboSelections ?? []).flatMap((pick) => {
+    const slot = item.product.comboGroups
+      ?.find((g) => g.id === pick.groupId)
+      ?.items.find((i) => i.componentProductId === pick.componentProductId);
+    return slot?.name ? [slot.name] : [];
+  });
 
 const CartContent: React.FC<CartContentProps> = ({
-  settings,
   enableCustomerOrdering,
   currency,
   onSubmitOrder,
-  onShowTableSelection,
+  onBrowseMenu,
   isSubmitting,
-  tenantId,
-  tableId,
-  subdomain,
   specialNotes,
   onSpecialNotesChange,
   extraFee = null,
+  suggestions = [],
+  notice,
+  children,
 }) => {
   const { t } = useTranslation('common');
-  const navigate = useNavigate();
-  const isRTL = useIsRTL();
-  const { items, updateItemQuantity, removeItem, reorderItems, getSubtotal, getTotal, sessionId } = useCartStore();
-  const [activeId, setActiveId] = useState<string | null>(null);
-  // Read the width on the FIRST render, not in an effect after it: starting at
-  // `false` painted the desktop row on a phone and swapped it a frame later.
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768,
-  );
+  const { items, updateItemQuantity, removeItem, addItem, getSubtotal } = useCartStore();
+  const [noteOpen, setNoteOpen] = useState(!!specialNotes);
 
-  // Check if on mobile
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
-
-  // Below md the summary panel is `fixed`, so it is out of flow and the
-  // scrolling column has to reserve its height by hand. That reservation used
-  // to be a hardcoded 13rem — a snapshot of one panel, in one locale, on one
-  // device. The panel is taller whenever the Place Order label wraps, the
-  // approval note shows, or the device has a safe-area inset, and the guess
-  // did not follow it. Measure the panel instead and reserve what it takes.
-  const summaryRef = useRef<HTMLDivElement>(null);
-  const [summaryHeight, setSummaryHeight] = useState(0);
-
-  useLayoutEffect(() => {
-    const panel = summaryRef.current;
-    if (!panel) return;
-    // offsetHeight, not getBoundingClientRect: the panel slides in under a
-    // transform and we want its laid-out height, not the animated one.
-    const measure = () => setSummaryHeight(panel.offsetHeight);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(panel);
-    return () => observer.disconnect();
-    // items.length re-runs it when the panel first mounts (the empty cart
-    // returns early and never renders one).
-  }, [isMobile, items.length]);
-
-  // DnD sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
+  const remove = (item: CartItem) => {
+    removeItem(item.id);
+    toast(t('cart.removed', { name: item.product.name }), {
+      action: {
+        label: t('cart.undo'),
+        onClick: () =>
+          addItem(item.product, item.quantity, item.modifiers, item.notes, item.comboSelections),
       },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 200,
-        tolerance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const itemIds = useMemo(() => items.map(item => item.id), [items]);
-
-  const handleDragStart = (event: DragEndEvent) => {
-    setActiveId(String(event.active.id));
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
-
-    if (over && active.id !== over.id) {
-      reorderItems(active.id as string, over.id as string);
-    }
-  };
-
-  const handleBrowseMenu = () => {
-    const url = buildQRMenuUrl('menu', {
-      subdomain,
-      tenantId,
-      tableId,
-      sessionId,
     });
-    navigate(url);
   };
 
   if (items.length === 0) {
     return (
-      <div className="px-4 sm:px-6 py-8 mb-20 md:mb-0">
-        <div className="max-w-md mx-auto">
-          <EmptyCart
-            primaryColor={settings.primaryColor}
-            secondaryColor={settings.secondaryColor}
-            onBrowseMenu={handleBrowseMenu}
-          />
-        </div>
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+        <ShoppingBag className="h-10 w-10 text-qr-muted" aria-hidden="true" />
+        <h2 className="mt-4 text-xl font-bold">{t('cart.empty', 'Your cart is empty')}</h2>
+        <p className="mt-1 max-w-xs text-base leading-6 text-qr-muted">
+          {t('cart.emptyDescription', 'Add some delicious items to get started')}
+        </p>
+        <button
+          type="button"
+          onClick={onBrowseMenu}
+          className="mt-6 h-12 rounded-full bg-qr-primary px-8 font-semibold text-qr-on-primary"
+        >
+          {t('common.browseMenu', 'Browse Menu')}
+        </button>
       </div>
     );
   }
 
+  const count = items.reduce((sum, i) => sum + i.quantity, 0);
+  const subtotal = getSubtotal();
+  const fee = extraFee?.amount ?? 0;
+
   return (
-    <div
-      className="px-4 sm:px-6 py-6"
-      // Only while the panel is out of flow. At md it is `relative` and takes
-      // its own space, so py-6 is already the right bottom padding. The safe
-      // area is NOT added here: the panel's inner padding carries it, so the
-      // measured height already includes it.
-      style={isMobile ? { paddingBottom: `${summaryHeight + SUMMARY_GAP_PX}px` } : undefined}
-    >
-      <div className="max-w-lg mx-auto">
-        {/* Back to Menu Button */}
-        <motion.button
-          onClick={handleBrowseMenu}
-          // py-3 -my-3 grows the hit box to 44px without moving the label.
-          className="flex items-center gap-2 py-3 -my-3 text-sm text-slate-500 hover:text-slate-700 mb-4 transition-colors"
-          whileTap={{ scale: 0.98 }}
-        >
-          <ArrowLeft className="h-4 w-4 rtl-flip" />
-          {t('cart.continueShopping', 'Continue Shopping')}
-        </motion.button>
-
-        {/* Cart Header */}
-        <div className="flex items-center gap-3 mb-5">
-          <div
-            className="p-2.5 rounded-xl"
-            style={{ backgroundColor: `${settings.primaryColor}15` }}
-          >
-            <ShoppingBag className="h-5 w-5" style={{ color: settings.primaryColor }} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              {t('cart.title', 'Your Cart')}
-            </h2>
-            <p className="text-sm text-slate-500">
-              {t('cart.itemCount', { count: items.length })}
-            </p>
-          </div>
-        </div>
-
-        {/* Hint for drag/swipe */}
-        <AnimatePresence>
-          {items.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="flex items-center justify-center gap-2 text-xs text-slate-400 mb-4"
-            >
-              {isMobile ? (
-                <span>{t('cart.swipeToDelete', 'Swipe left to delete')}</span>
-              ) : items.length > 1 ? (
-                <>
-                  <GripVertical className="h-3.5 w-3.5" />
-                  <span>{t('cart.dragToReorder', 'Drag items to reorder')}</span>
-                </>
-              ) : null}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Cart Items with DnD */}
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={itemIds} strategy={verticalListSortingStrategy}>
-            <div className="space-y-3 mb-6">
-              <AnimatePresence mode="popLayout">
-                {items.map((item, index) => (
-                  <motion.div
-                    key={item.id}
-                    layout
-                    initial={{ opacity: 0, x: isRTL ? 20 : -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: isRTL ? -100 : 100, transition: { duration: 0.2 } }}
-                    transition={{ delay: index * 0.05 }}
-                  >
-                    {isMobile ? (
-                      <SwipeableCartItem onDelete={() => removeItem(item.id)}>
-                        <SortableCartItem
-                          item={item}
-                          currency={currency}
-                          primaryColor={settings.primaryColor}
-                          secondaryColor={settings.secondaryColor}
-                          onUpdateQuantity={updateItemQuantity}
-                          onRemove={removeItem}
-                          isDragging={activeId === item.id}
-                        />
-                      </SwipeableCartItem>
-                    ) : (
-                      <SortableCartItem
-                        item={item}
-                        currency={currency}
-                        primaryColor={settings.primaryColor}
-                        secondaryColor={settings.secondaryColor}
-                        onUpdateQuantity={updateItemQuantity}
-                        onRemove={removeItem}
-                        isDragging={activeId === item.id}
-                      />
-                    )}
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-          </SortableContext>
-        </DndContext>
-
-        {/* Special Notes */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6"
-        >
-          <label className="block text-sm font-semibold text-slate-700 mb-2">
-            {t('cart.specialNotes', 'Special Notes')}
-          </label>
-          <textarea
-            value={specialNotes}
-            onChange={(e) => onSpecialNotesChange(e.target.value)}
-            maxLength={500}
-            placeholder={t('cart.notesPlaceholder', 'Any special requests for your order?')}
-            className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-opacity-50 focus:border-transparent resize-none text-sm transition-all"
-            style={{ '--tw-ring-color': settings.primaryColor } as React.CSSProperties}
-            rows={2}
-          />
-        </motion.div>
-      </div>
-
-      {/* Sticky Order Summary */}
-      <motion.div
-        ref={summaryRef}
-        initial={{ y: 100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        // bottom-20 reserved 80px for a bottom nav that /cart does not
-        // render, which at 320x568 lifted this 201px panel over the qty
-        // stepper, the remove button and Special Notes on first paint. The
-        // inner padding below already carries the safe-area inset.
-        className="fixed bottom-0 left-0 right-0 z-30 md:relative md:max-w-lg md:mx-auto"
-      >
-        <div
-          className="mx-4 md:mx-0 rounded-2xl shadow-xl overflow-hidden"
-          style={{
-            background: 'rgba(255, 255, 255, 0.95)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-          }}
-        >
-          {/* Top Accent */}
-          <div
-            className="h-1"
-            style={{
-              background: `linear-gradient(90deg, ${settings.primaryColor}, ${settings.secondaryColor})`,
-            }}
-          />
-
-          <div
-            className="p-4"
-            style={{
-              paddingBottom: isMobile ? 'calc(1rem + env(safe-area-inset-bottom, 0px))' : '1rem',
-            }}
-          >
-            {/* Summary */}
-            <div className="space-y-2 mb-4">
-              <div className="flex justify-between text-sm text-slate-600">
-                <span>{t('cart.subtotal', 'Subtotal')}</span>
-                <AnimatedNumber value={getSubtotal()} currency={currency} />
-              </div>
-              {extraFee && extraFee.amount > 0 && (
-                <div className="flex justify-between text-sm text-slate-600">
-                  <span>{extraFee.label}</span>
-                  <AnimatedNumber value={extraFee.amount} currency={currency} />
-                </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
+      <p className="px-4 pb-2 pt-5 text-[15px] text-qr-muted">{t('cart.itemCount', { count })}</p>
+      <ul className="divide-y divide-qr-line border-y border-qr-line bg-qr-surface">
+        {items.map((item) => {
+          const details = [
+            ...comboPicks(item),
+            ...item.modifiers.map((m) =>
+              m.quantity > 1 ? `${m.quantity}× ${m.displayName}` : m.displayName,
+            ),
+          ];
+          return (
+            <li key={item.id} className="px-4 py-4">
+              <h2 className="text-[17px] font-semibold leading-snug">{item.product.name}</h2>
+              {details.length > 0 && (
+                <p className="mt-0.5 text-[15px] leading-6 text-qr-muted">{details.join(', ')}</p>
               )}
-              <div className="flex justify-between items-center pt-2 border-t border-slate-100">
-                <span className="font-bold text-slate-900">{t('cart.total', 'Total')}</span>
-                <AnimatedNumber
-                  value={getTotal() + (extraFee?.amount ?? 0)}
-                  currency={currency}
-                  className="text-xl font-black"
-                  style={{ color: settings.primaryColor }}
+              {item.notes && (
+                <p className="mt-0.5 break-words text-[15px] leading-6 text-qr-muted">
+                  “{item.notes}”
+                </p>
+              )}
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <p className="text-base font-semibold tabular-nums">
+                  {formatCurrency(item.itemTotal, currency)}
+                </p>
+                <QuantityStepper
+                  quantity={item.quantity}
+                  name={item.product.name}
+                  removable
+                  onChange={(q) => (q <= 0 ? remove(item) : updateItemQuantity(item.id, q))}
+                  className="w-32"
                 />
               </div>
-            </div>
+            </li>
+          );
+        })}
+      </ul>
 
-            {/* Submit Button */}
-            <motion.button
+      <button
+        type="button"
+        onClick={onBrowseMenu}
+        className="flex h-14 items-center gap-2 self-start px-4 font-semibold text-qr-accent"
+      >
+        <Plus className="h-5 w-5" aria-hidden="true" />
+        {t('cart.addMore')}
+      </button>
+
+      {suggestions.length > 0 && (
+        <section aria-labelledby="cart-more" className="pb-5">
+          <h2 id="cart-more" className="px-4 pb-3 text-lg font-bold">
+            {t('cart.somethingMissing')}
+          </h2>
+          <ul className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 scrollbar-hide">
+            {suggestions.map((product) => {
+              const image = menuImageUrl(productImage(product));
+              return (
+                <li
+                  key={product.id}
+                  className="flex w-64 shrink-0 snap-start items-center gap-3 rounded-xl bg-qr-surface p-2.5 ring-1 ring-inset ring-qr-line"
+                >
+                  {image && (
+                    <img src={image} alt="" loading="lazy" className="h-14 w-14 rounded-lg object-cover" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-[15px] font-semibold leading-5">{product.name}</p>
+                    <p className="text-sm tabular-nums text-qr-muted">
+                      {formatCurrency(product.price, currency)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => addItem(product, 1, [])}
+                    aria-label={t('dish.add', { name: product.name })}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-qr-soft text-qr-accent"
+                  >
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* These panels keep their own white cards on every theme. */}
+      {children && (
+        <div className="pb-5" style={{ colorScheme: 'light' }}>
+          {children}
+        </div>
+      )}
+
+      <div className="px-4 pb-6">
+        {noteOpen ? (
+          <>
+            <label htmlFor="order-note" className="text-sm font-semibold">
+              {t('cart.specialNotes', 'Special Notes')}
+            </label>
+            <textarea
+              id="order-note"
+              value={specialNotes}
+              onChange={(e) => onSpecialNotesChange(e.target.value)}
+              maxLength={NOTE_MAX}
+              rows={2}
+              placeholder={t('cart.notesPlaceholder', 'Any special requests?')}
+              className="mt-1.5 w-full resize-none rounded-xl border border-qr-line bg-qr-surface px-4 py-3 text-base outline-none placeholder:text-qr-muted focus:border-qr-accent"
+            />
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNoteOpen(true)}
+            className="flex h-11 items-center gap-2 font-semibold text-qr-accent"
+          >
+            <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+            {t('cart.addNote')}
+          </button>
+        )}
+      </div>
+
+      {/* Sticky, not fixed: it takes its own room, so nothing hides under it
+          however tall a language or a notice makes it. */}
+      <div
+        data-testid="cart-summary"
+        className="sticky bottom-0 z-20 mt-auto space-y-3 border-t border-qr-line bg-qr-surface px-4 pt-3"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+      >
+        {notice}
+        <dl className="space-y-1 text-base">
+          {fee > 0 && (
+            <>
+              <div className="flex justify-between gap-4 text-[15px] text-qr-muted">
+                <dt>{t('cart.subtotal', 'Subtotal')}</dt>
+                <dd className="tabular-nums">{formatCurrency(subtotal, currency)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 text-[15px] text-qr-muted">
+                <dt>{extraFee!.label}</dt>
+                <dd className="tabular-nums">{formatCurrency(fee, currency)}</dd>
+              </div>
+            </>
+          )}
+          <div className="flex justify-between gap-4 text-lg font-bold">
+            <dt>{t('cart.total', 'Total')}</dt>
+            <dd className="tabular-nums">{formatCurrency(subtotal + fee, currency)}</dd>
+          </div>
+        </dl>
+        {enableCustomerOrdering ? (
+          <>
+            <button
+              type="button"
               onClick={onSubmitOrder}
               disabled={isSubmitting}
-              className={cn(
-                'w-full py-4 rounded-xl font-bold text-white transition-all duration-200 flex items-center justify-center gap-2',
-                isSubmitting && 'opacity-70'
-              )}
-              style={{
-                backgroundColor: settings.primaryColor,
-                boxShadow: `0 4px 15px ${settings.primaryColor}40`,
-              }}
-              whileTap={{ scale: 0.98 }}
-              whileHover={{ scale: 1.01 }}
+              className="flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-full bg-qr-primary px-6 text-[17px] font-semibold text-qr-on-primary disabled:opacity-70"
             >
-              {isSubmitting ? (
-                <span className="flex items-center justify-center gap-2">
-                  <motion.span
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
-                    className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
-                  />
-                  {t('cart.submitting', 'Placing order...')}
-                </span>
-              ) : (
-                <>
-                  <ShoppingBag className="w-5 h-5" />
-                  {t('cart.placeOrder', 'Place Order')}
-                </>
-              )}
-            </motion.button>
-
-            {enableCustomerOrdering && (
-              <p className="text-xs text-center text-slate-400 mt-3">
-                {t('cart.approvalNote', 'Your order will be sent to staff for approval')}
-              </p>
-            )}
-          </div>
-        </div>
-      </motion.div>
+              {isSubmitting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {isSubmitting
+                ? t('cart.submitting', 'Placing order...')
+                : t('cart.placeOrder', 'Place Order')}
+            </button>
+            <p className="text-center text-sm leading-5 text-qr-muted">
+              {t('cart.approvalNote', 'Your order will be sent to staff for approval')}
+            </p>
+          </>
+        ) : (
+          <p className="pb-1 text-center text-[15px] text-qr-muted">{t('qrMenu.viewOnlyMode')}</p>
+        )}
+      </div>
     </div>
   );
 };

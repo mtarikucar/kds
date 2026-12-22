@@ -13,7 +13,7 @@ import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 export class CreateQrSettingsDto {
   @ApiPropertyOptional({
     description: "Primary color (hex)",
-    example: "#3B82F6",
+    example: "#14532D",
   })
   @IsHexColor()
   @IsOptional()
@@ -21,7 +21,7 @@ export class CreateQrSettingsDto {
 
   @ApiPropertyOptional({
     description: "Secondary color (hex)",
-    example: "#1F2937",
+    example: "#1C1917",
   })
   @IsHexColor()
   @IsOptional()
@@ -29,7 +29,7 @@ export class CreateQrSettingsDto {
 
   @ApiPropertyOptional({
     description: "Background color (hex)",
-    example: "#F9FAFB",
+    example: "#F6F6F4",
   })
   @IsHexColor()
   @IsOptional()

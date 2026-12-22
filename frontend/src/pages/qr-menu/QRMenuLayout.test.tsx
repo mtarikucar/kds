@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AxiosError } from 'axios';
 
@@ -55,16 +55,19 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: any) => <>{children}</>,
 }));
 
-vi.mock('../../components/ui/Spinner', () => ({ default: () => <div data-testid="spinner" /> }));
 vi.mock('../../components/qr-menu/MenuDrawer', () => ({ default: () => null }));
 
 vi.mock('../../utils/subdomain', () => ({ buildQRMenuUrl: () => '/url' }));
-vi.mock('../../lib/utils', () => ({ formatCurrency: (n: number) => `$${n}` }));
+vi.mock('../../lib/utils', () => ({
+  formatCurrency: (n: number) => `$${n}`,
+  cn: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
+}));
 // Avoid pulling in the real i18n bootstrap (LanguageDetector init) — we only
 // need the RTL language list the layout reads.
 vi.mock('../../i18n/config', () => ({ RTL_LANGUAGES: ['ar', 'he'], default: {} }));
 
 const initializeSession = vi.fn();
+const syncWithMenu = vi.fn();
 let mockStoreSessionId: string | null = 'sess-1';
 vi.mock('../../store/cartStore', () => ({
   useCartStore: (selector: any) => selector({
@@ -72,6 +75,7 @@ vi.mock('../../store/cartStore', () => ({
     items: [],
     getTotal: () => 0,
     initializeSession,
+    syncWithMenu,
   }),
 }));
 
@@ -94,7 +98,9 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+import { toast } from 'sonner';
 import QRMenuLayout from './QRMenuLayout';
+import { clearMenuCache } from '../../features/qr-menu/menuData';
 
 function renderLayout(props: any = {}) {
   return render(
@@ -116,15 +122,17 @@ const menuData = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  clearMenuCache();
+  syncWithMenu.mockReturnValue({ removed: [], repriced: false });
   mockStoreSessionId = 'sess-1';
   mockParams = {};
 });
 
 describe('QRMenuLayout — loading', () => {
-  it('shows the spinner before data resolves', () => {
+  it('shows the outline of the menu, not a bare spinner, before data resolves', () => {
     get.mockReturnValue(new Promise(() => {})); // never resolves
     renderLayout();
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-skeleton')).toBeInTheDocument();
   });
 });
 
@@ -190,11 +198,39 @@ describe('QRMenuLayout — session is not hijackable from the URL (FH5)', () => 
 });
 
 describe('QRMenuLayout — error', () => {
-  it('renders the server error message and a back-home button on fetch failure', async () => {
-    get.mockRejectedValue(axiosErrorWithMessage('menu offline'));
+  it('says what went wrong and loads the menu when the guest retries', async () => {
+    // The only way out used to be "Back Home": our own marketing page.
+    get.mockRejectedValueOnce(axiosErrorWithMessage('menu offline'));
     renderLayout();
     await waitFor(() => expect(screen.getByText('menu offline')).toBeInTheDocument());
-    // backHome button uses an inline English fallback -> 'Back Home'.
-    expect(screen.getByText('Back Home')).toBeInTheDocument();
+    get.mockResolvedValue({ data: menuData });
+    fireEvent.click(screen.getByText('qrMenu.retry'));
+    await waitFor(() => expect(screen.getByText('Acme Diner')).toBeInTheDocument());
+  });
+});
+
+describe('QRMenuLayout — table and cart', () => {
+  it('tells the guest when the QR names a table that no longer exists, and never keeps it', async () => {
+    mockParams = { tableId: 'gone' };
+    get.mockResolvedValue({ data: { ...menuData, table: null } });
+    renderLayout();
+    await waitFor(() => expect(screen.getByText('qrMenu.unknownTable')).toBeInTheDocument());
+    expect(initializeSession).toHaveBeenLastCalledWith('t-1', null, 'TRY');
+  });
+
+  it('names dishes that dropped out of a cart kept from earlier', async () => {
+    syncWithMenu.mockReturnValue({ removed: ['Ayran'], repriced: false });
+    get.mockResolvedValue({ data: menuData });
+    renderLayout();
+    await waitFor(() => expect(toast.info).toHaveBeenCalledWith('cart.itemsRemoved'));
+  });
+
+  it('mints no guest session and leaves the cart alone inside the design preview', async () => {
+    mockParams = { preview: '1' };
+    get.mockResolvedValue({ data: menuData });
+    renderLayout();
+    await waitFor(() => expect(screen.getByText('Acme Diner')).toBeInTheDocument());
+    expect(ensureCustomerSession).not.toHaveBeenCalled();
+    expect(initializeSession).not.toHaveBeenCalled();
   });
 });

@@ -1000,13 +1000,6 @@
     "liveQRCodePreview": "معاينة رمز QR مباشرة",
     "updatesAutomatically": "يتحدث تلقائياً",
     "menuPreview": "معاينة القائمة",
-    "mobile": "الجوال",
-    "tablet": "الجهاز اللوحي",
-    "livePreview": "معاينة مباشرة",
-    "restaurantLogo": "شعار المطعم",
-    "restaurantName": "اسم المطعم",
-    "all": "الكل",
-    "liveMenuPreview": "معاينة القائمة مباشرة",
     "updatesAutomaticallyWithChanges": "يتحدث تلقائياً مع تغييراتك",
     "currentColors": "الألوان الحالية",
     "primary": "أساسي",
@@ -1046,31 +1039,13 @@
       }
     },
     "logoPreview": "معاينة الشعار",
-    "sampleCategories": {
-      "appetizers": "المقبلات",
-      "mainCourses": "الأطباق الرئيسية",
-      "desserts": "الحلويات"
-    },
-    "sampleProducts": {
-      "caesarSaladName": "سلطة سيزر",
-      "caesarSaladDesc": "خس روماني طازج مع جبن البارميزان",
-      "bruschettaName": "بروشيتا",
-      "bruschettaDesc": "خبز محمص مع الطماطم والريحان",
-      "grilledSalmonName": "سلمون مشوي",
-      "grilledSalmonDesc": "سلمون أطلسي مع خضروات موسمية",
-      "ribeyeSteakName": "ستيك ريب آي",
-      "ribeyeSteakDesc": "لحم بقري فاخر مع زبدة الأعشاب",
-      "tiramisuName": "تيراميسو",
-      "tiramisuDesc": "حلوى إيطالية كلاسيكية بنكهة القهوة",
-      "lavaCakeName": "كيكة الشوكولاتة الذائبة",
-      "lavaCakeDesc": "كيكة شوكولاتة دافئة بمركز سائل"
-    },
     "invalidFileType": "يرجى رفع ملف صورة.",
     "logoTooLarge": "ملف الشعار كبير جدًا. الحد الأقصى 5 ميغابايت.",
     "logoUploaded": "تم رفع الشعار بنجاح",
     "logoUploadFailed": "تعذّر رفع الشعار",
     "maxFileSize": "أقصى حجم للملف: 5 ميغابايت",
-    "uploadingLogo": "جارٍ الرفع..."
+    "uploadingLogo": "جارٍ الرفع...",
+    "qrReadableHint": "الخلفية بيضاء دائمًا ليتمكن الهاتف من قراءة الرمز. إذا كان اللون الأساسي فاتحًا جدًا يُطبع الرمز بالأسود."
   },
   "pricing": {
     "title": "الأسعار",
@@ -1268,7 +1243,7 @@
     "selectOne": "اختر واحداً",
     "selectUpTo": "اختر حتى {{max}}",
     "selectMultiple": "اختر متعدد",
-    "specialInstructions": "تعليمات خاصة",
+    "specialInstructions": "ملاحظة للمطبخ",
     "productImage": "صورة المنتج",
     "wifi": "واي فاي",
     "wifiNetwork": "شبكة الواي فاي",
@@ -1286,7 +1261,30 @@
     "notesPlaceholder": "مثال: بدون بصل، صلصة إضافية...",
     "arView": "عرض بالأبعاد الثلاثية / الواقع المعزّز",
     "ingredients": "المكوّنات",
-    "soldByWeight": "يُباع هذا المنتج بالوزن. يرجى طلبه من النادل."
+    "soldByWeight": "يُباع هذا المنتج بالوزن. يرجى طلبه من النادل.",
+    "tableN": "طاولة {{number}}",
+    "legalNotice": "الأسعار شاملة ضريبة القيمة المضافة. يمكنك أيضًا طلب القائمة مطبوعة أو شفهيًا.",
+    "restaurantInfo": "معلومات المطعم",
+    "navMenu": "القائمة",
+    "navOrders": "طلباتي",
+    "navService": "النادل",
+    "navigation": "التنقل في القائمة",
+    "search": "البحث في القائمة",
+    "closeSearch": "إغلاق البحث",
+    "categories": "الفئات",
+    "emptyMenu": "القائمة غير جاهزة بعد. يرجى سؤال الموظفين.",
+    "loadFailed": "تحقق من اتصالك بالإنترنت وحاول مرة أخرى.",
+    "loadFailedTitle": "تعذّر فتح القائمة",
+    "retry": "إعادة المحاولة",
+    "unknownTable": "طاولة رمز QR هذا لم تعد مسجلة. يمكنك تصفح القائمة واختيار طاولتك عند الطلب.",
+    "selectExactly_zero": "اختر {{count}}",
+    "selectExactly_one": "اختر {{count}}",
+    "selectExactly_two": "اختر {{count}}",
+    "selectExactly_few": "اختر {{count}}",
+    "selectExactly_many": "اختر {{count}}",
+    "selectExactly_other": "اختر {{count}}",
+    "previousPhoto": "الصورة السابقة",
+    "nextPhoto": "الصورة التالية"
   },
   "qr": {
     "shareText": "اطلع على قائمتنا",
@@ -1316,24 +1314,39 @@
     "redirecting": "جاري التحويل لتتبع الطلب...",
     "sessionExpired": "انتهت الجلسة. يرجى تحديث الصفحة.",
     "orderSubmitted": "تم إرسال الطلب بنجاح!",
-    "specialNotes": "ملاحظات خاصة",
-    "continueShopping": "مواصلة التسوق",
+    "specialNotes": "ملاحظة على الطلب",
+    "continueShopping": "العودة إلى القائمة",
     "viewCart": "عرض السلة",
     "cart": "السلة",
     "location": {
       "unavailable": "تعذّر تحديد موقعك. بعض المطاعم تقبل الطلبات من الطاولة فقط.",
       "checking": "جارٍ تحديد موقعك...",
       "retry": "إعادة تحديد الموقع",
-      "orderAnyway": "الطلب بدون تحديد الموقع"
+      "orderAnyway": "الطلب بدون تحديد الموقع",
+      "needed": "يقبل هذا المطعم الطلبات من داخل المكان فقط. اسمح بالوصول إلى الموقع في هاتفك لتتمكن من الطلب."
     },
-    "swipeToDelete": "اسحب لليسار للحذف",
-    "dragToReorder": "اسحب العناصر لإعادة الترتيب",
     "itemCount_zero": "لا توجد عناصر",
     "itemCount_one": "عنصر واحد",
     "itemCount_two": "عنصران",
     "itemCount_few": "{{count}} عناصر",
     "itemCount_many": "{{count}} عنصرًا",
-    "itemCount_other": "{{count}} عنصر"
+    "itemCount_other": "{{count}} عنصر",
+    "remove": "إزالة {{name}}",
+    "decrease": "تقليل {{name}}",
+    "increase": "زيادة {{name}}",
+    "openWith_zero": "فتح السلة، فارغة",
+    "openWith_one": "فتح السلة، عنصر واحد",
+    "openWith_two": "فتح السلة، عنصران",
+    "openWith_few": "فتح السلة، {{count}} عناصر",
+    "openWith_many": "فتح السلة، {{count}} عنصرًا",
+    "openWith_other": "فتح السلة، {{count}} عنصر",
+    "itemsRemoved": "أُزيل من سلتك لأنه لم يعد متاحًا: {{names}}",
+    "pricesUpdated": "تم تحديث الأسعار في سلتك.",
+    "removed": "أُزيل {{name}}",
+    "undo": "تراجع",
+    "addMore": "إضافة المزيد",
+    "somethingMissing": "هل تريد شيئًا معه؟",
+    "addNote": "إضافة ملاحظة على الطلب"
   },
   "orders": {
     "title": "طلباتي",
@@ -1348,7 +1361,13 @@
     "activeOrders": "الطلبات الحالية",
     "pastOrders": "الطلبات السابقة",
     "reorder": "إعادة الطلب",
-    "adding": "جارٍ الإضافة..."
+    "number": "الطلب {{number}}",
+    "extras": "رسوم الخدمة",
+    "discount": "خصم",
+    "loadFailed": "تعذّر تحميل طلباتك. تحقق من اتصالك بالإنترنت.",
+    "openTotal": "الإجمالي المستحق",
+    "openTotalHint": "الطلبات المقدمة من هذا الهاتف فقط.",
+    "reorderSkipped": "غير متاح الآن: {{names}}"
   },
   "waiter": {
     "call": "استدعاء النادل",
@@ -1356,7 +1375,8 @@
     "callError": "فشل استدعاء النادل",
     "noTable": "يرجى مسح رمز QR الخاص بالطاولة لاستدعاء النادل",
     "cooldown": "تم إرسال طلبك. يرجى الانتظار.",
-    "alreadyPending": "لديك بالفعل طلب نادل قيد الانتظار"
+    "alreadyPending": "لديك بالفعل طلب نادل قيد الانتظار",
+    "onTheWay": "تم استدعاء النادل"
   },
   "bill": {
     "request": "طلب الفاتورة",
@@ -1371,7 +1391,10 @@
     "requestSuccessCard": "تم طلب الفاتورة، النادل قادم بجهاز الدفع",
     "payByPoints": "بنقاطي",
     "payByPointsHint": "تُخصم نقاطك من الفاتورة وتدفع الباقي",
-    "requestSuccessPoints": "تم طلب الفاتورة، سيخصم النادل نقاطك"
+    "requestSuccessPoints": "تم طلب الفاتورة، سيخصم النادل نقاطك",
+    "requested": "تم طلب الفاتورة",
+    "cooldown": "تم إرسال طلب الفاتورة. يرجى الانتظار.",
+    "alreadyPending": "سبق إرسال طلب الفاتورة."
   },
   "payment": {
     "errors": {
@@ -1426,20 +1449,24 @@
     "pending": "مؤكد",
     "preparing": "قيد التحضير",
     "ready": "جاهز",
-    "served": "تم التقديم"
+    "served": "تم التقديم",
+    "paid": "مدفوع",
+    "cancelled": "ملغى",
+    "onTheWay": "في الطريق",
+    "hint": {
+      "pendingApproval": "سيؤكد الموظفون طلبك قريبًا.",
+      "pending": "وصل طلبك إلى المطبخ.",
+      "preparing": "المطبخ يحضّر طلبك.",
+      "ready": "طلبك جاهز.",
+      "onTheWay": "المندوب في الطريق إليك.",
+      "cancelled": "لم يُضف هذا الطلب إلى فاتورتك. اسأل الموظفين إن كان لديك استفسار."
+    }
   },
   "tableSelection": {
     "title": "اختر طاولتك",
-    "description": "يرجى اختيار الطاولة التي تجلس عليها",
+    "description": "اضغط على الطاولة التي سنحضر الطلب إليها.",
     "searchPlaceholder": "ابحث برقم الطاولة...",
-    "selectTable": "اختر الطاولة",
-    "tableNumber": "طاولة",
-    "capacity": "السعة",
-    "available": "متاحة",
-    "occupied": "مشغولة",
-    "noTablesAvailable": "لا توجد طاولات متاحة",
-    "selectDropdown": "اختر طاولة...",
-    "cancel": "إلغاء"
+    "noTablesAvailable": "لم يتم العثور على طاولة"
   },
   "loyalty": {
     "title": "الولاء والمكافآت",
@@ -1687,5 +1714,53 @@
     "enabled": "تم تفعيل الإشعارات",
     "denied": "لم يُمنح إذن الإشعارات",
     "failed": "تعذّر تغيير الإشعارات، حاول مجددًا"
+  },
+  "dish": {
+    "info": "معلومات الطبق",
+    "open": "{{name}}، عرض التفاصيل",
+    "add": "إضافة {{name}}",
+    "kg": "كغ",
+    "allergens": "مسببات الحساسية",
+    "noAllergens": "لا يحتوي على أي من مسببات الحساسية الأربعة عشر المدرجة.",
+    "allergensUnknown": "لم تُدخل معلومات الحساسية لهذا الطبق. إذا كانت لديك حساسية فاسأل الموظفين.",
+    "unknownShort": "لا توجد معلومات حساسية، اسأل الموظفين",
+    "containsAlcohol": "يحتوي على كحول",
+    "containsPork": "يحتوي على لحم خنزير",
+    "kcal_zero": "{{count}} سعرة",
+    "kcal_one": "{{count}} سعرة",
+    "kcal_two": "{{count}} سعرة",
+    "kcal_few": "{{count}} سعرة",
+    "kcal_many": "{{count}} سعرة",
+    "kcal_other": "{{count}} سعرة",
+    "tag": {
+      "VEGETARIAN": "نباتي",
+      "VEGAN": "نباتي صرف",
+      "SPICY": "حار"
+    },
+    "allergen": {
+      "GLUTEN": "الغلوتين",
+      "MILK": "الحليب",
+      "EGGS": "البيض",
+      "NUTS": "المكسرات",
+      "PEANUTS": "الفول السوداني",
+      "SESAME": "السمسم",
+      "SOY": "الصويا",
+      "FISH": "السمك",
+      "CRUSTACEANS": "القشريات",
+      "MOLLUSCS": "الرخويات",
+      "CELERY": "الكرفس",
+      "MUSTARD": "الخردل",
+      "SULPHITES": "الكبريتيت",
+      "LUPIN": "الترمس"
+    }
+  },
+  "avoid": {
+    "title": "ما الذي تتجنبه؟",
+    "description": "تُخفى الأطباق التي تحتوي على ما تختاره. قد يحدث تلامس بين المكونات في المطبخ، لذا أخبر الموظفين دائمًا إذا كانت حساسيتك شديدة.",
+    "clear": "مسح",
+    "show": "عرض القائمة",
+    "active": "الأطباق التي تحتوي على ما تتجنبه مخفية.",
+    "alcohol": "الكحول",
+    "pork": "لحم الخنزير"
   }
 }

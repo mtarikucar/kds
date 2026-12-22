@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { ShoppingBag, UtensilsCrossed, Plus, Minus, Trash2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import ProductDetailModalWithCart from '../qr-menu/ProductDetailModalWithCart';
 import { useCartStore } from '../../store/cartStore';
+import { buildMenuTheme, onWhiteCard, themeStyle } from '../../features/qr-menu/theme';
 import { formatCurrency } from '../../lib/utils';
 import type { Product } from '../../types';
 import {
@@ -61,7 +62,8 @@ export default function KioskPage() {
     refetchInterval: 5 * 60_000,
   });
   const currency = menu?.tenant.currency ?? 'TRY';
-  const primary = menu?.settings.primaryColor ?? '#3B82F6';
+  // White screens with white button text: a pale brand colour would vanish.
+  const primary = onWhiteCard(menu?.settings.primaryColor);
 
   const reset = useCallback(() => {
     clearCart();
@@ -309,18 +311,18 @@ export default function KioskPage() {
           {t('kiosk.reviewOrder')}
         </button>
       </div>
-      <ProductDetailModalWithCart
-        isOpen={!!selected}
-        onClose={() => setSelected(null)}
-        product={selected}
-        primaryColor={primary}
-        secondaryColor={menu?.settings.secondaryColor ?? '#1F2937'}
-        showImages={!!menu?.settings.showImages}
-        showDescription
-        showPrices
-        enableCustomerOrdering
-        currency={currency}
-      />
+      <div style={themeStyle(buildMenuTheme({ primaryColor: primary }))}>
+        <ProductDetailModalWithCart
+          isOpen={!!selected}
+          onClose={() => setSelected(null)}
+          product={selected}
+          showImages={!!menu?.settings.showImages}
+          showDescription
+          showPrices
+          enableCustomerOrdering
+          currency={currency}
+        />
+      </div>
     </div>
   );
 }

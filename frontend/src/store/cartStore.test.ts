@@ -238,25 +238,101 @@ describe('cartStore', () => {
     });
   });
 
-  describe('reorderItems', () => {
-    it('moves the active line to the over line position', () => {
+  describe('order limits', () => {
+    it('never holds more than 99 of one line, however it gets there', () => {
       const store = useCartStore.getState();
-      store.addItem(makeProduct({ id: 'p-1' }), 1, []);
-      store.addItem(makeProduct({ id: 'p-2' }), 1, []);
-      store.addItem(makeProduct({ id: 'p-3' }), 1, []);
-      const [a, , c] = useCartStore.getState().items;
-      store.reorderItems(a.id, c.id); // move p-1 to where p-3 is
-      const order = useCartStore.getState().items.map((i) => i.product.id);
-      expect(order).toEqual(['p-2', 'p-3', 'p-1']);
+      store.addItem(makeProduct(), 98, []);
+      store.addItem(makeProduct(), 5, []);
+      expect(useCartStore.getState().items[0].quantity).toBe(99);
+      store.updateItemQuantity(useCartStore.getState().items[0].id, 150);
+      expect(useCartStore.getState().items[0]).toMatchObject({ quantity: 99, itemTotal: 990 });
     });
 
-    it('is a no-op when an id is unknown', () => {
-      const store = useCartStore.getState();
-      store.addItem(makeProduct({ id: 'p-1' }), 1, []);
-      store.addItem(makeProduct({ id: 'p-2' }), 1, []);
-      const before = useCartStore.getState().items.map((i) => i.product.id);
-      store.reorderItems('does-not-exist', useCartStore.getState().items[0].id);
-      expect(useCartStore.getState().items.map((i) => i.product.id)).toEqual(before);
+    it('stops at 50 different lines', () => {
+      for (let i = 0; i < 55; i++) {
+        useCartStore.getState().addItem(makeProduct({ id: `p-${i}` }), 1, []);
+      }
+      expect(useCartStore.getState().items).toHaveLength(50);
+    });
+
+    it('merges the same options picked in another order', () => {
+      const a = makeModifier({ id: 'm-a' });
+      const b = makeModifier({ id: 'm-b' });
+      useCartStore.getState().addItem(makeProduct(), 1, [a, b]);
+      useCartStore.getState().addItem(makeProduct(), 1, [b, a]);
+      expect(useCartStore.getState().items).toHaveLength(1);
+      expect(useCartStore.getState().items[0].quantity).toBe(2);
+    });
+  });
+
+  describe('syncWithMenu', () => {
+    it("moves a stored line to today's price and name", () => {
+      useCartStore.getState().addItem(makeProduct({ price: 10 }), 2, []);
+      const out = useCartStore
+        .getState()
+        .syncWithMenu([makeProduct({ price: 12.5, name: 'Yeni Burger' })]);
+      expect(out).toEqual({ removed: [], repriced: true });
+      expect(useCartStore.getState().items[0]).toMatchObject({ itemTotal: 25, quantity: 2 });
+      expect(useCartStore.getState().items[0].product.name).toBe('Yeni Burger');
+    });
+
+    it('drops what the kitchen no longer has and names it', () => {
+      useCartStore.getState().addItem(makeProduct({ id: 'gone', name: 'Künefe' }), 1, []);
+      useCartStore.getState().addItem(makeProduct({ id: 'off', name: 'Ayran' }), 1, []);
+      useCartStore.getState().addItem(makeProduct({ id: 'here' }), 1, []);
+      const out = useCartStore
+        .getState()
+        .syncWithMenu([
+          makeProduct({ id: 'here' }),
+          makeProduct({ id: 'off', isAvailable: false }),
+        ]);
+      expect(out).toEqual({ removed: ['Künefe', 'Ayran'], repriced: false });
+      expect(useCartStore.getState().items.map((i) => i.product.id)).toEqual(['here']);
+    });
+
+    it('re-prices options and drops a line whose option is gone', () => {
+      const group = (mods: Partial<CartModifier>[]) =>
+        [{ id: 'g', modifiers: mods }] as unknown as Product['modifierGroups'];
+      useCartStore.getState().addItem(makeProduct(), 1, [makeModifier()]);
+      const same = useCartStore
+        .getState()
+        .syncWithMenu([
+          makeProduct({ modifierGroups: group([makeModifier({ priceAdjustment: 4 })]) }),
+        ]);
+      expect(same.repriced).toBe(true);
+      expect(useCartStore.getState().items[0].itemTotal).toBe(14);
+      const gone = useCartStore
+        .getState()
+        .syncWithMenu([makeProduct({ modifierGroups: group([]) })]);
+      expect(gone.removed).toEqual(['Burger']);
+    });
+
+    it('rebuilds a combo price from its base and picked slots', () => {
+      const combo = (price: number, delta: number) =>
+        makeProduct({
+          price,
+          productType: 'COMBO',
+          comboGroups: [
+            {
+              id: 'g1',
+              name: 'İçecek',
+              minSelect: 1,
+              maxSelect: 1,
+              items: [
+                { id: 'i1', componentProductId: 'c1', quantity: 1, priceDelta: delta, isDefault: true },
+              ],
+            },
+          ],
+        });
+      // The cart keeps a copy whose price already holds the slot delta.
+      useCartStore
+        .getState()
+        .addItem({ ...combo(100, 10), price: 110 }, 2, [], undefined, [
+          { groupId: 'g1', componentProductId: 'c1' },
+        ]);
+      expect(useCartStore.getState().syncWithMenu([combo(100, 10)]).repriced).toBe(false);
+      expect(useCartStore.getState().syncWithMenu([combo(120, 15)]).repriced).toBe(true);
+      expect(useCartStore.getState().items[0].itemTotal).toBe(270);
     });
   });
 

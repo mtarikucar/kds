@@ -1,12 +1,20 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CartItem, Product, CartModifier, ComboSelectionInput } from '../types';
+import { MAX_CART_LINES, MAX_LINE_QUANTITY } from './cartLimits';
 
 // Stable string key for a combo's component picks so two combos with different
 // selections never merge into one cart line.
 const comboKey = (sel?: ComboSelectionInput[]): string =>
   (sel ?? [])
     .map((s) => `${s.groupId}:${s.componentProductId}`)
+    .sort()
+    .join('|');
+
+// Same options picked in another order are the same dish.
+const modifiersKey = (mods: CartModifier[]): string =>
+  mods
+    .map((m) => `${m.id}:${m.quantity}`)
     .sort()
     .join('|');
 
@@ -58,8 +66,13 @@ interface CartState {
   updateItemQuantity: (itemId: string, quantity: number) => void;
   updateItemNotes: (itemId: string, notes: string) => void;
   removeItem: (itemId: string) => void;
-  reorderItems: (activeId: string, overId: string) => void;
   clearCart: () => void;
+  /**
+   * Bring the stored cart in line with the menu the guest is looking at:
+   * today's prices and names, and nothing the kitchen no longer has. Returns
+   * what changed so the screen can say it.
+   */
+  syncWithMenu: (products: Product[]) => { removed: string[]; repriced: boolean };
 
   // Computed values
   getItemCount: () => number;
@@ -86,6 +99,41 @@ const calculateItemTotal = (
   );
   return (Number(productPrice) + modifierTotal) * quantity;
 };
+
+/** The line at today's menu, or null when it can no longer be ordered as is. */
+function refreshLine(item: CartItem, product: Product | undefined): CartItem | null {
+  if (!product || product.isAvailable === false || product.soldByWeight) return null;
+
+  const options = new Map(
+    (product.modifierGroups ?? []).flatMap((g) => g.modifiers).map((m) => [m.id, m]),
+  );
+  const modifiers: CartModifier[] = [];
+  for (const mod of item.modifiers ?? []) {
+    const current = options.get(mod.id);
+    if (!current) return null;
+    modifiers.push({
+      ...mod,
+      displayName: current.displayName,
+      priceAdjustment: Number(current.priceAdjustment),
+    });
+  }
+
+  let price = Number(product.price);
+  for (const pick of item.comboSelections ?? []) {
+    const slot = product.comboGroups
+      ?.find((g) => g.id === pick.groupId)
+      ?.items.find((i) => i.componentProductId === pick.componentProductId);
+    if (!slot) return null;
+    price += Number(slot.priceDelta) * (slot.quantity ?? 1);
+  }
+
+  return {
+    ...item,
+    product: { ...product, price },
+    modifiers,
+    itemTotal: calculateItemTotal(price, modifiers, item.quantity),
+  };
+}
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -190,20 +238,14 @@ export const useCartStore = create<CartState>()(
       ) => {
         const items = get().items;
         const key = comboKey(comboSelections);
+        const modsKey = modifiersKey(modifiers);
 
         // Check if identical item exists (same product, modifiers, notes AND
         // combo selections — combos with different picks stay separate lines).
         const existingItemIndex = items.findIndex(item => {
           const sameProduct = item.product.id === product.id;
           const sameNotes = (item.notes || '') === (notes || '');
-          const sameModifiers =
-            item.modifiers.length === modifiers.length &&
-            item.modifiers.every((mod, idx) => {
-              const matchingMod = modifiers[idx];
-              return matchingMod &&
-                mod.id === matchingMod.id &&
-                mod.quantity === matchingMod.quantity;
-            });
+          const sameModifiers = modifiersKey(item.modifiers) === modsKey;
           const sameCombo = comboKey(item.comboSelections) === key;
 
           return sameProduct && sameNotes && sameModifiers && sameCombo;
@@ -213,7 +255,7 @@ export const useCartStore = create<CartState>()(
           // Update existing item quantity
           const updatedItems = [...items];
           const existingItem = updatedItems[existingItemIndex];
-          const newQuantity = existingItem.quantity + quantity;
+          const newQuantity = Math.min(MAX_LINE_QUANTITY, existingItem.quantity + quantity);
 
           updatedItems[existingItemIndex] = {
             ...existingItem,
@@ -222,7 +264,7 @@ export const useCartStore = create<CartState>()(
           };
 
           set({ items: updatedItems });
-        } else {
+        } else if (items.length < MAX_CART_LINES) {
           // Add new item. For a COMBO the caller passes a product copy whose
           // `price` already includes the chosen slot priceDeltas, so the shared
           // total math needs no combo special-case.
@@ -247,12 +289,13 @@ export const useCartStore = create<CartState>()(
         }
 
         const items = get().items;
+        const capped = Math.min(MAX_LINE_QUANTITY, quantity);
         const updatedItems = items.map(item => {
           if (item.id === itemId) {
             return {
               ...item,
-              quantity,
-              itemTotal: calculateItemTotal(item.product.price, item.modifiers, quantity),
+              quantity: capped,
+              itemTotal: calculateItemTotal(item.product.price, item.modifiers, capped),
             };
           }
           return item;
@@ -278,22 +321,28 @@ export const useCartStore = create<CartState>()(
         set({ items: items.filter(item => item.id !== itemId) });
       },
 
-      reorderItems: (activeId: string, overId: string) => {
-        const items = get().items;
-        const oldIndex = items.findIndex(item => item.id === activeId);
-        const newIndex = items.findIndex(item => item.id === overId);
-
-        if (oldIndex === -1 || newIndex === -1) return;
-
-        const reorderedItems = [...items];
-        const [movedItem] = reorderedItems.splice(oldIndex, 1);
-        reorderedItems.splice(newIndex, 0, movedItem);
-
-        set({ items: reorderedItems });
-      },
-
       clearCart: () => {
         set({ items: [] });
+      },
+
+      syncWithMenu: (products: Product[]) => {
+        const items = get().items;
+        const byId = new Map(products.map((p) => [p.id, p]));
+        const removed: string[] = [];
+        let repriced = false;
+
+        const next = items.flatMap((item) => {
+          const fresh = refreshLine(item, byId.get(item.product.id));
+          if (!fresh) {
+            removed.push(item.product.name);
+            return [];
+          }
+          if (Math.abs(fresh.itemTotal - item.itemTotal) > 0.004) repriced = true;
+          return [fresh];
+        });
+
+        if (items.length) set({ items: next });
+        return { removed, repriced };
       },
 
       getItemCount: () => {

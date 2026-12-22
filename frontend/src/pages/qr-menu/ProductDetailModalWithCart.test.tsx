@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Product, ModifierGroup } from '../../types';
 import { SelectionType } from '../../types';
@@ -9,7 +9,7 @@ import { SelectionType } from '../../types';
  * (product price + Σ modifier adjustments × qty × quantity), the
  * required-modifier gate, and the exact payload handed to the cart
  * store on add. The heavy presentational children (BottomSheet,
- * ProductImageGallery) and framer-motion are stubbed to thin DOM so the
+ * ProductImageGallery) are stubbed to thin DOM so the
  * assertions target the unit's branching, not animation internals.
  */
 
@@ -22,8 +22,21 @@ vi.mock('../../store/cartStore', () => ({
 // BottomSheet renders its children only when open — mirror that so the
 // `isOpen` branch is still exercised, minus the drag/portal machinery.
 vi.mock('../../components/qr-menu/BottomSheet', () => ({
-  default: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
-    isOpen ? <div data-testid="bottom-sheet">{children}</div> : null,
+  default: ({
+    isOpen,
+    children,
+    footer,
+  }: {
+    isOpen: boolean;
+    children: React.ReactNode;
+    footer?: React.ReactNode;
+  }) =>
+    isOpen ? (
+      <div data-testid="bottom-sheet">
+        {children}
+        {footer}
+      </div>
+    ) : null,
 }));
 
 vi.mock('../../components/qr-menu/ProductImageGallery', () => ({
@@ -32,53 +45,16 @@ vi.mock('../../components/qr-menu/ProductImageGallery', () => ({
   ),
 }));
 
-// framer-motion: render motion.* as plain elements and pass through
-// children so AnimatePresence content (accordion bodies) is always in
-// the DOM regardless of enter/exit animation state.
-vi.mock('framer-motion', () => {
-  // IMPORTANT: cache one component per tag so the component *identity* is
-  // stable across renders. A fresh function per render makes React treat
-  // each render as a new element type → remount → detached DOM nodes,
-  // which silently breaks click handlers that close over current state.
-  const cache = new Map<string, React.FC<Record<string, unknown>>>();
-  const passthrough = (tag: string) => {
-    if (!cache.has(tag)) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip motion-only props so they don't reach the DOM
-      cache.set(tag, ({ children, whileTap, animate, initial, exit, transition, mode, layout, ...rest }: Record<string, unknown>) => {
-        const El = tag as keyof JSX.IntrinsicElements;
-        return <El {...(rest as Record<string, unknown>)}>{children as React.ReactNode}</El>;
-      });
-    }
-    return cache.get(tag)!;
-  };
-  return {
-    motion: new Proxy({}, { get: (_t, tag: string) => passthrough(tag) }),
-    AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  };
-});
-
 import ProductDetailModalWithCart from './ProductDetailModalWithCart';
 
-// The quantity stepper buttons are icon-only (no accessible name). Locate
-// them structurally: the "1" qty display sits between the minus (prev)
-// and plus (next) buttons inside the stepper container.
-// Non-required groups render their chips behind a collapsed accordion;
-// click the header (the group's displayName) to reveal them.
-function expandGroup(displayName: string | RegExp) {
-  fireEvent.click(screen.getByRole('button', { name: displayName }));
-}
+/** Options are always in view: a radio in a pick-one group, else a checkbox. */
+const option = (name: RegExp) =>
+  screen.queryByRole('radio', { name }) ?? screen.getByRole('checkbox', { name });
 
 function stepperButtons() {
-  const qty = Array.from(document.querySelectorAll('span.w-8.text-center')).find(
-    (el) => /^\d+$/.test(el.textContent || ''),
-  );
-  const stepper = qty!.parentElement as HTMLElement;
-  const btns = stepper.querySelectorAll('button');
-  return {
-    minus: btns[0] as HTMLButtonElement,
-    plus: btns[1] as HTMLButtonElement,
-    value: qty!.textContent,
-  };
+  const stepper = screen.getByRole('group', { name: 'Quantity' });
+  const [minus, plus] = Array.from(stepper.querySelectorAll('button'));
+  return { minus, plus, value: stepper.querySelector('span')!.textContent };
 }
 
 function makeGroup(overrides: Partial<ModifierGroup>): ModifierGroup {
@@ -124,8 +100,6 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
 const baseProps = {
   isOpen: true,
   onClose: vi.fn(),
-  primaryColor: '#111',
-  secondaryColor: '#222',
   showImages: false,
   showDescription: true,
   showPrices: true,
@@ -135,7 +109,6 @@ const baseProps = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.useRealTimers();
 });
 
 describe('ProductDetailModalWithCart — render gating', () => {
@@ -195,8 +168,7 @@ describe('ProductDetailModalWithCart — money total', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
 
     // select +$2 modifier -> base 12
-    expandGroup(/Extras/);
-    fireEvent.click(screen.getByRole('button', { name: /Cheese/ }));
+    fireEvent.click(option(/Cheese/));
     expect(screen.getByRole('button', { name: /₺12,00/ })).toBeInTheDocument();
 
     // bump quantity to 2 -> (10 + 2) * 2 = 24
@@ -234,19 +206,17 @@ describe('ProductDetailModalWithCart — single-select modifier group', () => {
 
   it('picking a second option replaces the first (only one stays selected)', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expandGroup(/Size/);
-    fireEvent.click(screen.getByRole('button', { name: /Large/ }));
+    fireEvent.click(option(/Large/));
     // +3 reflected
     expect(screen.getByRole('button', { name: /₺13,00/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Small/ }));
+    fireEvent.click(option(/Small/));
     // back to base 10 — Large was replaced, not added
     expect(screen.getByRole('button', { name: /₺10,00/ })).toBeInTheDocument();
   });
 
   it('clicking the selected single option again deselects it', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expandGroup(/Size/);
-    const large = screen.getByRole('button', { name: /Large/ });
+    const large = option(/Large/);
     fireEvent.click(large);
     expect(screen.getByRole('button', { name: /₺13,00/ })).toBeInTheDocument();
     fireEvent.click(large);
@@ -273,27 +243,27 @@ describe('ProductDetailModalWithCart — multi-select max enforcement', () => {
 
   it('refuses the 3rd selection once maxSelections (2) is reached', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expandGroup(/Toppings/);
-    fireEvent.click(screen.getByRole('button', { name: /Bacon/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Egg/ }));
+    fireEvent.click(option(/Bacon/));
+    fireEvent.click(option(/Egg/));
     // 10 + 1 + 1 = 12
     expect(screen.getByRole('button', { name: /₺12,00/ })).toBeInTheDocument();
     // third one is a no-op (still $12, not $13)
-    fireEvent.click(screen.getByRole('button', { name: /Onion/ }));
+    fireEvent.click(option(/Onion/));
     expect(screen.getByRole('button', { name: /₺12,00/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /₺13,00/ })).not.toBeInTheDocument();
   });
 
   it('deselecting frees a slot so a different option can be chosen', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expandGroup(/Toppings/);
-    fireEvent.click(screen.getByRole('button', { name: /Bacon/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Egg/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Bacon/ })); // deselect bacon
-    fireEvent.click(screen.getByRole('button', { name: /Onion/ })); // now allowed
+    fireEvent.click(option(/Bacon/));
+    fireEvent.click(option(/Egg/));
+    fireEvent.click(option(/Bacon/)); // deselect bacon
+    fireEvent.click(option(/Onion/)); // now allowed
     expect(screen.getByRole('button', { name: /₺12,00/ })).toBeInTheDocument();
   });
 });
+
+const addToCart = () => fireEvent.click(screen.getByRole('button', { name: /Add to Cart/ }));
 
 describe('ProductDetailModalWithCart — required-modifier gate', () => {
   const product = makeProduct({
@@ -313,15 +283,17 @@ describe('ProductDetailModalWithCart — required-modifier gate', () => {
 
   it('blocks add-to-cart until the required group is satisfied', () => {
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).toBeDisabled();
-    expect(screen.getByText(/Please select required options/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Add to Cart/ }));
-    expect(addItemMock).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: /Ketchup/ }));
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).not.toBeDisabled();
+    // The button answers a tap with what is missing; it is never a dead grey one.
     expect(screen.queryByText(/Please select required options/i)).not.toBeInTheDocument();
+    addToCart();
+    expect(addItemMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Please select required options/i);
+    expect(option(/Ketchup/)).toHaveFocus();
+
+    fireEvent.click(option(/Ketchup/));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    addToCart();
+    expect(addItemMock).toHaveBeenCalledTimes(1);
   });
 
   it('blocks add-to-cart when minSelections>0 even if isRequired is false (server-parity)', () => {
@@ -344,10 +316,12 @@ describe('ProductDetailModalWithCart — required-modifier gate', () => {
       ],
     });
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).toBeDisabled();
+    addToCart();
+    expect(addItemMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Thin/ }));
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).not.toBeDisabled();
+    fireEvent.click(option(/Thin/));
+    addToCart();
+    expect(addItemMock).toHaveBeenCalledTimes(1);
   });
 
   it('blocks add-to-cart for an isRequired group even when minSelections is 0', () => {
@@ -369,16 +343,17 @@ describe('ProductDetailModalWithCart — required-modifier gate', () => {
       ],
     });
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).toBeDisabled();
+    addToCart();
+    expect(addItemMock).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Option/ }));
-    expect(screen.getByRole('button', { name: /Add to Cart/ })).not.toBeDisabled();
+    fireEvent.click(option(/Option/));
+    addToCart();
+    expect(addItemMock).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('ProductDetailModalWithCart — addItem payload', () => {
   it('dispatches product, quantity, flattened modifiers and trimmed notes', () => {
-    vi.useFakeTimers();
     const product = makeProduct({
       price: 10,
       modifierGroups: [
@@ -391,8 +366,7 @@ describe('ProductDetailModalWithCart — addItem payload', () => {
     });
     render(<ProductDetailModalWithCart {...baseProps} product={product} />);
 
-    expandGroup(/Extras/);
-    fireEvent.click(screen.getByRole('button', { name: /Cheese/ }));
+    fireEvent.click(option(/Cheese/));
     fireEvent.click(stepperButtons().plus); // qty 2
     fireEvent.change(screen.getByPlaceholderText(/No onions/i), {
       target: { value: 'extra crispy' },
@@ -408,20 +382,13 @@ describe('ProductDetailModalWithCart — addItem payload', () => {
     ]);
     expect(notes).toBe('extra crispy');
 
-    // After the success window + close delay, onClose fires.
-    act(() => {
-      vi.advanceTimersByTime(1200 + 300);
-    });
     expect(baseProps.onClose).toHaveBeenCalled();
-    vi.useRealTimers();
   });
 
   it('passes undefined notes when the field is left empty', () => {
-    vi.useFakeTimers();
     render(<ProductDetailModalWithCart {...baseProps} product={makeProduct()} />);
     fireEvent.click(screen.getByRole('button', { name: /Add to Cart/ }));
     const [, , , notes] = addItemMock.mock.calls[0];
     expect(notes).toBeUndefined();
-    vi.useRealTimers();
   });
 });

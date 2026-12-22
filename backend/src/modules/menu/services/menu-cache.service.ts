@@ -24,7 +24,7 @@ import Redis from "ioredis";
  *     to the DB — exactly today's behaviour, never a failed request. Mirrors the
  *     degrade-only posture of EntitlementInvalidationBus / RedisIoAdapter.
  */
-const KEY_PREFIX = "menu:v1:";
+const KEY_PREFIX = "menu:v2:";
 const MENU_CACHE_TTL_SECONDS = 30;
 
 @Injectable()

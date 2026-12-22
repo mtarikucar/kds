@@ -8,6 +8,7 @@ import StampCardGuestPanel from '../stampCard/StampCardGuestPanel';
 import SpinWheel from '../stampCard/SpinWheel';
 import PushOptIn from '../push/PushOptIn';
 import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
+import { onWhiteCard } from '../../features/qr-menu/theme';
 
 interface Transaction {
   id: string;
@@ -27,7 +28,7 @@ interface LoyaltyContentProps {
 }
 
 const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
-  settings,
+  settings: menuSettings,
   sessionId,
   tenantId,
   transactions,
@@ -35,6 +36,12 @@ const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
   onToggleTransactions,
 }) => {
   const { t } = useTranslation('common');
+  // White cards with white button text: a pale brand colour would vanish.
+  const settings = {
+    ...menuSettings,
+    primaryColor: onWhiteCard(menuSettings.primaryColor),
+    secondaryColor: onWhiteCard(menuSettings.secondaryColor),
+  };
   const [referralCode, setReferralCode] = useState('');
   const [isApplyingReferral, setIsApplyingReferral] = useState(false);
 
@@ -89,7 +96,7 @@ const LoyaltyContent: React.FC<LoyaltyContentProps> = ({
   };
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 mb-20 md:mb-0">
+    <div className="px-4 sm:px-6 lg:px-8 py-6 lg:py-8 text-slate-900" style={{ colorScheme: 'light' }}>
       <div className="max-w-2xl mx-auto">
         {/* Campaign notifications (when the business published its app) */}
         {tenantId && <PushOptIn tenantId={tenantId} color={settings.primaryColor} />}

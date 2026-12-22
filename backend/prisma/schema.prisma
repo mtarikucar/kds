@@ -24,25 +24,25 @@ model Tenant {
   // Restaurant's own web address for the QR menu/order site, e.g.
   // menu.restoran.com (Cloudflare for SaaS custom hostname). Status:
   // PENDING (waiting for DNS/certificate) | ACTIVE | FAILED.
-  customDomain           String?            @unique @db.VarChar(253)
-  customDomainStatus     String?            @db.VarChar(16)
-  customDomainProviderId String?            @db.VarChar(64)
-  customDomainRecords    Json?
-  customDomainError      String?            @db.VarChar(300)
-  customDomainCheckedAt  DateTime?
+  customDomain              String?            @unique @db.VarChar(253)
+  customDomainStatus        String?            @db.VarChar(16)
+  customDomainProviderId    String?            @db.VarChar(64)
+  customDomainRecords       Json?
+  customDomainError         String?            @db.VarChar(300)
+  customDomainCheckedAt     DateTime?
   // A domain bought through HummyTummy (Cloudflare Registrar, `domain_registration`
   // yearly add-on). Status: RESERVED (chosen, not paid) | REGISTERING |
   // REGISTERED | FAILED. Registered in HummyTummy's Cloudflare account.
-  registeredDomain          String?   @unique @db.VarChar(253)
-  registeredDomainStatus    String?   @db.VarChar(16)
-  registeredDomainError     String?   @db.VarChar(300)
+  registeredDomain          String?            @unique @db.VarChar(253)
+  registeredDomainStatus    String?            @db.VarChar(16)
+  registeredDomainError     String?            @db.VarChar(300)
   registeredDomainCostCents Int?
   registeredDomainAt        DateTime?
   registeredDomainExpiresAt DateTime?
-  registeredDomainAutoRenew Boolean   @default(false)
+  registeredDomainAutoRenew Boolean            @default(false)
   registeredDomainUpdatedAt DateTime?
-  pushSubscriptions      PushSubscription[]
-  pushCampaigns          PushCampaign[]
+  pushSubscriptions         PushSubscription[]
+  pushCampaigns             PushCampaign[]
 
   // Subscription details
   currentPlanId    String?
@@ -525,26 +525,35 @@ enum ProductType {
 }
 
 model Product {
-  id           String      @id @default(uuid())
-  name         String
-  description  String?
-  productType  ProductType @default(STANDARD)
+  id                String      @id @default(uuid())
+  name              String
+  description       String?
+  productType       ProductType @default(STANDARD)
   // Tartılı satış: price is per kilogram; each line carries its weight
   // (OrderItem.weightGrams) and is charged price x kg.
-  soldByWeight Boolean     @default(false)
+  soldByWeight      Boolean     @default(false)
   // Customer-facing "içindekiler" (contents/ingredients) shown on the QR menu.
   // Distinct from the internal Recipe (stock-item deduction, not customer-facing).
-  ingredients  String?
+  ingredients       String?
+  // Guest information Turkish food law asks for next to the dish name (codes in
+  // menu-info.const.ts). An empty list means "none" ONLY when
+  // allergensReviewed is true; otherwise the restaurant has not said.
+  allergens         String[]    @default([])
+  allergensReviewed Boolean     @default(false)
+  containsAlcohol   Boolean     @default(false)
+  containsPork      Boolean     @default(false)
+  calories          Int? // kcal per portion
+  dietaryTags       String[]    @default([]) // VEGETARIAN, VEGAN, SPICY
   // Name/description in other menu languages for the QR menu:
   // { "en": { "name": "...", "description": "..." }, "ru": {...}, ... }
-  translations Json?
-  price        Decimal     @db.Decimal(14, 2)
+  translations      Json?
+  price             Decimal     @db.Decimal(14, 2)
   // Unit COST of the finished product (what it costs to make/buy), distinct
   // from `price` (retail sell price). Drives at-cost inventory valuation,
   // gross margin and menu engineering for products WITHOUT a recipe (recipe
   // products derive cost from plate costing). Nullable: unset = "no cost basis".
-  costPrice    Decimal?    @db.Decimal(14, 2)
-  image        String? // Legacy field, kept for backwards compatibility
+  costPrice         Decimal?    @db.Decimal(14, 2)
+  image             String? // Legacy field, kept for backwards compatibility
 
   // 3D / AR (menu AI-AR feature, Phase 2). A dish photo can be turned into a
   // 3D model via Meshy; the QR menu then offers "view in AR on your table".
@@ -1783,9 +1792,9 @@ model QrMenuSettings {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // Design customization
-  primaryColor       String  @default("#3B82F6") // Blue
-  secondaryColor     String  @default("#1F2937") // Gray
-  backgroundColor    String  @default("#F9FAFB") // Light gray
+  primaryColor       String  @default("#14532D")
+  secondaryColor     String  @default("#1C1917")
+  backgroundColor    String  @default("#F6F6F4")
   fontFamily         String  @default("Inter")
   logoUrl            String?
   showRestaurantInfo Boolean @default(true)
@@ -1794,7 +1803,7 @@ model QrMenuSettings {
   showImages         Boolean @default(true)
 
   // Layout options
-  layoutStyle String @default("GRID") // GRID, LIST, COMPACT
+  layoutStyle String @default("LIST") // GRID, LIST, COMPACT
   itemsPerRow Int    @default(2)
 
   // Table-specific settings
@@ -1822,20 +1831,20 @@ model PosSettings {
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // POS operation modes
-  enableTablelessMode           Boolean @default(false) // Allow orders without table selection
-  enableTwoStepCheckout         Boolean @default(false) // Separate "Create Order" and "Payment" buttons
-  showProductImages             Boolean @default(true) // Show product images in POS menu
-  enableCustomerOrdering        Boolean @default(true) // Allow customers to place orders from QR menu
+  enableTablelessMode           Boolean  @default(false) // Allow orders without table selection
+  enableTwoStepCheckout         Boolean  @default(false) // Separate "Create Order" and "Payment" buttons
+  showProductImages             Boolean  @default(true) // Show product images in POS menu
+  enableCustomerOrdering        Boolean  @default(true) // Allow customers to place orders from QR menu
   // Allow customers to pay their share via PayTR hosted iFrame from
   // the QR menu (self-pay flow). Opt-in: default false because it
   // requires a PayTR merchant account.
-  enableCustomerSelfPay         Boolean @default(false)
-  defaultMapView                String  @default("2d") // Default floor plan view: "2d" or "3d"
-  requireServedForDineInPayment Boolean @default(false) // Require SERVED status for dine-in payment in two-step checkout
+  enableCustomerSelfPay         Boolean  @default(false)
+  defaultMapView                String   @default("2d") // Default floor plan view: "2d" or "3d"
+  requireServedForDineInPayment Boolean  @default(false) // Require SERVED status for dine-in payment in two-step checkout
   // Kuver: amount per guest added to dine-in orders (0 = off).
-  coverChargePerGuest           Decimal @default(0) @db.Decimal(10, 2)
+  coverChargePerGuest           Decimal  @default(0) @db.Decimal(10, 2)
   // Servis ücreti: percent of the discounted items total on dine-in orders (0 = off).
-  serviceChargePercent          Decimal @default(0) @db.Decimal(5, 2)
+  serviceChargePercent          Decimal  @default(0) @db.Decimal(5, 2)
   // Sadakat kuralları (puan oranı, puan değeri, kademe eşik/çarpanları,
   // bonuslar). Null/eksik alanlar kod içindeki varsayılanlara düşer.
   loyaltySettings               Json?
@@ -1848,29 +1857,29 @@ model PosSettings {
   // Branded installable customer app (name, icon, colours, shortcuts).
   customerAppSettings           Json?
   // KDV rate both charges carry on receipts and fiscal lines.
-  chargesTaxRate                Int     @default(10)
+  chargesTaxRate                Int      @default(10)
   // Kendi online paket siparişi: guests order to their address from the
   // restaurant's own QR/online menu link (pay at the door).
-  enableOnlineDelivery          Boolean @default(false)
-  onlineDeliveryMinOrder        Decimal @default(0) @db.Decimal(10, 2)
-  onlineDeliveryNote            String? @db.VarChar(200)
+  enableOnlineDelivery          Boolean  @default(false)
+  onlineDeliveryMinOrder        Decimal  @default(0) @db.Decimal(10, 2)
+  onlineDeliveryNote            String?  @db.VarChar(200)
   // WhatsApp sipariş: the restaurant's WhatsApp number (E.164) the menu's
   // "WhatsApp ile sipariş ver" button writes to. Null = button hidden.
-  whatsappOrderNumber           String? @db.VarChar(20)
+  whatsappOrderNumber           String?  @db.VarChar(20)
   // Online gel-al: guest orders from the site and picks it up at the counter.
-  enableOnlinePickup            Boolean @default(false)
+  enableOnlinePickup            Boolean  @default(false)
   // Teslimat ücreti (KDV dahil) and the basket total above which it is waived
   // (0 = never waived). Folded into Order.deliveryFee.
-  onlineDeliveryFee             Decimal @default(0) @db.Decimal(10, 2)
-  onlineDeliveryFreeOver        Decimal @default(0) @db.Decimal(10, 2)
+  onlineDeliveryFee             Decimal  @default(0) @db.Decimal(10, 2)
+  onlineDeliveryFreeOver        Decimal  @default(0) @db.Decimal(10, 2)
   // Teslimat alanı: max distance (km) from the restaurant's map location.
   // 0 = no limit. When set, the guest must share the delivery location.
-  onlineDeliveryRadiusKm        Decimal @default(0) @db.Decimal(6, 2)
+  onlineDeliveryRadiusKm        Decimal  @default(0) @db.Decimal(6, 2)
   // Yemek kartları the business takes (PaymentMethod meal-card codes). Only
   // these are offered at the till; empty = no meal cards.
   mealCards                     String[] @default(["MULTINET", "SODEXO", "EDENRED", "SETCARD", "METROPOL"])
   // Google "Bizi değerlendirin" link printed as a QR at the bottom of receipts.
-  googleReviewUrl               String? @db.VarChar(500)
+  googleReviewUrl               String?  @db.VarChar(500)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2705,12 +2714,12 @@ model ZReport {
   deliveryOrders Int     @default(0)
 
   // Payment Method Summary
-  cashPayments        Decimal @default(0) @db.Decimal(14, 2)
-  cashPaymentCount    Int     @default(0)
-  cardPayments        Decimal @default(0) @db.Decimal(14, 2)
-  cardPaymentCount    Int     @default(0)
-  digitalPayments     Decimal @default(0) @db.Decimal(14, 2)
-  digitalPaymentCount Int     @default(0)
+  cashPayments         Decimal @default(0) @db.Decimal(14, 2)
+  cashPaymentCount     Int     @default(0)
+  cardPayments         Decimal @default(0) @db.Decimal(14, 2)
+  cardPaymentCount     Int     @default(0)
+  digitalPayments      Decimal @default(0) @db.Decimal(14, 2)
+  digitalPaymentCount  Int     @default(0)
   // Yemek kartları: total, and per card [{method, amount, count}].
   mealCardPayments     Decimal @default(0) @db.Decimal(14, 2)
   mealCardPaymentCount Int     @default(0)

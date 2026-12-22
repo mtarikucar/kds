@@ -67,8 +67,8 @@ describe("MenuQueryService", () => {
       makeCache(),
     );
     const res = await svc.getPublicMenu("t1");
-    expect(res.settings.primaryColor).toBe("#3B82F6");
-    expect(res.settings.layoutStyle).toBe("GRID");
+    expect(res.settings.primaryColor).toBe("#14532D");
+    expect(res.settings.layoutStyle).toBe("LIST");
     expect(res.settings.itemsPerRow).toBe(2);
     expect(res.settings.showPrices).toBe(true);
   });
@@ -259,5 +259,77 @@ describe("MenuQueryService", () => {
       where: { id: "table-7", tenantId: "t1" },
     });
     expect(res.table).toEqual({ id: "table-7", number: 7 });
+  });
+
+  it("hands guests the allergen, alcohol, pork and energy information", async () => {
+    const prisma = makePrisma();
+    prisma.tenant.findFirst.mockResolvedValueOnce({ id: "t1", name: "Acme" });
+    prisma.category.findMany.mockResolvedValueOnce([
+      {
+        id: "c1",
+        name: "Tatlı",
+        products: [
+          {
+            id: "p1",
+            name: "Künefe",
+            price: 240,
+            allergens: ["MILK", "NUTS"],
+            allergensReviewed: true,
+            containsAlcohol: false,
+            containsPork: false,
+            calories: 690,
+            dietaryTags: ["VEGETARIAN"],
+            productImages: [],
+            modifierGroups: [],
+          },
+          {
+            id: "p2",
+            name: "Şekerpare",
+            price: 10,
+            productImages: [],
+            modifierGroups: [],
+          },
+        ],
+      },
+    ]);
+    const svc = new MenuQueryService(
+      prisma as any,
+      posSettings as any,
+      makeCache(),
+    );
+
+    const res: any = await svc.getPublicMenu("t1");
+    const [kunefe, sekerpare] = res.categories[0].products;
+    expect(kunefe).toMatchObject({
+      allergens: ["MILK", "NUTS"],
+      allergensReviewed: true,
+      calories: 690,
+      dietaryTags: ["VEGETARIAN"],
+    });
+    // Nothing entered must read as "not stated", never as "allergen free".
+    expect(sekerpare).toMatchObject({
+      allergens: [],
+      allergensReviewed: false,
+      calories: null,
+    });
+  });
+
+  it("asks for the guest's location only when the restaurant has one on file", async () => {
+    const run = async (coords: object) => {
+      const prisma = makePrisma();
+      prisma.tenant.findFirst.mockResolvedValueOnce({
+        id: "t1",
+        name: "Acme",
+        ...coords,
+      });
+      const svc = new MenuQueryService(
+        prisma as any,
+        posSettings as any,
+        makeCache(),
+      );
+      return ((await svc.getPublicMenu("t1")) as any).requiresLocation;
+    };
+    expect(await run({ latitude: null, longitude: null })).toBe(false);
+    expect(await run({ latitude: 41.02, longitude: 28.97 })).toBe(true);
   });
 });
