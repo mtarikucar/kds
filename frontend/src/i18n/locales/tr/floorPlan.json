@@ -153,5 +153,37 @@
     "create": "Mekanı kur",
     "emptyTitle": "Mekanınızı 3D olarak kurun",
     "emptyBody": "Mekan türünü seçin, ölçüleri ve masa sayısını yazın. Yerleşim kendiliğinden hazırlanır, sonra istediğiniz gibi değiştirirsiniz."
+  },
+  "live": {
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "slow": "Bu cihaz 3D'de zorlandı, 2D'ye geçtik. İsterseniz 3D'yi yeniden seçebilirsiniz.",
+    "failed": "3D görüntü kesildi, 2D'ye geçtik. 3D'yi yeniden deneyebilirsiniz."
+  },
+  "panel": {
+    "title": "Mekanınız",
+    "edit": "Düzenle",
+    "occupied": "Dolu masa",
+    "reserved": "Rezerve",
+    "openOrders": "Açık sipariş",
+    "waiting": "Bekleyen masalar",
+    "table": "Masa {{number}}",
+    "minutes": "{{n}} dk",
+    "calls": {
+      "order": "onay bekliyor",
+      "bill": "hesap istiyor",
+      "waiter": "garson çağırıyor"
+    },
+    "approve": "Onayla",
+    "done": "İlgilenildi",
+    "openOrder": "Siparişi aç",
+    "newOrder": "Sipariş al",
+    "noOrder": "Açık sipariş yok",
+    "more": "ve {{n}} kalem daha",
+    "setStatus": "Durumu değiştir",
+    "sample": "Örnek mekan",
+    "sampleTitle": "Mekanınızı bir oyun gibi yönetin",
+    "sampleBody": "Salonunuz burada 3D olarak canlanır: dolu masalar, garson çağrıları ve siparişler masaların üstünde görünür. Mekan türünü ve ölçüyü yazmanız yeterli.",
+    "later": "Şimdi değil"
   }
 }

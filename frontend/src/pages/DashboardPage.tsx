@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { format, addDays } from 'date-fns';
@@ -30,6 +31,10 @@ import {
 } from '../features/reports/reportsApi';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useFormatCurrency } from '../hooks/useFormatCurrency';
+import { lazyWithReload } from '../utils/lazyWithReload';
+
+// Brings the drawing libraries along; this page is in the first bundle.
+const VenuePanel = lazyWithReload(() => import('../features/floor-plan/components/VenuePanel'));
 
 interface QuickAction {
   to: string;
@@ -122,6 +127,39 @@ const DashboardPage = () => {
   const primaryAction = filteredQuickActions.find((a) => a.isPrimary);
   const secondaryActions = filteredQuickActions.filter((a) => !a.isPrimary);
 
+  const canManage = [UserRole.ADMIN, UserRole.MANAGER].includes(userRole);
+  // First steps to a working restaurant (menu, tables, test order, QR, team).
+  // Renders nothing once every item is checked, so mature tenants never see it.
+  const firstSteps = canManage && (
+    <div className="mb-4 flex-shrink-0 empty:hidden">
+      <FirstStepsChecklist />
+    </div>
+  );
+
+  const posHero = primaryAction && (
+    <Link
+      to={primaryAction.to}
+      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 mb-4 shadow-lg hover:shadow-xl transition-all duration-300 block flex-shrink-0"
+      aria-label={t(primaryAction.label)}
+    >
+      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="relative flex items-center gap-4">
+        <div className="p-3 bg-white/10 rounded-xl group-hover:bg-white/15 transition-colors">
+          <primaryAction.icon className="h-8 w-8 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl font-bold text-white">
+            {t(primaryAction.label)}
+          </h2>
+          <p className="text-slate-400 text-sm">
+            {t(primaryAction.description)}
+          </p>
+        </div>
+        <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all flex-shrink-0" />
+      </div>
+    </Link>
+  );
+
   return (
     // min-h-full, not a calc(100vh - guess): the shell's content area is
     // 100dvh minus the header minus whichever banners are up, and only
@@ -130,24 +168,11 @@ const DashboardPage = () => {
     // more room than one screen — then the page grows and <main> scrolls,
     // instead of squeezing the quick-action tiles until their labels clip.
     <div className="min-h-full flex flex-col" data-tour="dashboard-container">
-      {/* Setup checklist — only admins/managers, only when items remain. The
-          component renders nothing once every item is checked, so mature
-          tenants never see it. */}
-      {user?.role && [UserRole.ADMIN, UserRole.MANAGER].includes(user.role as UserRole) && (
-        <div className="mb-4 flex-shrink-0 space-y-4">
-          {/* First steps to a working restaurant (menu, tables, test order,
-              QR, team). The hardware/add-on list only appears after the
-              restaurant has taken its first order — it isn't needed before. */}
-          <FirstStepsChecklist />
-          {setupProgress?.ready && <SetupChecklist />}
-        </div>
-      )}
-
       {/* v2.8.88: quota mini-cards. ADMIN/MANAGER only — quotas don't
           matter for KDS/POS roles. Surfaces "X/Y users" / "branches" /
           "products" / "monthly orders" so the tenant sees a 403 coming
           before they hit it. */}
-      {user?.role && [UserRole.ADMIN, UserRole.MANAGER].includes(user.role as UserRole) && (
+      {canManage && (
         <>
           {/* UX-8: today's revenue + order count with a vs-yesterday trend.
               Reuses /reports/sales + /reports/sales-comparison; hidden for
@@ -156,29 +181,22 @@ const DashboardPage = () => {
         </>
       )}
 
-      {/* POS Hero Card */}
+      {/* The venue itself, live, is the dashboard. Whoever cannot use it (or has
+          none yet) gets the plain way into the POS. */}
       {primaryAction && (
-        <Link
-          to={primaryAction.to}
-          className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 mb-4 shadow-lg hover:shadow-xl transition-all duration-300 block flex-shrink-0"
-          aria-label={t(primaryAction.label)}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <div className="relative flex items-center gap-4">
-            <div className="p-3 bg-white/10 rounded-xl group-hover:bg-white/15 transition-colors">
-              <primaryAction.icon className="h-8 w-8 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-bold text-white">
-                {t(primaryAction.label)}
-              </h2>
-              <p className="text-slate-400 text-sm">
-                {t(primaryAction.description)}
-              </p>
-            </div>
-            <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all flex-shrink-0" />
-          </div>
-        </Link>
+        <Suspense fallback={posHero}>
+          <VenuePanel
+            canEdit={canManage}
+            fallback={
+              <>
+                {firstSteps}
+                {posHero}
+              </>
+            }
+          >
+            {firstSteps}
+          </VenuePanel>
+        </Suspense>
       )}
 
       {/* Secondary Actions Grid */}
@@ -216,6 +234,14 @@ const DashboardPage = () => {
           );
         })}
       </div>
+
+      {/* The hardware/add-on list only appears after the restaurant has taken
+          its first order, and never above the work of the day. */}
+      {canManage && setupProgress?.ready && (
+        <div className="mt-4 flex-shrink-0 empty:hidden">
+          <SetupChecklist />
+        </div>
+      )}
     </div>
   );
 };

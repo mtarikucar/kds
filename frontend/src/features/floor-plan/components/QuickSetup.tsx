@@ -5,11 +5,8 @@ import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import {
   FloorZoneKind,
-  TableStatus,
   type FloorPlan,
   type FloorTheme,
-  type FloorZone,
-  type VenueFloorDto,
 } from '../../../types';
 import { useCreateVenue } from '../floorPlanApi';
 import { NumberField, ThemePicker } from './VenueFields';
@@ -20,10 +17,10 @@ import {
   TABLES_MAX,
   TEMPLATES,
   generateVenue,
-  type ExistingTable,
   type FloorSpec,
   type VenueTemplate,
 } from '../venue3d/venueGenerator';
+import { toZones } from '../venue3d/previewZones';
 
 const TEMPLATE_ICON: Record<VenueTemplate, typeof Coffee> = {
   CAFE: Coffee,
@@ -34,39 +31,6 @@ const TEMPLATE_ICON: Record<VenueTemplate, typeof Coffee> = {
 };
 
 type FloorDraft = FloorSpec & { key: number };
-
-/** The generated plan as zones, so the live preview is the real renderer. */
-function toZones(floors: VenueFloorDto[], adopted: Record<string, ExistingTable>): FloorZone[] {
-  return floors.map((f, i) => {
-    const id = `preview-${i}`;
-    return {
-      id,
-      name: f.name,
-      sortOrder: i,
-      kind: f.kind ?? FloorZoneKind.INDOOR,
-      canvasWidth: f.canvasWidth!,
-      canvasHeight: f.canvasHeight!,
-      gridSize: 20,
-      backgroundOpacity: 1,
-      unitsPerMeter: f.unitsPerMeter!,
-      level: f.level ?? 0,
-      wallHeight: f.wallHeight ?? 3,
-      theme: f.theme,
-      elements: f.elements.map((e, k) => ({
-        id: `${id}-e${k}`, zoneId: id, type: e.type, x: e.x!, y: e.y!, width: e.width!, height: e.height!,
-        rotation: e.rotation ?? 0, style: e.style, zIndex: e.zIndex ?? 0,
-      })),
-      tables: f.tables.map((tb, k) => {
-        const known = 'id' in tb ? adopted[tb.id] : tb;
-        return {
-          id: `${id}-t${k}`, number: known.number, capacity: known.capacity, status: TableStatus.AVAILABLE, zoneId: id,
-          posX: tb.posX, posY: tb.posY, width: tb.width, height: tb.height, rotation: tb.rotation,
-          tableShape: tb.shape, activeOrderCount: 0,
-        };
-      }),
-    };
-  });
-}
 
 interface Props {
   isOpen: boolean;

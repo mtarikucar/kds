@@ -72,6 +72,7 @@ import { runReceiptSideEffects } from './posReceipt';
 import { buildOrderData } from './buildOrderData';
 import { toLocalLines } from './toLocalLines';
 import { useTableSelection } from './useTableSelection';
+import { useTableLink } from './useTableLink';
 import type { POSView, CartItem } from './posTypes';
 import TerminalChargeModal from '../../components/pos/TerminalChargeModal';
 import { useHotelPmsStatus } from '../../features/hotelPms/hotelPmsApi';
@@ -175,10 +176,10 @@ const POSPage = () => {
   usePosSocket();
 
   // Fetch POS settings
-  const { data: posSettings } = useGetPosSettings();
+  const { data: posSettings, isLoading: isLoadingPosSettings } = useGetPosSettings();
 
   // Fetch tables and notifications for table selection screen
-  const { data: tables, isLoading: isLoadingTables } = useTables();
+  const { data: tables, isLoading: isLoadingTables, isFetching: isFetchingTables } = useTables();
   const { data: pendingOrders = [] } = usePendingOrders();
   // Zil: rings until every guest order waiting for approval is handled.
   usePendingOrderAlarm(pendingOrders.length);
@@ -370,6 +371,8 @@ const POSPage = () => {
     },
     t,
   });
+  // `/pos?table=<id>`: the dashboard's map sends a tapped table here.
+  useTableLink(tables, !isFetchingTables && !isLoadingPosSettings && !isTablelessMode, handleSelectTable);
 
   // Seating a table always leaves paket servis mode.
   useEffect(() => {
