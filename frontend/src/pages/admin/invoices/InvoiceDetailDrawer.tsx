@@ -4,6 +4,7 @@ import { X, Undo2 } from 'lucide-react';
 import { useInvoice } from '../../../features/accounting/accountingApi';
 import { useFormatCurrencyExtended } from '../../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../../hooks/useFormatDate';
+import { paymentMethodLabel } from '../../../lib/mealCards';
 
 interface Props {
   invoiceId: string;
@@ -35,7 +36,7 @@ function Field({ label, value }: { label: string; value?: string | null }) {
  * document; REFUND documents carry an İade badge linking the original.
  */
 export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'pos']);
   const { data: invoice, isLoading, isError } = useInvoice(invoiceId);
   // Locale-aware money/date rendering (the invoice carries its own currency).
   const { formatWithCurrency } = useFormatCurrencyExtended();
@@ -114,7 +115,7 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                 />
                 <Field
                   label={t('accounting.drawer.paymentMethod')}
-                  value={invoice.paymentMethod ?? undefined}
+                  value={invoice.paymentMethod ? paymentMethodLabel(invoice.paymentMethod, t) : undefined}
                 />
               </div>
 

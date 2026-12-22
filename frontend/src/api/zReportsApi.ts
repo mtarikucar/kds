@@ -21,6 +21,8 @@ export interface ZReport {
   cashPayments: number;
   cardPayments: number;
   digitalPayments: number;
+  mealCardPayments?: number | string;
+  mealCardBreakdown?: Array<{ method: string; amount: number; count: number }> | null;
   openingCash: number;
   countedCash: number;
   expectedCash: number;

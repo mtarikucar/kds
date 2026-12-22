@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import QRCode from 'react-qr-code';
 import type { KitchenTicketSnapshot, ReceiptSnapshot } from '../types/hardware';
+import { MEAL_CARD_LABELS } from './mealCards';
 import { encodeKitchenTicket, encodeReceipt, toBase64 } from './escposEncoder';
 
 /**
@@ -26,6 +27,7 @@ const esc = (s: unknown): string =>
   );
 
 const PAYMENT_METHOD_TR: Record<string, string> = {
+  ...MEAL_CARD_LABELS,
   CASH: 'Nakit',
   CARD: 'Kart',
   DIGITAL: 'Dijital',
@@ -122,7 +124,9 @@ ${Number(r.totals?.tax ?? 0) > 0 ? `<tr><td>KDV</td><td class="p">${money(r.tota
 <tr class="big"><td>TOPLAM</td><td class="p">${money(r.totals?.total, cur)}</td></tr>
 </table>
 <hr>
-<div>Ödeme: ${esc(PAYMENT_METHOD_TR[r.payment?.method] ?? r.payment?.method)}</div>
+${(r.payment?.earlier ?? [])
+  .map((p) => `<div>Ödenen: ${esc(PAYMENT_METHOD_TR[p.method] ?? p.method)} ${money(p.amount, cur)}</div>`)
+  .join('')}<div>Ödeme: ${esc(PAYMENT_METHOD_TR[r.payment?.method] ?? r.payment?.method)}</div>
 <hr>
 <div class="c">Bilgi fişidir, mali değeri yoktur.</div>
 <div class="c">Afiyet olsun!</div>${reviewBlock(r)}`;

@@ -5,6 +5,7 @@ import { PrismaService } from "../src/prisma/prisma.service";
 import { KdsGateway } from "../src/modules/kds/kds.gateway";
 import { MerchantGatewayService } from "../src/modules/merchant-gateway/merchant-gateway.service";
 import { SelfPayWebhookService } from "../src/modules/customer-orders/services/self-pay-webhook.service";
+import { MEAL_VOUCHER_METHODS } from "../src/common/constants/order-status.enum";
 import { bootHttpApp, resetDb } from "./helpers/e2e-db";
 import { AdisyonFixture } from "./helpers/adisyon-fixture";
 
@@ -735,6 +736,173 @@ describe("Adisyon (HTTP, real DB)", () => {
       expect(Number(rest.body.payment.amount)).toBe(33.33);
       expect(rest.body.orderFullyPaid).toBe(true);
       expect((await f.assertConsistent(o.id)).status).toBe("PAID");
+    });
+  });
+
+  describe("yemek kartı", () => {
+    const invoices = (orderId: string) =>
+      prisma.salesInvoice.findMany({
+        where: { orderId },
+        include: { items: true },
+      });
+    const autoInvoice = () =>
+      prisma.accountingSettings.create({
+        data: { tenantId: f.tenantId, autoGenerateInvoice: true },
+      });
+
+    it("her kart kendi adıyla kaydedilir ve adisyonu kapatır", async () => {
+      for (const method of MEAL_VOUCHER_METHODS) {
+        const o = await f.open([f.line("corba")]);
+        await f.pay(o.id, 100, { method, transactionId: "SLIP-1" }).expect(201);
+        const row = await f.assertConsistent(o.id);
+        expect(row.status).toBe("PAID");
+        expect(row.payments.map((p: any) => p.method)).toEqual([method]);
+      }
+      await f
+        .pay((await f.open([f.line("corba")])).id, 100, { method: "YOKKART" })
+        .expect(400);
+    });
+
+    it("kart bakiyesi yetmezse kalan başka yöntemle alınır, fazlası çekilemez", async () => {
+      const o = await f.open([f.kebap(), f.line("corba")]);
+      await f.pay(o.id, 250.5, { method: "SETCARD" }).expect(201);
+      let row = await f.assertConsistent(o.id);
+      expect(row.status).not.toBe("PAID");
+      await f.pay(o.id, 150, { method: "MULTINET" }).expect(400);
+      await f.pay(o.id, 100, { method: "MULTINET" }).expect(201);
+      await f.pay(o.id, 49.5).expect(201);
+      row = await f.assertConsistent(o.id);
+      expect(row.status).toBe("PAID");
+      expect(row.payments).toHaveLength(3);
+    });
+
+    it("bölüşmede ve ürün bazında da geçer", async () => {
+      const a = await f.open([f.line("corba", 2)]);
+      await f
+        .call("post", `/orders/${a.id}/payments/split`)
+        .send({
+          splitType: "EQUAL",
+          numberOfParts: 2,
+          payments: [
+            { amount: 100, method: "EDENRED" },
+            { amount: 100, method: "CARD" },
+          ],
+        })
+        .expect(201);
+      expect((await f.assertConsistent(a.id)).status).toBe("PAID");
+      const b = await f.open([f.line("corba", 2)]);
+      const item = b.orderItems[0].id;
+      for (const method of ["METROPOL", "SODEXO"]) {
+        await f
+          .payItems(b.id, [{ orderItemId: item, quantity: 1 }], { method })
+          .expect(201);
+      }
+      expect((await f.assertConsistent(b.id)).status).toBe("PAID");
+    });
+
+    it("misafire yalnız yemek kartı dışında ödenen kısım faturalanır", async () => {
+      await autoInvoice();
+      const all = await f.open([f.line("corba")]);
+      await f.pay(all.id, 100, { method: "MULTINET" }).expect(201);
+      expect(await invoices(all.id)).toHaveLength(0);
+      const manual = await f
+        .call("post", `/sales-invoices/from-order/${all.id}`)
+        .send({});
+      expect(manual.status).toBe(400);
+      expect(manual.body.message).toContain("kart firmasına");
+
+      const mixed = await f.open([f.kebap(), f.line("kola", 2)]);
+      await f.pay(mixed.id, 100, { method: "SETCARD" }).expect(201);
+      await f.pay(mixed.id, 300).expect(201);
+      const [inv, ...rest] = await invoices(mixed.id);
+      expect(rest).toHaveLength(0);
+      expect(Number(inv.totalAmount)).toBe(300);
+      expect(inv.paymentMethod).toBe("CASH");
+      expect(
+        inv.items.reduce((s, i) => s + Math.round(Number(i.total) * 100), 0),
+      ).toBe(30000);
+    });
+
+    it("ürün ürün ödenince kartla ödenen ürün faturada yer almaz", async () => {
+      await autoInvoice();
+      const o = await f.open([f.line("corba"), f.line("kola", 2)]);
+      const id = (p: keyof AdisyonFixture["p"]) => lineOf(o, p)[0].id;
+      await f
+        .payItems(o.id, [{ orderItemId: id("corba"), quantity: 1 }], {
+          method: "MULTINET",
+        })
+        .expect(201);
+      expect(await invoices(o.id)).toHaveLength(0);
+      await f.pay(o.id, 100).expect(201);
+      const [inv, ...rest] = await invoices(o.id);
+      expect(rest).toHaveLength(0);
+      expect(Number(inv.totalAmount)).toBe(100);
+      expect(inv.items.map((i) => i.description)).toEqual(["Kola"]);
+    });
+
+    it("kart ödemesi iade edilip nakit alınınca tamamı faturalanır", async () => {
+      await autoInvoice();
+      const o = await f.open([f.line("corba")]);
+      const pay = await f.pay(o.id, 100, { method: "MULTINET" }).expect(201);
+      await f
+        .call("post", `/orders/${o.id}/payments/${pay.body.id}/refund`)
+        .send({ reopen: true })
+        .expect(201);
+      await f.pay(o.id, 100).expect(201);
+      const list = await invoices(o.id);
+      expect(list).toHaveLength(1);
+      expect(Number(list[0].totalAmount)).toBe(100);
+    });
+
+    it("Z raporunda kart kart ayrılır, nakde karışmaz", async () => {
+      const o = await f.open([f.kebap(), f.line("corba")]);
+      await f.pay(o.id, 150, { method: "SETCARD" }).expect(201);
+      await f.pay(o.id, 50, { method: "MULTINET" }).expect(201);
+      await f.pay(o.id, 200).expect(201);
+      const res = await f
+        .call("post", "/z-reports")
+        .send({
+          reportDate: new Date().toISOString().slice(0, 10),
+          cashDrawerOpening: 0,
+          cashDrawerClosing: 200,
+        })
+        .expect(201);
+      expect(Number(res.body.cashPayments)).toBe(200);
+      expect(Number(res.body.expectedCash)).toBe(200);
+      expect(Number(res.body.mealCardPayments)).toBe(200);
+      expect(res.body.mealCardBreakdown).toEqual([
+        { method: "MULTINET", amount: 50, count: 1 },
+        { method: "SETCARD", amount: 150, count: 1 },
+      ]);
+    });
+
+    it("işletme kabul ettiği kartları seçer", async () => {
+      await prisma.featureEntitlement.create({
+        data: {
+          tenantId: f.tenantId,
+          scope: "tenant",
+          key: "feature.posAccess",
+          value: true,
+          source: "test",
+          validUntil: new Date(Date.now() + 600_000),
+        },
+      });
+      const first = await f.call("get", "/pos-settings").expect(200);
+      expect(first.body.mealCards).toEqual([
+        "MULTINET",
+        "SODEXO",
+        "EDENRED",
+        "SETCARD",
+        "METROPOL",
+      ]);
+      const save = (mealCards: unknown) =>
+        f.call("patch", "/pos-settings").send({ mealCards });
+      expect(
+        (await save(["SETCARD", "PAYE"]).expect(200)).body.mealCards,
+      ).toEqual(["SETCARD", "PAYE"]);
+      expect((await save([]).expect(200)).body.mealCards).toEqual([]);
+      await save(["CASH"]).expect(400);
+      await save(["PAYE", "PAYE"]).expect(400);
     });
   });
 

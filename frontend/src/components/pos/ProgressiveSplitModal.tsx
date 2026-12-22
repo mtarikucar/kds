@@ -8,6 +8,7 @@ import {
   Plus,
   Users,
   CheckCircle2,
+  UtensilsCrossed,
 } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -15,6 +16,8 @@ import Spinner from '../ui/Spinner';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useCloseOrder, usePayableItems, usePayByItems } from '../../features/orders/ordersApi';
 import { useAttemptKeys } from '../../pages/pos/attemptKeys';
+import { isMealCard, type MealCard } from '../../lib/mealCards';
+import MealCardPicker from './MealCardPicker';
 import type { PayableItem } from '../../types';
 
 interface ProgressiveSplitModalProps {
@@ -26,22 +29,25 @@ interface ProgressiveSplitModalProps {
    * the customer picks one tab at a time. Each submit fires per-order.
    */
   orders: Array<{ id: string; orderNumber: string; tableNumber?: string }>;
+  mealCards?: MealCard[];
 }
 
-type PaymentMethod = 'CASH' | 'CARD' | 'DIGITAL';
+type ButtonMethod = 'CASH' | 'CARD' | 'DIGITAL';
+/** MEAL_UNPICKED: "Yemek kartı" is on, but not yet which card. */
+type PaymentMethod = ButtonMethod | MealCard | 'MEAL_UNPICKED';
 
-const METHODS: Array<{ value: PaymentMethod; icon: typeof Banknote }> = [
+const METHODS: Array<{ value: ButtonMethod; icon: typeof Banknote }> = [
   { value: 'CASH', icon: Banknote },
   { value: 'CARD', icon: CreditCard },
   { value: 'DIGITAL', icon: Smartphone },
 ];
 
 /**
- * Static map keeps i18n keys exhaustive. If PaymentMethod grows
+ * Static map keeps i18n keys exhaustive. If ButtonMethod grows
  * (e.g. WALLET, LOYALTY) the union widens and TS will flag the
  * missing arm here rather than silently rendering a raw key.
  */
-const METHOD_LABEL_KEY: Record<PaymentMethod, string> = {
+const METHOD_LABEL_KEY: Record<ButtonMethod, string> = {
   CASH: 'progressive.method.CASH',
   CARD: 'progressive.method.CARD',
   DIGITAL: 'progressive.method.DIGITAL',
@@ -51,6 +57,7 @@ const ProgressiveSplitModal = ({
   isOpen,
   onClose,
   orders,
+  mealCards = [],
 }: ProgressiveSplitModalProps) => {
   const { t } = useTranslation('pos');
   const formatCurrency = useFormatCurrency();
@@ -157,7 +164,7 @@ const ProgressiveSplitModal = ({
   };
 
   const submit = async () => {
-    if (!activeOrderId || totalSelectedUnits === 0) return;
+    if (!activeOrderId || totalSelectedUnits === 0 || method === 'MEAL_UNPICKED') return;
     if (inflight.current) return; // double-click guard, see ref decl above
     const items = (payable?.items ?? [])
       .map((item) => ({ orderItemId: item.orderItemId, quantity: pickedOf(item) }))
@@ -190,6 +197,7 @@ const ProgressiveSplitModal = ({
     }
   };
 
+  const isMeal = method === 'MEAL_UNPICKED' || isMealCard(method);
   const isClosed = payable?.orderStatus === 'PAID' || payable?.orderStatus === 'CANCELLED';
   const nothingOwed = !!payable && parseFloat(payable.remainingAmount) <= 0;
   const allPaid = isClosed || nothingOwed;
@@ -198,6 +206,7 @@ const ProgressiveSplitModal = ({
   const submitDisabled =
     !activeOrderId ||
     totalSelectedUnits === 0 ||
+    method === 'MEAL_UNPICKED' ||
     payByItems.isPending ||
     // Block submit while the post-payment refetch is in flight —
     // otherwise the unpaidItems list still reflects the pre-payment
@@ -433,7 +442,7 @@ const ProgressiveSplitModal = ({
                 <label className="text-sm font-medium text-slate-700">
                   {t('billSplit.paymentMethod')}
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className={`grid gap-2 ${mealCards.length > 0 ? 'grid-cols-4' : 'grid-cols-3'}`}>
                   {METHODS.map(({ value, icon: Icon }) => (
                     <button
                       key={value}
@@ -451,7 +460,26 @@ const ProgressiveSplitModal = ({
                       </span>
                     </button>
                   ))}
+                  {mealCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        !isMeal && setMethod(mealCards.length === 1 ? mealCards[0] : 'MEAL_UNPICKED')
+                      }
+                      className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 transition-all ${
+                        isMeal
+                          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                          : 'border-slate-200 hover:border-slate-300 text-slate-600'
+                      }`}
+                    >
+                      <UtensilsCrossed className="h-5 w-5" />
+                      <span className="text-sm font-medium">{t('payment.mealCard.title')}</span>
+                    </button>
+                  )}
                 </div>
+                {isMeal && (
+                  <MealCardPicker cards={mealCards} value={method} onChange={setMethod} />
+                )}
               </div>
             )}
 

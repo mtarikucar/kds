@@ -904,6 +904,53 @@ describe('PaymentFinalizer', () => {
       ]);
     });
 
+    describe('meal cards', () => {
+      const paidWith = async (payments: object[]) => {
+        const f = makeFinalizerWithFiscal();
+        (prisma.fiscalDeviceRecord.findFirst as jest.Mock).mockResolvedValue({
+          id: 'dev-okc-1',
+          branchId: 'br-1',
+          providerId: 'hugin',
+          status: 'online',
+        });
+        (prisma.order.findFirst as jest.Mock).mockResolvedValue({
+          id: ORDER_ID,
+          branchId: 'br-order',
+          status: 'PAID',
+          discount: new Prisma.Decimal('0'),
+          orderItems: [
+            {
+              productId: 'p1',
+              quantity: 3,
+              unitPrice: new Prisma.Decimal('100.00'),
+              modifierTotal: new Prisma.Decimal('0'),
+              taxRate: 10,
+              product: { name: 'Çorba' },
+            },
+          ],
+          payments: payments.map((p, i) => ({ id: `pay-${i}`, status: 'COMPLETED', ...p })),
+        });
+        await f.maybeIssueYazarkasaReceipt(ORDER_ID, TENANT_ID);
+      };
+
+      it('prints no fiş for a bill paid by meal card', async () => {
+        await paidWith([{ method: 'SETCARD', amount: new Prisma.Decimal('300') }]);
+        expect(fiscal.issueReceipt).not.toHaveBeenCalled();
+      });
+
+      it('prints only the part paid otherwise', async () => {
+        await paidWith([
+          { method: 'MULTINET', amount: new Prisma.Decimal('199.99') },
+          { method: 'CARD', amount: new Prisma.Decimal('100.01') },
+        ]);
+        const arg = fiscal.issueReceipt.mock.calls[0][0];
+        expect(arg.lines).toEqual([
+          expect.objectContaining({ qty: 1, unitPriceCents: 10001, discountCents: 0 }),
+        ]);
+        expect(arg.payments).toEqual([{ method: 'card', amountCents: 10001 }]);
+      });
+    });
+
     it('includes paid modifiers in the fiş line value and keeps the real card tender (modifier blocker regression)', async () => {
       const f = makeFinalizerWithFiscal();
       (prisma.fiscalDeviceRecord.findFirst as jest.Mock).mockResolvedValue({

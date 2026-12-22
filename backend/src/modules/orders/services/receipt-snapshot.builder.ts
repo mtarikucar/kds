@@ -59,6 +59,8 @@ export interface ReceiptSnapshotV1 {
     method: string;
     transactionId: string | null;
     paidAt: string;
+    /** Payments already on the bill before this one. Absent when none. */
+    earlier?: Array<{ method: string; amount: string }>;
   };
   printedAt: string;
   /**
@@ -139,6 +141,7 @@ interface PaymentInput {
   method: string;
   transactionId: string | null;
   paidAt: Date | null;
+  earlier?: Array<{ method: string; amount: DecimalLike }>;
 }
 
 @Injectable()
@@ -248,6 +251,14 @@ export class ReceiptSnapshotBuilder {
         method: payment.method,
         transactionId: payment.transactionId ?? null,
         paidAt: (payment.paidAt ?? new Date()).toISOString(),
+        ...(payment.earlier?.length
+          ? {
+              earlier: payment.earlier.map((p) => ({
+                method: p.method,
+                amount: fmt(p.amount),
+              })),
+            }
+          : {}),
       },
       printedAt: new Date().toISOString(),
       ...(tenant.reviewUrl

@@ -1252,7 +1252,7 @@ model Payment {
   // NOT part of `amount`'s goods-total reconciliation — it drives the tips
   // report + payroll, kept separate so the fiş/Z tender math is untouched.
   tipAmount Decimal? @db.Decimal(14, 2)
-  method    String // CASH, CARD, DIGITAL, MULTINET, SODEXO, EDENRED, SETCARD, METROPOL, HOUSE
+  method    String // PaymentMethod (order-status.enum.ts)
   status    String   @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
 
   transactionId  String?
@@ -1866,6 +1866,9 @@ model PosSettings {
   // Teslimat alanı: max distance (km) from the restaurant's map location.
   // 0 = no limit. When set, the guest must share the delivery location.
   onlineDeliveryRadiusKm        Decimal @default(0) @db.Decimal(6, 2)
+  // Yemek kartları the business takes (PaymentMethod meal-card codes). Only
+  // these are offered at the till; empty = no meal cards.
+  mealCards                     String[] @default(["MULTINET", "SODEXO", "EDENRED", "SETCARD", "METROPOL"])
   // Google "Bizi değerlendirin" link printed as a QR at the bottom of receipts.
   googleReviewUrl               String? @db.VarChar(500)
 
@@ -2708,6 +2711,10 @@ model ZReport {
   cardPaymentCount    Int     @default(0)
   digitalPayments     Decimal @default(0) @db.Decimal(14, 2)
   digitalPaymentCount Int     @default(0)
+  // Yemek kartları: total, and per card [{method, amount, count}].
+  mealCardPayments     Decimal @default(0) @db.Decimal(14, 2)
+  mealCardPaymentCount Int     @default(0)
+  mealCardBreakdown    Json?
 
   // Cash Drawer Summary
   openingCash    Decimal @db.Decimal(14, 2)

@@ -944,6 +944,16 @@ export enum PaymentMethod {
   ROOM = 'ROOM',
   /** Puanla ödeme: the customer's loyalty points pay (part of) the bill. */
   LOYALTY = 'LOYALTY',
+  // Yemek kartları (names and helpers in lib/mealCards.ts).
+  MULTINET = 'MULTINET',
+  SODEXO = 'SODEXO',
+  EDENRED = 'EDENRED',
+  SETCARD = 'SETCARD',
+  METROPOL = 'METROPOL',
+  TOKENFLEX = 'TOKENFLEX',
+  PAYE = 'PAYE',
+  IWALLET = 'IWALLET',
+  MEAL_OTHER = 'MEAL_OTHER',
 }
 
 export interface RoomChargeTarget {
@@ -1458,6 +1468,8 @@ export interface PosSettings {
   /** Servis ücreti percent on dine-in orders (0 = off). */
   serviceChargePercent?: number | string;
   chargesTaxRate?: number;
+  /** Codes of the meal cards the till offers. */
+  mealCards?: string[];
   enableOnlineDelivery?: boolean;
   onlineDeliveryMinOrder?: number | string;
   onlineDeliveryNote?: string | null;
@@ -1476,6 +1488,7 @@ export interface UpdatePosSettingsDto {
   coverChargePerGuest?: number;
   serviceChargePercent?: number;
   chargesTaxRate?: number;
+  mealCards?: string[];
   enableOnlineDelivery?: boolean;
   onlineDeliveryMinOrder?: number;
   onlineDeliveryNote?: string | null;

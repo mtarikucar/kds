@@ -927,6 +927,11 @@
     "radiusNeedsLocation": "Yetkazib berish hududi uchun avval QR menyu sozlamalarida restoraningizni xaritada belgilang.",
     "feeInvalid": "Yetkazib berish narxi yoki bepul yetkazish summasi noto'g'ri."
   },
+  "mealCards": {
+    "title": "Ovqat kartalari",
+    "description": "Kassada to'lov usuli sifatida chiqadigan kartalarni tanlang. Hech birini tanlamasangiz, ovqat kartasi kassada ko'rinmaydi.",
+    "taxNote": "Ovqat kartasi bilan to'langan qism uchun mehmonga hisob-faktura yoki fiskal chek berilmaydi. Bu summani karta kompaniyasiga siz hisob-faktura qilasiz; Z hisobotda har bir karta alohida ko'rinadi."
+  },
   "reviewQr": {
     "title": "Chekda “Bizni baholang” QR kodi",
     "description": "Google sharh havolangizni kiriting; har bir chek ostida QR kod bosiladi va mehmon telefonidan sharh qoldiradi.",

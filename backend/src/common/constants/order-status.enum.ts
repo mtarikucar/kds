@@ -61,14 +61,19 @@ export enum PaymentMethod {
 
   // Meal-voucher (yemek çeki / yemek kartı) tenders. First-class TR tender
   // types so they reconcile as their own line in the payment-method breakdown
-  // and the Z-report instead of collapsing into "CARD". Fiscally treated as a
-  // card tender on the fiş (toFiscalTender), but tracked distinctly everywhere
-  // amounts are grouped by method.
+  // and the Z-report instead of collapsing into "CARD". The guest gets no fiş
+  // or e-Arşiv for this part of the bill (VUK Genel Tebliği 382, 1.3): the
+  // restaurant invoices the card company, so documenting it here as well
+  // would report the same sale twice.
   MULTINET = "MULTINET",
-  SODEXO = "SODEXO",
+  SODEXO = "SODEXO", // Pluxee (formerly Sodexo)
   EDENRED = "EDENRED", // Ticket Restaurant (Edenred)
   SETCARD = "SETCARD",
   METROPOL = "METROPOL",
+  TOKENFLEX = "TOKENFLEX",
+  PAYE = "PAYE",
+  IWALLET = "IWALLET",
+  MEAL_OTHER = "MEAL_OTHER", // any other meal card
 }
 
 /** Meal-voucher (yemek çeki/kartı) tender methods. */
@@ -78,7 +83,24 @@ export const MEAL_VOUCHER_METHODS: readonly PaymentMethod[] = [
   PaymentMethod.EDENRED,
   PaymentMethod.SETCARD,
   PaymentMethod.METROPOL,
+  PaymentMethod.TOKENFLEX,
+  PaymentMethod.PAYE,
+  PaymentMethod.IWALLET,
+  PaymentMethod.MEAL_OTHER,
 ];
+
+/** Names as printed on receipts and reports. */
+export const MEAL_VOUCHER_LABELS: Record<string, string> = {
+  MULTINET: "Multinet",
+  SODEXO: "Pluxee (Sodexo)",
+  EDENRED: "Edenred Ticket",
+  SETCARD: "Setcard",
+  METROPOL: "MetropolCard",
+  TOKENFLEX: "TokenFlex",
+  PAYE: "Paye Kart",
+  IWALLET: "iWallet",
+  MEAL_OTHER: "Yemek Kartı",
+};
 
 /** True when a payment method is a meal-voucher tender. */
 export function isMealVoucher(method: string): boolean {

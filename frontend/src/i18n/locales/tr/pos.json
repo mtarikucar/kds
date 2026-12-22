@@ -122,6 +122,16 @@
       "room": "Oda hesabı",
       "loyalty": "Puan"
     },
+    "mealCard": {
+      "title": "Yemek kartı",
+      "pick": "Hangi kart?",
+      "other": "Diğer yemek kartı",
+      "amount": "Karttan çekilen tutar",
+      "amountInvalid": "0'dan büyük, en fazla {{total}} olmalı",
+      "rest": "Kalan {{amount}} başka bir yöntemle alınacak.",
+      "note": "Kartı önce kart firmasının POS cihazından çekin, sonra burada onaylayın.",
+      "offlinePartial": "Tutarın bir kısmı internetsiz kaydedilemez. Bağlantı gelince tekrar deneyin."
+    },
     "transactionIdLabel": "İşlem No (Opsiyonel)",
     "transactionIdPlaceholder": "İşlem numarası girin",
     "confirmPayment": "Ödemeyi Onayla",
@@ -548,6 +558,7 @@
     "take": "İade et",
     "asking": "{{orderNumber}} numaralı adisyonun {{amount}} tutarındaki ödemesi ({{method}}) iade edilecek.",
     "cardNote": "Kartla alınan para karta kendiliğinden dönmez. İadeyi POS cihazından ya da ödeme sağlayıcısının panelinden de yapın.",
+    "mealCardNote": "Yemek kartından alınan tutar karta kendiliğinden dönmez. İadeyi kart firmasının POS cihazından da yapın.",
     "reason": "İade nedeni",
     "after": "İadeden sonra adisyon ne olsun?",
     "reopen": "Yeniden açılsın, ödeme tekrar alınacak",

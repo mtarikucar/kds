@@ -1,5 +1,6 @@
 import type { KitchenTicketSnapshot, ReceiptSnapshot } from '../types/hardware';
 import type { PaperWidth } from './browserPrint';
+import { MEAL_CARD_LABELS } from './mealCards';
 
 /**
  * Receipt / kitchen ticket as raw ESC/POS bytes, for printers driven
@@ -106,6 +107,7 @@ function money(v: string | number, currency: string): string {
 }
 
 const METHOD: Record<string, string> = {
+  ...MEAL_CARD_LABELS,
   CASH: 'Nakit', CARD: 'Kart', DIGITAL: 'Dijital', ACCOUNT: 'Veresiye', ROOM: 'Odaya', HOUSE: 'İkram',
 };
 
@@ -136,6 +138,9 @@ export function encodeReceipt(r: ReceiptSnapshot, width: PaperWidth = '80mm'): U
   if (Number(r.totals?.tax) > 0) j.pair('KDV', money(r.totals.tax, cur));
   j.bold(true).pair('TOPLAM', money(r.totals?.total, cur)).bold(false);
   j.rule();
+  for (const p of r.payment?.earlier ?? []) {
+    j.pair('Ödenen: ' + (METHOD[p.method] ?? p.method), money(p.amount, cur));
+  }
   j.line('Ödeme: ' + (METHOD[r.payment?.method] ?? r.payment?.method ?? ''));
   j.align('c').line('Bilgi fişidir, mali değeri yoktur.').line('Afiyet olsun!');
   if (r.review?.url) {

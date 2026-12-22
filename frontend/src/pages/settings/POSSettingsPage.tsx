@@ -14,6 +14,7 @@ import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types';
 import OnlineOrderSettings from '../../components/settings/OnlineOrderSettings';
 import ReviewQrSettings from '../../components/settings/ReviewQrSettings';
+import MealCardSettings from '../../components/settings/MealCardSettings';
 
 interface PosSettingsState {
   enableTablelessMode: boolean;
@@ -253,6 +254,9 @@ const POSSettingsPage = () => {
 
         <div className="mt-6" />
         <OnlineOrderSettings />
+
+        <div className="mt-6" />
+        <MealCardSettings />
 
         <div className="mt-6" />
         <ReviewQrSettings />

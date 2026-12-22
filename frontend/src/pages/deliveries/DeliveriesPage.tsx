@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bike, MapPin, Phone, CheckCircle2, Navigation, Banknote, CreditCard, UserX } from 'lucide-react';
+import { Bike, MapPin, Phone, CheckCircle2, Navigation, Banknote, CreditCard, UserX, UtensilsCrossed } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
 import { useAuthStore } from '../../store/authStore';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import { useMealCards } from '../../hooks/useMealCards';
+import MealCardPicker from '../../components/pos/MealCardPicker';
 import { useCreatePayment } from '../../features/orders/ordersApi';
 import { PaymentMethod, UserRole } from '../../types';
 import {
@@ -180,6 +182,8 @@ function DeliveryCard({ order, couriers }: { order: DeliveryOrder; couriers: Cou
   const { mutate: act, isPending } = useDeliveryAction();
   const { mutate: pay, isPending: isPaying } = useCreatePayment();
   const delivered = order.deliveryStatus === 'DELIVERED';
+  const mealCards = useMealCards();
+  const [pickingCard, setPickingCard] = useState(false);
 
   const settle = (method: PaymentMethod) =>
     pay({ orderId: order.id, amount: order.remainingDue, method });
@@ -234,13 +238,32 @@ function DeliveryCard({ order, couriers }: { order: DeliveryOrder; couriers: Cou
         )}
 
         {delivered && order.remainingDue > 0 && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" className="flex-1" disabled={isPaying} onClick={() => settle(PaymentMethod.CASH)}>
               <Banknote className="h-4 w-4 mr-1" /> {t('courier.collectCash')}
             </Button>
             <Button size="sm" variant="outline" className="flex-1" disabled={isPaying} onClick={() => settle(PaymentMethod.CARD)}>
               <CreditCard className="h-4 w-4 mr-1" /> {t('courier.collectCard')}
             </Button>
+            {mealCards.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1"
+                aria-expanded={pickingCard}
+                disabled={isPaying}
+                onClick={() => setPickingCard((open) => !open)}
+              >
+                <UtensilsCrossed className="h-4 w-4 mr-1" /> {t('courier.collectMealCard')}
+              </Button>
+            )}
+            {pickingCard && (
+              <MealCardPicker
+                cards={mealCards}
+                disabled={isPaying}
+                onChange={(card) => settle(card as PaymentMethod)}
+              />
+            )}
           </div>
         )}
       </CardContent>

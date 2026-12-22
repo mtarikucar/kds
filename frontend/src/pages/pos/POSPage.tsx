@@ -82,6 +82,7 @@ import { useTableSelection } from './useTableSelection';
 import { useTableLink } from './useTableLink';
 import type { POSView, CartItem } from './posTypes';
 import TerminalChargeModal from '../../components/pos/TerminalChargeModal';
+import { useMealCards } from '../../hooks/useMealCards';
 import { useHotelPmsStatus } from '../../features/hotelPms/hotelPmsApi';
 import {
   useActiveTerminal,
@@ -118,6 +119,7 @@ const POSPage = () => {
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isSettlingPart, setIsSettlingPart] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [currentOrderAmount, setCurrentOrderAmount] = useState<number | null>(null);
   // The last answer to a save. Stands in for the bill until the lists have it,
@@ -174,6 +176,7 @@ const POSPage = () => {
 
   // Fetch POS settings
   const { data: posSettings, isLoading: isLoadingPosSettings } = useGetPosSettings();
+  const mealCards = useMealCards();
 
   // Fetch tables and notifications for table selection screen
   const { data: tables, isLoading: isLoadingTables, isFetching: isFetchingTables } = useTables();
@@ -873,7 +876,7 @@ const POSPage = () => {
     toast.success(t('orderCompletedSuccess'));
   };
 
-  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string; roomCharge?: RoomChargeTarget }) => {
+  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string; roomCharge?: RoomChargeTarget; amount?: number }) => {
     // Determine which order to pay: SERVED order (payingOrderId) or cart order
     // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
     const target = resolvePaymentTarget({
@@ -884,7 +887,9 @@ const POSPage = () => {
     });
     if (!target) return;
     const orderIdToPay = target.orderId;
-    const amountToPay = target.amount;
+    // A meal card may cover only part of the bill, never more than it.
+    const amountToPay = Math.min(data.amount ?? target.amount, target.amount);
+    const partial = amountToPay < target.amount;
 
     // Card + an active terminal → drive the terminal (charge before record).
     // No active terminal → unchanged manual-card flow below (zero regression).
@@ -906,6 +911,7 @@ const POSPage = () => {
     createPayment(
       {
         ...request,
+        partial,
         // Same idempotency rationale as createOrder: backend has a partial
         // unique index on (orderId, idempotencyKey) — a double-tap, or trying
         // again after a lost answer, returns the existing payment instead of
@@ -915,6 +921,17 @@ const POSPage = () => {
       {
         onSuccess: async (payment: Payment) => {
           attempts.done(action);
+          if (partial) {
+            // The window stays open for the rest. It must not take a second
+            // payment while it still shows the old amount.
+            setIsSettlingPart(true);
+            try {
+              await (selectedTable ? refetchOrders() : refetchTakeaway());
+            } finally {
+              setIsSettlingPart(false);
+            }
+            return;
+          }
           // Auto-print on the desktop POS terminal. Gated on isTauri()
           // and a configured default printer; web users see no prints.
           // Failures are toasted with a one-tap Reprint action — the
@@ -1658,7 +1675,8 @@ const POSPage = () => {
         orderId={payingOrderId ?? currentOrderId}
         onDepositApplied={handleDepositApplied}
         onConfirm={handlePaymentConfirm}
-        isLoading={isCreatingPayment}
+        isLoading={isCreatingPayment || isSettlingPart}
+        mealCards={mealCards}
         roomChargeEnabled={Boolean(hotelPmsStatus?.enabled)}
       />
 
@@ -1746,6 +1764,7 @@ const POSPage = () => {
             void afterSplit();
           }}
           isLoading={isSplitting}
+          mealCards={mealCards}
         />
       )}
 
@@ -1789,6 +1808,7 @@ const POSPage = () => {
               void afterSplit();
             }}
             orders={orders}
+            mealCards={mealCards}
           />
         );
       })()}

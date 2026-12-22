@@ -20,12 +20,16 @@ import {
   InvoiceQueryDto,
 } from "../dto/create-sales-invoice.dto";
 import { InvoiceStatus } from "../constants/accounting.enum";
+import { isMealVoucher } from "../../../common/constants/order-status.enum";
 import { paginated } from "../../../common/pagination";
+
+const MEAL_CARD_INVOICE_NOTE =
+  "Yemek kartıyla ödenen kısım misafire faturalanmaz, faturası kart firmasına kesilir. Bu adisyonda başka faturalanacak tutar yok.";
 
 /** Everything on the bill already has an invoice, or nobody paid for it. */
 export class NothingToInvoiceException extends BadRequestException {
-  constructor() {
-    super("Bu adisyonda faturalanacak tutar kalmadı.");
+  constructor(message = "Bu adisyonda faturalanacak tutar kalmadı.") {
+    super(message);
   }
 }
 
@@ -135,17 +139,26 @@ export class SalesInvoiceService {
       throw new BadRequestException("Invoice already exists for this order");
     }
     // What is left to invoice: not what guests already got their own invoice
-    // for, and not what the house wrote off (nobody paid it).
-    const invoicedPayments = new Set(standing.map((i) => i.paymentId));
+    // for, not what the house wrote off (nobody paid it), and not what was
+    // paid by meal card (that part is invoiced to the card company).
+    const mealPayments = order.payments.filter((p) => isMealVoucher(p.method));
+    const invoicedPayments = new Set([
+      ...standing.map((i) => i.paymentId),
+      ...mealPayments.map((p) => p.id),
+    ]);
     const covered = standing
       .reduce((sum, i) => sum.add(i.totalAmount), new Prisma.Decimal(0))
       .add(
         order.payments
-          .filter((p) => p.method === "HOUSE")
+          .filter((p) => p.method === "HOUSE" || isMealVoucher(p.method))
           .reduce((sum, p) => sum.add(p.amount), new Prisma.Decimal(0)),
       );
     const toInvoice = new Prisma.Decimal(order.finalAmount).sub(covered);
-    if (toInvoice.lte(0)) throw new NothingToInvoiceException();
+    if (toInvoice.lte(0)) {
+      throw new NothingToInvoiceException(
+        mealPayments.length > 0 ? MEAL_CARD_INVOICE_NOTE : undefined,
+      );
+    }
 
     // Read the non-secret settings once outside the tx — only the counter
     // mint + invoice create need to share rollback semantics. This keeps
@@ -368,7 +381,8 @@ export class SalesInvoiceService {
       taxBreakdown[item.taxRate].taxAmount += item.taxAmount;
     }
 
-    const paymentMethod = order.payments[0]?.method || null;
+    const paymentMethod =
+      order.payments.find((p) => !isMealVoucher(p.method))?.method || null;
 
     // Mint the invoice number inside the same transaction as the create.
     // If the create fails (e.g. DTO validation upstream of the DB) the
@@ -479,6 +493,10 @@ export class SalesInvoiceService {
 
     if (!payment) throw new NotFoundException("Completed payment not found");
     if (payment.salesInvoices.length > 0) return payment.salesInvoices[0];
+    // The card company is invoiced for these, not the guest.
+    if (isMealVoucher(payment.method)) {
+      throw new NothingToInvoiceException(MEAL_CARD_INVOICE_NOTE);
+    }
     if (payment.orderItemPayments.length === 0) {
       throw new BadRequestException(
         "Per-payment invoice requires the Payment to have at least one OrderItemPayment allocation. " +

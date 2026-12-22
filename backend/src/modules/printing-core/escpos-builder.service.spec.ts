@@ -68,6 +68,18 @@ describe("EscPosBuilderService", () => {
 
   // ── buildReceipt ──────────────────────────────────────────────────────
   describe("buildReceipt", () => {
+    it("prints what was paid before this payment", () => {
+      const job = makeService().buildReceipt({
+        ...receipt,
+        payment: {
+          ...receipt.payment,
+          earlier: [{ method: "SETCARD", amount: "40.00" }],
+        },
+      });
+      const text = Buffer.from(job.bytes).toString("latin1");
+      expect(text).toMatch(/Setcard +.*40,00/);
+    });
+
     it("starts with ESC @ init and selects the CP857 (PC857 Turkish) codepage", () => {
       const job = makeService().buildReceipt(receipt);
       expect(job.bytes[0]).toBe(ESC);

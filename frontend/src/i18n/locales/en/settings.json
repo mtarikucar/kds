@@ -927,6 +927,11 @@
     "radiusNeedsLocation": "To use a delivery area, first mark your restaurant on the map in the QR Menu settings.",
     "feeInvalid": "The delivery fee or the free-delivery amount is not valid."
   },
+  "mealCards": {
+    "title": "Meal cards",
+    "description": "Choose the cards the till offers as a payment method. If you choose none, meal cards are not shown at the till.",
+    "taxNote": "The part paid by meal card gets no invoice or fiscal receipt for the guest. You invoice that amount to the card company; the Z report lists it card by card."
+  },
   "reviewQr": {
     "title": "“Rate us” QR on receipts",
     "description": "Enter your Google review link; a scannable QR is printed at the bottom of every receipt so guests can leave a review from their phone.",

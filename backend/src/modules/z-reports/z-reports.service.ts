@@ -18,6 +18,7 @@ import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
 import { paginated } from "../../common/pagination";
 import { format } from "date-fns";
+import { mealCardRows } from "./meal-card-rows";
 import { zReportEmailCopy } from "./z-report-email.i18n";
 import { ZReportPdfService } from "./services/z-report-pdf.service";
 import { ZReportAggregator } from "./services/z-report-aggregator.service";
@@ -255,6 +256,9 @@ export class ZReportsService {
       cardPaymentCount,
       digitalPayments,
       digitalPaymentCount,
+      mealCardPayments,
+      mealCardPaymentCount,
+      mealCardBreakdown,
       dineInSales,
       dineInOrders: dineInOrdersCount,
       takeawaySales,
@@ -318,6 +322,9 @@ export class ZReportsService {
           cardPaymentCount,
           digitalPayments,
           digitalPaymentCount,
+          mealCardPayments,
+          mealCardPaymentCount,
+          mealCardBreakdown,
 
           // Order type breakdown
           dineInSales,
@@ -512,6 +519,10 @@ export class ZReportsService {
         report.cardPayments?.toString?.() ?? String(report.cardPayments),
       digitalPayments:
         report.digitalPayments?.toString?.() ?? String(report.digitalPayments),
+      // Only when there are any, so the hash of older reports is unchanged.
+      ...(Number(report.mealCardPayments ?? 0) > 0
+        ? { mealCardPayments: String(report.mealCardPayments) }
+        : {}),
       openingCash:
         report.openingCash?.toString?.() ?? String(report.openingCash),
       countedCash:
@@ -629,6 +640,11 @@ export class ZReportsService {
       cardPaymentCount: report.cardPaymentCount,
       digitalPayments: money(report.digitalPayments),
       digitalPaymentCount: report.digitalPaymentCount,
+      mealCards: mealCardRows(report).map((m) => ({
+        name: m.name,
+        amount: money(m.amount),
+        count: m.count,
+      })),
 
       // Cash drawer
       openingCash: money(report.openingCash),

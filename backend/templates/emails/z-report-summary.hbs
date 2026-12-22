@@ -281,6 +281,13 @@
                     <td class="text-center">{{digitalPaymentCount}}</td>
                     <td class="text-right">{{digitalPayments}}</td>
                 </tr>
+                {{#each mealCards}}
+                <tr>
+                    <td>{{this.name}}</td>
+                    <td class="text-center">{{this.count}}</td>
+                    <td class="text-right">{{this.amount}}</td>
+                </tr>
+                {{/each}}
             </tbody>
         </table>
 

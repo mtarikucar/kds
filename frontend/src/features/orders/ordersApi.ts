@@ -298,6 +298,8 @@ export const useCancelKdsOrder = () => {
   });
 };
 
+class PartialPaymentOfflineError extends Error {}
+
 export const useCreatePayment = () => {
   const queryClient = useQueryClient();
 
@@ -306,7 +308,13 @@ export const useCreatePayment = () => {
     // request fails fast and lands in the offline outbox instead of being
     // paused by React Query until the connection returns.
     networkMode: 'always',
-    mutationFn: async (data: CreatePaymentDto): Promise<Payment> => {
+    mutationFn: async ({
+      partial = false,
+      ...data
+    }: CreatePaymentDto & {
+      /** Leaves part of the bill open. Never queued: offline, the till counts a queued payment as the whole bill. */
+      partial?: boolean;
+    }): Promise<Payment> => {
       const { orderId, ...paymentData } = data;
       // Generate a stable client-side idempotency key per submit. If the
       // network blips and the user (or React-Query retry) re-fires this
@@ -324,6 +332,7 @@ export const useCreatePayment = () => {
       const branchId = useBranchScopeStore.getState().branchId;
       const resolvedId = useOutboxStore.getState().resolve(orderId);
       if (isLocalId(resolvedId)) {
+        if (partial) throw new PartialPaymentOfflineError();
         return queueCreatePayment(orderId, body, branchId, queryClient) as unknown as Payment;
       }
       try {
@@ -333,6 +342,7 @@ export const useCreatePayment = () => {
         return response.data;
       } catch (error) {
         if (!isOfflineError(error)) throw error;
+        if (partial) throw new PartialPaymentOfflineError();
         return queueCreatePayment(resolvedId, body, branchId, queryClient) as unknown as Payment;
       }
     },
@@ -354,7 +364,11 @@ export const useCreatePayment = () => {
       }
     },
     onError: (error: any) => {
-      toast.error(getApiErrorMessage(error, i18n.t('pos:paymentRecordFailed')));
+      toast.error(
+        error instanceof PartialPaymentOfflineError
+          ? i18n.t('pos:payment.mealCard.offlinePartial')
+          : getApiErrorMessage(error, i18n.t('pos:paymentRecordFailed')),
+      );
     },
   });
 };
