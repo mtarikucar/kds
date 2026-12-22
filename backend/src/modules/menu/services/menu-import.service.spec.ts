@@ -746,17 +746,23 @@ describe("MenuImportService", () => {
     it("works with no Anthropic key and joins the pages of a menu", async () => {
       withKeys(CF);
       expect(svc.isConfigured()).toBe(true);
-      (axios.post as jest.Mock)
-        .mockResolvedValueOnce(
-          answer([{ name: "Kebaplar", products: [{ name: "Adana", price: 1 }] }]),
-        )
-        .mockResolvedValueOnce(
-          answer([
+      // The pages go out side by side, so answer by photo, not by call order;
+      // the first page answers last to prove the menu keeps its page order.
+      const second = { buffer: Buffer.from("second"), mimetype: "image/png" };
+      (axios.post as jest.Mock).mockImplementation(async (_url, body) => {
+        const image: string = body.messages[0].content[0].image_url.url;
+        if (image.includes(second.buffer.toString("base64"))) {
+          return answer([
             { name: "KEBAPLAR", products: [{ name: "Urfa", price: 2 }] },
             { name: "Tatlılar", products: [{ name: "Künefe", price: 3 }] },
-          ]),
-        );
-      const out = await svc.parseMenuPhotos(TENANT, [photo, photo], {
+          ]);
+        }
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return answer([
+          { name: "Kebaplar", products: [{ name: "Adana", price: 1 }] },
+        ]);
+      });
+      const out = await svc.parseMenuPhotos(TENANT, [photo, second], {
         metered: false,
       });
       expect(
