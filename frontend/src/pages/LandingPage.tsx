@@ -11,6 +11,7 @@ import CallbackForm from "../marketing/components/CallbackForm";
 import DayStory from "../marketing/home/DayStory";
 import Packages from "../marketing/home/Packages";
 import { FAQ } from "../marketing/data/faq";
+import eveningStill from "../marketing/scene/stills/evening.webp";
 
 const VenueBuilder = lazy(() => import("../marketing/home/VenueBuilder"));
 
@@ -109,10 +110,10 @@ export default function LandingPage() {
 
       <section className="relative overflow-hidden bg-[#260e2c] text-white">
         <img
-          src="/brand/scene/aksam.webp"
+          src={eveningStill}
           alt=""
           loading="lazy"
-          className="absolute bottom-0 right-0 h-[19rem] w-full object-cover object-[78%_50%] lg:h-full lg:w-[74%] lg:object-contain lg:object-right-bottom"
+          className="absolute bottom-0 right-0 h-[19rem] w-full object-cover lg:h-full lg:w-[74%] lg:object-contain lg:object-right"
         />
         <div className={`${wrap} relative flex min-h-[40rem] flex-col items-start pt-16 lg:min-h-[38rem] lg:justify-center lg:py-16`}>
           <h2 style={display} className={`${heading} max-w-md`}>
