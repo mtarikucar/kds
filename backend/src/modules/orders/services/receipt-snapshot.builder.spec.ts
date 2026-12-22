@@ -143,6 +143,15 @@ describe('ReceiptSnapshotBuilder', () => {
       expect(snap.items[0].unitPrice).toBe('30.00');
     });
 
+    it('lists the payments taken before this one, only when there are any', () => {
+      const build = (earlier: Array<{ method: string; amount: number }>) =>
+        builder.buildReceiptSnapshot({ tenant, order, payment: { ...payment, earlier } }).payment;
+      expect(build([{ method: 'MULTINET', amount: 40 }]).earlier).toEqual([
+        { method: 'MULTINET', amount: '40.00' },
+      ]);
+      expect(build([])).not.toHaveProperty('earlier');
+    });
+
     it('handles a takeaway order without a table', () => {
       const takeawayOrder = { ...order, type: 'TAKEAWAY', table: null };
       const snap = builder.buildReceiptSnapshot({

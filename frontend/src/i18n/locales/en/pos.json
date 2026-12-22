@@ -123,6 +123,16 @@
       "room": "Room charge",
       "loyalty": "Points"
     },
+    "mealCard": {
+      "title": "Meal card",
+      "pick": "Which card?",
+      "other": "Other meal card",
+      "amount": "Amount drawn from the card",
+      "amountInvalid": "Must be more than 0 and at most {{total}}",
+      "rest": "The remaining {{amount}} will be taken another way.",
+      "note": "Charge the card on the card company's terminal first, then confirm here.",
+      "offlinePartial": "Part of a bill can't be recorded offline. Try again once you are connected."
+    },
     "transactionIdLabel": "Transaction ID (Optional)",
     "transactionIdPlaceholder": "Enter transaction ID",
     "confirmPayment": "Confirm Payment",
@@ -548,6 +558,7 @@
     "take": "Refund",
     "asking": "The {{amount}} payment ({{method}}) on bill {{orderNumber}} will be refunded.",
     "cardNote": "Money taken by card does not go back by itself. Also make the refund on the card terminal or in the payment provider's panel.",
+    "mealCardNote": "Money taken by meal card does not go back by itself. Also make the refund on the card company's terminal.",
     "reason": "Reason for the refund",
     "after": "What happens to the bill afterwards?",
     "reopen": "Open it again, payment will be taken again",

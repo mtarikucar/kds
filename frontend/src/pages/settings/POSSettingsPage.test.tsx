@@ -21,6 +21,9 @@ vi.mock('../../features/merchantGateway/merchantGatewayApi', () => ({
 vi.mock('../../components/settings/OnlineOrderSettings', () => ({
   default: () => null,
 }));
+vi.mock('../../components/settings/MealCardSettings', () => ({
+  default: () => null,
+}));
 vi.mock('../../components/settings/ReviewQrSettings', () => ({
   default: () => null,
 }));

@@ -39,12 +39,23 @@ vi.mock('../../components/pos/OrderCart', () => ({
 // PaymentModal: expose onConfirm so the terminal-flow spec can fire a CARD
 // payment (the stub renders regardless of isOpen — POSPage mounts it always).
 vi.mock('../../components/pos/PaymentModal', () => ({
-  default: ({ onConfirm, isOpen }: any) => (
-    <button
-      data-testid="pay-card-confirm"
-      data-open={isOpen}
-      onClick={() => onConfirm({ method: 'CARD' })}
-    />
+  default: ({ onConfirm, isOpen, isLoading }: any) => (
+    <>
+      <button
+        data-testid="pay-card-confirm"
+        data-open={isOpen}
+        data-loading={isLoading}
+        onClick={() => onConfirm({ method: 'CARD' })}
+      />
+      <button
+        data-testid="pay-meal-part"
+        onClick={() => onConfirm({ method: 'MULTINET', amount: 25 })}
+      />
+      <button
+        data-testid="pay-meal-over"
+        onClick={() => onConfirm({ method: 'MULTINET', amount: 999 })}
+      />
+    </>
   ),
 }));
 vi.mock('../../components/pos/ProductOptionsModal', () => ({ default: () => null }));
@@ -180,6 +191,9 @@ vi.mock('../../features/tables/tablesApi', () => {
     useUnmergeAll: mutation,
   };
 });
+vi.mock('../../hooks/useCountryProfile', () => ({
+  useCountryProfile: () => ({ countryCode: 'TR' }),
+}));
 vi.mock('../../features/pos/posApi', () => ({
   useGetPosSettings: () => ({ data: { enableTablelessMode: false } }),
 }));
@@ -558,5 +572,33 @@ describe('POSPage — saving and paying a bill', () => {
     expect(toast.success).toHaveBeenCalledWith('bills.partPaid');
     expect(releaseBillMock).not.toHaveBeenCalled();
     expect(screen.queryByText('tableSelection.title')).not.toBeInTheDocument();
+  });
+
+  it('a meal card that covers part of the bill leaves the payment open for the rest', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('cart-checkout');
+    await click('pay-meal-part');
+    expect(createPaymentMock.mock.calls[0][0]).toMatchObject({
+      orderId: 'o-1',
+      method: 'MULTINET',
+      amount: 25,
+      partial: true,
+    });
+    await act(async () => createPaymentMock.mock.calls[0][1].onSuccess({ id: 'p-1' }));
+    expect(screen.getByTestId('pay-card-confirm').dataset.open).toBe('true');
+    expect(screen.getByTestId('pay-card-confirm').dataset.loading).toBe('false');
+    expect(releaseBillMock).not.toHaveBeenCalled();
+  });
+
+  it('never takes more than the bill from a meal card', async () => {
+    startCart = [soup];
+    ordersResult = [bill()];
+    render(<POSPage />);
+    openBill();
+    await click('pay-meal-over');
+    expect(createPaymentMock.mock.calls[0][0]).toMatchObject({ amount: 40, partial: false });
   });
 });

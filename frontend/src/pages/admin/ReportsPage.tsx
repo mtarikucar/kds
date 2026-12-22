@@ -19,6 +19,7 @@ import {
 import { useListBranches } from '../../features/branches/branchesApi';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { cn } from '../../lib/utils';
+import { paymentMethodLabel } from '../../lib/mealCards';
 import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
@@ -67,7 +68,7 @@ const THEME_TABS: Record<Theme, TabType[]> = {
 };
 
 const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
-  const { t } = useTranslation('reports');
+  const { t } = useTranslation(['reports', 'pos']);
   const formatCurrency = useFormatCurrency();
   const { formatDate } = useFormatDate();
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -287,7 +288,7 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
                         className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
                       >
                         <div>
-                          <p className="font-semibold capitalize">{method.method}</p>
+                          <p className="font-semibold">{paymentMethodLabel(method.method, t)}</p>
                           <p className="text-sm text-slate-500">
                             {method.count} {t('reports.transactions')}
                           </p>

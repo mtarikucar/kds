@@ -23,6 +23,7 @@ vi.mock('../../features/orders/ordersApi', () => ({
 }));
 
 import BillSplitModal from './BillSplitModal';
+import type { MealCard } from '../../lib/mealCards';
 import ProgressiveSplitModal from './ProgressiveSplitModal';
 
 const item = (id: string, remaining: string, over: object = {}) => ({
@@ -63,10 +64,10 @@ beforeEach(() => {
 });
 
 describe('BillSplitModal', () => {
-  const show = (list: Order[], onConfirm: any) => {
+  const show = (list: Order[], onConfirm: any, mealCards: MealCard[] = []) => {
     const onDone = vi.fn();
     render(
-      <BillSplitModal isOpen onClose={vi.fn()} orders={list} onConfirm={onConfirm} onDone={onDone} />,
+      <BillSplitModal isOpen onClose={vi.fn()} orders={list} onConfirm={onConfirm} onDone={onDone} mealCards={mealCards} />,
     );
     return onDone;
   };
@@ -79,6 +80,17 @@ describe('BillSplitModal', () => {
     const payments = onConfirm.mock.calls[0][2];
     expect(payments.map((p: any) => p.amount)).toEqual([50, 50.01]);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('one person pays with a meal card, the other in cash', async () => {
+    bills = [bill('o-1', '100.00', [item('a', '100.00')])];
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    show(orders('o-1'), onConfirm, ['MULTINET', 'SETCARD']);
+    fireEvent.change(screen.getAllByLabelText('payment.mealCard.title')[1], {
+      target: { value: 'SETCARD' },
+    });
+    await collect();
+    expect(onConfirm.mock.calls[0][2].map((p: any) => p.method)).toEqual(['CASH', 'SETCARD']);
   });
 
   it('spreads equal shares over several bills without going over any of them', async () => {
@@ -180,5 +192,23 @@ describe('ProgressiveSplitModal', () => {
     show();
     fireEvent.click(screen.getByText('bills.close'));
     expect(closeOrder).toHaveBeenCalledWith('o-1');
+  });
+
+  it('needs to know which meal card before it takes the money', async () => {
+    bills = [bill('o-1', '20.00', [item('tea', '20.00')])];
+    render(
+      <ProgressiveSplitModal
+        isOpen
+        onClose={vi.fn()}
+        orders={orders('o-1')}
+        mealCards={['MULTINET', 'SETCARD']}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText('+ tea'));
+    fireEvent.click(screen.getByText('payment.mealCard.title'));
+    expect(screen.getByText('progressive.payAndContinue').closest('button')).toBeDisabled();
+    fireEvent.click(screen.getByText('Multinet'));
+    await pay();
+    expect(payByItems).toHaveBeenCalledWith(expect.objectContaining({ method: 'MULTINET' }));
   });
 });

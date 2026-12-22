@@ -1,4 +1,6 @@
 import {
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -11,6 +13,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
+import { MEAL_VOUCHER_METHODS } from "../../../common/constants/order-status.enum";
 
 export class UpdatePosSettingsDto {
   @ApiPropertyOptional({
@@ -151,6 +154,17 @@ export class UpdatePosSettingsDto {
   @Max(100)
   @IsOptional()
   onlineDeliveryRadiusKm?: number;
+
+  @ApiPropertyOptional({
+    description: "Meal cards (yemek kartı) the business takes at the till",
+    enum: MEAL_VOUCHER_METHODS,
+    isArray: true,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(MEAL_VOUCHER_METHODS as unknown as string[], { each: true })
+  mealCards?: string[];
 
   @ApiPropertyOptional({
     description: "Google review link printed as a QR on receipts",

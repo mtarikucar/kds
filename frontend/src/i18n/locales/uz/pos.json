@@ -123,6 +123,16 @@
       "room": "Xona hisobiga",
       "loyalty": "Ball"
     },
+    "mealCard": {
+      "title": "Ovqat kartasi",
+      "pick": "Qaysi karta?",
+      "other": "Boshqa ovqat kartasi",
+      "amount": "Kartadan yechilgan summa",
+      "amountInvalid": "0 dan katta va ko'pi bilan {{total}} bo'lishi kerak",
+      "rest": "Qolgan {{amount}} boshqa usulda olinadi.",
+      "note": "Avval kartani karta kompaniyasining terminalidan o'tkazing, so'ng bu yerda tasdiqlang.",
+      "offlinePartial": "Hisobning bir qismini internetsiz yozib bo'lmaydi. Aloqa tiklangach qayta urinib ko'ring."
+    },
     "transactionIdLabel": "Tranzaksiya ID (Ixtiyoriy)",
     "transactionIdPlaceholder": "Tranzaksiya ID kiriting",
     "confirmPayment": "To'lovni tasdiqlash",
@@ -548,6 +558,7 @@
     "take": "Qaytarish",
     "asking": "{{orderNumber}} raqamli hisobdagi {{amount}} to'lov ({{method}}) qaytariladi.",
     "cardNote": "Kartadan olingan pul o'zi qaytmaydi. Qaytarishni POS qurilmasida yoki to'lov xizmati panelida ham bajaring.",
+    "mealCardNote": "Ovqat kartasidan olingan pul o'zi qaytmaydi. Qaytarishni karta kompaniyasining terminalida ham bajaring.",
     "reason": "Qaytarish sababi",
     "after": "Qaytarilgandan keyin hisob nima bo'lsin?",
     "reopen": "Qayta ochilsin, to'lov yana olinadi",

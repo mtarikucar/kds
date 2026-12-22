@@ -71,6 +71,7 @@
     "paid": "Ödendi",
     "collectCash": "Nakit tahsil",
     "collectCard": "Kartla tahsil",
+    "collectMealCard": "Yemek kartı",
     "actionFailed": "İşlem yapılamadı",
     "myRuns": "Teslimatlarım",
     "noRuns": "Şu an size atanmış paket yok.",

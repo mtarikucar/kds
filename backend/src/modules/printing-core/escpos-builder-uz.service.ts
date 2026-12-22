@@ -1,3 +1,4 @@
+import { MEAL_VOUCHER_LABELS } from "../../common/constants/order-status.enum";
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import * as iconv from "iconv-lite";
@@ -198,6 +199,16 @@ export class EscPosBuilderUzService implements EscPosBuilder, OnModuleInit {
     b.push(sizeNormal(), boldOff());
     this.rule(b, cols);
 
+    for (const p of snapshot.payment.earlier ?? []) {
+      b.line(
+        this.encTwoCol(
+          `Odenen : ${this.payMethod(p.method)}`,
+          money(p.amount),
+          cols,
+        ),
+        cols,
+      );
+    }
     b.line(
       this.enc(`Odeme  : ${this.payMethod(snapshot.payment.method)}`),
       cols,
@@ -391,6 +402,8 @@ export class EscPosBuilderUzService implements EscPosBuilder, OnModuleInit {
       QR: "QR",
       VOUCHER: "Kupon",
       TICKET: "Yemek Karti",
+      ...MEAL_VOUCHER_LABELS,
+      MEAL_OTHER: "Yemek Karti",
     };
     return map[method?.toUpperCase()] ?? method;
   }

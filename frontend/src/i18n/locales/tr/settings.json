@@ -927,6 +927,11 @@
     "radiusNeedsLocation": "Teslimat alanı için önce QR Menü ayarlarından işletmenizin konumunu haritada işaretleyin.",
     "feeInvalid": "Teslimat ücreti veya ücretsiz teslimat tutarı geçersiz."
   },
+  "mealCards": {
+    "title": "Yemek kartları",
+    "description": "Kasada ödeme yöntemi olarak çıkacak kartları seçin. Hiçbirini seçmezseniz yemek kartı kasada görünmez.",
+    "taxNote": "Yemek kartıyla ödenen kısım için misafire fatura ya da yazarkasa fişi kesilmez. Bu tutarı kart firmasına siz faturalandırırsınız; Z raporunda kart kart görürsünüz."
+  },
   "reviewQr": {
     "title": "Fişte “Bizi değerlendirin” QR'ı",
     "description": "Google yorum bağlantınızı girin; her fişin altına okutulabilir bir QR basılır, müşteri telefonundan yorum bırakır.",

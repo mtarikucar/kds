@@ -6,6 +6,8 @@ import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
 import { usePayableBills } from '../../features/orders/ordersApi';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import MealCardSelect from './MealCardSelect';
+import type { MealCard } from '../../lib/mealCards';
 import { Order, SplitType, SplitPaymentEntry } from '../../types';
 
 interface BillSplitModalProps {
@@ -17,6 +19,7 @@ interface BillSplitModalProps {
   /** Every bill's part went through. */
   onDone: () => void;
   isLoading?: boolean;
+  mealCards?: MealCard[];
 }
 
 interface SplitEntry {
@@ -48,6 +51,7 @@ const BillSplitModal = ({
   onConfirm,
   onDone,
   isLoading = false,
+  mealCards = [],
 }: BillSplitModalProps) => {
   const { t } = useTranslation(['pos', 'common']);
   const formatCurrency = useFormatCurrency();
@@ -298,7 +302,7 @@ const BillSplitModal = ({
             {/* Per-person breakdown with method selection */}
             <div className="space-y-2">
               {equalAmounts.map((amount, i) => (
-                <div key={i} className="flex items-center gap-3 bg-indigo-50/60 rounded-xl px-4 py-3">
+                <div key={i} className="flex flex-wrap items-center gap-3 bg-indigo-50/60 rounded-xl px-4 py-3">
                   <span className="text-sm font-medium text-indigo-900 flex-1">
                     {t('billSplit.person')} {i + 1}
                   </span>
@@ -319,6 +323,11 @@ const BillSplitModal = ({
                         <MIcon className="h-3.5 w-3.5" />
                       </button>
                     ))}
+                    <MealCardSelect
+                      cards={mealCards}
+                      value={equalMethods[i] || 'CASH'}
+                      onChange={(card) => setEqualMethods(prev => prev.map((m, idx) => idx === i ? card : m))}
+                    />
                   </div>
                   <span className="font-bold text-indigo-700 w-24 text-right">
                     {formatCurrency(amount)}
@@ -371,6 +380,11 @@ const BillSplitModal = ({
                       {t(labelKey)}
                     </button>
                   ))}
+                  <MealCardSelect
+                    cards={mealCards}
+                    value={entry.method}
+                    onChange={(card) => updateEntry(eIdx, 'method', card)}
+                  />
                 </div>
                 {/* Items */}
                 <div className="space-y-1">
@@ -410,7 +424,7 @@ const BillSplitModal = ({
         {splitType === 'CUSTOM' && (
           <div className="space-y-3 max-h-80 overflow-y-auto">
             {entries.map((entry, eIdx) => (
-              <div key={eIdx} className="flex items-center gap-3 bg-slate-50 rounded-xl p-3">
+              <div key={eIdx} className="flex flex-wrap items-center gap-3 bg-slate-50 rounded-xl p-3">
                 <input
                   value={entry.label}
                   onChange={e => updateEntry(eIdx, 'label', e.target.value)}
@@ -442,6 +456,11 @@ const BillSplitModal = ({
                       <MIcon className="h-4 w-4" />
                     </button>
                   ))}
+                  <MealCardSelect
+                    cards={mealCards}
+                    value={entry.method}
+                    onChange={(card) => updateEntry(eIdx, 'method', card)}
+                  />
                 </div>
                 {entries.length > 2 && (
                   <button

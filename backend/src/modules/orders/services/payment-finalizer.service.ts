@@ -27,7 +27,13 @@ import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { FiscalService } from "../../fiscal-core/fiscal.service";
 import { TableAnalyticsProducerService } from "../../analytics/services/table-analytics-producer.service";
-import { buildFiscalLines, type FiscalLineItem } from "./fiscal-line-builder";
+import {
+  buildFiscalLines,
+  mealCardShare,
+  withoutMealCardShare,
+  type FiscalLineItem,
+} from "./fiscal-line-builder";
+import { isMealVoucher } from "../../../common/constants/order-status.enum";
 
 /**
  * PASS 2 of the payments.service refactor. The finalization cluster —
@@ -447,6 +453,12 @@ export class PaymentFinalizer {
           },
         },
         table: true,
+        // Taken before this one; a bill paid in parts lists them all.
+        payments: {
+          where: { status: PaymentStatus.COMPLETED },
+          orderBy: { createdAt: "asc" },
+          select: { method: true, amount: true },
+        },
       },
     });
     if (!orderForSnap) return null;
@@ -474,6 +486,7 @@ export class PaymentFinalizer {
           method: paymentInputs.method,
           transactionId: paymentInputs.transactionId,
           paidAt: new Date(),
+          earlier: graph.orderForSnap.payments,
         },
       }) as unknown as Prisma.InputJsonValue;
     } catch (snapErr) {
@@ -756,7 +769,14 @@ export class PaymentFinalizer {
       const order = await this.prisma.order.findFirst({
         where: { id: orderId, tenantId, status: "PAID" },
         include: {
-          orderItems: { include: { product: true } },
+          orderItems: {
+            include: {
+              product: true,
+              orderItemPayments: {
+                select: { paymentId: true, quantity: true },
+              },
+            },
+          },
           payments: true,
         },
       });
@@ -789,9 +809,11 @@ export class PaymentFinalizer {
           .filter((it) => it.parentOrderItemId)
           .map((it) => it.parentOrderItemId),
       );
-      const { lines, netCents } = buildFiscalLines(
-        order.orderItems
-          .filter((it) => !comboParentIds.has(it.id))
+      const leafItems = order.orderItems.filter(
+        (it) => !comboParentIds.has(it.id),
+      );
+      const full = buildFiscalLines(
+        leafItems
           .map(
             (it): FiscalLineItem => ({
               productId: it.productId,
@@ -812,8 +834,25 @@ export class PaymentFinalizer {
         order.discount,
       );
 
+      // Paid by meal card: no fiş for that part, the card's own slip is the
+      // guest's document and the card company gets the invoice.
+      const meal = mealCardShare(order.payments, leafItems);
+      const { lines, netCents } = withoutMealCardShare(
+        full.lines,
+        meal.cents,
+        meal.units,
+      );
+      if (meal.cents > 0 && netCents <= 1) {
+        this.logger.log(
+          `Skipping yazarkasa receipt for order ${orderId}: paid by meal card.`,
+        );
+        return;
+      }
+
       // Real per-method tender from the COMPLETED Payment rows.
-      const completed = order.payments.filter((p) => p.status === "COMPLETED");
+      const completed = order.payments.filter(
+        (p) => p.status === "COMPLETED" && !isMealVoucher(p.method),
+      );
       let payments = completed.map((p) => ({
         method: this.toFiscalTender(p.method),
         amountCents: Math.round(Number(p.amount) * 100),

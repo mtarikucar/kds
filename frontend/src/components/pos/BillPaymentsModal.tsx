@@ -6,6 +6,7 @@ import Input from '../ui/Input';
 import Spinner from '../ui/Spinner';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useOrders, useRefundPayment } from '../../features/orders/ordersApi';
+import { isMealCard, paymentMethodLabel } from '../../lib/mealCards';
 import { OrderStatus, PaymentStatus, type Order, type Payment, type Table } from '../../types';
 
 interface BillPaymentsModalProps {
@@ -45,7 +46,7 @@ const BillPaymentsModal = ({ isOpen, onClose, table, openOrders }: BillPaymentsM
     }))
     .filter((b) => b.payments.length > 0);
 
-  const methodLabel = (method: string) => t(`payment.methods.${method.toLowerCase()}`, method);
+  const methodLabel = (method: string) => paymentMethodLabel(method, t);
   const isLastOnClosedBill =
     !!picked &&
     picked.order.status === OrderStatus.PAID &&
@@ -65,6 +66,11 @@ const BillPaymentsModal = ({ isOpen, onClose, table, openOrders }: BillPaymentsM
           {['CARD', 'DIGITAL'].includes(picked.payment.method) && (
             <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
               {t('refund.cardNote')}
+            </p>
+          )}
+          {isMealCard(picked.payment.method) && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              {t('refund.mealCardNote')}
             </p>
           )}
           <Input

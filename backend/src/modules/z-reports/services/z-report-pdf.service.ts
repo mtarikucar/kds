@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { resolveCountryProfile } from "../../../common/country/country.service";
 import { formatMoneyForDocument } from "../../../common/country/money-format";
 import { useUnicodeFont } from "../../../common/pdf/unicode-font";
+import { mealCardRows } from "../meal-card-rows";
 import { zReportEmailCopy } from "../z-report-email.i18n";
 
 /** PDF-only strings; everything else reuses the Z-report email copy. */
@@ -168,6 +169,9 @@ export class ZReportPdfService {
       doc.text(`${c.cash}: ${money(report.cashPayments)}`);
       doc.text(`${c.card}: ${money(report.cardPayments)}`);
       doc.text(`${c.digital}: ${money(report.digitalPayments)}`);
+      for (const m of mealCardRows(report)) {
+        doc.text(`${m.name}: ${money(m.amount)}`);
+      }
       doc.moveDown();
 
       // Cash Drawer

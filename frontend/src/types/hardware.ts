@@ -222,6 +222,8 @@ export interface ReceiptSnapshot {
     method: string;
     transactionId: string | null;
     paidAt: string;
+    /** Payments already on the bill before this one. */
+    earlier?: Array<{ method: string; amount: string }>;
   };
   printedAt: string;
   /** Google review link printed as a QR under the totals (optional). */
