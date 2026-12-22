@@ -19,7 +19,8 @@ silently diverge again.
 | `developer.hummytummy.com.conf` | prod (docs) | **Developer/integration** docs portal (Nextra) → `127.0.0.1:3200`. **Needs a user-side Cloudflare DNS record (`developer` → VPS IP) + a certbot cert before it resolves** (see the header in the file). |
 | `help.hummytummy.com.conf` | prod (docs) | **Customer/operator** Help Center (Nextra) → `127.0.0.1:3201`. Split out of the developer portal. **Needs a user-side Cloudflare DNS record (`help` → VPS IP) + a certbot cert before it resolves** (see the header in the file). |
 | `grafana.hummytummy.com.conf` | prod (obs) | Grafana dashboards. Same caveat as the other prod files. |
-| `upstream-blue.conf` / `upstream-green.conf` | both | Blue/green upstream pair; the host includes `upstream-active.conf`, a symlink flipped by `scripts/deploy-blue-green.sh`. |
+| `upstream-blue.conf` / `upstream-green.conf` | both | Blue/green upstream pair; the host includes `/etc/nginx/kds-upstreams/kds-upstream-active.conf`, a symlink flipped by `scripts/deploy-blue-green.sh`. |
+| `enable-blue-green.sh` | — | One-time, in-place: points the live vhosts at those upstreams. See `docs/deploy/blue-green-runbook.md`. |
 | `apply.sh` | — | Backup → **wholesale copy** → `nginx -t` → reload only on pass. Read the warning below before running it: it deletes live-only rules and `nginx -t` will not notice. |
 
 ## Routing model (both envs identical, only ports differ)

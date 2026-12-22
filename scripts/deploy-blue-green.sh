@@ -2,16 +2,19 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # deploy-blue-green.sh — zero-downtime prod deploy for KDS / HummyTummy.
 #
-# Replaces the ~240s `docker compose up -d --force-recreate` outage in
-# scripts/deploy.sh (swap_backend / swap_app_containers) with a blue-green
+# Replaces the `docker compose up -d --force-recreate` outage (~20s per release)
+# in scripts/deploy.sh (swap_backend / swap_app_containers) with a blue-green
 # cutover: boot the INACTIVE colour, health-gate it on /healthz/ready (which is
 # DB+Redis aware and returns 503 when unhealthy), then flip a host-nginx upstream
 # symlink and `systemctl reload nginx` (graceful SIGHUP — in-flight requests
 # drain, new connections hit the new colour, zero 502s). Blue stays up and
 # drained so websocket/kitchen-display clients auto-reconnect onto green.
 #
-# postgres/redis + invoice/uploads volumes are SHARED (docker-compose.data.yml,
-# external volumes) and never recreated. Migrations are expand-only and run in
+# postgres/redis and the landing/developer/help portals stay in the kds-prod
+# project (docker-compose.prod.yml); both colours join its network and mount its
+# invoice/uploads volumes, so nothing about the data moves. The first run treats
+# the legacy kds_backend_prod/kds_frontend_prod pair (ports 3000/8080) as the
+# blue colour and retires it once green is serving. Migrations are expand-only and run in
 # the freshly-booted NEW colour (its image contains the new migration files)
 # BEFORE the nginx flip, so the still-serving old colour tolerates the expanded
 # schema during the overlap window.
@@ -35,9 +38,10 @@ REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 STATE_DIR="${STATE_DIR:-/var/lib/kds-deploy}"
 ENV_FILE="${ENV_FILE:-$REPO_DIR/.env.production}"
 COLOR_COMPOSE="${COLOR_COMPOSE:-$REPO_DIR/docker-compose.color.yml}"
-DATA_COMPOSE="${DATA_COMPOSE:-$REPO_DIR/docker-compose.data.yml}"
+BASE_COMPOSE="${BASE_COMPOSE:-$REPO_DIR/docker-compose.prod.yml}"
+GHCR_BASE="ghcr.io/mtarikucar/kds"
 # The host-nginx symlink that the vhost `include`s, and the dir holding the
-# upstream-blue.conf / upstream-green.conf it points at (see runbook §3).
+# upstream-blue.conf / upstream-green.conf it points at (see runbook §2).
 # MUST live OUTSIDE the stock `include /etc/nginx/conf.d/*.conf;` glob — both
 # colour fragments declare the same `upstream kds_backend`/`kds_frontend`, so if
 # the glob loaded them nginx -t would fail with "duplicate upstream" and the
@@ -73,10 +77,8 @@ read_active_color() {
     # shellcheck disable=SC1090
     ( set +u; . "$ACTIVE_FILE"; echo "${ACTIVE_COLOR:-blue}" )
   else
-    # No state file yet — this is the first deploy after §4's manual blue boot,
-    # so blue is active and the first flip targets green. (The script does NOT
-    # cut over directly from the legacy stack; §2 retires legacy first, enforced
-    # by assert_no_legacy_stack.)
+    # No state file yet — the legacy single stack is live on blue's ports, so
+    # it plays the part of blue and the first flip targets green.
     echo blue
   fi
 }
@@ -120,16 +122,36 @@ ghcr_login() {
   fi
 }
 
-# Abort cleanly if the box still runs the LEGACY single-stack (project kds-prod).
-# The data plane reuses container_name kds_postgres_prod/kds_redis_prod, so
-# starting blue-green while legacy is up would collide; §2 must retire legacy
-# first. Fail loud with a pointer instead of a raw "name already in use".
-assert_no_legacy_stack() {
-  local legacy
-  legacy="$(docker ps -a --filter 'label=com.docker.compose.project=kds-prod' \
-              --format '{{.Names}}' 2>/dev/null | tr '\n' ' ')"
-  if [[ -n "${legacy// /}" ]]; then
-    die "legacy kds-prod containers still present ($legacy) — complete blue-green-runbook §2 (retire the legacy stack) before deploying blue-green"
+dc_base() { # <compose args...> — the kds-prod project: data layer + portals
+  docker compose --env-file "$ENV_FILE" -f "$BASE_COMPOSE" "$@"
+}
+
+legacy_running() { [[ -n "$(docker ps -q --filter 'name=^/kds_backend_prod$')" ]]; }
+
+# The container that serves <color> right now (legacy plays blue until retired).
+backend_container() { # <color>
+  if [[ "$1" == blue ]] && legacy_running; then echo kds_backend_prod; else echo "kds_backend_$1"; fi
+}
+
+# Version of the legacy stack, read off its image tags, so the first cutover
+# leaves something for `rollback` to pin.
+legacy_version() {
+  docker image inspect "$(docker inspect kds_backend_prod --format '{{.Image}}')" \
+    --format '{{range .RepoTags}}{{println .}}{{end}}' 2>/dev/null \
+    | sed -nE 's/.*:(v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | sort -V | tail -1
+}
+
+# Stop a colour. For blue this includes the legacy pair, which holds its ports.
+retire_color() { # <color>
+  local color="$1"
+  dc_color "$color" down --remove-orphans || return 1
+  if [[ "$color" == blue ]]; then
+    local c
+    for c in kds_backend_prod kds_frontend_prod; do
+      if [[ -n "$(docker ps -aq --filter "name=^/${c}\$")" ]]; then
+        docker stop -t 60 "$c" >/dev/null && docker rm "$c" >/dev/null || return 1
+      fi
+    done
   fi
 }
 
@@ -173,10 +195,11 @@ probe_frontend() { # <color>
 }
 
 nginx_point_to() { # <color> — atomically flip the upstream symlink + graceful reload
-  local color="$1" src="$NGINX_UPSTREAM_DIR/upstream-${color}.conf"
+  local color="$1" src
+  src="$NGINX_UPSTREAM_DIR/upstream-${color}.conf"
   # return (not die) so a caller wrapped in gate()/on the deploy path runs the
   # recovery handler instead of exiting raw.
-  [[ -f "$src" ]] || { err "upstream conf missing on host: $src (see runbook §3)"; return 1; }
+  [[ -f "$src" ]] || { err "upstream conf missing on host: $src (see runbook §2)"; return 1; }
   # Snapshot the current target so a failed nginx -t can be truly reverted —
   # otherwise the on-disk symlink is left pointing at an unvalidated config and
   # the next unrelated reload (certbot/logrotate/reboot) detonates it.
@@ -205,21 +228,69 @@ public_smoke() {
 }
 
 ensure_data_layer() {
-  # DATA-LOSS GUARD: the shared postgres volume is created empty in runbook §2
-  # and filled by a manual copy. If that copy was skipped/partial, postgres
-  # would initdb a FRESH cluster on the empty volume, the connectivity-only
-  # health gate would PASS, and an EMPTY database would be promoted as prod.
-  # Refuse to start the data layer unless the volume already holds an
-  # initialised cluster (PG_VERSION present). First-ever bootstrap can override
-  # with ALLOW_EMPTY_DATA=1 (e.g. a brand-new staging box).
-  if [[ "${ALLOW_EMPTY_DATA:-0}" != "1" ]]; then
-    if ! docker run --rm -v kds_postgres_data:/d alpine test -f /d/PG_VERSION >/dev/null 2>&1; then
-      die "shared postgres volume kds_postgres_data is EMPTY (no PG_VERSION) — the §2 data copy is missing/incomplete; refusing to boot an empty database as prod. Set ALLOW_EMPTY_DATA=1 ONLY for a first-time bootstrap."
-    fi
-  fi
-  log "ensuring shared data layer (postgres+redis) is up"
-  docker compose -p kds-data --env-file "$ENV_FILE" -f "$DATA_COMPOSE" up -d
+  # --no-recreate: the rendered env file is part of these services' config, so a
+  # plain `up` would restart postgres (an outage) whenever a new env key ships.
+  log "ensuring postgres + redis are up"
+  dc_base up -d --no-recreate postgres redis
 }
+
+env_value() { grep -E "^$1=" "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d "'\"" || true; }
+
+# Same checks scripts/deploy.sh runs: refuses to deploy onto a broken ledger.
+migration_doctor() { # <color>
+  local db user
+  db="$(env_value POSTGRES_DB)"; user="$(env_value POSTGRES_USER)"
+  DOCTOR_AUTO_BASELINE="${DOCTOR_AUTO_BASELINE:-1}" \
+    "$REPO_DIR/scripts/db-migration-doctor.sh" "$(backend_container "$1")" "$REPO_DIR/backend" \
+    kds_postgres_prod "${user:-postgres}" "${db:-restaurant_pos_prod}"
+}
+
+# landing/developer/help hold no colour: retag :current and let compose recreate
+# only the ones whose image changed. Runs after the app cutover; a failure here
+# never reverts the app.
+update_portals() {
+  local svc
+  for svc in landing developer help; do
+    docker pull "$GHCR_BASE/$svc:$VERSION" || return 1
+    docker tag "$GHCR_BASE/$svc:$VERSION" "$GHCR_BASE/$svc:current" || return 1
+  done
+  dc_base up -d --no-deps landing developer help
+}
+
+# Existing tenants only see a newly added plan feature after a reprojection; the
+# 03:15 UTC reconcile is the backstop, so a failure is a warning.
+reproject_entitlements() { # <color>
+  docker exec "kds_backend_$1" node -e "const p=process.env.PORT||3000;fetch('http://127.0.0.1:'+p+'/api/internal/entitlements/reproject-all',{method:'POST',headers:{'x-internal-token':process.env.INTERNAL_SERVICE_TOKEN}}).then(r=>{console.log('reproject',r.status);process.exit(r.ok?0:1)}).catch(e=>{console.error(e);process.exit(1)})"
+}
+
+# Ask the public site once a second for the whole cutover and count the answers
+# a visitor would have seen as an outage (no answer, or a 5xx).
+PROBE_LOG=""; PROBE_PID=""
+start_probe() {
+  PROBE_LOG="$(mktemp)"
+  ( set +eE; trap - ERR
+    while :; do
+      for path in /api/health /; do
+        code="$(curl -s -o /dev/null -m 5 -w '%{http_code}' "$PUBLIC_URL$path")"
+        echo "$(date +%T) $path ${code:-000}" >> "$PROBE_LOG"
+      done
+      sleep 1
+    done ) &
+  PROBE_PID=$!
+}
+stop_probe() {
+  [[ -n "$PROBE_PID" ]] || return 0
+  kill "$PROBE_PID" 2>/dev/null || true
+  wait "$PROBE_PID" 2>/dev/null || true
+  PROBE_PID=""
+  local total failed
+  total="$(wc -l < "$PROBE_LOG")"
+  failed="$(grep -cE ' (000|5[0-9][0-9])$' "$PROBE_LOG" || true)"
+  log "availability during deploy: $failed of $total public requests failed"
+  if (( failed > 0 )); then grep -E ' (000|5[0-9][0-9])$' "$PROBE_LOG" | head -20 >&2; fi
+  rm -f "$PROBE_LOG"
+}
+trap stop_probe EXIT
 
 # AUTHORITATIVE migration pass — runs inside the freshly-booted NEW colour,
 # whose image actually CONTAINS this release's migration files. (The old live
@@ -229,7 +300,7 @@ ensure_data_layer() {
 # keeps this safe: migrations land while the OLD colour still serves, before the
 # nginx flip, and the old code tolerates the expanded schema.
 migrate_in_color() { # <color>
-  local c="$1" cont="kds_backend_${c}" deadline=$(( SECONDS + 90 ))
+  local cont="kds_backend_$1" deadline=$(( SECONDS + 90 ))
   log "waiting for $cont to accept exec, then applying prisma migrate deploy"
   while (( SECONDS < deadline )); do
     if docker exec "$cont" true >/dev/null 2>&1; then
@@ -246,6 +317,7 @@ if [[ "$ACTION" == "status" ]]; then
   active="$(read_active_color)"; prev="$(read_previous_color)"
   echo "active colour : $active (backend $(backend_port "$active") / frontend $(frontend_port "$active"))"
   echo "previous      : ${prev:-<none>}"
+  echo "legacy stack  : $(legacy_running && echo running || echo retired)"
   echo "nginx active  : $(readlink -f "$NGINX_UPSTREAM_LINK" 2>/dev/null || echo '<link missing>')"
   exit 0
 fi
@@ -263,6 +335,7 @@ if [[ "$ACTION" == "rollback" ]]; then
   log "ROLLBACK: $active → $prev (pinned image $prev_version)"
   ghcr_login
   export IMAGE_TAG="$prev_version"
+  start_probe
   docker pull "ghcr.io/mtarikucar/kds/backend:${prev_version}"
   docker pull "ghcr.io/mtarikucar/kds/frontend:${prev_version}"
   dc_color "$prev" up -d
@@ -270,6 +343,9 @@ if [[ "$ACTION" == "rollback" ]]; then
   nginx_point_to "$prev"
   public_smoke || warn "post-rollback public smoke imperfect — inspect manually"
   write_active_color "$prev" "$active" "$prev_version"
+  # Two live backends would both run the scheduled jobs, so retire the bad one.
+  sleep "$DRAIN_SECONDS"
+  retire_color "$active" || warn "could not fully stop $active — inspect manually"
   log "rollback complete — active colour is now $prev ($prev_version)"
   exit 0
 fi
@@ -296,12 +372,17 @@ cleanup_and_exit() {
   err "deploy aborting (code $code)"
   if [[ "$FLIPPED" -eq 0 ]]; then
     warn "tearing down un-promoted $TARGET (active $ACTIVE untouched → zero user impact)"
+    docker logs "kds_backend_$TARGET" --tail 200 2>&1 | sed 's/^/  /' >&2 || true
     dc_color "$TARGET" down --remove-orphans 2>/dev/null || true
   else
     err "failure occurred AFTER nginx flip — reverting traffic to $ACTIVE"
     if nginx_point_to "$ACTIVE"; then
       write_active_color "$ACTIVE" "$TARGET" "$(read_color_version "$ACTIVE")"
-      warn "traffic reverted to $ACTIVE; leaving $TARGET up for inspection"
+      # Old nginx workers may still be finishing requests on it, so drain first.
+      # Stopped, not removed: its logs stay readable but its scheduled jobs don't run.
+      sleep "$DRAIN_SECONDS"
+      docker stop -t 60 "kds_backend_$TARGET" "kds_frontend_$TARGET" >/dev/null 2>&1 || true
+      warn "traffic reverted to $ACTIVE; $TARGET stopped, containers kept for inspection"
     else
       err "AUTOMATIC REVERT FAILED — manual intervention required (symlink=$NGINX_UPSTREAM_LINK)"
     fi
@@ -312,9 +393,19 @@ trap 'cleanup_and_exit $?' ERR
 # Route explicit gate failures through the same recovery instead of bare `die`.
 gate() { "$@" || { err "gate failed: $*"; cleanup_and_exit 1; }; }
 
-assert_no_legacy_stack
+# Nothing may be flipped unless nginx already routes through the symlink.
+[[ -L "$NGINX_UPSTREAM_LINK" ]] || die "$NGINX_UPSTREAM_LINK missing — run ops/nginx/enable-blue-green.sh first (runbook §2)"
+
+# Leftovers of an interrupted deploy would hold the target's ports.
+[[ "$TARGET" == blue ]] && legacy_running && die "state says green is active but the legacy stack still runs — inspect with '$0 prod status'"
+LEGACY_VERSION=""
+if legacy_running; then LEGACY_VERSION="$(legacy_version)"; log "first cutover from the legacy stack (${LEGACY_VERSION:-unknown version})"; fi
+
 ensure_data_layer
+"$REPO_DIR/scripts/backup-database.sh" prod
+migration_doctor "$ACTIVE"
 ghcr_login
+start_probe
 
 log "pulling immutable images :$VERSION"
 gate docker pull "ghcr.io/mtarikucar/kds/backend:${VERSION}"
@@ -340,6 +431,7 @@ FLIPPED=1
 # matches the live nginx symlink (before the post-flip smoke, which — on
 # failure — reverts nginx AND rewrites state back to ACTIVE via cleanup_and_exit).
 write_active_color "$TARGET" "$ACTIVE" "$VERSION"
+if [[ -n "$LEGACY_VERSION" ]]; then sed -i "s/^VERSION_blue=.*/VERSION_blue=$LEGACY_VERSION/" "$ACTIVE_FILE"; fi
 
 # Post-flip confirmation against the public edge; failure reverts to ACTIVE.
 gate public_smoke
@@ -349,6 +441,11 @@ trap - ERR   # cutover succeeded; a drain-window hiccup must not trigger a rever
 log "cutover to $TARGET succeeded; draining $ACTIVE for ${DRAIN_SECONDS}s so websocket clients reconnect"
 sleep "$DRAIN_SECONDS"
 log "stopping old colour $ACTIVE"
-dc_color "$ACTIVE" down --remove-orphans 2>/dev/null || warn "could not fully stop $ACTIVE — inspect manually (traffic already on $TARGET)"
+retire_color "$ACTIVE" || warn "could not fully stop $ACTIVE — inspect manually (traffic already on $TARGET)"
 
-log "DONE — $VERSION live on $TARGET with zero downtime. Roll back any time: $0 prod rollback"
+update_portals || warn "portal update failed — landing/developer/help stay on the previous version"
+reproject_entitlements "$TARGET" || warn "entitlement reprojection failed — the 03:15 UTC reconcile will catch up"
+env REPO_DIR="$REPO_DIR" ENV_FILE="$ENV_FILE" bash "$REPO_DIR/ops/monitoring/up.sh" || warn "monitoring bring-up failed"
+stop_probe
+
+log "DONE — $VERSION live on $TARGET. Roll back any time: $0 prod rollback"

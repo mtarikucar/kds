@@ -712,6 +712,12 @@ on_failure() {
 
 configure_env "$@"
 
+# Once blue-green has taken over prod, this path would fight it for the ports.
+if [ "$ENV" = "prod" ] && [ -f "$STATE_DIR/active-color-prod" ]; then
+  err "prod runs blue-green — use scripts/deploy-blue-green.sh prod <vX.Y.Z|rollback|status>"
+  exit 1
+fi
+
 # Install ERR trap ONLY for deploys. Rollback shouldn't recurse if
 # the rollback itself fails (we'd just spin forever).
 if [ "$ACTION" = "deploy" ]; then

@@ -80,7 +80,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ inputs.environment }}" = "prod" ]; then
-            echo "backend_container=kds_backend_prod"       >> "$GITHUB_OUTPUT"
+            # Under blue-green the live backend is kds_backend_<colour>.
+            color=$(ssh -n root@${{ env.SERVER_HOST }} \
+              "sed -n 's/^ACTIVE_COLOR=//p' /var/lib/kds-deploy/active-color-prod 2>/dev/null || true")
+            [[ "$color" =~ ^(blue|green)$ ]] || color=prod
+            echo "backend_container=kds_backend_$color"     >> "$GITHUB_OUTPUT"
             echo "postgres_container=kds_postgres_prod"     >> "$GITHUB_OUTPUT"
             echo "db_name=restaurant_pos_prod"              >> "$GITHUB_OUTPUT"
           else
