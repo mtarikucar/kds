@@ -68,11 +68,13 @@ import OrderTrackingPage from './OrderTrackingPage';
 // REAL store + REAL customerSession module: the 401 re-mint tests below
 // exercise the actual re-mint flow end to end against the mocked axios.
 import { useCartStore } from '../../store/cartStore';
+import { resetTableServiceCooldowns } from '../../features/qr-menu/useTableService';
 
 const MINTED = 'e'.repeat(64);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  resetTableServiceCooldowns();
   get.mockResolvedValue({ data: [] });
   tableIdParam = 'tbl-5';
   menuFixture = { settings: {}, tenant: { id: 't-1' }, enableCustomerSelfPay: true };

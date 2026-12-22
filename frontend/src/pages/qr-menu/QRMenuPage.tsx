@@ -1,12 +1,8 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import QRMenuLayout, { MenuData } from './QRMenuLayout';
 import QRMenuContent from '../../components/qr-menu/QRMenuContent';
 
-interface QRMenuPageProps {
-  searchQuery?: string;
-}
-
-const QRMenuPage: React.FC<QRMenuPageProps> = ({ searchQuery = '' }) => {
+const QRMenuPage = () => {
   const [menuData, setMenuData] = useState<MenuData | null>(null);
 
   return (
@@ -18,7 +14,6 @@ const QRMenuPage: React.FC<QRMenuPageProps> = ({ searchQuery = '' }) => {
           tenant={menuData.tenant}
           enableCustomerOrdering={menuData.enableCustomerOrdering}
           collections={menuData.collections}
-          searchQuery={searchQuery}
         />
       )}
     </QRMenuLayout>

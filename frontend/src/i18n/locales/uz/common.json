@@ -980,13 +980,6 @@
     "liveQRCodePreview": "Jonli QR kod oldindan ko'rish",
     "updatesAutomatically": "Avtomatik yangilanadi",
     "menuPreview": "Menyu oldindan ko'rish",
-    "mobile": "Mobil",
-    "tablet": "Planshet",
-    "livePreview": "Jonli ko'rish",
-    "restaurantLogo": "Restoran logotipi",
-    "restaurantName": "Restoran nomi",
-    "all": "Hammasi",
-    "liveMenuPreview": "Jonli menyu oldindan ko'rish",
     "updatesAutomaticallyWithChanges": "O'zgarishlar bilan avtomatik yangilanadi",
     "currentColors": "Joriy ranglar",
     "primary": "Asosiy",
@@ -1026,31 +1019,15 @@
       }
     },
     "logoPreview": "Logotip oldindan ko'rish",
-    "sampleCategories": {
-      "appetizers": "Gazaklar",
-      "mainCourses": "Asosiy taomlar",
-      "desserts": "Desertlar"
-    },
-    "sampleProducts": {
-      "caesarSaladName": "Sezar salati",
-      "caesarSaladDesc": "Parmezan bilan yangi romen salat",
-      "bruschettaName": "Brusketta",
-      "bruschettaDesc": "Pomidor va rayhon bilan qovurilgan non",
-      "grilledSalmonName": "Gril qilingan losos",
-      "grilledSalmonDesc": "Mavsumiy sabzavotlar bilan Atlantika losos",
-      "ribeyeSteakName": "Riboy stek",
-      "ribeyeSteakDesc": "O'simlik moyi bilan premium mol go'shti",
-      "tiramisuName": "Tiramisu",
-      "tiramisuDesc": "Klassik italyan qahva ta'mli desert",
-      "lavaCakeName": "Shokolad lava torti",
-      "lavaCakeDesc": "Eritilgan markazli iliq shokolad tort"
-    },
     "invalidFileType": "Iltimos, rasm faylini yuklang.",
     "logoTooLarge": "Logo fayli juda katta. Eng ko'pi 5 MB.",
     "logoUploaded": "Logo muvaffaqiyatli yuklandi",
     "logoUploadFailed": "Logoni yuklab bo'lmadi",
     "maxFileSize": "Maks. fayl hajmi: 5 MB",
-    "uploadingLogo": "Yuklanmoqda..."
+    "uploadingLogo": "Yuklanmoqda...",
+    "qrReadableHint": "Telefon o'qiy olishi uchun fon doim oq bo'ladi. Asosiy rang juda och bo'lsa, kod qora rangda chiqadi.",
+    "cardInfoNotice": "Tarkibi, allergenlar va kaloriya haqida shu QR kod orqali bilib oling.",
+    "cardStaffNotice": "Xohlasangiz, xodimlarimiz bu ma'lumotni bosma yoki og'zaki beradi."
   },
   "pricing": {
     "title": "Narxlar",
@@ -1248,7 +1225,7 @@
     "selectOne": "Birini tanlang",
     "selectUpTo": "{{max}} tagacha tanlang",
     "selectMultiple": "Bir nechtasini tanlang",
-    "specialInstructions": "Maxsus ko'rsatmalar",
+    "specialInstructions": "Oshxonaga izoh",
     "productImage": "Mahsulot rasmi",
     "wifi": "WiFi",
     "wifiNetwork": "WiFi tarmog'i",
@@ -1266,7 +1243,26 @@
     "notesPlaceholder": "Masalan: piyozsiz, ko'proq sous...",
     "arView": "3D / AR'da ko'rish",
     "ingredients": "Tarkibi",
-    "soldByWeight": "Bu mahsulot vazn bo'yicha sotiladi. Iltimos, ofitsiantga buyurtma bering."
+    "soldByWeight": "Bu mahsulot vazn bo'yicha sotiladi. Iltimos, ofitsiantga buyurtma bering.",
+    "tableN": "{{number}}-stol",
+    "legalNotice": "Narxlarga QQS kiritilgan. Menyuni bosma yoki og'zaki shaklda ham so'rashingiz mumkin.",
+    "restaurantInfo": "Restoran haqida",
+    "navMenu": "Menyu",
+    "navOrders": "Buyurtmalar",
+    "navService": "Ofitsiant",
+    "navigation": "Menyu bo'ylab harakat",
+    "search": "Menyudan qidirish",
+    "closeSearch": "Qidiruvni yopish",
+    "categories": "Turkumlar",
+    "emptyMenu": "Menyu hali tayyor emas. Iltimos, xodimdan so'rang.",
+    "loadFailed": "Internet aloqasini tekshirib, qayta urinib ko'ring.",
+    "loadFailedTitle": "Menyu ochilmadi",
+    "retry": "Qayta urinish",
+    "unknownTable": "Bu QR koddagi stol endi ro'yxatda yo'q. Menyuni ko'rishingiz va buyurtma berayotganda stolingizni tanlashingiz mumkin.",
+    "selectExactly_one": "{{count}} ta tanlang",
+    "selectExactly_other": "{{count}} ta tanlang",
+    "previousPhoto": "Oldingi rasm",
+    "nextPhoto": "Keyingi rasm"
   },
   "qr": {
     "shareText": "Menyumizni ko'ring",
@@ -1296,20 +1292,31 @@
     "redirecting": "Buyurtma kuzatuviga yo'naltirilmoqda...",
     "sessionExpired": "Sessiya muddati tugadi. Iltimos, sahifani yangilang.",
     "orderSubmitted": "Buyurtma muvaffaqiyatli yuborildi!",
-    "specialNotes": "Maxsus eslatmalar",
-    "continueShopping": "Xaridni davom ettirish",
+    "specialNotes": "Buyurtma izohi",
+    "continueShopping": "Menyuga qaytish",
     "viewCart": "Savatni ko'rish",
     "cart": "Savat",
     "location": {
       "unavailable": "Joylashuvingizni aniqlab boʻlmadi. Ayrim restoranlar faqat stol yonida berilgan buyurtmalarni qabul qiladi.",
       "checking": "Joylashuvingiz aniqlanmoqda...",
       "retry": "Joylashuvni qayta aniqlash",
-      "orderAnyway": "Joylashuvsiz buyurtma berish"
+      "orderAnyway": "Joylashuvsiz buyurtma berish",
+      "needed": "Bu restoran faqat joyida berilgan buyurtmalarni qabul qiladi. Buyurtma berish uchun telefoningizda joylashuvga ruxsat bering."
     },
-    "swipeToDelete": "O'chirish uchun chapga suring",
-    "dragToReorder": "Tartibni o'zgartirish uchun mahsulotlarni torting",
     "itemCount_one": "{{count}} ta mahsulot",
-    "itemCount_other": "{{count}} ta mahsulot"
+    "itemCount_other": "{{count}} ta mahsulot",
+    "remove": "{{name}} olib tashlash",
+    "decrease": "{{name}} sonini kamaytirish",
+    "increase": "{{name}} sonini ko'paytirish",
+    "openWith_one": "Savatni ochish, {{count}} ta mahsulot",
+    "openWith_other": "Savatni ochish, {{count}} ta mahsulot",
+    "itemsRemoved": "Endi buyurtma qilib bo'lmaydi, savatdan olib tashlandi: {{names}}",
+    "pricesUpdated": "Savatdagi narxlar yangilandi.",
+    "removed": "{{name}} olib tashlandi",
+    "undo": "Qaytarish",
+    "addMore": "Yana qo'shish",
+    "somethingMissing": "Yoniga yana biror narsa?",
+    "addNote": "Buyurtmaga izoh qo'shish"
   },
   "orders": {
     "title": "Mening buyurtmalarim",
@@ -1324,7 +1331,13 @@
     "activeOrders": "Faol buyurtmalar",
     "pastOrders": "Oldingi buyurtmalar",
     "reorder": "Qayta buyurtma berish",
-    "adding": "Qo'shilmoqda..."
+    "number": "Buyurtma {{number}}",
+    "extras": "Xizmat haqi",
+    "discount": "Chegirma",
+    "loadFailed": "Buyurtmalaringiz yuklanmadi. Internet aloqasini tekshiring.",
+    "openTotal": "To'lanadigan jami",
+    "openTotalHint": "Faqat shu telefondan berilgan buyurtmalar.",
+    "reorderSkipped": "Hozir buyurtma qilib bo'lmaydi: {{names}}"
   },
   "waiter": {
     "call": "Ofitsiantni chaqirish",
@@ -1332,7 +1345,8 @@
     "callError": "Ofitsiantni chaqirib bo'lmadi",
     "noTable": "Ofitsiantni chaqirish uchun stol QR kodini skanerlang",
     "cooldown": "So'rovingiz yuborildi. Iltimos, kuting.",
-    "alreadyPending": "Sizda allaqachon kutilayotgan ofitsiant so'rovi bor"
+    "alreadyPending": "Sizda allaqachon kutilayotgan ofitsiant so'rovi bor",
+    "onTheWay": "Ofitsiant chaqirildi"
   },
   "bill": {
     "request": "Hisob so'rash",
@@ -1347,7 +1361,10 @@
     "requestSuccessCard": "Hisob so'raldi, ofitsiant terminal bilan keladi",
     "payByPoints": "Ballarim bilan",
     "payByPointsHint": "Ballaringiz hisobdan ayiriladi, qolganini to'laysiz",
-    "requestSuccessPoints": "Hisob so'raldi, ofitsiant ballaringizni ayiradi"
+    "requestSuccessPoints": "Hisob so'raldi, ofitsiant ballaringizni ayiradi",
+    "requested": "Hisob so'raldi",
+    "cooldown": "Hisob so'rovingiz yuborildi. Iltimos, kuting.",
+    "alreadyPending": "Hisob so'rovingiz allaqachon yuborilgan."
   },
   "payment": {
     "errors": {
@@ -1402,20 +1419,24 @@
     "pending": "Tasdiqlangan",
     "preparing": "Tayyorlanmoqda",
     "ready": "Tayyor",
-    "served": "Berildi"
+    "served": "Berildi",
+    "paid": "To'langan",
+    "cancelled": "Bekor qilingan",
+    "onTheWay": "Yo'lda",
+    "hint": {
+      "pendingApproval": "Xodim buyurtmangizni tez orada tasdiqlaydi.",
+      "pending": "Buyurtmangiz oshxonaga yuborildi.",
+      "preparing": "Oshxona buyurtmangizni tayyorlamoqda.",
+      "ready": "Buyurtmangiz tayyor.",
+      "onTheWay": "Kuryer buyurtmangizni olib kelmoqda.",
+      "cancelled": "Bu buyurtma hisobingizga qo'shilmagan. Savolingiz bo'lsa, xodimga murojaat qiling."
+    }
   },
   "tableSelection": {
     "title": "Stolingizni tanlang",
-    "description": "Iltimos, qaysi stolda o'tirganingizni tanlang",
+    "description": "Buyurtmani olib boradigan stolni bosing.",
     "searchPlaceholder": "Stol raqamini qidirish...",
-    "selectTable": "Stolni tanlash",
-    "tableNumber": "Stol",
-    "capacity": "Sig'im",
-    "available": "Bo'sh",
-    "occupied": "Band",
-    "noTablesAvailable": "Bo'sh stollar yo'q",
-    "selectDropdown": "Stolni tanlang...",
-    "cancel": "Bekor qilish"
+    "noTablesAvailable": "Stol topilmadi"
   },
   "loyalty": {
     "title": "Sadoqat va mukofotlar",
@@ -1659,5 +1680,49 @@
     "enabled": "Bildirishnomalar yoqildi",
     "denied": "Ruxsat berilmadi",
     "failed": "Bildirishnomani o'zgartirib bo'lmadi, qayta urinib ko'ring"
+  },
+  "dish": {
+    "info": "Taom haqida",
+    "open": "{{name}}, batafsil",
+    "add": "{{name}} qo'shish",
+    "kg": "kg",
+    "allergens": "Allergenlar",
+    "noAllergens": "Ro'yxatdagi 14 ta allergenning hech biri yo'q.",
+    "allergensUnknown": "Bu taom uchun allergen ma'lumoti kiritilmagan. Allergiyangiz bo'lsa, xodimdan so'rang.",
+    "unknownShort": "Allergen ma'lumoti yo'q, xodimdan so'rang",
+    "containsAlcohol": "Tarkibida alkogol bor",
+    "containsPork": "Tarkibida cho'chqa go'shti bor",
+    "kcal_one": "{{count}} kkal",
+    "kcal_other": "{{count}} kkal",
+    "tag": {
+      "VEGETARIAN": "Vegetarian",
+      "VEGAN": "Vegan",
+      "SPICY": "Achchiq"
+    },
+    "allergen": {
+      "GLUTEN": "Glyuten",
+      "MILK": "Sut",
+      "EGGS": "Tuxum",
+      "NUTS": "Yong'oq",
+      "PEANUTS": "Yer yong'oq",
+      "SESAME": "Kunjut",
+      "SOY": "Soya",
+      "FISH": "Baliq",
+      "CRUSTACEANS": "Qisqichbaqasimonlar",
+      "MOLLUSCS": "Mollyuskalar",
+      "CELERY": "Selderey",
+      "MUSTARD": "Xantal",
+      "SULPHITES": "Sulfitlar",
+      "LUPIN": "Lyupin"
+    }
+  },
+  "avoid": {
+    "title": "Nimani yemaysiz?",
+    "description": "Tanlaganlaringiz bor taomlar yashiriladi. Oshxonada allergen boshqa taomga tegishi mumkin, jiddiy allergiyangiz bo'lsa, albatta xodimga ayting.",
+    "clear": "Tozalash",
+    "show": "Menyuni ko'rsatish",
+    "active": "Tanlaganlaringiz bor taomlar yashirilgan.",
+    "alcohol": "Alkogol",
+    "pork": "Cho'chqa go'shti"
   }
 }

@@ -1,26 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  X,
-  MapPin,
-  Wifi,
-  Copy,
-  Check,
-  Trophy,
-  ChevronRight,
-  Globe,
-  ClipboardList,
-  UtensilsCrossed,
-  ShoppingCart,
-  User,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { WifiInfo, SocialMedia } from '../../pages/qr-menu/QRMenuLayout';
+import { ChevronRight, Trophy } from 'lucide-react';
+import type { WifiInfo, SocialMedia } from '../../pages/qr-menu/QRMenuLayout';
 import { buildQRMenuUrl } from '../../utils/subdomain';
-import { localeMap } from '../../i18n/localeMap';
-import { RTL_LANGUAGES } from '../../i18n/config';
+import BottomSheet from './BottomSheet';
+import WifiCard from './WifiCard';
 
 // Social media icons type
 interface IconProps {
@@ -52,19 +37,6 @@ const TikTokIcon: React.FC<IconProps> = ({ className, style }) => (
   </svg>
 );
 
-// Helper to normalize image URLs
-const normalizeImageUrl = (url: string | null | undefined): string | null => {
-  if (!url) return null;
-  const normalizedPath = url.replace(/\\/g, '/');
-  if (normalizedPath.startsWith('http://') || normalizedPath.startsWith('https://')) {
-    return normalizedPath;
-  }
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
-  const BASE_URL = API_URL.replace(/\/api$/, '');
-  const path = normalizedPath.startsWith('/') ? normalizedPath.substring(1) : normalizedPath;
-  return `${BASE_URL}/${path}`;
-};
-
 // Helper to build social media URL
 const buildSocialUrl = (platform: string, value: string): string => {
   if (value.startsWith('http://') || value.startsWith('https://')) {
@@ -95,19 +67,9 @@ interface MenuDrawerProps {
     wifi?: WifiInfo | null;
     socialMedia?: SocialMedia;
   };
-  table?: {
-    id: string;
-    number: string;
-  };
-  settings: {
-    primaryColor: string;
-    secondaryColor: string;
-    logoUrl?: string;
-  };
+  tableId?: string | null;
   sessionId: string | null;
   subdomain?: string;
-  onCallWaiter?: () => void;
-  isCallingWaiter?: boolean;
   /**
    * Mirrors the persisted QrMenuSettings.showRestaurantInfo toggle. When
    * the operator turns it OFF the public menu must hide the WiFi block
@@ -118,358 +80,80 @@ interface MenuDrawerProps {
   showRestaurantInfo?: boolean;
 }
 
+/** About the restaurant: Wi-Fi, rewards, social accounts, legal notice. */
 const MenuDrawer: React.FC<MenuDrawerProps> = ({
   isOpen,
   onClose,
   tenant,
-  table,
-  settings,
+  tableId,
   sessionId,
   subdomain,
-  onCallWaiter,
-  isCallingWaiter = false,
   showRestaurantInfo = true,
 }) => {
-  const { t, i18n } = useTranslation('common');
+  const { t } = useTranslation('common');
   const navigate = useNavigate();
-  const [passwordCopied, setPasswordCopied] = useState(false);
-  const isRTL = RTL_LANGUAGES.includes(i18n.language);
-
-  // Available languages with flags
-  const languages = [
-    { code: 'en', name: 'English', nativeName: 'English', flag: '🇺🇸' },
-    { code: 'tr', name: 'Turkish', nativeName: 'Türkçe', flag: '🇹🇷' },
-    { code: 'ru', name: 'Russian', nativeName: 'Русский', flag: '🇷🇺' },
-    { code: 'uz', name: 'Uzbek', nativeName: "O'zbek", flag: '🇺🇿' },
-    { code: 'ar', name: 'Arabic', nativeName: 'العربية', flag: '🇸🇦' },
-  ];
-
-  const handleCopyPassword = async () => {
-    if (tenant.wifi?.password) {
-      try {
-        await navigator.clipboard.writeText(tenant.wifi.password);
-        setPasswordCopied(true);
-        toast.success(t('qrMenu.passwordCopied', 'Password copied!'));
-        setTimeout(() => setPasswordCopied(false), 2000);
-      } catch {
-        toast.error(t('common.copyFailed', 'Failed to copy'));
-      }
-    }
-  };
-
-  const handleLanguageChange = (langCode: string) => {
-    i18n.changeLanguage(langCode);
-  };
-
-  const handleCallWaiterClick = () => {
-    if (onCallWaiter) {
-      onCallWaiter();
-      onClose();
-    }
-  };
-
-  const handleNavigateToCart = () => {
-    const url = buildQRMenuUrl('cart', {
-      subdomain,
-      tenantId: tenant.id,
-      tableId: table?.id || null,
-      sessionId,
-    });
-    navigate(url);
-    onClose();
-  };
-
-  const handleNavigateToOrders = () => {
-    if (sessionId) {
-      const url = buildQRMenuUrl('orders', {
-        subdomain,
-        tenantId: tenant.id,
-        tableId: table?.id || null,
-        sessionId,
-      });
-      navigate(url);
-      onClose();
-    }
-  };
-
-  const handleNavigateToLoyalty = () => {
-    if (sessionId) {
-      const url = buildQRMenuUrl('loyalty', {
-        subdomain,
-        tenantId: tenant.id,
-        tableId: table?.id || null,
-        sessionId,
-      });
-      navigate(url);
-      onClose();
-    }
-  };
 
   const socialLinks = [
-    { key: 'instagram', value: tenant.socialMedia?.instagram, Icon: InstagramIcon, color: '#E4405F' },
-    { key: 'facebook', value: tenant.socialMedia?.facebook, Icon: FacebookIcon, color: '#1877F2' },
-    { key: 'twitter', value: tenant.socialMedia?.twitter, Icon: TwitterIcon, color: '#000000' },
-    { key: 'tiktok', value: tenant.socialMedia?.tiktok, Icon: TikTokIcon, color: '#000000' },
-  ].filter(link => link.value);
+    { key: 'instagram', label: 'Instagram', value: tenant.socialMedia?.instagram, Icon: InstagramIcon },
+    { key: 'facebook', label: 'Facebook', value: tenant.socialMedia?.facebook, Icon: FacebookIcon },
+    { key: 'twitter', label: 'X', value: tenant.socialMedia?.twitter, Icon: TwitterIcon },
+    { key: 'tiktok', label: 'TikTok', value: tenant.socialMedia?.tiktok, Icon: TikTokIcon },
+  ].filter((link) => link.value);
+
+  const openRewards = () => {
+    onClose();
+    navigate(buildQRMenuUrl('loyalty', { subdomain, tenantId: tenant.id, tableId }));
+  };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/50 z-40"
-            onClick={onClose}
-          />
+    <BottomSheet isOpen={isOpen} onClose={onClose} title={tenant.name}>
+      <div className="space-y-5 px-5 pb-6">
+        {showRestaurantInfo && tenant.wifi?.ssid && <WifiCard wifi={tenant.wifi} />}
 
-          {/* Drawer */}
-          <motion.div
-            initial={{ x: isRTL ? '100%' : '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: isRTL ? '100%' : '-100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-            /* Anchored left unconditionally: index.css mirrors every
-               [dir="rtl"] .fixed.left-0 panel to the right edge. Branching on
-               isRTL here as well made the two flips cancel, so the Arabic
-               drawer opened on the LEFT. The x transform above is the slide
-               direction, not the anchor, so it does still branch on isRTL. */
-            className="fixed top-0 bottom-0 left-0 w-[85%] max-w-sm bg-white z-50 shadow-2xl overflow-y-auto"
+        {sessionId && (
+          <button
+            type="button"
+            onClick={openRewards}
+            className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-qr-soft px-4 py-3 text-start"
           >
-            {/* Header */}
-            <div
-              className="sticky top-0 z-10 px-5 py-4 flex items-center gap-3"
-              style={{
-                background: `linear-gradient(135deg, ${settings.primaryColor} 0%, ${settings.secondaryColor} 100%)`,
-              }}
-            >
-              <motion.button
-                onClick={onClose}
-                className="p-2 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
-                whileTap={{ scale: 0.9 }}
-              >
-                <X className="h-5 w-5 text-white" />
-              </motion.button>
+            <Trophy className="h-5 w-5 shrink-0 text-qr-accent" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{t('loyalty.rewards', 'Rewards')}</span>
+              <span className="block text-sm text-qr-muted">
+                {t('loyalty.viewRewards', 'View your rewards')}
+              </span>
+            </span>
+            <ChevronRight className="rtl-flip h-5 w-5 shrink-0 text-qr-muted" aria-hidden="true" />
+          </button>
+        )}
 
-              {normalizeImageUrl(settings.logoUrl) ? (
-                <img
-                  src={normalizeImageUrl(settings.logoUrl)!}
-                  alt={tenant.name}
-                  className="w-10 h-10 rounded-xl object-cover ring-2 ring-white/30"
-                />
-              ) : (
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center ring-2 ring-white/30"
-                  style={{ backgroundColor: settings.secondaryColor }}
+        {showRestaurantInfo && socialLinks.length > 0 && (
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">
+              {t('qrMenu.socialMedia', 'Social Media')}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {socialLinks.map(({ key, label, value, Icon }) => (
+                <a
+                  key={key}
+                  href={buildSocialUrl(key, value!)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-qr-line text-qr-ink"
                 >
-                  <UtensilsCrossed className="h-5 w-5 text-white" />
-                </div>
-              )}
-
-              <h1 className="text-white font-bold text-lg truncate flex-1">{tenant.name}</h1>
+                  <Icon className="h-5 w-5" />
+                </a>
+              ))}
             </div>
+          </div>
+        )}
 
-            {/* Content */}
-            <div className="p-5 space-y-4">
-              {/* Table Info */}
-              {table && (
-                <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl">
-                  <div
-                    className="p-2 rounded-xl"
-                    style={{ backgroundColor: `${settings.primaryColor}15` }}
-                  >
-                    <MapPin className="h-5 w-5" style={{ color: settings.primaryColor }} />
-                  </div>
-                  <div>
-                    <p className="text-sm text-slate-500">{t('qrMenu.tableLabel', 'Table')}</p>
-                    <p className="font-bold text-slate-900">#{table.number}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* WiFi */}
-              {showRestaurantInfo && tenant.wifi?.ssid && (
-                <div className="p-4 bg-slate-50 rounded-2xl">
-                  <div className="flex items-center gap-3 mb-3">
-                    <div
-                      className="p-2 rounded-xl"
-                      style={{ backgroundColor: `${settings.primaryColor}15` }}
-                    >
-                      <Wifi className="h-5 w-5" style={{ color: settings.primaryColor }} />
-                    </div>
-                    <h3 className="font-semibold text-slate-900">{t('qrMenu.wifi', 'WiFi')}</h3>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center py-2 px-3 bg-white rounded-xl">
-                      <span className="text-sm text-slate-500">{t('qrMenu.wifiNetwork', 'Network')}</span>
-                      <span className="font-semibold text-slate-900">{tenant.wifi.ssid}</span>
-                    </div>
-
-                    {tenant.wifi.password && (
-                      <motion.button
-                        onClick={handleCopyPassword}
-                        className="w-full flex justify-between items-center py-2 px-3 bg-white rounded-xl hover:bg-slate-100 transition-colors"
-                        whileTap={{ scale: 0.98 }}
-                      >
-                        <span className="text-sm text-slate-500">{t('qrMenu.wifiPassword', 'Password')}</span>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-slate-900 text-sm">{tenant.wifi.password}</span>
-                          {passwordCopied ? (
-                            <Check className="w-4 h-4 text-green-600" />
-                          ) : (
-                            <Copy className="w-4 h-4 text-slate-400" />
-                          )}
-                        </div>
-                      </motion.button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Call Waiter */}
-              {table && sessionId && onCallWaiter && (
-                <motion.button
-                  onClick={handleCallWaiterClick}
-                  disabled={isCallingWaiter}
-                  className="w-full p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl flex items-center justify-between group hover:from-blue-100 hover:to-indigo-100 transition-colors disabled:opacity-60"
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-blue-100">
-                      <User className="h-5 w-5 text-blue-600" />
-                    </div>
-                    <div className="text-left">
-                      <h3 className="font-semibold text-slate-900">{t('waiter.call', 'Call Waiter')}</h3>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-slate-600 transition-colors rtl-flip" />
-                </motion.button>
-              )}
-
-              {/* Rewards */}
-              {sessionId && (
-                <motion.button
-                  onClick={handleNavigateToLoyalty}
-                  className="w-full p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl flex items-center justify-between group hover:from-amber-100 hover:to-orange-100 transition-colors"
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-amber-100">
-                      <Trophy className="h-5 w-5 text-amber-600" />
-                    </div>
-                    <div className="text-left">
-                      <h3 className="font-semibold text-slate-900">{t('loyalty.rewards', 'Rewards')}</h3>
-                      <p className="text-sm text-slate-500">{t('loyalty.viewRewards', 'View your rewards')}</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-slate-600 transition-colors rtl-flip" />
-                </motion.button>
-              )}
-
-              {/* Social Media */}
-              {showRestaurantInfo && socialLinks.length > 0 && (
-                <div className="p-4 bg-slate-50 rounded-2xl">
-                  <h3 className="font-semibold text-slate-900 mb-3">{t('qrMenu.socialMedia', 'Social Media')}</h3>
-                  <div className="grid grid-cols-4 gap-3">
-                    {socialLinks.map(({ key, value, Icon, color }) => (
-                      <motion.a
-                        key={key}
-                        href={buildSocialUrl(key, value!)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center p-3 rounded-xl bg-white hover:scale-105 transition-transform"
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <Icon className="w-6 h-6" style={{ color }} />
-                      </motion.a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Language Selector */}
-              <div className="p-4 bg-slate-50 rounded-2xl">
-                <div className="flex items-center gap-3 mb-3">
-                  <div
-                    className="p-2 rounded-xl"
-                    style={{ backgroundColor: `${settings.primaryColor}15` }}
-                  >
-                    <Globe className="h-5 w-5" style={{ color: settings.primaryColor }} />
-                  </div>
-                  <span className="font-semibold text-slate-900">{t('common.language', 'Language')}</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  {languages.map((lang) => {
-                    const isSelected = i18n.language === lang.code;
-                    return (
-                      <motion.button
-                        key={lang.code}
-                        onClick={() => handleLanguageChange(lang.code)}
-                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                          isSelected
-                            ? 'text-white shadow-md'
-                            : 'bg-white text-slate-700 hover:bg-slate-100'
-                        }`}
-                        style={{
-                          backgroundColor: isSelected ? settings.primaryColor : undefined,
-                        }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <span className="text-lg">{lang.flag}</span>
-                        <span className="truncate">{lang.nativeName}</span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Cart Link */}
-              <motion.button
-                onClick={handleNavigateToCart}
-                className="w-full p-4 bg-slate-50 rounded-2xl flex items-center justify-between group hover:bg-slate-100 transition-colors"
-                whileTap={{ scale: 0.98 }}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="p-2 rounded-xl"
-                    style={{ backgroundColor: `${settings.primaryColor}15` }}
-                  >
-                    <ShoppingCart className="h-5 w-5" style={{ color: settings.primaryColor }} />
-                  </div>
-                  <span className="font-semibold text-slate-900">{t('cart.cart', 'Cart')}</span>
-                </div>
-                <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-slate-600 transition-colors rtl-flip" />
-              </motion.button>
-
-              {/* Orders Link */}
-              {sessionId && (
-                <motion.button
-                  onClick={handleNavigateToOrders}
-                  className="w-full p-4 bg-slate-50 rounded-2xl flex items-center justify-between group hover:bg-slate-100 transition-colors"
-                  whileTap={{ scale: 0.98 }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="p-2 rounded-xl"
-                      style={{ backgroundColor: `${settings.primaryColor}15` }}
-                    >
-                      <ClipboardList className="h-5 w-5" style={{ color: settings.primaryColor }} />
-                    </div>
-                    <span className="font-semibold text-slate-900">{t('orders.myOrders', 'My Orders')}</span>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-slate-600 transition-colors rtl-flip" />
-                </motion.button>
-              )}
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+        <p className="border-t border-qr-line pt-4 text-sm leading-6 text-qr-muted">
+          {t('qrMenu.legalNotice')}
+        </p>
+      </div>
+    </BottomSheet>
   );
 };
 

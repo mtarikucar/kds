@@ -1,6 +1,7 @@
 import QRCode from 'react-qr-code';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   Download,
   Search,
@@ -11,6 +12,15 @@ import {
   Check,
 } from 'lucide-react';
 import type { QrCodeData } from '../../types';
+import {
+  escapeHtml,
+  qrColor,
+  qrFileName,
+  qrPdf,
+  qrPng,
+  qrSvgMarkup,
+  saveFile,
+} from '../../features/qr-menu/qrImage';
 import Button from '../ui/Button';
 import {
   DropdownMenu,
@@ -25,7 +35,6 @@ interface QrCodeDisplayProps {
   compact?: boolean;
   settings?: {
     primaryColor?: string;
-    backgroundColor?: string;
   };
   /**
    * Operator-configured table-QR caption (QrMenuSettings.tableQRMessage).
@@ -41,17 +50,6 @@ type DownloadFormat = 'png' | 'svg' | 'pdf';
 // no longer matters because the export source is a vector SVG.
 const EXPORT_PX = 1200;
 
-// The table caption is operator-supplied free text that gets injected
-// into the raw print-window HTML; escape it so a promo string containing
-// `<`, `&` or quotes can't break (or inject into) the printed document.
-const escapeHtml = (value: string): string =>
-  value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
 const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: QrCodeDisplayProps) => {
   const { t } = useTranslation('common');
   const [copied, setCopied] = useState(false);
@@ -65,60 +63,45 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
   // ids up in the DOM — keep the suffixes in sync with that lookup.
   const elementId = compact ? `qr-${qrCode.id}-small` : `qr-${qrCode.id}-medium`;
 
-  const fileName = `${tenant?.name || 'restaurant'}-${qrCode.label}`.replace(/\s/g, '-');
+  const fileName = qrFileName(tenant?.name, qrCode.label);
+  const fgColor = qrColor(settings?.primaryColor);
 
-  const downloadQR = (format: DownloadFormat) => {
+  const downloadQR = async (format: DownloadFormat) => {
     const svg = document.getElementById(elementId);
     if (!svg) {
       console.warn(`QR element not found: ${elementId}`);
       return;
     }
+    const markup = qrSvgMarkup(svg);
 
-    const svgData = new XMLSerializer().serializeToString(svg);
-
-    if (format === 'svg') {
-      const blob = new Blob([svgData], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
-      const downloadLink = document.createElement('a');
-      downloadLink.download = `${fileName}.svg`;
-      downloadLink.href = url;
-      downloadLink.click();
-      URL.revokeObjectURL(url);
+    if (format === 'png') {
+      try {
+        saveFile(await qrPng(markup, EXPORT_PX), `${fileName}.png`);
+      } catch (error) {
+        console.error('QR PNG export failed:', error);
+        toast.error(t('messages.operationFailed'));
+      }
       return;
     }
 
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-
-    canvas.width = EXPORT_PX;
-    canvas.height = EXPORT_PX;
-
-    img.onload = () => {
-      ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      if (format === 'png') {
-        const pngFile = canvas.toDataURL('image/png');
-        const downloadLink = document.createElement('a');
-        downloadLink.download = `${fileName}.png`;
-        downloadLink.href = pngFile;
-        downloadLink.click();
-      } else {
-        canvas.toBlob((blob) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            window.open(url, '_blank');
-            URL.revokeObjectURL(url);
-          }
-        });
-      }
-    };
-
-    img.onerror = (e) => {
-      console.error('Failed to load SVG as image:', e);
-    };
-
-    img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+    try {
+      const blob =
+        format === 'svg'
+          ? new Blob([markup], { type: 'image/svg+xml' })
+          : await qrPdf(markup, {
+              title: tenant?.name ?? '',
+              label: qrCode.label,
+              caption: resolvedCaption,
+              notices: [t('qrDesigner.cardInfoNotice'), t('qrDesigner.cardStaffNotice')],
+            });
+      const url = URL.createObjectURL(blob);
+      saveFile(url, `${fileName}.${format}`);
+      // The browser reads the file after the click returns.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (error) {
+      console.error(`QR ${format} export failed:`, error);
+      toast.error(t('messages.operationFailed'));
+    }
   };
 
   const copyToClipboard = () => {
@@ -151,13 +134,13 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
       return;
     }
 
-    const svgData = new XMLSerializer().serializeToString(svg);
+    const svgData = qrSvgMarkup(svg);
 
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${tenant?.name} - ${qrCode.label}</title>
+          <title>${escapeHtml(`${tenant?.name ?? ''} - ${qrCode.label}`)}</title>
           <style>
             body {
               display: flex;
@@ -182,10 +165,14 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
         </head>
         <body>
           <div class="qr-container">
-            <h1>${tenant?.name}</h1>
+            <h1>${escapeHtml(tenant?.name ?? '')}</h1>
             ${svgData}
-            <p>${qrCode.label}</p>
+            <p>${escapeHtml(qrCode.label)}</p>
             <p style="font-size: 14px;">${escapeHtml(resolvedCaption)}</p>
+            <p style="font-size: 11px;">
+              ${escapeHtml(t('qrDesigner.cardInfoNotice'))}<br />
+              ${escapeHtml(t('qrDesigner.cardStaffNotice'))}
+            </p>
           </div>
         </body>
       </html>
@@ -226,19 +213,19 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
   if (compact) {
     return (
       <div className="group bg-white border border-slate-200/70 rounded-2xl shadow-sm hover:shadow-md hover:border-primary-200 transition-all p-4 flex flex-col items-center">
-        <div className="relative bg-white p-3 rounded-xl border border-slate-100 ring-1 ring-slate-100 mb-3">
+        <div className="relative bg-white p-4 rounded-xl border border-slate-100 ring-1 ring-slate-100 mb-3">
           <QRCode
             id={elementId}
             value={qrCode.url}
             size={120}
             level="H"
-            fgColor={settings?.primaryColor || '#000000'}
-            bgColor={settings?.backgroundColor || '#FFFFFF'}
+            fgColor={fgColor}
+            bgColor="#FFFFFF"
           />
         </div>
         <p className="font-semibold text-sm text-slate-900 text-center mb-3">{qrCode.label}</p>
         <div className="flex gap-2 w-full">
-          <IconAction onClick={() => downloadQR('png')} label={t('qr.downloadQrCode')}>
+          <IconAction onClick={() => void downloadQR('png')} label={t('qr.downloadQrCode')}>
             <Download className="h-4 w-4" />
           </IconAction>
           <IconAction onClick={openPreview} label={t('qr.previewMenu')}>
@@ -256,14 +243,14 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
   // does with it — download (print quality), print, preview.
   return (
     <div className="flex flex-col items-center">
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 ring-1 ring-slate-100 shadow-sm">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 ring-1 ring-slate-100 shadow-sm">
         <QRCode
           id={elementId}
           value={qrCode.url}
           size={208}
           level="H"
-          fgColor={settings?.primaryColor || '#000000'}
-          bgColor={settings?.backgroundColor || '#FFFFFF'}
+          fgColor={fgColor}
+          bgColor="#FFFFFF"
         />
       </div>
 
@@ -299,7 +286,7 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-full min-w-[12rem]">
             {(['png', 'svg', 'pdf'] as const).map((format) => (
-              <DropdownMenuItem key={format} onClick={() => downloadQR(format)}>
+              <DropdownMenuItem key={format} onClick={() => void downloadQR(format)}>
                 {t('qr.downloadAs', { format: format.toUpperCase() })}
               </DropdownMenuItem>
             ))}

@@ -83,12 +83,14 @@ vi.mock("./QRMenuLayout", () => ({
   ),
 }));
 vi.mock("../../components/qr-menu/CartContent", () => ({
-  default: ({ onSubmitOrder, onSpecialNotesChange }: any) => (
+  default: ({ onSubmitOrder, onSpecialNotesChange, notice, children }: any) => (
     <div>
       <button onClick={() => onSpecialNotesChange("less salt please")}>
         type-notes
       </button>
       <button onClick={onSubmitOrder}>submit</button>
+      {children}
+      {notice}
     </div>
   ),
 }));
@@ -121,6 +123,7 @@ beforeEach(() => {
     tenant: { id: "t-1", currency: "TRY" },
     enableCustomerOrdering: true,
     enableTablelessMode: true,
+    categories: [],
   };
 });
 
@@ -328,5 +331,35 @@ describe("CartPage — location gate", () => {
     const [, body] = post.mock.calls[0] as [string, any];
     expect(body.latitude).toBe(0);
     expect(body.longitude).toBe(0);
+  });
+});
+
+describe("CartPage — when the restaurant checks the location", () => {
+  it("does not ask a guest whose restaurant has no location on file", async () => {
+    geo = { latitude: null, longitude: null, loading: false };
+    menuFixture.requiresLocation = false;
+    post.mockResolvedValue({ data: {} });
+    await loadAndSubmit();
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
+
+  it("offers no way around it when the server would refuse the order", async () => {
+    geo = { latitude: null, longitude: null, loading: false };
+    getCurrentPosition.mockResolvedValue(null);
+    menuFixture.requiresLocation = true;
+    await loadAndSubmit();
+    expect(await screen.findByText("cart.location.needed")).toBeInTheDocument();
+    expect(screen.queryByText("cart.location.orderAnyway")).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("asks for the table when the QR names one that no longer exists", async () => {
+    tableIdParam = "gone";
+    menuFixture.table = null;
+    menuFixture.enableTablelessMode = false;
+    await loadAndSubmit();
+    expect(await screen.findByTestId("table-modal")).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
   });
 });

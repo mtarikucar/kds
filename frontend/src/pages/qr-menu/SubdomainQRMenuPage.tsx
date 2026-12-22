@@ -4,10 +4,9 @@ import QRMenuContent from '../../components/qr-menu/QRMenuContent';
 
 interface SubdomainQRMenuPageProps {
   subdomain: string;
-  searchQuery?: string;
 }
 
-const SubdomainQRMenuPage: React.FC<SubdomainQRMenuPageProps> = ({ subdomain, searchQuery = '' }) => {
+const SubdomainQRMenuPage: React.FC<SubdomainQRMenuPageProps> = ({ subdomain }) => {
   const [menuData, setMenuData] = useState<MenuData | null>(null);
 
   return (
@@ -19,7 +18,6 @@ const SubdomainQRMenuPage: React.FC<SubdomainQRMenuPageProps> = ({ subdomain, se
           tenant={menuData.tenant}
           enableCustomerOrdering={menuData.enableCustomerOrdering}
           collections={menuData.collections}
-          searchQuery={searchQuery}
         />
       )}
     </QRMenuLayout>

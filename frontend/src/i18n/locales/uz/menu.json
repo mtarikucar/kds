@@ -387,5 +387,14 @@
     "autoHint": "Mahsulot va kategoriya nomlarini QR menyu tillariga (ingliz, rus, o'zbek, arab) avtomatik tarjima qiladi. Qo'lda yozgan tarjimalaringiz o'zgarmaydi.",
     "autoDone": "Tarjima qilindi: {{products}} mahsulot, {{categories}} kategoriya",
     "autoFailed": "Menyuni tarjima qilib bo'lmadi, birozdan so'ng qayta urinib ko'ring."
+  },
+  "guestInfo": {
+    "title": "Allergen, alkogol va kaloriya",
+    "allergensHint": "Mijoz buni QR menyuda ko'radi.",
+    "allergensMissing": "Hali kiritilmagan. Menyuda \"xodimdan so'rang\" deb yoziladi.",
+    "noAllergens": "Allergen yo'q",
+    "mustDeclare": "Bildirish shart",
+    "diet": "Ovqatlanish",
+    "calories": "Energiya (kkal, porsiya)"
   }
 }

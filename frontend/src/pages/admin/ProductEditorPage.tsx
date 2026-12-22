@@ -25,6 +25,11 @@ import { useAssignModifiersToProduct } from "../../features/modifiers/modifiersA
 import { ProductModifierSelector } from "../../components/modifiers";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
+import GuestInfoFields, {
+  EMPTY_GUEST_INFO,
+  guestInfoOf,
+  type GuestInfo,
+} from "../../components/product/GuestInfoFields";
 import ProductImageField from "../../components/product/ProductImageField";
 import Product3dPanel from "../../components/product/Product3dPanel";
 import ProductMediaPanel from "../../components/product/ProductMediaPanel";
@@ -152,6 +157,7 @@ export default function ProductEditorPage({
 
   const [product, setProduct] = useState<Product | null>(null);
   const [translations, setTranslations] = useState<MenuTextTranslations>(null);
+  const [guestInfo, setGuestInfo] = useState<GuestInfo>(EMPTY_GUEST_INFO);
   const [productImages, setProductImages] = useState<ProductImage[]>([]);
   const [selectedModifierGroupIds, setSelectedModifierGroupIds] = useState<
     string[]
@@ -210,6 +216,7 @@ export default function ProductEditorPage({
         : [],
     );
     setTranslations(fetchedProduct.translations ?? null);
+    setGuestInfo(guestInfoOf(fetchedProduct));
     productForm.reset({
       name: fetchedProduct.name,
       description: fetchedProduct.description || "",
@@ -268,6 +275,7 @@ export default function ProductEditorPage({
     return {
       ...rest,
       ...stockPatch,
+      ...guestInfo,
       price: Number(data.price),
       taxRate: data.taxRate != null ? Number(data.taxRate) : defaultTaxRate,
       imageIds: productImages.map((img) => img.id),
@@ -552,6 +560,11 @@ export default function ProductEditorPage({
                   />
                 </div>
               </div>
+            </Section>
+
+            {/* Yasal bilgilendirme: alerjen, alkol, domuz, kalori */}
+            <Section title={t("guestInfo.title")}>
+              <GuestInfoFields value={guestInfo} onChange={setGuestInfo} />
             </Section>
           </div>
 

@@ -1000,13 +1000,6 @@
     "liveQRCodePreview": "Canlı QR kod önizlemesi",
     "updatesAutomatically": "Otomatik güncellenir",
     "menuPreview": "Menü Önizleme",
-    "mobile": "Mobil",
-    "tablet": "Tablet",
-    "livePreview": "Canlı Önizleme",
-    "restaurantLogo": "Restoran Logosu",
-    "restaurantName": "Restoran Adı",
-    "all": "Tümü",
-    "liveMenuPreview": "Canlı menü önizlemesi",
     "updatesAutomaticallyWithChanges": "Yaptığınız değişikliklerle otomatik güncellenir",
     "currentColors": "Geçerli Renkler",
     "primary": "Ana Renk",
@@ -1046,31 +1039,15 @@
       }
     },
     "logoPreview": "Logo önizleme",
-    "sampleCategories": {
-      "appetizers": "Başlangıçlar",
-      "mainCourses": "Ana Yemekler",
-      "desserts": "Tatlılar"
-    },
-    "sampleProducts": {
-      "caesarSaladName": "Sezar Salatası",
-      "caesarSaladDesc": "Taze romana marul ve parmesan",
-      "bruschettaName": "Bruschetta",
-      "bruschettaDesc": "Domates ve fesleğenli kızarmış ekmek",
-      "grilledSalmonName": "Izgara Somon",
-      "grilledSalmonDesc": "Mevsim sebzeleriyle Atlantik somonu",
-      "ribeyeSteakName": "Ribeye Biftek",
-      "ribeyeSteakDesc": "Tereyağlı ot soslu dana biftek",
-      "tiramisuName": "Tiramisu",
-      "tiramisuDesc": "Klasik İtalyan kahveli tatlı",
-      "lavaCakeName": "Çikolatalı Sufle",
-      "lavaCakeDesc": "Sıcak, akışkan merkezli çikolatalı kek"
-    },
     "invalidFileType": "Lütfen bir görsel dosyası yükleyin.",
     "logoTooLarge": "Logo dosyası çok büyük. En fazla 5 MB olabilir.",
     "logoUploaded": "Logo başarıyla yüklendi",
     "logoUploadFailed": "Logo yüklenemedi",
     "maxFileSize": "En büyük dosya boyutu: 5 MB",
-    "uploadingLogo": "Yükleniyor..."
+    "uploadingLogo": "Yükleniyor...",
+    "qrReadableHint": "Telefon okuyabilsin diye zemin hep beyazdır. Ana renk çok açıksa kod siyah basılır.",
+    "cardInfoNotice": "İçindekiler, alerjen ve kalori bilgisine bu karekodla ulaşabilirsiniz.",
+    "cardStaffNotice": "Dilerseniz personelimiz bu bilgiyi basılı ya da sözlü olarak verir."
   },
   "pricing": {
     "title": "Fiyatlandırma",
@@ -1268,7 +1245,7 @@
     "selectOne": "Bir tane seçin",
     "selectUpTo": "En fazla {{max}} tane seçin",
     "selectMultiple": "Birden fazla seçin",
-    "specialInstructions": "Özel Talimatlar",
+    "specialInstructions": "Mutfağa not",
     "wifi": "WiFi",
     "wifiNetwork": "WiFi Ağı",
     "wifiPassword": "Şifre",
@@ -1286,7 +1263,26 @@
     "notesPlaceholder": "Örn. soğansız, ekstra sos...",
     "arView": "3D / AR ile gör",
     "ingredients": "İçindekiler",
-    "soldByWeight": "Bu ürün kilo ile satılıyor. Lütfen garsona sipariş verin."
+    "soldByWeight": "Bu ürün kilo ile satılıyor. Lütfen garsona sipariş verin.",
+    "tableN": "Masa {{number}}",
+    "legalNotice": "Fiyatlara KDV dahildir. Menüyü basılı ya da sözlü olarak da isteyebilirsiniz.",
+    "restaurantInfo": "Restoran bilgileri",
+    "navMenu": "Menü",
+    "navOrders": "Siparişlerim",
+    "navService": "Garson",
+    "navigation": "Menü gezinmesi",
+    "search": "Menüde ara",
+    "closeSearch": "Aramayı kapat",
+    "categories": "Kategoriler",
+    "emptyMenu": "Menü henüz hazır değil. Lütfen personele sorun.",
+    "loadFailed": "İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    "loadFailedTitle": "Menü açılamadı",
+    "retry": "Tekrar dene",
+    "unknownTable": "Bu karekodun masası artık kayıtlı değil. Menüye bakabilir, sipariş verirken masanızı seçebilirsiniz.",
+    "selectExactly_one": "{{count}} tane seçin",
+    "selectExactly_other": "{{count}} tane seçin",
+    "previousPhoto": "Önceki fotoğraf",
+    "nextPhoto": "Sonraki fotoğraf"
   },
   "qr": {
     "shareText": "Menümüze göz atın",
@@ -1316,20 +1312,31 @@
     "redirecting": "Sipariş takibine yönlendiriliyorsunuz...",
     "sessionExpired": "Oturum süresi doldu. Lütfen sayfayı yenileyin.",
     "orderSubmitted": "Sipariş başarıyla gönderildi!",
-    "specialNotes": "Özel Notlar",
-    "continueShopping": "Alışverişe Devam Et",
+    "specialNotes": "Sipariş notu",
+    "continueShopping": "Menüye dön",
     "viewCart": "Sepeti Görüntüle",
     "cart": "Sepet",
     "location": {
       "unavailable": "Konumunuz alınamadı. Bazı restoranlar yalnızca masada verilen siparişleri kabul eder.",
       "checking": "Konumunuz alınıyor...",
       "retry": "Konumu tekrar dene",
-      "orderAnyway": "Konumsuz sipariş ver"
+      "orderAnyway": "Konumsuz sipariş ver",
+      "needed": "Bu restoran yalnızca mekandan verilen siparişleri kabul ediyor. Sipariş verebilmek için telefonunuzda konum iznini açın."
     },
-    "swipeToDelete": "Silmek için sola kaydırın",
-    "dragToReorder": "Sıralamak için ürünleri sürükleyin",
     "itemCount_one": "{{count}} ürün",
-    "itemCount_other": "{{count}} ürün"
+    "itemCount_other": "{{count}} ürün",
+    "remove": "{{name}} ürününü çıkar",
+    "decrease": "{{name}} adedini azalt",
+    "increase": "{{name}} adedini artır",
+    "openWith_one": "Sepeti aç, {{count}} ürün",
+    "openWith_other": "Sepeti aç, {{count}} ürün",
+    "itemsRemoved": "Artık sipariş verilemediği için sepetten çıkarıldı: {{names}}",
+    "pricesUpdated": "Sepetinizdeki fiyatlar güncellendi.",
+    "removed": "{{name}} çıkarıldı",
+    "undo": "Geri al",
+    "addMore": "Ürün ekle",
+    "somethingMissing": "Yanına bir şey ister misiniz?",
+    "addNote": "Sipariş notu ekle"
   },
   "orders": {
     "title": "Siparişlerim",
@@ -1344,7 +1351,13 @@
     "activeOrders": "Aktif Siparişler",
     "pastOrders": "Geçmiş Siparişler",
     "reorder": "Tekrar sipariş ver",
-    "adding": "Ekleniyor..."
+    "number": "Sipariş {{number}}",
+    "extras": "Kuver ve servis",
+    "discount": "İndirim",
+    "loadFailed": "Siparişleriniz alınamadı. İnternet bağlantınızı kontrol edin.",
+    "openTotal": "Ödenecek toplam",
+    "openTotalHint": "Yalnızca bu telefondan verilen siparişler.",
+    "reorderSkipped": "Şu an sipariş verilemiyor: {{names}}"
   },
   "waiter": {
     "call": "Garson Çağır",
@@ -1352,7 +1365,8 @@
     "callError": "Garson çağırılamadı",
     "noTable": "Garson çağırmak için masa QR kodunu tarayın",
     "cooldown": "Garson çağrınız iletildi. Lütfen bekleyin.",
-    "alreadyPending": "Zaten bekleyen bir garson çağrınız var"
+    "alreadyPending": "Zaten bekleyen bir garson çağrınız var",
+    "onTheWay": "Garson çağrıldı"
   },
   "bill": {
     "request": "Hesap İste",
@@ -1367,7 +1381,10 @@
     "requestSuccessCard": "Hesap istendi, garson POS cihazıyla geliyor",
     "payByPoints": "Puanımla",
     "payByPointsHint": "Puanınız hesaptan düşülür, kalanını ödersiniz",
-    "requestSuccessPoints": "Hesap istendi, garson puanınızı hesaptan düşecek"
+    "requestSuccessPoints": "Hesap istendi, garson puanınızı hesaptan düşecek",
+    "requested": "Hesap istendi",
+    "cooldown": "Hesap isteğiniz iletildi. Lütfen bekleyin.",
+    "alreadyPending": "Hesap isteğiniz zaten iletildi."
   },
   "payment": {
     "errors": {
@@ -1422,20 +1439,24 @@
     "pending": "Onaylandı",
     "preparing": "Hazırlanıyor",
     "ready": "Hazır",
-    "served": "Servis Edildi"
+    "served": "Servis edildi",
+    "paid": "Ödendi",
+    "cancelled": "İptal edildi",
+    "onTheWay": "Yolda",
+    "hint": {
+      "pendingApproval": "Personel siparişinizi birazdan onaylayacak.",
+      "pending": "Siparişiniz mutfağa iletildi.",
+      "preparing": "Mutfak siparişinizi hazırlıyor.",
+      "ready": "Siparişiniz hazır.",
+      "onTheWay": "Kurye siparişinizi getiriyor.",
+      "cancelled": "Bu sipariş hesabınıza eklenmedi. Sorunuz varsa personele danışın."
+    }
   },
   "tableSelection": {
     "title": "Masanızı Seçin",
-    "description": "Lütfen oturduğunuz masayı seçin",
+    "description": "Siparişinizi getireceğimiz masaya dokunun.",
     "searchPlaceholder": "Masa numarası ara...",
-    "selectTable": "Masa Seç",
-    "tableNumber": "Masa",
-    "capacity": "Kapasite",
-    "available": "Müsait",
-    "occupied": "Dolu",
-    "noTablesAvailable": "Müsait masa yok",
-    "selectDropdown": "Bir masa seçin...",
-    "cancel": "İptal"
+    "noTablesAvailable": "Masa bulunamadı"
   },
   "loyalty": {
     "title": "Sadakat ve Ödüller",
@@ -1659,5 +1680,49 @@
     "enabled": "Bildirimler açıldı",
     "denied": "Bildirim izni verilmedi",
     "failed": "Bildirim ayarı yapılamadı, tekrar deneyin"
+  },
+  "dish": {
+    "info": "Ürün bilgisi",
+    "open": "{{name}}, ayrıntıları aç",
+    "add": "{{name}} ekle",
+    "kg": "kg",
+    "allergens": "Alerjenler",
+    "noAllergens": "Listedeki 14 alerjenden hiçbirini içermez.",
+    "allergensUnknown": "Bu ürün için alerjen bilgisi girilmemiş. Alerjiniz varsa lütfen personele sorun.",
+    "unknownShort": "Alerjen bilgisi yok, personele sorun",
+    "containsAlcohol": "Alkol içerir",
+    "containsPork": "Domuz ürünü içerir",
+    "kcal_one": "{{count}} kcal",
+    "kcal_other": "{{count}} kcal",
+    "tag": {
+      "VEGETARIAN": "Vejetaryen",
+      "VEGAN": "Vegan",
+      "SPICY": "Acı"
+    },
+    "allergen": {
+      "GLUTEN": "Gluten",
+      "MILK": "Süt",
+      "EGGS": "Yumurta",
+      "NUTS": "Sert kabuklu yemiş",
+      "PEANUTS": "Yer fıstığı",
+      "SESAME": "Susam",
+      "SOY": "Soya",
+      "FISH": "Balık",
+      "CRUSTACEANS": "Kabuklu deniz ürünü",
+      "MOLLUSCS": "Yumuşakça",
+      "CELERY": "Kereviz",
+      "MUSTARD": "Hardal",
+      "SULPHITES": "Sülfit",
+      "LUPIN": "Acı bakla"
+    }
+  },
+  "avoid": {
+    "title": "Neyi yemiyorsunuz?",
+    "description": "Seçtiklerinizi içeren ürünler menüden gizlenir. Mutfakta çapraz bulaşma olabilir, ciddi alerjiniz varsa mutlaka personele söyleyin.",
+    "clear": "Temizle",
+    "show": "Menüyü göster",
+    "active": "Seçtiklerinizi içeren ürünler gizli.",
+    "alcohol": "Alkol",
+    "pork": "Domuz ürünü"
   }
 }

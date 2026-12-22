@@ -39,6 +39,20 @@ export default {
           950: '#431407',
         },
 
+        // QR menu: the restaurant's own colours, set per menu by
+        // features/qr-menu/theme.ts
+        qr: {
+          primary: 'var(--qr-primary)',
+          'on-primary': 'var(--qr-on-primary)',
+          accent: 'var(--qr-accent)',
+          soft: 'var(--qr-soft)',
+          bg: 'var(--qr-bg)',
+          surface: 'var(--qr-surface)',
+          ink: 'var(--qr-ink)',
+          muted: 'var(--qr-muted)',
+          line: 'var(--qr-line)',
+        },
+
         // Secondary
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -158,6 +172,9 @@ export default {
       },
 
       keyframes: {
+        qrFadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+        qrSheetIn: { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } },
+        qrPop: { '0%': { transform: 'scale(1)' }, '40%': { transform: 'scale(1.06)' }, '100%': { transform: 'scale(1)' } },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -204,6 +221,9 @@ export default {
         },
       },
       animation: {
+        'qr-fade-in': 'qrFadeIn 180ms ease-out',
+        'qr-sheet-in': 'qrSheetIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'qr-pop': 'qrPop 260ms ease-out',
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         'fade-in': 'fadeIn 0.3s ease-out',

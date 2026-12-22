@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 /**
  * Specs for TableSelectionModal — review C5: the modal's fetch interpolates
@@ -20,6 +20,8 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+vi.mock('../../i18n/config', () => ({ default: { t: (k: string) => k } }));
+
 import TableSelectionModal from './TableSelectionModal';
 
 beforeEach(() => {
@@ -35,7 +37,6 @@ describe('TableSelectionModal — C5 tenant-scoped fetch', () => {
         onClose={vi.fn()}
         onSelectTable={vi.fn()}
         tenantId="tenant-42"
-        primaryColor="#111"
       />,
     );
 
@@ -45,19 +46,21 @@ describe('TableSelectionModal — C5 tenant-scoped fetch', () => {
     expect(url).not.toContain('undefined');
   });
 
-  it('renders the fetched tables', async () => {
+  it('picks an occupied table with one tap', async () => {
+    const onSelectTable = vi.fn();
     get.mockResolvedValue({
-      data: [{ id: 'tb-1', number: 'A1', capacity: 4, status: 'AVAILABLE' }],
+      data: [{ id: 'tb-1', number: 'A1', capacity: 4, status: 'OCCUPIED' }],
     });
     render(
       <TableSelectionModal
         isOpen
         onClose={vi.fn()}
-        onSelectTable={vi.fn()}
+        onSelectTable={onSelectTable}
         tenantId="tenant-42"
-        primaryColor="#111"
       />,
     );
-    await waitFor(() => expect(screen.getByText('A1')).toBeInTheDocument());
+    // One tap is the whole answer; an occupied table is the guest's own.
+    fireEvent.click(await screen.findByText('A1'));
+    expect(onSelectTable).toHaveBeenCalledWith('tb-1');
   });
 });

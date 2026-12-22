@@ -1,3 +1,4 @@
+import { detectSubdomain } from '../utils/subdomain';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
@@ -299,6 +300,10 @@ export const RTL_LANGUAGES = rtlLanguages;
 // All supported language codes (re-exported from localeMap)
 export const SUPPORTED_LANGUAGES = supportedLanguages;
 
+/** The page is a restaurant's own QR menu, not HummyTummy's site or panel. */
+const isGuestMenuLocation = (): boolean =>
+  /\/qr-menu(\/|$)/.test(window.location.pathname) || detectSubdomain().isSubdomainAccess;
+
 // Detect user's preferred language based on browser and location
 const getInitialLanguage = (): string => {
   // First check if user has manually selected a language before
@@ -341,6 +346,10 @@ const getInitialLanguage = (): string => {
       if (code.startsWith('ar')) return 'ar';
     }
   }
+
+  // A guest reading a restaurant's menu: a visitor whose phone speaks German
+  // or French is far better served by English than by Turkish.
+  if (isGuestMenuLocation()) return 'en';
 
   // HummyTummy sells in Turkey: anyone whose browser isn't Turkish, Russian,
   // Uzbek or Arabic (English, German, crawlers…) starts in Turkish and can

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardContent } from '../../ui/Card';
 import Input from '../../ui/Input';
+import { qrColor } from '../../../features/qr-menu/qrImage';
 import type { UpdateQrSettingsDto } from '../../../types';
 
 interface QrTabProps {
@@ -63,18 +64,19 @@ const QrTab = ({ formData, setFormData }: QrTabProps) => {
               <div className="text-center">
                 <div
                   className="w-16 h-16 rounded-lg border-2 border-slate-300 mb-1"
-                  style={{ backgroundColor: formData.primaryColor }}
+                  style={{ backgroundColor: qrColor(formData.primaryColor) }}
                 />
                 <p className="text-xs text-slate-600">{t('common:qrDesigner.qrPattern')}</p>
               </div>
               <div className="text-center">
                 <div
                   className="w-16 h-16 rounded-lg border-2 border-slate-300 mb-1"
-                  style={{ backgroundColor: formData.backgroundColor }}
+                  style={{ backgroundColor: '#FFFFFF' }}
                 />
                 <p className="text-xs text-slate-600">{t('common:qrDesigner.background')}</p>
               </div>
             </div>
+            <p className="mt-3 text-xs text-slate-500">{t('common:qrDesigner.qrReadableHint')}</p>
           </div>
         </div>
       </CardContent>

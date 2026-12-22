@@ -387,5 +387,14 @@
     "autoHint": "Ürün ve kategori adlarını QR menü dillerine (İngilizce, Rusça, Özbekçe, Arapça) otomatik çevirir. Elle yazdığınız çeviriler değişmez.",
     "autoDone": "Çeviri tamam: {{products}} ürün, {{categories}} kategori",
     "autoFailed": "Menü çevrilemedi, biraz sonra tekrar deneyin."
+  },
+  "guestInfo": {
+    "title": "Alerjen, alkol ve kalori",
+    "allergensHint": "Müşteri karekod menüde görür.",
+    "allergensMissing": "Henüz girilmedi. Menüde \"personele sorun\" yazar.",
+    "noAllergens": "Alerjen yok",
+    "mustDeclare": "Bildirilmesi zorunlu",
+    "diet": "Beslenme",
+    "calories": "Enerji (kcal, porsiyon)"
   }
 }

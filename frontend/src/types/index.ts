@@ -175,6 +175,14 @@ export interface Product {
   name: string;
   description: string | null;
   ingredients?: string | null; // customer-facing "içindekiler" (contents)
+  /** Codes from features/qr-menu/dishInfo. */
+  allergens?: string[];
+  /** The restaurant checked them: an empty list then means "none". */
+  allergensReviewed?: boolean;
+  containsAlcohol?: boolean;
+  containsPork?: boolean;
+  calories?: number | null; // kcal per portion
+  dietaryTags?: string[];
   // Name/description in other QR menu languages (en, ru, uz, ar, tr).
   translations?: MenuTextTranslations;
   price: number;
@@ -273,6 +281,12 @@ export interface CreateProductDto {
   name: string;
   description?: string;
   ingredients?: string; // customer-facing "içindekiler" (contents)
+  allergens?: string[];
+  allergensReviewed?: boolean;
+  containsAlcohol?: boolean;
+  containsPork?: boolean;
+  calories?: number | null;
+  dietaryTags?: string[];
   price: number;
   image?: string; // Legacy field
   imageIds?: string[]; // New multi-image support

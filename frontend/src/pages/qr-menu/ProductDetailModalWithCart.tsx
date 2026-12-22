@@ -1,16 +1,6 @@
-import { toast } from "sonner";
-import React, { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  X,
-  UtensilsCrossed,
-  Plus,
-  Minus,
-  ShoppingCart,
-  Check,
-  ChevronDown,
-} from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Check, X } from 'lucide-react';
 import {
   Product,
   ModifierGroup,
@@ -20,18 +10,20 @@ import {
   ComboGroup,
   ComboItem,
   ComboSelectionInput,
-} from "../../types";
-import { formatCurrency, cn } from "../../lib/utils";
-import { useCartStore } from "../../store/cartStore";
-import ProductImageGallery from "../../components/qr-menu/ProductImageGallery";
-import BottomSheet from "../../components/qr-menu/BottomSheet";
+} from '../../types';
+import { formatCurrency, cn } from '../../lib/utils';
+import { menuImageUrl } from '../../features/qr-menu/imageUrl';
+import { useCartStore } from '../../store/cartStore';
+import ProductImageGallery from '../../components/qr-menu/ProductImageGallery';
+import BottomSheet from '../../components/qr-menu/BottomSheet';
+import QuantityStepper from '../../components/qr-menu/QuantityStepper';
+import DishFacts from '../../components/qr-menu/DishFacts';
+import ModelViewerAR from '../../components/qr-menu/ModelViewerAR';
 
 interface ProductDetailModalWithCartProps {
   isOpen: boolean;
   onClose: () => void;
   product: Product | null;
-  primaryColor: string;
-  secondaryColor: string;
   showImages: boolean;
   showDescription: boolean;
   showPrices: boolean;
@@ -39,383 +31,468 @@ interface ProductDetailModalWithCartProps {
   currency?: string;
 }
 
+/** Server limit on one line's note (CreateCustomerOrderDto). */
+const NOTE_MAX = 500;
+
+/** How many picks the server insists on (same rule as its own gate). */
+const groupMinimum = (g: ModifierGroup) => {
+  const min = g.minSelections ?? 0;
+  return g.isRequired ? Math.max(1, min) : min;
+};
+
+const defaultCombo = (product: Product | null) =>
+  new Map(
+    (product?.comboGroups ?? []).map((g) => [
+      g.id,
+      g.items
+        .filter((i) => i.isDefault)
+        .map((i) => i.componentProductId)
+        .slice(0, g.maxSelect),
+    ]),
+  );
+
+/** One choice in a group: a full-width row with a radio or a checkbox. */
+const OptionRow: React.FC<{
+  single: boolean;
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  extra?: string;
+  onToggle: () => void;
+}> = ({ single, checked, disabled, label, extra, onToggle }) => (
+  <button
+    type="button"
+    role={single ? 'radio' : 'checkbox'}
+    aria-checked={checked}
+    disabled={disabled}
+    onClick={onToggle}
+    className="flex min-h-12 w-full items-center gap-3 py-2.5 text-start text-base disabled:opacity-40"
+  >
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex h-6 w-6 shrink-0 items-center justify-center border-2',
+        single ? 'rounded-full' : 'rounded-md',
+        checked ? 'border-qr-accent bg-qr-accent text-qr-surface' : 'border-qr-muted',
+      )}
+    >
+      {checked &&
+        (single ? (
+          <span className="h-2.5 w-2.5 rounded-full bg-qr-surface" />
+        ) : (
+          <Check className="h-4 w-4" strokeWidth={3} />
+        ))}
+    </span>
+    <span className={cn('min-w-0 flex-1', checked && 'font-semibold')}>
+      <bdi>{label}</bdi>
+    </span>
+    {extra && <bdi dir="ltr" className="shrink-0 tabular-nums text-qr-muted">
+        {extra}
+      </bdi>}
+  </button>
+);
+
 const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
   isOpen,
   onClose,
   product,
-  primaryColor,
-  secondaryColor,
   showImages,
   showDescription,
   showPrices,
   enableCustomerOrdering,
-  currency = "TRY",
+  currency = 'TRY',
 }) => {
-  const { t } = useTranslation("common");
+  const { t } = useTranslation('common');
   const addItem = useCartStore((state) => state.addItem);
 
   const [quantity, setQuantity] = useState(1);
-  const [notes, setNotes] = useState("");
-  const [selectedModifiers, setSelectedModifiers] = useState<
-    Map<string, CartModifier[]>
-  >(new Map());
-  // Combo slot picks: groupId → chosen componentProductId[]. Defaults are
-  // preselected on open.
-  const [comboSelections, setComboSelections] = useState<Map<string, string[]>>(
+  const [notes, setNotes] = useState('');
+  const [selectedModifiers, setSelectedModifiers] = useState<Map<string, CartModifier[]>>(
     new Map(),
   );
-  const [showSuccess, setShowSuccess] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  // Combo slot picks: groupId → chosen componentProductId[].
+  const [comboSelections, setComboSelections] = useState<Map<string, string[]>>(() =>
+    defaultCombo(product),
+  );
+  const [showMissing, setShowMissing] = useState(false);
+  const [showAR, setShowAR] = useState(false);
+  const groupRefs = useRef(new Map<string, HTMLElement>());
 
-  const isCombo = product?.productType === "COMBO";
-
+  // The dish name has scrolled out of the sheet.
+  const [titleEl, titleRef] = useState<HTMLElement | null>(null);
+  const [titleGone, setTitleGone] = useState(false);
   useEffect(() => {
-    if (isOpen && product) {
-      setQuantity(1);
-      setNotes("");
-      setSelectedModifiers(new Map());
-      setShowSuccess(false);
-      // Preselect combo defaults; expand required modifier + all combo groups.
-      const initialCombo = new Map<string, string[]>();
-      (product.comboGroups ?? []).forEach((g) => {
-        const defs = g.items
-          .filter((i) => i.isDefault)
-          .map((i) => i.componentProductId)
-          .slice(0, g.maxSelect);
-        initialCombo.set(g.id, defs);
-      });
-      setComboSelections(initialCombo);
-      const requiredGroups = new Set([
-        ...(product.modifierGroups
-          ?.filter((g) => g.isRequired || g.minSelections > 0)
-          .map((g) => g.id) || []),
-        ...(product.comboGroups ?? []).map((g) => `combo:${g.id}`),
-      ]);
-      setExpandedGroups(requiredGroups);
-    }
-  }, [isOpen, product]);
+    setTitleGone(false);
+    if (!titleEl || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setTitleGone(!entry.isIntersecting && entry.boundingClientRect.top < window.innerHeight / 2),
+    );
+    observer.observe(titleEl);
+    return () => observer.disconnect();
+  }, [titleEl]);
+
+  const isCombo = product?.productType === 'COMBO';
+
+  // A fresh start per opening, NOT per product object: the menu refreshes
+  // itself in the background and must not wipe half-made choices.
+  const productId = product?.id;
+  useEffect(() => {
+    if (!isOpen) return;
+    setQuantity(1);
+    setNotes('');
+    setSelectedModifiers(new Map());
+    setComboSelections(defaultCombo(product));
+    setShowMissing(false);
+    setShowAR(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, productId]);
+
+  /** Groups still short of a choice, in the order they appear. */
+  const missing = useMemo(() => {
+    if (!product) return [];
+    const combo = isCombo
+      ? (product.comboGroups ?? []).filter((g) => {
+          const n = (comboSelections.get(g.id) ?? []).length;
+          return n < g.minSelect || n > g.maxSelect;
+        })
+      : [];
+    const mods = (product.modifierGroups ?? []).filter(
+      (g) => (selectedModifiers.get(g.id) ?? []).length < groupMinimum(g),
+    );
+    return [...combo, ...mods].map((g) => g.id);
+  }, [product, isCombo, comboSelections, selectedModifiers]);
 
   if (!product) return null;
-
-  const normalizeImageUrl = (url: string | null | undefined): string | null => {
-    if (!url) return null;
-    const normalizedPath = url.replace(/\\/g, "/");
-    if (
-      normalizedPath.startsWith("http://") ||
-      normalizedPath.startsWith("https://")
-    ) {
-      return normalizedPath;
-    }
-    const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-    const BASE_URL = API_URL.replace(/\/api$/, "");
-    const path = normalizedPath.startsWith("/")
-      ? normalizedPath.substring(1)
-      : normalizedPath;
-    return `${BASE_URL}/${path}`;
-  };
 
   const productImages = product.images?.length
     ? product.images.map((img) => ({ url: img.url, alt: product.name }))
     : product.image
       ? [{ url: product.image, alt: product.name }]
       : [];
+  const hasPhoto = showImages && productImages.length > 0;
+  const canOrder = enableCustomerOrdering && !product.soldByWeight;
 
-  const toggleGroupExpanded = (groupId: string) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) {
-        next.delete(groupId);
-      } else {
-        next.add(groupId);
-      }
-      return next;
-    });
-  };
-
-  const handleModifierToggle = (group: ModifierGroup, modifier: Modifier) => {
-    const newSelectedModifiers = new Map(selectedModifiers);
-    const groupModifiers = newSelectedModifiers.get(group.id) || [];
-    const existingIndex = groupModifiers.findIndex((m) => m.id === modifier.id);
-
+  const toggleModifier = (group: ModifierGroup, modifier: Modifier) => {
+    const current = selectedModifiers.get(group.id) ?? [];
+    const picked: CartModifier = {
+      id: modifier.id,
+      name: modifier.name,
+      displayName: modifier.displayName,
+      priceAdjustment: modifier.priceAdjustment,
+      quantity: 1,
+    };
+    const isOn = current.some((m) => m.id === modifier.id);
+    let next: CartModifier[];
     if (group.selectionType === SelectionType.SINGLE) {
-      if (existingIndex !== -1) {
-        newSelectedModifiers.set(group.id, []);
-      } else {
-        newSelectedModifiers.set(group.id, [
-          {
-            id: modifier.id,
-            name: modifier.name,
-            displayName: modifier.displayName,
-            priceAdjustment: modifier.priceAdjustment,
-            quantity: 1,
-          },
-        ]);
-      }
+      // A required single choice moves; it never empties.
+      next = isOn ? (groupMinimum(group) > 0 ? current : []) : [picked];
+    } else if (isOn) {
+      next = current.filter((m) => m.id !== modifier.id);
     } else {
-      if (existingIndex !== -1) {
-        const updated = groupModifiers.filter((m) => m.id !== modifier.id);
-        newSelectedModifiers.set(group.id, updated);
-      } else {
-        if (
-          group.maxSelections &&
-          groupModifiers.length >= group.maxSelections
-        ) {
-          return;
-        }
-        newSelectedModifiers.set(group.id, [
-          ...groupModifiers,
-          {
-            id: modifier.id,
-            name: modifier.name,
-            displayName: modifier.displayName,
-            priceAdjustment: modifier.priceAdjustment,
-            quantity: 1,
-          },
-        ]);
-      }
+      if (group.maxSelections && current.length >= group.maxSelections) return;
+      next = [...current, picked];
     }
-
-    setSelectedModifiers(newSelectedModifiers);
+    setSelectedModifiers(new Map(selectedModifiers).set(group.id, next));
   };
 
-  const isModifierSelected = (groupId: string, modifierId: string): boolean => {
-    const groupModifiers = selectedModifiers.get(groupId) || [];
-    return groupModifiers.some((m) => m.id === modifierId);
-  };
-
-  const getGroupSelectionCount = (groupId: string): number => {
-    return (selectedModifiers.get(groupId) || []).length;
-  };
-
-  // ── Combo slot selection ──────────────────────────────────────────────
-  const isComboSelected = (groupId: string, componentId: string): boolean =>
-    (comboSelections.get(groupId) || []).includes(componentId);
-
-  const handleComboToggle = (group: ComboGroup, item: ComboItem) => {
-    setComboSelections((prev) => {
-      const next = new Map(prev);
-      const cur = next.get(group.id) || [];
-      const selected = cur.includes(item.componentProductId);
-      if (group.maxSelect === 1) {
-        // Radio: always land on the tapped option (a required single slot
-        // never empties).
-        next.set(group.id, [item.componentProductId]);
-      } else if (selected) {
-        next.set(
-          group.id,
-          cur.filter((x) => x !== item.componentProductId),
-        );
-      } else if (cur.length < group.maxSelect) {
-        next.set(group.id, [...cur, item.componentProductId]);
-      }
-      return next;
-    });
+  const toggleCombo = (group: ComboGroup, item: ComboItem) => {
+    const current = comboSelections.get(group.id) ?? [];
+    const id = item.componentProductId;
+    const isOn = current.includes(id);
+    let next: string[];
+    if (group.maxSelect === 1) next = isOn && group.minSelect === 0 ? [] : [id];
+    else if (isOn) next = current.filter((x) => x !== id);
+    else if (current.length < group.maxSelect) next = [...current, id];
+    else return;
+    setComboSelections(new Map(comboSelections).set(group.id, next));
   };
 
   // Per-unit combo price = effective combo base + Σ chosen slot priceDelta*qty.
-  const comboUnitPrice = (): number => {
+  // Number(): prices are typed `number` but may arrive as Prisma-Decimal
+  // strings, and `total += "5"` concatenates.
+  const basePrice = (): number => {
     let total = Number(product.price);
+    if (!isCombo) return total;
     (product.comboGroups ?? []).forEach((g) => {
-      (comboSelections.get(g.id) || []).forEach((cid) => {
+      (comboSelections.get(g.id) ?? []).forEach((cid) => {
         const it = g.items.find((i) => i.componentProductId === cid);
         if (it) total += Number(it.priceDelta) * (it.quantity ?? 1);
       });
     });
     return total;
   };
+  const allModifiers = [...selectedModifiers.values()].flat();
+  const total =
+    (basePrice() +
+      allModifiers.reduce((sum, m) => sum + Number(m.priceAdjustment) * m.quantity, 0)) *
+    quantity;
 
-  const canAddToCart = (): boolean => {
-    // Combo slots must each satisfy their min/max before adding.
-    if (isCombo) {
-      for (const g of product.comboGroups ?? []) {
-        const n = (comboSelections.get(g.id) || []).length;
-        if (n < g.minSelect || n > g.maxSelect) return false;
-      }
-    }
-    if (!product.modifierGroups) return true;
-
-    for (const group of product.modifierGroups) {
-      // Mirror the server-side gate (customer-orders.service /
-      // validateModifierSelections): a group is mandatory when isRequired
-      // OR minSelections > 0, and the effective minimum is max(1,
-      // minSelections) when required, else minSelections. The old check
-      // gated only on `isRequired`, so a group with minSelections > 0 but
-      // isRequired=false (or isRequired with minSelections=0) let the item
-      // into the cart — the same expand-attention logic above already
-      // treats it as required — only for the server to reject the WHOLE
-      // order at checkout with a confusing error. Enforce it here for
-      // immediate, per-group feedback.
-      const minSel = group.minSelections ?? 0;
-      if (group.isRequired || minSel > 0) {
-        const minRequired = group.isRequired ? Math.max(1, minSel) : minSel;
-        const groupModifiers = selectedModifiers.get(group.id) || [];
-        if (groupModifiers.length < minRequired) {
-          return false;
-        }
-      }
-    }
-    return true;
-  };
-
-  const calculateTotal = (): number => {
-    // Number() coercion: price/priceAdjustment are typed `number` but may
-    // arrive as Prisma-Decimal strings; `total += …` on a string CONCATENATES
-    // and corrupts the shown price. Same defence as cartStore.calculateItemTotal.
-    let total = isCombo ? comboUnitPrice() : Number(product.price);
-    selectedModifiers.forEach((modifiers) => {
-      modifiers.forEach((mod) => {
-        total += Number(mod.priceAdjustment) * mod.quantity;
-      });
-    });
-    return total * quantity;
-  };
-
-  const handleAddToCart = () => {
-    if (!canAddToCart()) return;
-    // Tartılı satış: weighed at the counter, not orderable from the phone.
-    if (product.soldByWeight) {
-      toast.info(t("qrMenu.soldByWeight"));
+  const handleAdd = () => {
+    if (missing.length > 0) {
+      // Say what is missing and take the guest there; a grey button says nothing.
+      setShowMissing(true);
+      const target = groupRefs.current.get(missing[0]);
+      target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      target?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
       return;
     }
 
-    const allModifiers: CartModifier[] = [];
-    selectedModifiers.forEach((modifiers) => {
-      allModifiers.push(...modifiers);
-    });
-
-    // For a combo, pass a product copy whose price already folds in the chosen
-    // slot deltas (so the cart's shared total math is correct) + the flat
-    // comboSelections list the backend expects.
+    // For a COMBO the selections array is passed EVEN WHEN EMPTY (Review C2):
+    // collapsing it to undefined made the server fall back to the combo
+    // defaults and CHARGE a deselected one. The product copy carries the price
+    // with the chosen slot deltas folded in, so the cart's math stays shared.
     let comboSel: ComboSelectionInput[] | undefined;
-    let productForCart = product;
     if (isCombo) {
-      comboSel = [];
-      (product.comboGroups ?? []).forEach((g) => {
-        (comboSelections.get(g.id) || []).forEach((cid) =>
-          comboSel!.push({ groupId: g.id, componentProductId: cid }),
-        );
-      });
-      productForCart = { ...product, price: comboUnitPrice() };
+      comboSel = (product.comboGroups ?? []).flatMap((g) =>
+        (comboSelections.get(g.id) ?? []).map((componentProductId) => ({
+          groupId: g.id,
+          componentProductId,
+        })),
+      );
     }
-
-    // Review C2: for a COMBO the selections array is passed EVEN WHEN EMPTY.
-    // Collapsing an emptied optional group (or an all-empty pick) to
-    // undefined made the server fall back to the combo defaults and CHARGE
-    // the deselected default — shown price ≠ charged price. An explicit
-    // (possibly empty) array tells the server "these are ALL my picks".
     addItem(
-      productForCart,
+      isCombo ? { ...product, price: basePrice() } : product,
       quantity,
       allModifiers,
-      notes || undefined,
+      notes.trim() || undefined,
       comboSel,
     );
-
-    setShowSuccess(true);
-    setTimeout(() => {
-      setShowSuccess(false);
-      setTimeout(() => {
-        onClose();
-      }, 300);
-    }, 1200);
+    onClose();
   };
 
-  return (
-    <BottomSheet isOpen={isOpen} onClose={onClose}>
-      {/* Product Image. max-h caps the 4:3 hero: on a short landscape window
-          the photo alone was taller than the sheet, so the name, the options
-          and the add-to-cart CTA were all below the fold. */}
-      {showImages && (
-        <div className="relative w-full aspect-[4/3] max-h-[45vh] bg-gradient-to-br from-slate-100 to-slate-200">
-          {productImages.length > 0 ? (
-            <ProductImageGallery
-              images={productImages}
-              className="h-full"
-              showThumbnails={productImages.length > 1}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <UtensilsCrossed className="h-16 w-16 text-slate-300" />
-            </div>
-          )}
+  const signed = (amount: number | string | null | undefined) => {
+    const n = Number(amount ?? 0);
+    if (!n || !showPrices) return undefined;
+    return `${n > 0 ? '+' : '−'}${formatCurrency(Math.abs(n), currency)}`;
+  };
 
-          {/* Close Button */}
-          <motion.button
-            onClick={onClose}
-            className="absolute top-4 right-4 rtl:right-auto rtl:left-4 z-10 p-2 rounded-full bg-white/90 hover:bg-white shadow-lg transition-all"
-            whileTap={{ scale: 0.9 }}
-          >
-            <X className="h-5 w-5 text-slate-600" />
-          </motion.button>
+  const groupHint = (min: number, max: number | undefined) => {
+    if (max === 1) return t('qrMenu.selectOne', 'Select one');
+    if (max && min === max) return t('qrMenu.selectExactly', { count: max });
+    if (max) return t('qrMenu.selectUpTo', { max });
+    return t('qrMenu.selectMultiple', 'Select multiple');
+  };
+
+  const renderGroup = (
+    id: string,
+    name: string,
+    min: number,
+    max: number | undefined,
+    rows: React.ReactNode,
+  ) => {
+    const isMissing = missing.includes(id);
+    const flagged = showMissing && isMissing;
+    return (
+      <section
+        key={id}
+        ref={(el) => {
+          if (el) groupRefs.current.set(id, el);
+          else groupRefs.current.delete(id);
+        }}
+        role={max === 1 ? 'radiogroup' : 'group'}
+        aria-label={name}
+        className={cn(
+          'rounded-xl border px-4 pb-1 pt-3',
+          flagged ? 'border-2 border-qr-ink' : 'border-qr-line',
+        )}
+      >
+        <div className="flex items-start justify-between gap-3 pb-1">
+          <div className="min-w-0">
+            <h3 className="text-base font-bold">
+              <bdi>{name}</bdi>
+            </h3>
+            <p className={cn('text-sm', flagged ? 'font-semibold text-qr-ink' : 'text-qr-muted')}>
+              {groupHint(min, max)}
+            </p>
+          </div>
+          {min > 0 &&
+            (isMissing ? (
+              <span className="shrink-0 rounded-full bg-qr-ink px-2.5 py-1 text-[13px] font-semibold text-qr-surface">
+                {t('qrMenu.required', 'Required')}
+              </span>
+            ) : (
+              <Check className="h-5 w-5 shrink-0 text-qr-accent" aria-hidden="true" />
+            ))}
+        </div>
+        <div className="divide-y divide-qr-line">{rows}</div>
+      </section>
+    );
+  };
+
+  const footer = canOrder ? (
+    <div>
+      {showMissing && missing.length > 0 && (
+        <p role="alert" className="pb-2 text-center text-[15px] font-semibold">
+          {t('qrMenu.requiredModifiers', 'Please select required options')}
+        </p>
+      )}
+      <div className="flex items-center gap-3">
+        <QuantityStepper
+          quantity={quantity}
+          onChange={setQuantity}
+          name={t('qrMenu.quantity', 'Quantity')}
+          className="shrink-0"
+        />
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="flex min-h-[3.25rem] min-w-0 flex-1 flex-wrap items-center justify-center gap-x-2 rounded-full bg-qr-primary px-4 py-1.5 text-base font-semibold leading-tight text-qr-on-primary active:scale-[0.99]"
+        >
+          <span>{t('qrMenu.addToCart', 'Add to Cart')}</span>
+          {showPrices && (
+            <span className="whitespace-nowrap tabular-nums">
+              {formatCurrency(total, currency)}
+            </span>
+          )}
+        </button>
+      </div>
+    </div>
+  ) : undefined;
+
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} label={product.name} footer={footer}>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={t('app.close', 'Close')}
+        className={cn(
+          'absolute end-3 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-qr-line bg-qr-surface text-qr-ink',
+          titleGone ? 'top-[30px] sm:top-1.5' : hasPhoto ? 'top-9 sm:top-3' : 'top-5 sm:top-3',
+        )}
+      >
+        <X className="h-5 w-5" aria-hidden="true" />
+      </button>
+
+      {/* Scrolled into the options: keep the dish named, and give the close
+          button ground of its own instead of the prices underneath it. */}
+      {titleGone && (
+        <p
+          aria-hidden="true"
+          className="absolute inset-x-0 top-6 z-10 flex h-14 items-center border-b border-qr-line bg-qr-surface pe-16 ps-5 text-lg font-bold sm:top-0"
+        >
+          <span className="truncate"><bdi>{product.name}</bdi></span>
+        </p>
+      )}
+
+      {hasPhoto && (
+        // max-h caps the photo: on a short landscape window it alone was
+        // taller than the sheet, so the name and the button fell off screen.
+        <div className="relative aspect-[4/3] max-h-[42vh] w-full bg-qr-soft">
+          <ProductImageGallery images={productImages} className="h-full" />
         </div>
       )}
 
-      {/* Content */}
-      <div className="p-5">
-        {/* Close button when no image */}
-        {!showImages && (
-          <motion.button
-            onClick={onClose}
-            className="absolute top-4 right-4 rtl:right-auto rtl:left-4 z-10 p-2 rounded-full bg-slate-100 hover:bg-slate-200 transition-colors"
-            whileTap={{ scale: 0.9 }}
-          >
-            <X className="h-5 w-5 text-slate-600" />
-          </motion.button>
-        )}
-
-        {/* Product Name & Price */}
-        <div className="mb-4">
-          <h2
-            className="text-xl font-bold leading-tight mb-2 pr-10 rtl:pr-0 rtl:pl-10"
-            style={{ color: secondaryColor }}
-          >
-            {product.name}
+      <div className="space-y-5 p-5">
+        <div>
+          <h2 ref={titleRef} className={cn('text-2xl font-bold leading-tight', !hasPhoto && 'pe-12')}>
+            <bdi>{product.name}</bdi>
           </h2>
-
           {showPrices && (
-            <div className="flex flex-wrap items-center gap-2">
+            <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold tabular-nums">
               {isCombo && (
-                <span className="text-sm font-medium text-slate-400">
-                  {t("qrMenu.startingFrom", "başlangıç")}
+                <span className="text-[15px] font-normal text-qr-muted">
+                  {t('qrMenu.startingFrom', 'from')}
                 </span>
               )}
-              <p className="text-2xl font-black" style={{ color: primaryColor }}>
+              <span>
                 {formatCurrency(product.price, currency)}
-              </p>
+                {product.soldByWeight && (
+                  <span className="text-base font-normal text-qr-muted"> / {t('dish.kg')}</span>
+                )}
+              </span>
               {product.campaignActive && product.listPrice != null && (
-                <>
-                  <span className="text-base font-medium text-slate-400 line-through">
-                    {formatCurrency(product.listPrice, currency)}
-                  </span>
-                  <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
-                    {product.campaignLabel || t("qrMenu.campaign", "Kampanya")}
-                  </span>
-                </>
+                <s className="text-base font-normal text-qr-muted">
+                  {formatCurrency(product.listPrice, currency)}
+                </s>
               )}
-            </div>
+              {product.campaignActive && (
+                <span className="rounded-full bg-qr-primary px-2.5 py-0.5 text-[13px] text-qr-on-primary">
+                  {product.campaignLabel || t('qrMenu.campaign', 'Campaign')}
+                </span>
+              )}
+            </p>
+          )}
+          {showDescription && product.description && (
+            <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-qr-muted">
+              <bdi>{product.description}</bdi>
+            </p>
           )}
         </div>
 
-        {/* Description */}
-        {showDescription && product.description && (
-          <p className="text-slate-600 text-sm leading-relaxed mb-5">
-            {product.description}
-          </p>
-        )}
+        {isCombo &&
+          product.comboGroups?.map((group) =>
+            renderGroup(
+              group.id,
+              group.displayName || group.name,
+              group.minSelect,
+              group.maxSelect,
+              group.items.map((item) => {
+                const picks = comboSelections.get(group.id) ?? [];
+                const checked = picks.includes(item.componentProductId);
+                return (
+                  <OptionRow
+                    key={item.id}
+                    single={group.maxSelect === 1}
+                    checked={checked}
+                    disabled={!checked && group.maxSelect > 1 && picks.length >= group.maxSelect}
+                    label={`${item.quantity > 1 ? `${item.quantity}× ` : ''}${item.name ?? ''}`}
+                    extra={signed(Number(item.priceDelta) * (item.quantity ?? 1))}
+                    onToggle={() => toggleCombo(group, item)}
+                  />
+                );
+              }),
+            ),
+          )}
 
-        {/* İçindekiler / ingredients */}
-        {product.ingredients && (
-          <div className="mb-5 rounded-lg bg-slate-50 p-3">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {t("qrMenu.ingredients", "İçindekiler")}
+        {product.modifierGroups?.map((group) => {
+          const single = group.selectionType === SelectionType.SINGLE;
+          const max = single ? 1 : group.maxSelections || undefined;
+          const picks = selectedModifiers.get(group.id) ?? [];
+          return renderGroup(
+            group.id,
+            group.displayName,
+            groupMinimum(group),
+            max,
+            group.modifiers.map((modifier) => {
+              const checked = picks.some((m) => m.id === modifier.id);
+              return (
+                <OptionRow
+                  key={modifier.id}
+                  single={single}
+                  checked={checked}
+                  disabled={!checked && !single && !!max && picks.length >= max}
+                  label={modifier.displayName}
+                  extra={signed(modifier.priceAdjustment)}
+                  onToggle={() => toggleModifier(group, modifier)}
+                />
+              );
+            }),
+          );
+        })}
+
+        <DishFacts product={product} />
+
+        {product.model3dUrl &&
+          (showAR ? (
+            <div className="relative h-80 overflow-hidden rounded-xl bg-qr-soft">
+              <ModelViewerAR
+                glbUrl={product.model3dUrl}
+                usdzUrl={product.model3dUsdzUrl}
+                poster={menuImageUrl(productImages[0]?.url)}
+                alt={product.name}
+              />
             </div>
-            <p className="text-sm leading-relaxed text-slate-700">
-              {product.ingredients}
-            </p>
-          </div>
-        )}
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowAR(true)}
+              className="h-12 w-full rounded-full border border-qr-line font-semibold text-qr-accent"
+            >
+              {t('qrMenu.arView')}
+            </button>
+          ))}
 
-        {/* İçindekiler videosu (fal.ai) — dish → ingredients transition */}
+        {/* İçindekiler videosu: the guest starts it; no surprise data or sound. */}
         {product.videoUrl && (
           <video
             src={product.videoUrl}
@@ -423,383 +500,34 @@ const ProductDetailModalWithCart: React.FC<ProductDetailModalWithCartProps> = ({
             playsInline
             loop
             muted
-            autoPlay
-            className="mb-5 w-full rounded-xl bg-black"
+            preload="none"
+            className="w-full rounded-xl bg-black"
           />
         )}
 
-        {/* Combo slots — one component per slot (radio) or up to maxSelect */}
-        {isCombo &&
-          product.comboGroups &&
-          product.comboGroups.length > 0 && (
-            <div className="mb-5 space-y-3">
-              {product.comboGroups.map((group) => {
-                const key = `combo:${group.id}`;
-                const isExpanded = expandedGroups.has(key);
-                const count = (comboSelections.get(group.id) || []).length;
-                const satisfied =
-                  count >= group.minSelect && count <= group.maxSelect;
-                return (
-                  <div
-                    key={group.id}
-                    className="border border-slate-200 rounded-2xl overflow-hidden"
-                  >
-                    <button
-                      onClick={() => toggleGroupExpanded(key)}
-                      className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 transition-colors"
-                    >
-                      <div className="text-left">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-slate-900">
-                            {group.displayName || group.name}
-                          </h3>
-                          {!satisfied && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-                              {t("qrMenu.required", "Zorunlu")}
-                            </span>
-                          )}
-                          {satisfied && count > 0 && (
-                            <Check
-                              className="h-4 w-4"
-                              style={{ color: primaryColor }}
-                            />
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {group.maxSelect === 1
-                            ? t("qrMenu.selectOne", "Birini seçin")
-                            : t("qrMenu.selectUpTo", `En çok ${group.maxSelect}`, {
-                                max: group.maxSelect,
-                              })}
-                        </p>
-                      </div>
-                      <motion.div
-                        animate={{ rotate: isExpanded ? 180 : 0 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <ChevronDown className="h-5 w-5 text-slate-400" />
-                      </motion.div>
-                    </button>
-
-                    <AnimatePresence>
-                      {isExpanded && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2 }}
-                          className="overflow-hidden"
-                        >
-                          <div className="p-4 pt-2 flex flex-wrap gap-2">
-                            {group.items.map((item) => {
-                              const selected = isComboSelected(
-                                group.id,
-                                item.componentProductId,
-                              );
-                              return (
-                                <motion.button
-                                  key={item.id}
-                                  onClick={() => handleComboToggle(group, item)}
-                                  className={cn(
-                                    "px-4 py-2 rounded-full text-sm font-medium transition-all border-2",
-                                    selected
-                                      ? "border-transparent text-white"
-                                      : "border-slate-200 text-slate-700 hover:border-slate-300 bg-white",
-                                  )}
-                                  style={{
-                                    backgroundColor: selected
-                                      ? primaryColor
-                                      : undefined,
-                                  }}
-                                  whileTap={{ scale: 0.95 }}
-                                >
-                                  <span className="flex items-center gap-2">
-                                    {selected && <Check className="h-3.5 w-3.5" />}
-                                    {item.quantity && item.quantity > 1
-                                      ? `${item.quantity}× `
-                                      : ""}
-                                    {item.name}
-                                    {Number(item.priceDelta) > 0 && (
-                                      <span
-                                        className={cn(
-                                          "text-xs",
-                                          selected
-                                            ? "text-white/80"
-                                            : "text-green-600",
-                                        )}
-                                      >
-                                        +
-                                        {formatCurrency(
-                                          Number(item.priceDelta),
-                                          currency,
-                                        )}
-                                      </span>
-                                    )}
-                                  </span>
-                                </motion.button>
-                              );
-                            })}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-        {/* Modifier Groups - Accordion Style */}
-        {product.modifierGroups && product.modifierGroups.length > 0 && (
-          <div className="space-y-3 mb-5">
-            {product.modifierGroups.map((group) => {
-              const isExpanded = expandedGroups.has(group.id);
-              const selectionCount = getGroupSelectionCount(group.id);
-
-              return (
-                <div
-                  key={group.id}
-                  className="border border-slate-200 rounded-2xl overflow-hidden"
-                >
-                  {/* Accordion Header */}
-                  <button
-                    onClick={() => toggleGroupExpanded(group.id)}
-                    className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 transition-colors"
-                  >
-                    <div className="text-left">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-semibold text-slate-900">
-                          {group.displayName}
-                        </h3>
-                        {group.isRequired && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-                            {t("qrMenu.required", "Required")}
-                          </span>
-                        )}
-                        {selectionCount > 0 && (
-                          <span
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white"
-                            style={{ backgroundColor: primaryColor }}
-                          >
-                            {selectionCount}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {group.selectionType === SelectionType.SINGLE
-                          ? t("qrMenu.selectOne", "Select one")
-                          : group.maxSelections
-                            ? t(
-                                "qrMenu.selectUpTo",
-                                `Select up to ${group.maxSelections}`,
-                                { max: group.maxSelections },
-                              )
-                            : t("qrMenu.selectMultiple", "Select multiple")}
-                      </p>
-                    </div>
-                    <motion.div
-                      animate={{ rotate: isExpanded ? 180 : 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <ChevronDown className="h-5 w-5 text-slate-400" />
-                    </motion.div>
-                  </button>
-
-                  {/* Accordion Content - Chips */}
-                  <AnimatePresence>
-                    {isExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="p-4 pt-2 flex flex-wrap gap-2">
-                          {group.modifiers.map((modifier) => {
-                            const selected = isModifierSelected(
-                              group.id,
-                              modifier.id,
-                            );
-                            return (
-                              <motion.button
-                                key={modifier.id}
-                                onClick={() =>
-                                  handleModifierToggle(group, modifier)
-                                }
-                                className={cn(
-                                  "px-4 py-2 rounded-full text-sm font-medium transition-all border-2",
-                                  selected
-                                    ? "border-transparent text-white"
-                                    : "border-slate-200 text-slate-700 hover:border-slate-300 bg-white",
-                                )}
-                                style={{
-                                  backgroundColor: selected
-                                    ? primaryColor
-                                    : undefined,
-                                }}
-                                whileTap={{ scale: 0.95 }}
-                              >
-                                <span className="flex items-center gap-2">
-                                  {selected && (
-                                    <Check className="h-3.5 w-3.5" />
-                                  )}
-                                  {modifier.displayName}
-                                  {modifier.priceAdjustment > 0 && (
-                                    <span
-                                      className={cn(
-                                        "text-xs",
-                                        selected
-                                          ? "text-white/80"
-                                          : "text-green-600",
-                                      )}
-                                    >
-                                      +
-                                      {formatCurrency(
-                                        modifier.priceAdjustment,
-                                        currency,
-                                      )}
-                                    </span>
-                                  )}
-                                </span>
-                              </motion.button>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Notes */}
-        {enableCustomerOrdering && (
-          <div className="mb-5">
-            <label className="block text-sm font-medium text-slate-700 mb-2">
-              {t("qrMenu.specialInstructions", "Special Instructions")}
+        {canOrder ? (
+          <div>
+            <label htmlFor="dish-note" className="text-sm font-semibold">
+              {t('qrMenu.specialInstructions', 'Special Instructions')}
             </label>
             <textarea
+              id="dish-note"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder={t(
-                "qrMenu.notesPlaceholder",
-                "E.g., No onions, extra sauce...",
-              )}
-              className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-opacity-50 focus:border-transparent resize-none text-sm transition-all"
-              style={{ "--tw-ring-color": primaryColor } as React.CSSProperties}
+              maxLength={NOTE_MAX}
+              placeholder={t('qrMenu.notesPlaceholder', 'E.g., No onions, extra sauce...')}
+              className="mt-1.5 w-full resize-none rounded-xl border border-qr-line bg-transparent px-4 py-3 text-base outline-none placeholder:text-qr-muted focus:border-qr-accent"
               rows={2}
             />
           </div>
+        ) : (
+          <p className="rounded-xl bg-qr-soft px-4 py-3 text-[15px] leading-6">
+            {product.soldByWeight
+              ? t('qrMenu.soldByWeight')
+              : t('qrMenu.viewOnlyMode', 'Menu viewing only - please order with staff assistance')}
+          </p>
         )}
       </div>
-
-      {/* Sticky Footer - Quantity + Add to Cart */}
-      {enableCustomerOrdering && (
-        <div
-          className="sticky bottom-0 bg-white border-t border-slate-100 p-4"
-          style={{
-            paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))",
-          }}
-        >
-          <div className="flex items-center gap-3">
-            {/* Quantity Stepper */}
-            <div className="flex items-center bg-slate-100 rounded-xl">
-              <motion.button
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                disabled={quantity <= 1}
-                className="p-3 disabled:opacity-40"
-                whileTap={{ scale: 0.9 }}
-              >
-                <Minus className="w-4 h-4 text-slate-600" />
-              </motion.button>
-              <span className="w-8 text-center font-bold text-slate-900">
-                {quantity}
-              </span>
-              <motion.button
-                onClick={() => setQuantity(quantity + 1)}
-                className="p-3"
-                whileTap={{ scale: 0.9 }}
-              >
-                <Plus className="w-4 h-4 text-slate-600" />
-              </motion.button>
-            </div>
-
-            {/* Add to Cart Button */}
-            <motion.button
-              onClick={handleAddToCart}
-              disabled={!canAddToCart() || showSuccess}
-              className={cn(
-                "flex-1 py-3.5 px-6 rounded-xl font-bold text-white transition-all duration-300 flex items-center justify-center gap-2",
-              )}
-              style={{
-                backgroundColor: showSuccess
-                  ? "#10b981"
-                  : canAddToCart()
-                    ? primaryColor
-                    : "#9ca3af",
-                boxShadow:
-                  canAddToCart() && !showSuccess
-                    ? `0 4px 15px ${primaryColor}40`
-                    : "none",
-              }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <AnimatePresence mode="wait">
-                {showSuccess ? (
-                  <motion.div
-                    key="success"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    className="flex items-center gap-2"
-                  >
-                    <Check className="w-5 h-5" />
-                    <span>{t("qrMenu.added", "Added!")}</span>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="add"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    className="flex items-center gap-2"
-                  >
-                    <ShoppingCart className="w-5 h-5" />
-                    <span>{t("qrMenu.addToCart", "Add")}</span>
-                    <span className="opacity-80">•</span>
-                    <span>{formatCurrency(calculateTotal(), currency)}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          </div>
-
-          {!canAddToCart() && (
-            <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-xs text-red-500 text-center mt-2"
-            >
-              {t("qrMenu.requiredModifiers", "Please select required options")}
-            </motion.p>
-          )}
-        </div>
-      )}
-
-      {/* View Only Mode Message */}
-      {!enableCustomerOrdering && (
-        <div className="p-4 bg-amber-50 border-t border-amber-100">
-          <p className="text-sm text-amber-700 text-center">
-            {t(
-              "qrMenu.viewOnlyMode",
-              "Menu viewing only - please order with staff assistance",
-            )}
-          </p>
-        </div>
-      )}
     </BottomSheet>
   );
 };

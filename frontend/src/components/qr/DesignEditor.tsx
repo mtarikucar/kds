@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import Button from '../ui/Button';
-import { Save, RotateCcw, Palette, Type, Layout, QrCode, Eye, Sparkles, ChevronDown, ChevronUp, UtensilsCrossed } from 'lucide-react';
+import { Save, RotateCcw, Palette, Type, Layout, QrCode, Eye, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import type { QrMenuSettings, UpdateQrSettingsDto } from '../../types';
 import QrCodeDisplay from './QrCodeDisplay';
+import MenuPreview from './MenuPreview';
+import { DEFAULT_MENU_COLORS } from '../../features/qr-menu/theme';
 import api from '../../lib/api';
 import { MAX_LOGO_SIZE, colorThemes, designTemplates } from './designEditor.constants';
 import TemplatesTab from './tabs/TemplatesTab';
@@ -24,6 +26,7 @@ interface DesignEditorProps {
 const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorProps) => {
   const { t } = useTranslation('common');
   const [formData, setFormData] = useState<UpdateQrSettingsDto>({
+    logoUrl: settings.logoUrl ?? undefined,
     primaryColor: settings.primaryColor,
     secondaryColor: settings.secondaryColor,
     backgroundColor: settings.backgroundColor,
@@ -40,12 +43,11 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
 
   const [showColorPicker, setShowColorPicker] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'templates' | 'colors' | 'typography' | 'layout' | 'qr'>('templates');
-  const [previewMode, setPreviewMode] = useState<'mobile' | 'tablet'>('mobile');
   const [isPreviewExpanded, setIsPreviewExpanded] = useState(true);
-  const [previewSelectedCategory, setPreviewSelectedCategory] = useState<string>('');
 
   useEffect(() => {
     setFormData({
+      logoUrl: settings.logoUrl ?? undefined,
       primaryColor: settings.primaryColor,
       secondaryColor: settings.secondaryColor,
       backgroundColor: settings.backgroundColor,
@@ -68,15 +70,14 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
 
   const handleReset = () => {
     setFormData({
-      primaryColor: '#3B82F6',
-      secondaryColor: '#1F2937',
-      backgroundColor: '#F9FAFB',
+      logoUrl: formData.logoUrl,
+      ...DEFAULT_MENU_COLORS,
       fontFamily: 'Inter',
       showRestaurantInfo: true,
       showPrices: true,
       showDescription: true,
       showImages: true,
-      layoutStyle: 'GRID',
+      layoutStyle: 'LIST',
       itemsPerRow: 2,
       enableTableQR: true,
       tableQRMessage: t('admin.scanToViewMenu'),
@@ -141,26 +142,6 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
       }
     }
   };
-
-  // Sample data for preview
-  const sampleCategories = [
-    { id: '1', name: t('common:qrDesigner.sampleCategories.appetizers') },
-    { id: '2', name: t('common:qrDesigner.sampleCategories.mainCourses') },
-    { id: '3', name: t('common:qrDesigner.sampleCategories.desserts') }
-  ];
-
-  const sampleProducts = [
-    { id: '1', name: t('common:qrDesigner.sampleProducts.caesarSaladName'), description: t('common:qrDesigner.sampleProducts.caesarSaladDesc'), price: 12.99, categoryId: '1', image: null },
-    { id: '2', name: t('common:qrDesigner.sampleProducts.bruschettaName'), description: t('common:qrDesigner.sampleProducts.bruschettaDesc'), price: 9.99, categoryId: '1', image: null },
-    { id: '3', name: t('common:qrDesigner.sampleProducts.grilledSalmonName'), description: t('common:qrDesigner.sampleProducts.grilledSalmonDesc'), price: 24.99, categoryId: '2', image: null },
-    { id: '4', name: t('common:qrDesigner.sampleProducts.ribeyeSteakName'), description: t('common:qrDesigner.sampleProducts.ribeyeSteakDesc'), price: 32.99, categoryId: '2', image: null },
-    { id: '5', name: t('common:qrDesigner.sampleProducts.tiramisuName'), description: t('common:qrDesigner.sampleProducts.tiramisuDesc'), price: 8.99, categoryId: '3', image: null },
-    { id: '6', name: t('common:qrDesigner.sampleProducts.lavaCakeName'), description: t('common:qrDesigner.sampleProducts.lavaCakeDesc'), price: 9.99, categoryId: '3', image: null }
-  ];
-
-  const filteredPreviewProducts = sampleProducts.filter(
-    product => !previewSelectedCategory || product.categoryId === previewSelectedCategory
-  );
 
   return (
     <div className="space-y-6">
@@ -282,10 +263,7 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
                       tenant={tenant}
                       compact
                       caption={formData.tableQRMessage}
-                      settings={{
-                        primaryColor: formData.primaryColor,
-                        backgroundColor: formData.backgroundColor
-                      }}
+                      settings={{ primaryColor: formData.primaryColor }}
                     />
                   </div>
                   <div className="text-center">
@@ -307,6 +285,8 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
                   <button
                     type="button"
                     onClick={() => setIsPreviewExpanded(!isPreviewExpanded)}
+                    aria-expanded={isPreviewExpanded}
+                    aria-label={t('common:qrDesigner.menuPreview')}
                     className="p-1 hover:bg-slate-100 rounded transition-colors"
                   >
                     {isPreviewExpanded ? (
@@ -319,218 +299,7 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
               </CardHeader>
               {isPreviewExpanded && (
                 <CardContent>
-                  <div className="space-y-3">
-                    {/* Device Mode Selector */}
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewMode('mobile')}
-                        className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                          previewMode === 'mobile'
-                            ? 'bg-primary-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        Mobile
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewMode('tablet')}
-                        className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                          previewMode === 'tablet'
-                            ? 'bg-primary-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        Tablet
-                      </button>
-                    </div>
-
-                    {/* Preview Container */}
-                    <div className="border-2 border-slate-300 rounded-lg overflow-hidden">
-                      <div
-                        className="text-xs text-center py-1"
-                        style={{ backgroundColor: formData.backgroundColor }}
-                      >
-                        <p className="text-slate-600">{t('common:qrDesigner.livePreview')}</p>
-                      </div>
-
-                      {/* Actual Menu Preview */}
-                      <div
-                        className="overflow-y-auto"
-                        style={{
-                          backgroundColor: formData.backgroundColor,
-                          fontFamily: formData.fontFamily,
-                          maxHeight: '500px'
-                        }}
-                      >
-                        {/* Header */}
-                        <div
-                          className="shadow-sm"
-                          style={{ backgroundColor: formData.primaryColor }}
-                        >
-                          <div className="px-3 py-4">
-                            {formData.showRestaurantInfo && (
-                              <div className="flex items-center gap-2 mb-3">
-                                {formData.logoUrl ? (
-                                  <img
-                                    src={formData.logoUrl}
-                                    alt={t('common:qrDesigner.restaurantLogo')}
-                                    className="h-8 w-8 rounded-full object-cover"
-                                  />
-                                ) : (
-                                  <div
-                                    className="h-8 w-8 rounded-full flex items-center justify-center"
-                                    style={{ backgroundColor: formData.secondaryColor }}
-                                  >
-                                    <UtensilsCrossed className="h-4 w-4 text-white" />
-                                  </div>
-                                )}
-                                <h1 className="text-base font-bold text-white">
-                                  {tenant?.name || t('common:qrDesigner.restaurantName')}
-                                </h1>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="px-3 py-3">
-                          {/* Categories */}
-                          <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
-                            <button
-                              type="button"
-                              onClick={() => setPreviewSelectedCategory('')}
-                              className="px-2.5 py-1 rounded-full whitespace-nowrap border text-xs transition-colors"
-                              style={{
-                                backgroundColor: !previewSelectedCategory ? formData.primaryColor : 'white',
-                                color: !previewSelectedCategory ? 'white' : formData.secondaryColor,
-                                borderColor: formData.primaryColor,
-                              }}
-                            >
-                              {t('common:qrDesigner.all')}
-                            </button>
-                            {sampleCategories.map((category) => (
-                              <button
-                                key={category.id}
-                                type="button"
-                                onClick={() => setPreviewSelectedCategory(category.id)}
-                                className="px-2.5 py-1 rounded-full whitespace-nowrap border text-xs transition-colors"
-                                style={{
-                                  backgroundColor: previewSelectedCategory === category.id ? formData.primaryColor : 'white',
-                                  color: previewSelectedCategory === category.id ? 'white' : formData.secondaryColor,
-                                  borderColor: formData.primaryColor,
-                                }}
-                              >
-                                {category.name}
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Products based on layout */}
-                          {formData.layoutStyle === 'LIST' && (
-                            <div className="space-y-2">
-                              {filteredPreviewProducts.map((product) => (
-                                <div key={product.id} className="bg-white rounded-lg shadow-sm overflow-hidden">
-                                  <div className="flex gap-2">
-                                    {formData.showImages && (
-                                      <div className="w-20 h-20 bg-slate-200 flex-shrink-0" />
-                                    )}
-                                    <div className="flex-1 p-2">
-                                      <h3
-                                        className="text-sm font-semibold"
-                                        style={{ color: formData.secondaryColor }}
-                                      >
-                                        {product.name}
-                                      </h3>
-                                      {formData.showDescription && (
-                                        <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
-                                          {product.description}
-                                        </p>
-                                      )}
-                                      {formData.showPrices && (
-                                        <p
-                                          className="text-sm font-bold mt-1"
-                                          style={{ color: formData.primaryColor }}
-                                        >
-                                          ${product.price.toFixed(2)}
-                                        </p>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {formData.layoutStyle === 'GRID' && (
-                            <div
-                              className="grid gap-2"
-                              style={{
-                                gridTemplateColumns: `repeat(${formData.itemsPerRow}, minmax(0, 1fr))`
-                              }}
-                            >
-                              {filteredPreviewProducts.map((product) => (
-                                <div key={product.id} className="bg-white rounded-lg shadow-sm overflow-hidden">
-                                  {formData.showImages && (
-                                    <div className="w-full h-20 bg-slate-200" />
-                                  )}
-                                  <div className="p-2">
-                                    <h3
-                                      className="text-xs font-semibold"
-                                      style={{ color: formData.secondaryColor }}
-                                    >
-                                      {product.name}
-                                    </h3>
-                                    {formData.showDescription && (
-                                      <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">
-                                        {product.description}
-                                      </p>
-                                    )}
-                                    {formData.showPrices && (
-                                      <p
-                                        className="text-xs font-bold mt-1"
-                                        style={{ color: formData.primaryColor }}
-                                      >
-                                        ${product.price.toFixed(2)}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {formData.layoutStyle === 'COMPACT' && (
-                            <div className="space-y-1">
-                              {filteredPreviewProducts.map((product) => (
-                                <div key={product.id} className="bg-white rounded shadow-sm p-2 flex justify-between items-center">
-                                  <h3
-                                    className="text-xs font-semibold"
-                                    style={{ color: formData.secondaryColor }}
-                                  >
-                                    {product.name}
-                                  </h3>
-                                  {formData.showPrices && (
-                                    <p
-                                      className="text-xs font-bold"
-                                      style={{ color: formData.primaryColor }}
-                                    >
-                                      ${product.price.toFixed(2)}
-                                    </p>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-center">
-                      <p className="text-xs text-slate-500">{t('common:qrDesigner.liveMenuPreview')}</p>
-                      <p className="text-xs text-slate-400">{t('common:qrDesigner.updatesAutomaticallyWithChanges')}</p>
-                    </div>
-                  </div>
+                  {tenant && <MenuPreview tenantId={tenant.id} settings={formData} />}
                 </CardContent>
               )}
             </Card>

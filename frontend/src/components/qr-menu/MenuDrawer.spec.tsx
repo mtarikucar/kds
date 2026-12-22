@@ -20,8 +20,6 @@ const tenant = {
   socialMedia: { instagram: 'acme', facebook: 'acme' },
 };
 
-const settings = { primaryColor: '#FF6B6B', secondaryColor: '#6366f1' };
-
 function renderDrawer(showRestaurantInfo?: boolean) {
   render(
     <MemoryRouter>
@@ -29,7 +27,6 @@ function renderDrawer(showRestaurantInfo?: boolean) {
         isOpen
         onClose={() => {}}
         tenant={tenant}
-        settings={settings}
         sessionId="sess-1"
         showRestaurantInfo={showRestaurantInfo}
       />
@@ -42,19 +39,19 @@ describe('MenuDrawer showRestaurantInfo gating', () => {
     renderDrawer(true);
     expect(screen.getByText('AcmeGuest')).toBeInTheDocument();
     expect(screen.getByText('hunter2')).toBeInTheDocument();
-    expect(screen.getByText('Follow Us')).toBeInTheDocument();
+    expect(screen.getByLabelText('Instagram')).toBeInTheDocument();
   });
 
   it('hides WiFi and social blocks when showRestaurantInfo is false', () => {
     renderDrawer(false);
     expect(screen.queryByText('AcmeGuest')).not.toBeInTheDocument();
     expect(screen.queryByText('hunter2')).not.toBeInTheDocument();
-    expect(screen.queryByText('Follow Us')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Instagram')).not.toBeInTheDocument();
   });
 
   it('defaults to showing the blocks when the prop is omitted (legacy callers)', () => {
     renderDrawer(undefined);
     expect(screen.getByText('AcmeGuest')).toBeInTheDocument();
-    expect(screen.getByText('Follow Us')).toBeInTheDocument();
+    expect(screen.getByLabelText('Instagram')).toBeInTheDocument();
   });
 });

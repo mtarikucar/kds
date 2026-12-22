@@ -1,37 +1,63 @@
-import { toast } from 'sonner';
-import WheelBanner from '../stampCard/WheelBanner';
-import CustomerInstallBanner from './CustomerInstallBanner';
-import { useCustomerAppInfo } from '../../features/customerApp/customerAppHead';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X } from 'lucide-react';
-import { Product, Category } from '../../types';
+import { Search, SearchX, ShieldAlert, X } from 'lucide-react';
+import type { Category, Product } from '../../types';
 import { cn } from '../../lib/utils';
 import ProductDetailModalWithCart from '../../pages/qr-menu/ProductDetailModalWithCart';
+import type { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
 import { useCartStore } from '../../store/cartStore';
-import { MenuSettings } from '../../pages/qr-menu/QRMenuLayout';
-import Skeleton from './ui/Skeleton';
-import ProductCard from './ProductCard';
-import CategoryBar from './CategoryBar';
+import { useCustomerAppInfo } from '../../features/customerApp/customerAppHead';
+import {
+  checkAvoid,
+  hasGuestInfo,
+  hasOptions,
+  matchesSearch,
+  needsChoices,
+  plainCartLine,
+  productImage,
+  type AvoidCode,
+} from '../../features/qr-menu/dishInfo';
+import { buildMenuTheme } from '../../features/qr-menu/theme';
+import WheelBanner from '../stampCard/WheelBanner';
+import CustomerInstallBanner from './CustomerInstallBanner';
+import AvoidSheet from './AvoidSheet';
+import CategoryTabs from './CategoryTabs';
+import ProductCard, { type CardLayout } from './ProductCard';
 
 /**
  * Column classes for the product grid.
  *
  * `itemsPerRow` is a MERCHANT setting, so it is honoured as the column count
- * at the NARROWEST width and scaled up from there — it is a floor, not a cap.
- * Pinning the merchant's phone-sized choice at every width meant a 1440px
- * desktop rendered the same two columns as a 320px phone (688px-wide cards,
- * fewer dishes on screen than on a tablet), and silently overriding the
- * merchant instead would throw away a deliberate choice. A merchant who asked
- * for denser rows keeps their extra column at every step.
+ * at the NARROWEST width and scaled up from there: it is a floor, not a cap.
+ * Three across does not fit a phone with readable text, so 3 starts at `sm`.
  */
 export function gridColumnsClass(itemsPerRow: number | undefined): string {
-  if (itemsPerRow === 1) return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+  if (itemsPerRow === 1) return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3';
   if (itemsPerRow === 3)
-    return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4';
-  return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4';
+    return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3';
+  return 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3';
 }
+
+/** A grid of empty tiles is worse than a list: use it only with photos. */
+export function sectionLayout(
+  products: Product[],
+  settings: Pick<MenuSettings, 'layoutStyle' | 'showImages'>,
+): CardLayout {
+  if (settings.layoutStyle === 'COMPACT') return 'COMPACT';
+  if (settings.layoutStyle !== 'GRID') return 'LIST';
+  if (!settings.showImages) return 'GRID';
+  const withPhoto = products.filter((p) => productImage(p)).length;
+  return withPhoto * 2 >= products.length ? 'GRID' : 'LIST';
+}
+
+const COLLECTION = 'collection:';
+const BAR_HEIGHT = 48;
+/** Below this the whole menu is a couple of swipes; tools would be clutter. */
+const SMALL_MENU = 8;
+
+// Where the guest was reading, for the way back from the cart.
+const lastScroll = { tenantId: '', y: 0 };
+const lastAvoid = { tenantId: '', codes: [] as AvoidCode[] };
 
 interface QRMenuContentProps {
   categories: (Category & { products: Product[] })[];
@@ -39,8 +65,6 @@ interface QRMenuContentProps {
   tenant: { id: string; name: string; currency?: string };
   enableCustomerOrdering: boolean;
   collections?: { id: string; name: string; slug: string; productIds: string[] }[];
-  searchQuery?: string;
-  isLoading?: boolean;
 }
 
 const QRMenuContent: React.FC<QRMenuContentProps> = ({
@@ -49,468 +73,368 @@ const QRMenuContent: React.FC<QRMenuContentProps> = ({
   tenant,
   enableCustomerOrdering,
   collections = [],
-  searchQuery: externalSearchQuery,
-  isLoading = false,
 }) => {
   const { t } = useTranslation('common');
-  const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [addedProductId, setAddedProductId] = useState<string | null>(null);
-  const [localSearchQuery, setLocalSearchQuery] = useState(externalSearchQuery || '');
-  const [activeSection, setActiveSection] = useState<string>('');
-
-  const categoryRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const containerRef = useRef<HTMLDivElement>(null);
+  const currency = tenant.currency || 'TRY';
   const customerApp = useCustomerAppInfo(tenant.id);
 
-  const addItem = useCartStore(state => state.addItem);
+  const items = useCartStore((s) => s.items);
+  const addItem = useCartStore((s) => s.addItem);
+  const updateItemQuantity = useCartStore((s) => s.updateItemQuantity);
 
-  // Update local search query when prop changes
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [avoidOpen, setAvoidOpen] = useState(false);
+  const [avoid, setAvoidState] = useState<AvoidCode[]>(
+    lastAvoid.tenantId === tenant.id ? lastAvoid.codes : [],
+  );
+  const setAvoid = (codes: AvoidCode[]) => {
+    lastAvoid.tenantId = tenant.id;
+    lastAvoid.codes = codes;
+    setAvoidState(codes);
+  };
+
+  const allProducts = useMemo(() => categories.flatMap((c) => c.products), [categories]);
+  // By id, so a refreshed menu (new price, new language) reaches an open sheet.
+  const openProduct = allProducts.find((p) => p.id === openId) ?? null;
+
+  const visible = useCallback(
+    (p: Product) => checkAvoid(p, avoid) !== 'contains' && matchesSearch(p, query),
+    [avoid, query],
+  );
+
+  const sections = useMemo(() => {
+    const byId = new Map(allProducts.map((p) => [p.id, p]));
+    // While searching, a dish shown twice reads as two dishes.
+    const shelves = query.trim()
+      ? []
+      : collections.map((c) => ({
+          id: COLLECTION + c.id,
+          name: c.name,
+          description: null as string | null,
+          products: c.productIds.flatMap((id) => byId.get(id) ?? []),
+        }));
+    return [
+      ...shelves,
+      ...categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        description: c.description ?? null,
+        products: c.products,
+      })),
+    ]
+      .map((s) => ({ ...s, products: s.products.filter(visible) }))
+      .filter((s) => s.products.length > 0);
+  }, [allProducts, categories, collections, query, visible]);
+
+  const canFilter = allProducts.some(hasGuestInfo);
+  const showSearch = allProducts.length >= SMALL_MENU;
+  const showTabs = sections.length > 1;
+  const showBar = showSearch || showTabs || canFilter;
+
+  // ── Tabs follow the page ────────────────────────────────────────────────
+  const sectionRefs = useRef(new Map<string, HTMLElement>());
+  const [activeId, setActiveId] = useState('');
+  const jumping = useRef(0);
+
   useEffect(() => {
-    if (externalSearchQuery !== undefined) {
-      setLocalSearchQuery(externalSearchQuery);
-    }
-  }, [externalSearchQuery]);
-
-  // Get all products
-  const allProducts = categories.flatMap(cat => cat.products);
-  const productById = new Map(allProducts.map((p) => [p.id, p]));
-
-  // Resolve each collection to its (available) products, dropping empties.
-  const collectionRails = (collections || [])
-    .map((c) => ({
-      ...c,
-      products: c.productIds
-        .map((id) => productById.get(id))
-        .filter((p): p is Product => !!p),
-    }))
-    .filter((c) => c.products.length > 0);
-
-  // Filter products
-  const filteredProducts = allProducts.filter((product) => {
-    const matchesCategory = !selectedCategory || product.categoryId === selectedCategory;
-    const matchesSearch =
-      !localSearchQuery ||
-      product.name.toLowerCase().includes(localSearchQuery.toLowerCase()) ||
-      product.description?.toLowerCase().includes(localSearchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
-  // Group products by category
-  const productsByCategory = categories.reduce((acc, cat) => {
-    const categoryProducts = filteredProducts.filter(p => p.categoryId === cat.id);
-    if (categoryProducts.length > 0) {
-      acc.push({ category: cat, products: categoryProducts });
-    }
-    return acc;
-  }, [] as { category: Category; products: Product[] }[]);
-
-  // Scroll spy effect using IntersectionObserver for reliability
-  useEffect(() => {
-    // Don't run scroll spy when a specific category is selected
-    if (selectedCategory) return;
-
-    // Wait for next frame to ensure refs are populated
-    const timeoutId = setTimeout(() => {
-      const visibleSections = new Map<string, number>();
-      const observers: IntersectionObserver[] = [];
-
-      categoryRefs.current.forEach((element, categoryId) => {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) {
-                visibleSections.set(categoryId, entry.intersectionRatio);
-              } else {
-                visibleSections.delete(categoryId);
-              }
-
-              // Find the most visible section
-              let maxRatio = 0;
-              let mostVisibleSection = '';
-              visibleSections.forEach((ratio, id) => {
-                if (ratio > maxRatio) {
-                  maxRatio = ratio;
-                  mostVisibleSection = id;
-                }
-              });
-
-              // Only update if we have a visible section
-              if (mostVisibleSection) {
-                setActiveSection((prev) => {
-                  // Only update if different to prevent unnecessary re-renders
-                  return prev !== mostVisibleSection ? mostVisibleSection : prev;
-                });
-              }
-            });
-          },
-          {
-            root: null,
-            rootMargin: '-15% 0px -70% 0px',
-            threshold: [0, 0.1, 0.2, 0.3],
-          }
-        );
-
-        observer.observe(element);
-        observers.push(observer);
-      });
-
-      // Store cleanup function
-      (window as any).__qrMenuObservers = observers;
-    }, 100);
-
-    return () => {
-      clearTimeout(timeoutId);
-      const observers = (window as any).__qrMenuObservers;
-      if (observers) {
-        observers.forEach((observer: IntersectionObserver) => observer.disconnect());
-        delete (window as any).__qrMenuObservers;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      lastScroll.tenantId = tenant.id;
+      lastScroll.y = window.scrollY;
+      if (Date.now() < jumping.current) return;
+      const line = BAR_HEIGHT + 40;
+      let current = sections[0]?.id ?? '';
+      for (const s of sections) {
+        const el = sectionRefs.current.get(s.id);
+        if (el && el.getBoundingClientRect().top <= line) current = s.id;
       }
+      // The last sections are often too short to reach the line.
+      const doc = document.documentElement;
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        current = sections[sections.length - 1]?.id ?? current;
+      }
+      setActiveId(current);
     };
-  }, [selectedCategory, productsByCategory.length]);
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    if (!sections.some((s) => s.id === activeId)) setActiveId(sections[0]?.id ?? '');
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+    // activeId is only read to repair a tab that no longer exists.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sections, tenant.id]);
 
-  const handleProductClick = (product: Product) => {
-    setSelectedProduct(product);
-    setIsModalOpen(true);
+  useLayoutEffect(() => {
+    if (lastScroll.tenantId === tenant.id && lastScroll.y > 0) {
+      window.scrollTo({ top: lastScroll.y, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [tenant.id]);
+
+  const jumpTo = (id: string) => {
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    jumping.current = Date.now() + (calm ? 100 : 900);
+    setActiveId(id);
+    sectionRefs.current
+      .get(id)
+      ?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedProduct(null);
+  // ── Search ──────────────────────────────────────────────────────────────
+  const bar = useRef<HTMLDivElement>(null);
+  const openSearch = () => {
+    setSearching(true);
+    // Results start under the bar, not behind the restaurant's header.
+    bar.current?.scrollIntoView({ block: 'start' });
+  };
+  const closeSearch = () => {
+    setSearching(false);
+    setQuery('');
   };
 
-  const handleCategoryClick = (categoryId: string) => {
-    setSelectedCategory(categoryId);
-
-    // Clear activeSection when a specific category is selected
-    if (categoryId) {
-      setActiveSection('');
-    }
-
-    if (!categoryId) {
-      // Scroll to top smoothly when "All" is clicked
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
-
-    const element = categoryRefs.current.get(categoryId);
-    if (element) {
-      const offset = 150;
-      const elementPosition = element.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: elementPosition - offset, behavior: 'smooth' });
-    }
-  };
-
-  const handleQuickAdd = useCallback((product: Product, e: React.MouseEvent) => {
-    e.stopPropagation();
-
-    // Tartılı satış: weighed at the counter, not orderable from the phone.
-    if (product.soldByWeight) {
-      toast.info(t('qrMenu.soldByWeight'));
-      return;
-    }
-
-    const hasRequiredModifiers = product.modifierGroups?.some(
-      group => group.isRequired || group.minSelections > 0
+  // ── Cart ────────────────────────────────────────────────────────────────
+  const inCart = useMemo(() => {
+    const counts = new Map<string, number>();
+    items.forEach((i) =>
+      counts.set(i.product.id, (counts.get(i.product.id) ?? 0) + i.quantity),
     );
+    return counts;
+  }, [items]);
 
-    // A combo must always open the modal so the customer picks each slot; a
-    // blind quick-add can't collect the required selections.
-    if (product.productType === "COMBO" || hasRequiredModifiers) {
-      setSelectedProduct(product);
-      setIsModalOpen(true);
-      return;
-    }
-
-    addItem(product, 1, []);
-    setAddedProductId(product.id);
-    setTimeout(() => setAddedProductId(null), 1500);
-  }, [addItem, t]);
-
-  const setCategoryRef = useCallback((categoryId: string) => (el: HTMLDivElement | null) => {
-    if (el) {
-      categoryRefs.current.set(categoryId, el);
-    } else {
-      categoryRefs.current.delete(categoryId);
-    }
-  }, []);
-
-  const handleClearSearch = () => {
-    setLocalSearchQuery('');
+  const openDetail = (product: Product) => {
+    setOpenId(product.id);
+    setDetailOpen(true);
   };
 
-  // Loading skeleton
-  if (isLoading) {
+  const card = (product: Product, layout: CardLayout) => {
+    const line = plainCartLine(items, product.id);
+    const total = inCart.get(product.id) ?? 0;
+    // The row steers the line only while the whole count is that line.
+    const steers = !!line && line.quantity === total && !hasOptions(product);
     return (
-      <div>
-        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-lg border-b border-slate-100">
-          <div className="px-4 sm:px-6 py-3">
-            <div className="flex gap-2 overflow-hidden">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-24 rounded-full" animation="wave" />
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="px-4 sm:px-6 py-6">
-          <div className="grid grid-cols-2 gap-4">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-2xl shadow-sm overflow-hidden">
-                {settings.showImages && (
-                  <div className="w-full aspect-[4/3] bg-slate-100">
-                    <Skeleton className="w-full h-full" animation="wave" />
-                  </div>
-                )}
-                <div className="p-3">
-                  <Skeleton className="h-4 w-3/4 mb-2 rounded" animation="wave" />
-                  <Skeleton className="h-3 w-full mb-1 rounded" animation="wave" />
-                  <Skeleton className="h-3 w-2/3 rounded" animation="wave" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <ProductCard
+        product={product}
+        layout={layout}
+        currency={currency}
+        showImages={settings.showImages}
+        showDescription={settings.showDescription}
+        showPrices={settings.showPrices}
+        orderable={enableCustomerOrdering}
+        inCart={total}
+        onQuantityChange={steers ? (q) => updateItemQuantity(line.id, q) : undefined}
+        onAdd={() => (needsChoices(product) ? openDetail(product) : addItem(product, 1, []))}
+        onOpen={() => openDetail(product)}
+        allergensUnknown={avoid.length > 0 && checkAvoid(product, avoid) === 'unknown'}
+      />
     );
-  }
+  };
+
+  const iconButton = 'relative flex h-12 w-12 shrink-0 items-center justify-center text-qr-ink';
 
   return (
-    <div ref={containerRef}>
+    <div className="pb-6">
       {customerApp && <CustomerInstallBanner tenantId={tenant.id} app={customerApp} />}
       {/* Çarkıfelek invite (renders nothing when the business has no wheel) */}
-      <WheelBanner tenantId={tenant.id} color={settings.primaryColor} />
-      {/* Search Bar */}
-      <div className="px-4 sm:px-6 py-4 bg-white border-b border-slate-100">
-        <div className="relative">
-          <Search className="absolute left-4 rtl:left-auto rtl:right-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-slate-400" />
-          <input
-            type="text"
-            placeholder={t('qrMenu.searchPlaceholder', 'Search menu...')}
-            value={localSearchQuery}
-            onChange={(e) => setLocalSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-10 rtl:pl-10 rtl:pr-12 py-3 bg-slate-100 text-slate-900 placeholder-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-opacity-50 transition-all"
-            style={{ '--tw-ring-color': settings.primaryColor } as React.CSSProperties}
-          />
-          <AnimatePresence>
-            {localSearchQuery && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                onClick={handleClearSearch}
-                className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 transform -translate-y-1/2 p-1 rounded-full bg-slate-200 hover:bg-slate-300 transition-colors"
+      <WheelBanner tenantId={tenant.id} color={buildMenuTheme(settings).accent} />
+
+      {showBar && (
+        <div ref={bar} className="sticky top-0 z-30 border-b border-qr-line bg-qr-surface">
+          <div className="mx-auto flex h-12 max-w-6xl items-center">
+            {searching ? (
+              <form
+                role="search"
+                className="flex min-w-0 flex-1 items-center"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  (document.activeElement as HTMLElement | null)?.blur();
+                }}
               >
-                <X className="h-4 w-4 text-slate-500" />
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Category Bar */}
-      <CategoryBar
-        categories={categories}
-        selectedCategory={selectedCategory}
-        activeSection={activeSection}
-        primaryColor={settings.primaryColor}
-        onCategoryClick={handleCategoryClick}
-      />
-
-      {/* Products */}
-      <div className="px-4 sm:px-6 py-6">
-        {filteredProducts.length > 0 ? (
-          selectedCategory ? (
-            // Single category view
-            <div className={cn(
-              settings.layoutStyle === 'LIST'
-                ? 'flex flex-col gap-4'
-                : gridColumnsClass(settings.itemsPerRow)
-            )}>
-              {filteredProducts.map((product, index) => (
-                <motion.div
-                  key={product.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.04, duration: 0.3 }}
+                <Search className="ms-4 h-5 w-5 shrink-0 text-qr-muted" aria-hidden="true" />
+                <input
+                  type="search"
+                  autoFocus
+                  enterKeyHint="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('qrMenu.searchPlaceholder', 'Search menu...')}
+                  aria-label={t('qrMenu.searchPlaceholder', 'Search menu...')}
+                  className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base text-qr-ink outline-none placeholder:text-qr-muted [&::-webkit-search-cancel-button]:hidden"
+                />
+                <button
+                  type="button"
+                  onClick={closeSearch}
+                  aria-label={t('qrMenu.closeSearch')}
+                  className={iconButton}
                 >
-                  <ProductCard
-                    product={product}
-                    onClick={() => handleProductClick(product)}
-                    onQuickAdd={(e) => handleQuickAdd(product, e)}
-                    primaryColor={settings.primaryColor}
-                    secondaryColor={settings.secondaryColor}
-                    currency={tenant.currency || 'TRY'}
-                    showImages={settings.showImages}
-                    showDescription={settings.showDescription}
-                    showPrices={settings.showPrices}
-                    enableCustomerOrdering={enableCustomerOrdering}
-                    layoutStyle={settings.layoutStyle}
-                    isAdded={addedProductId === product.id}
-                  />
-                </motion.div>
-              ))}
-            </div>
-          ) : (
-            // All categories view
-            <div className="space-y-8">
-              {/* Collection strips — kategoriden bağımsız vitrinler
-                  ("Kampanyalar", "Menüler", "Yeni"). Horizontal scroll. */}
-              {collectionRails.map((col) => (
-                <div key={col.id} className="space-y-3">
-                  <h2
-                    className="px-1 text-lg font-bold"
-                    style={{ color: settings.secondaryColor }}
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </form>
+            ) : (
+              <>
+                {showSearch && (
+                  <button
+                    type="button"
+                    onClick={openSearch}
+                    aria-label={t('qrMenu.search')}
+                    className={iconButton}
                   >
-                    {col.name}
-                  </h2>
-                  <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 snap-x">
-                    {col.products.map((product) => (
-                      <div
-                        key={`${col.id}-${product.id}`}
-                        className="w-40 flex-shrink-0 snap-start"
-                      >
-                        <ProductCard
-                          product={product}
-                          onClick={() => handleProductClick(product)}
-                          onQuickAdd={(e) => handleQuickAdd(product, e)}
-                          primaryColor={settings.primaryColor}
-                          secondaryColor={settings.secondaryColor}
-                          currency={tenant.currency || 'TRY'}
-                          showImages={settings.showImages}
-                          showDescription={false}
-                          showPrices={settings.showPrices}
-                          enableCustomerOrdering={enableCustomerOrdering}
-                          layoutStyle="GRID"
-                          isAdded={addedProductId === product.id}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-              {productsByCategory.map(({ category, products }) => (
-                <motion.div
-                  key={category.id}
-                  ref={setCategoryRef(category.id)}
-                  className="scroll-mt-36"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <div className="flex items-center gap-3 mb-4">
-                    <h2
-                      className="text-lg font-bold"
-                      style={{ color: settings.secondaryColor }}
-                    >
-                      {category.name}
-                    </h2>
-                    <div
-                      className="flex-1 h-px"
-                      style={{ backgroundColor: `${settings.primaryColor}20` }}
-                    />
-                    <span
-                      className="text-xs font-medium px-2 py-1 rounded-full"
-                      style={{
-                        backgroundColor: `${settings.primaryColor}10`,
-                        color: settings.primaryColor,
-                      }}
-                    >
-                      {products.length}
-                    </span>
-                  </div>
-
-                  <div className={cn(
-                    settings.layoutStyle === 'LIST'
-                      ? 'flex flex-col gap-4'
-                      : gridColumnsClass(settings.itemsPerRow)
-                  )}>
-                    {products.map((product, index) => (
-                      <motion.div
-                        key={product.id}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.04, duration: 0.3 }}
-                      >
-                        <ProductCard
-                          product={product}
-                          onClick={() => handleProductClick(product)}
-                          onQuickAdd={(e) => handleQuickAdd(product, e)}
-                          primaryColor={settings.primaryColor}
-                          secondaryColor={settings.secondaryColor}
-                          currency={tenant.currency || 'TRY'}
-                          showImages={settings.showImages}
-                          showDescription={settings.showDescription}
-                          showPrices={settings.showPrices}
-                          enableCustomerOrdering={enableCustomerOrdering}
-                          layoutStyle={settings.layoutStyle}
-                          isAdded={addedProductId === product.id}
-                        />
-                      </motion.div>
-                    ))}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          )
-        ) : (
-          // Empty state
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-16"
-          >
-            <motion.div
-              className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6"
-              style={{ backgroundColor: `${settings.primaryColor}10` }}
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ repeat: Infinity, duration: 2 }}
-            >
-              <Search className="h-12 w-12" style={{ color: settings.primaryColor }} />
-            </motion.div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">
-              {t('qrMenu.noProducts', 'No products found')}
-            </h3>
-            <p className="text-slate-500 text-sm mb-6 max-w-xs mx-auto">
-              {t('qrMenu.noProductsDescription', 'Try adjusting your search or browse all categories')}
-            </p>
-            {(localSearchQuery || selectedCategory) && (
-              <motion.button
-                onClick={() => {
-                  setLocalSearchQuery('');
-                  setSelectedCategory('');
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-semibold text-sm transition-all hover:scale-105"
-                style={{
-                  backgroundColor: settings.primaryColor,
-                  color: 'white',
-                }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <X className="h-4 w-4" />
-                {t('qrMenu.clearFilters', 'Clear filters')}
-              </motion.button>
+                    <Search className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
+                {showTabs ? (
+                  <CategoryTabs
+                    sections={sections}
+                    activeId={activeId}
+                    onSelect={jumpTo}
+                    label={t('qrMenu.categories')}
+                  />
+                ) : (
+                  <span className="flex-1" />
+                )}
+                {canFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setAvoidOpen(true)}
+                    aria-label={t('avoid.title')}
+                    className={iconButton}
+                  >
+                    <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+                    {avoid.length > 0 && (
+                      <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-qr-primary px-1 text-[11px] font-bold text-qr-on-primary">
+                        {avoid.length}
+                      </span>
+                    )}
+                  </button>
+                )}
+              </>
             )}
-          </motion.div>
+          </div>
+        </div>
+      )}
+
+      <div className="mx-auto max-w-6xl">
+        {avoid.length > 0 && (
+          <div className="flex items-start gap-3 bg-qr-soft px-4 py-3 text-[15px] leading-6">
+            <p className="min-w-0 flex-1">{t('avoid.active')}</p>
+            <button
+              type="button"
+              onClick={() => setAvoid([])}
+              className="-my-2.5 h-11 shrink-0 font-semibold text-qr-accent"
+            >
+              {t('avoid.clear')}
+            </button>
+          </div>
         )}
+
+        {sections.map((section) => {
+          const layout = section.id.startsWith(COLLECTION)
+            ? null
+            : sectionLayout(section.products, settings);
+          return (
+            <section
+              key={section.id}
+              ref={(el) => {
+                if (el) sectionRefs.current.set(section.id, el);
+                else sectionRefs.current.delete(section.id);
+              }}
+              aria-labelledby={`sec-${section.id}`}
+              className="pt-6"
+              style={{ scrollMarginTop: BAR_HEIGHT }}
+            >
+              <div className="px-4 pb-3">
+                <h2 id={`sec-${section.id}`} className="text-[22px] font-bold leading-7">
+                  {section.name}
+                </h2>
+                {settings.showDescription && section.description && (
+                  <p className="mt-0.5 text-[15px] leading-6 text-qr-muted">
+                    {section.description}
+                  </p>
+                )}
+              </div>
+
+              {layout === null ? (
+                // Collections ("Kampanyalar", "Yeni"): a shelf to flick through.
+                <ul className="flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 scrollbar-hide">
+                  {section.products.map((product) => (
+                    <li key={product.id} className="w-44 shrink-0 snap-start">
+                      {card(product, 'GRID')}
+                    </li>
+                  ))}
+                </ul>
+              ) : layout === 'GRID' ? (
+                <ul className={cn(gridColumnsClass(settings.itemsPerRow), 'px-4')}>
+                  {section.products.map((product) => (
+                    <li key={product.id}>{card(product, layout)}</li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="divide-y divide-qr-line border-y border-qr-line bg-qr-surface md:mx-4 md:grid md:grid-cols-2 md:gap-px md:divide-y-0 md:overflow-hidden md:rounded-xl md:border">
+                  {section.products.map((product) => (
+                    <li key={product.id}>{card(product, layout)}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
+
+        {sections.length === 0 && (
+          <div className="px-6 py-16 text-center">
+            <SearchX className="mx-auto h-10 w-10 text-qr-muted" aria-hidden="true" />
+            <h2 className="mt-4 text-lg font-bold">
+              {allProducts.length === 0
+                ? t('qrMenu.emptyMenu')
+                : t('qrMenu.noProducts', 'No products found')}
+            </h2>
+            {allProducts.length > 0 && (
+              <>
+                <p className="mx-auto mt-1 max-w-xs text-[15px] leading-6 text-qr-muted">
+                  {t('qrMenu.noProductsDescription')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeSearch();
+                    setAvoid([]);
+                  }}
+                  className="mt-5 h-12 rounded-full bg-qr-primary px-6 font-semibold text-qr-on-primary"
+                >
+                  {t('qrMenu.clearFilters', 'Clear filters')}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        <footer className="px-4 pt-8 text-sm leading-6 text-qr-muted">
+          <p>{t('qrMenu.legalNotice')}</p>
+        </footer>
       </div>
 
-      {/* Product Detail Modal */}
-      {selectedProduct && (
-        <ProductDetailModalWithCart
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          product={selectedProduct}
-          primaryColor={settings.primaryColor}
-          secondaryColor={settings.secondaryColor}
-          showImages={settings.showImages}
-          showDescription={settings.showDescription}
-          showPrices={settings.showPrices}
-          enableCustomerOrdering={enableCustomerOrdering}
-          currency={tenant.currency || 'TRY'}
-        />
-      )}
+      <ProductDetailModalWithCart
+        isOpen={detailOpen && !!openProduct}
+        onClose={() => setDetailOpen(false)}
+        product={openProduct}
+        showImages={settings.showImages}
+        showDescription={settings.showDescription}
+        showPrices={settings.showPrices}
+        enableCustomerOrdering={enableCustomerOrdering}
+        currency={currency}
+      />
+      <AvoidSheet
+        isOpen={avoidOpen}
+        onClose={() => setAvoidOpen(false)}
+        products={allProducts}
+        avoid={avoid}
+        onChange={setAvoid}
+      />
     </div>
   );
 };

@@ -72,10 +72,12 @@ vi.mock('./QRMenuLayout', () => ({
   ),
 }));
 vi.mock('../../components/qr-menu/CartContent', () => ({
-  default: ({ onSubmitOrder, onSpecialNotesChange }: any) => (
+  default: ({ onSubmitOrder, onSpecialNotesChange, notice, children }: any) => (
     <div>
       <button onClick={() => onSpecialNotesChange('no pickles')}>type-notes</button>
       <button onClick={onSubmitOrder}>submit</button>
+      {children}
+      {notice}
     </div>
   ),
 }));
@@ -101,6 +103,7 @@ beforeEach(() => {
     tenant: { id: 'tenant-x', currency: 'TRY' },
     enableCustomerOrdering: true,
     enableTablelessMode: true,
+    categories: [],
   };
 });
 

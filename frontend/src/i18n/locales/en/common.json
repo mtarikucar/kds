@@ -1000,13 +1000,6 @@
     "liveQRCodePreview": "Live QR code preview",
     "updatesAutomatically": "Updates automatically",
     "menuPreview": "Menu Preview",
-    "mobile": "Mobile",
-    "tablet": "Tablet",
-    "livePreview": "Live Preview",
-    "restaurantLogo": "Restaurant Logo",
-    "restaurantName": "Restaurant Name",
-    "all": "All",
-    "liveMenuPreview": "Live menu preview",
     "updatesAutomaticallyWithChanges": "Updates automatically with your changes",
     "currentColors": "Current Colors",
     "primary": "Primary",
@@ -1046,31 +1039,15 @@
       }
     },
     "logoPreview": "Logo preview",
-    "sampleCategories": {
-      "appetizers": "Appetizers",
-      "mainCourses": "Main Courses",
-      "desserts": "Desserts"
-    },
-    "sampleProducts": {
-      "caesarSaladName": "Caesar Salad",
-      "caesarSaladDesc": "Fresh romaine lettuce with parmesan",
-      "bruschettaName": "Bruschetta",
-      "bruschettaDesc": "Toasted bread with tomatoes and basil",
-      "grilledSalmonName": "Grilled Salmon",
-      "grilledSalmonDesc": "Atlantic salmon with seasonal vegetables",
-      "ribeyeSteakName": "Ribeye Steak",
-      "ribeyeSteakDesc": "Premium beef with herb butter",
-      "tiramisuName": "Tiramisu",
-      "tiramisuDesc": "Classic Italian coffee-flavored dessert",
-      "lavaCakeName": "Chocolate Lava Cake",
-      "lavaCakeDesc": "Warm chocolate cake with molten center"
-    },
     "invalidFileType": "Please upload an image file.",
     "logoTooLarge": "Logo file is too large. Maximum size is 5MB.",
     "logoUploaded": "Logo uploaded successfully",
     "logoUploadFailed": "Failed to upload the logo",
     "maxFileSize": "Max file size: 5MB",
-    "uploadingLogo": "Uploading..."
+    "uploadingLogo": "Uploading...",
+    "qrReadableHint": "The background is always white so phones can read it. If the main colour is too pale, the code is printed in black.",
+    "cardInfoNotice": "Scan the code for ingredients, allergens and calories.",
+    "cardStaffNotice": "If you prefer, our staff will give you this in print or in person."
   },
   "pricing": {
     "title": "Pricing",
@@ -1268,7 +1245,7 @@
     "selectOne": "Select one",
     "selectUpTo": "Select up to {{max}}",
     "selectMultiple": "Select multiple",
-    "specialInstructions": "Special Instructions",
+    "specialInstructions": "Note for the kitchen",
     "wifi": "WiFi",
     "wifiNetwork": "WiFi Network",
     "wifiPassword": "Password",
@@ -1286,7 +1263,26 @@
     "notesPlaceholder": "E.g., No onions, extra sauce...",
     "arView": "View in 3D / AR",
     "ingredients": "Ingredients",
-    "soldByWeight": "This item is sold by weight. Please order it from your waiter."
+    "soldByWeight": "This item is sold by weight. Please order it from your waiter.",
+    "tableN": "Table {{number}}",
+    "legalNotice": "Prices include VAT. You can also ask for the menu in print or in person.",
+    "restaurantInfo": "Restaurant information",
+    "navMenu": "Menu",
+    "navOrders": "My orders",
+    "navService": "Waiter",
+    "navigation": "Menu navigation",
+    "search": "Search the menu",
+    "closeSearch": "Close search",
+    "categories": "Categories",
+    "emptyMenu": "The menu is not ready yet. Please ask the staff.",
+    "loadFailed": "Check your internet connection and try again.",
+    "loadFailedTitle": "The menu could not be opened",
+    "retry": "Try again",
+    "unknownTable": "This QR code's table is no longer registered. You can browse the menu and pick your table when you order.",
+    "selectExactly_one": "Choose {{count}}",
+    "selectExactly_other": "Choose {{count}}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo"
   },
   "qr": {
     "shareText": "Check out our menu",
@@ -1316,20 +1312,31 @@
     "redirecting": "Redirecting to order tracking...",
     "sessionExpired": "Session expired. Please refresh the page.",
     "orderSubmitted": "Order submitted successfully!",
-    "specialNotes": "Special Notes",
-    "continueShopping": "Continue Shopping",
+    "specialNotes": "Order note",
+    "continueShopping": "Back to menu",
     "viewCart": "View Cart",
     "cart": "Cart",
     "location": {
       "unavailable": "We couldn't get your location. Some restaurants only accept orders placed at the table.",
       "checking": "Getting your location...",
       "retry": "Retry location",
-      "orderAnyway": "Order without location"
+      "orderAnyway": "Order without location",
+      "needed": "This restaurant only takes orders placed on site. Allow location access on your phone to order."
     },
-    "swipeToDelete": "Swipe left to delete",
-    "dragToReorder": "Drag items to reorder",
     "itemCount_one": "{{count}} item",
-    "itemCount_other": "{{count}} items"
+    "itemCount_other": "{{count}} items",
+    "remove": "Remove {{name}}",
+    "decrease": "Fewer {{name}}",
+    "increase": "More {{name}}",
+    "openWith_one": "Open cart, {{count}} item",
+    "openWith_other": "Open cart, {{count}} items",
+    "itemsRemoved": "Removed from your cart, no longer available: {{names}}",
+    "pricesUpdated": "Prices in your cart have been updated.",
+    "removed": "{{name}} removed",
+    "undo": "Undo",
+    "addMore": "Add more",
+    "somethingMissing": "Something to go with it?",
+    "addNote": "Add an order note"
   },
   "orders": {
     "title": "My Orders",
@@ -1344,7 +1351,13 @@
     "activeOrders": "Active Orders",
     "pastOrders": "Past Orders",
     "reorder": "Reorder",
-    "adding": "Adding..."
+    "number": "Order {{number}}",
+    "extras": "Cover and service",
+    "discount": "Discount",
+    "loadFailed": "Your orders could not be loaded. Check your internet connection.",
+    "openTotal": "Total to pay",
+    "openTotalHint": "Only orders placed from this phone.",
+    "reorderSkipped": "Not available right now: {{names}}"
   },
   "waiter": {
     "call": "Call Waiter",
@@ -1352,7 +1365,8 @@
     "callError": "Failed to call waiter",
     "noTable": "Please scan the table QR code to call a waiter",
     "cooldown": "Your waiter request has been sent. Please wait.",
-    "alreadyPending": "You already have a pending waiter request"
+    "alreadyPending": "You already have a pending waiter request",
+    "onTheWay": "Waiter called"
   },
   "bill": {
     "request": "Request Bill",
@@ -1367,7 +1381,10 @@
     "requestSuccessCard": "Bill requested, the waiter is bringing the card machine",
     "payByPoints": "With my points",
     "payByPointsHint": "Your points come off the bill, pay the rest",
-    "requestSuccessPoints": "Bill requested, the waiter will take your points off the bill"
+    "requestSuccessPoints": "Bill requested, the waiter will take your points off the bill",
+    "requested": "Bill requested",
+    "cooldown": "Your bill request has been sent. Please wait.",
+    "alreadyPending": "Your bill request has already been sent."
   },
   "payment": {
     "errors": {
@@ -1422,20 +1439,24 @@
     "pending": "Confirmed",
     "preparing": "Preparing",
     "ready": "Ready",
-    "served": "Served"
+    "served": "Served",
+    "paid": "Paid",
+    "cancelled": "Cancelled",
+    "onTheWay": "On the way",
+    "hint": {
+      "pendingApproval": "The staff will confirm your order shortly.",
+      "pending": "Your order is with the kitchen.",
+      "preparing": "The kitchen is preparing your order.",
+      "ready": "Your order is ready.",
+      "onTheWay": "The courier is bringing your order.",
+      "cancelled": "This order is not on your bill. Ask the staff if you have a question."
+    }
   },
   "tableSelection": {
     "title": "Select Your Table",
-    "description": "Please select which table you're sitting at",
+    "description": "Tap the table we should bring your order to.",
     "searchPlaceholder": "Search table number...",
-    "selectTable": "Select Table",
-    "tableNumber": "Table",
-    "capacity": "Capacity",
-    "available": "Available",
-    "occupied": "Occupied",
-    "noTablesAvailable": "No tables available",
-    "selectDropdown": "Choose a table...",
-    "cancel": "Cancel"
+    "noTablesAvailable": "No table found"
   },
   "loyalty": {
     "title": "Loyalty & Rewards",
@@ -1659,5 +1680,49 @@
     "enabled": "Notifications on",
     "denied": "Notification permission was not given",
     "failed": "Could not change notifications, try again"
+  },
+  "dish": {
+    "info": "Dish information",
+    "open": "{{name}}, open details",
+    "add": "Add {{name}}",
+    "kg": "kg",
+    "allergens": "Allergens",
+    "noAllergens": "Contains none of the 14 listed allergens.",
+    "allergensUnknown": "No allergen information has been entered for this dish. If you have an allergy, please ask the staff.",
+    "unknownShort": "No allergen information, ask the staff",
+    "containsAlcohol": "Contains alcohol",
+    "containsPork": "Contains pork",
+    "kcal_one": "{{count}} kcal",
+    "kcal_other": "{{count}} kcal",
+    "tag": {
+      "VEGETARIAN": "Vegetarian",
+      "VEGAN": "Vegan",
+      "SPICY": "Spicy"
+    },
+    "allergen": {
+      "GLUTEN": "Gluten",
+      "MILK": "Milk",
+      "EGGS": "Eggs",
+      "NUTS": "Nuts",
+      "PEANUTS": "Peanuts",
+      "SESAME": "Sesame",
+      "SOY": "Soy",
+      "FISH": "Fish",
+      "CRUSTACEANS": "Crustaceans",
+      "MOLLUSCS": "Molluscs",
+      "CELERY": "Celery",
+      "MUSTARD": "Mustard",
+      "SULPHITES": "Sulphites",
+      "LUPIN": "Lupin"
+    }
+  },
+  "avoid": {
+    "title": "Anything you avoid?",
+    "description": "Dishes that contain what you pick are hidden. Cross-contact can happen in the kitchen, so always tell the staff about a serious allergy.",
+    "clear": "Clear",
+    "show": "Show menu",
+    "active": "Dishes with what you avoid are hidden.",
+    "alcohol": "Alcohol",
+    "pork": "Pork"
   }
 }

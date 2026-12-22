@@ -333,14 +333,26 @@ describe('QrService', () => {
       (prisma.tenant.findUnique as any).mockResolvedValue(tenant());
       (prisma.table.findMany as any).mockResolvedValue([]);
       (prisma.qrMenuSettings.findFirst as any).mockResolvedValue(
-        settingsRow({ primaryColor: '#abcdef' }),
+        settingsRow({ primaryColor: '#7c3aed' }),
       );
 
       await svc.getQrCodes(
         scope, 'https://hummytummy.com');
 
       const opts = toDataURL.mock.calls[0][1];
-      expect(opts.color.dark).toBe('#abcdef');
+      expect(opts.color.dark).toBe('#7c3aed');
+    });
+
+    it('prints black when the brand colour is too pale for a camera', async () => {
+      (prisma.tenant.findUnique as any).mockResolvedValue(tenant());
+      (prisma.table.findMany as any).mockResolvedValue([]);
+      (prisma.qrMenuSettings.findFirst as any).mockResolvedValue(
+        settingsRow({ primaryColor: '#FFD400' }),
+      );
+
+      await svc.getQrCodes(scope, 'https://hummytummy.com');
+
+      expect(toDataURL.mock.calls[0][1].color.dark).toBe('#000000');
     });
   });
 
@@ -351,14 +363,14 @@ describe('QrService', () => {
       expect(result.url).toBe('https://example.com/menu');
       const [url, opts] = toDataURL.mock.calls[0];
       expect(url).toBe('https://example.com/menu');
-      expect(opts.color.dark).toBe('#3B82F6');
+      expect(opts.color.dark).toBe('#000000');
     });
 
     it('honors a custom color override', async () => {
-      await svc.generateQrCode('https://example.com/menu', { color: '#ff0000' });
+      await svc.generateQrCode('https://example.com/menu', { color: '#7f1d1d' });
 
       const opts = toDataURL.mock.calls[0][1];
-      expect(opts.color.dark).toBe('#ff0000');
+      expect(opts.color.dark).toBe('#7f1d1d');
     });
   });
 });

@@ -1,3 +1,4 @@
+import { scannableQrColor } from "../../common/utils/qr-colors.util";
 import {
   BadRequestException,
   Injectable,
@@ -181,7 +182,7 @@ export class QrService {
       width: 400,
       margin: 2,
       color: {
-        dark: settings.primaryColor || "#3B82F6",
+        dark: scannableQrColor(settings.primaryColor),
         light: "#FFFFFF",
       },
     });
@@ -202,7 +203,7 @@ export class QrService {
           width: 400,
           margin: 2,
           color: {
-            dark: settings.primaryColor || "#3B82F6",
+            dark: scannableQrColor(settings.primaryColor),
             light: "#FFFFFF",
           },
         });
@@ -235,7 +236,7 @@ export class QrService {
       width: 400,
       margin: 2,
       color: {
-        dark: options?.color || "#3B82F6",
+        dark: scannableQrColor(options?.color),
         light: "#FFFFFF",
       },
     });

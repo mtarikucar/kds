@@ -113,6 +113,20 @@
         </nav>
       </div>
     </div>
+    <script>
+      // A guest who scans a table QR is at a restaurant, not at HummyTummy:
+      // swap the splash above for a plain page before it is painted. Runs on
+      // /qr-menu links, restaurant subdomains and restaurants' own domains.
+      (function () {
+        var h = window.location.hostname.toLowerCase();
+        var ours = /^((app|api|admin|staging)\.)?hummytummy\.com$/.test(h);
+        var dev = h.indexOf(".") < 0 || /^[\d.]+$/.test(h) || /\.local(host)?$/.test(h);
+        if (!/\/qr-menu(\/|$)/.test(window.location.pathname) && (ours || dev)) return;
+        document.getElementById("root").innerHTML =
+          '<div style="min-height:100vh;background:#f6f6f4"><div style="height:144px;background:#e4e4e2"></div></div>';
+        document.title = "Menü";
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

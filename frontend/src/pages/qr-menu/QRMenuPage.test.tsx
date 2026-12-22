@@ -7,8 +7,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
  * layout to (a) expose its currentPage prop and (b) hand back a "load"
  * button that fires onMenuDataLoaded, and mock QRMenuContent to echo the
  * props it receives. We assert: nothing renders before data arrives, the
- * content mounts with the loaded categories/settings/ordering flag after,
- * and the searchQuery prop is forwarded.
+ * content mounts with the loaded categories/settings/ordering flag after.
  */
 
 const layoutProps: any = {};
@@ -33,7 +32,7 @@ vi.mock('./QRMenuLayout', () => ({
 vi.mock('../../components/qr-menu/QRMenuContent', () => ({
   default: (props: any) => (
     <div data-testid="content">
-      {`cats:${props.categories.length} ordering:${props.enableCustomerOrdering} q:${props.searchQuery}`}
+      {`cats:${props.categories.length} ordering:${props.enableCustomerOrdering}`}
     </div>
   ),
 }));
@@ -51,9 +50,9 @@ describe('QRMenuPage', () => {
     expect(screen.queryByTestId('content')).toBeNull();
   });
 
-  it('renders QRMenuContent with the loaded data + forwarded searchQuery', () => {
-    render(<QRMenuPage searchQuery="pizza" />);
+  it('renders QRMenuContent with the loaded data', () => {
+    render(<QRMenuPage />);
     fireEvent.click(screen.getByText('load'));
-    expect(screen.getByTestId('content').textContent).toBe('cats:1 ordering:true q:pizza');
+    expect(screen.getByTestId('content').textContent).toBe('cats:1 ordering:true');
   });
 });

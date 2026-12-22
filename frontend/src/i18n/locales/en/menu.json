@@ -387,5 +387,14 @@
     "autoHint": "Automatically translates product and category names into the QR menu languages (English, Russian, Uzbek, Arabic). Translations you typed stay as they are.",
     "autoDone": "Translated: {{products}} products, {{categories}} categories",
     "autoFailed": "Could not translate the menu, try again shortly."
+  },
+  "guestInfo": {
+    "title": "Allergens, alcohol and energy",
+    "allergensHint": "Guests see this on the QR menu.",
+    "allergensMissing": "Not filled in yet. The menu says \"ask the staff\".",
+    "noAllergens": "No allergens",
+    "mustDeclare": "Must be declared",
+    "diet": "Diet",
+    "calories": "Energy (kcal per portion)"
   }
 }

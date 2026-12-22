@@ -1,385 +1,224 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { motion, AnimatePresence } from "framer-motion";
-import { Check, UtensilsCrossed, Plus, Box, X } from "lucide-react";
-import { Product } from "../../types";
-import { formatCurrency, cn } from "../../lib/utils";
-import ProgressiveImage from "./ui/ProgressiveImage";
-import ModelViewerAR from "./ModelViewerAR";
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { Plus, Soup } from 'lucide-react';
+import type { Product } from '../../types';
+import { cn, formatCurrency } from '../../lib/utils';
+import { menuImageUrl } from '../../features/qr-menu/imageUrl';
+import { productImage } from '../../features/qr-menu/dishInfo';
+import QuantityStepper from './QuantityStepper';
+import { DishTags } from './DishFacts';
+
+export type CardLayout = 'LIST' | 'GRID' | 'COMPACT';
 
 interface ProductCardProps {
   product: Product;
-  onClick: () => void;
-  onQuickAdd: (e: React.MouseEvent) => void;
-  primaryColor: string;
-  secondaryColor: string;
+  layout: CardLayout;
   currency: string;
   showImages: boolean;
   showDescription: boolean;
   showPrices: boolean;
-  enableCustomerOrdering: boolean;
-  layoutStyle: "GRID" | "LIST" | "COMPACT";
-  isAdded?: boolean;
+  /** Ordering from the phone is on. */
+  orderable: boolean;
+  /** How many are in the cart, every variant counted. */
+  inCart: number;
+  /** Set when the row itself controls the cart line (dish without options). */
+  onQuantityChange?: (quantity: number) => void;
+  onAdd: () => void;
+  onOpen: () => void;
+  /** Guest is avoiding something and this dish says nothing about it. */
+  allergensUnknown?: boolean;
 }
 
+/**
+ * One dish. The whole card opens the details; the round button only adds.
+ * Price, photo and button each have their own place, so nothing ever sits on
+ * top of anything else, whatever the length of the name or the price.
+ */
 const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  onClick,
-  onQuickAdd,
-  primaryColor,
-  secondaryColor,
+  layout,
   currency,
   showImages,
   showDescription,
   showPrices,
-  enableCustomerOrdering,
-  layoutStyle,
-  isAdded = false,
+  orderable,
+  inCart,
+  onQuantityChange,
+  onAdd,
+  onOpen,
+  allergensUnknown = false,
 }) => {
-  const { t } = useTranslation("common");
-  const [arOpen, setArOpen] = useState(false);
-  const [playingVideo, setPlayingVideo] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
-  const hasVideo = !!product.videoUrl;
+  const { t } = useTranslation('common');
+  const image = showImages && layout !== 'COMPACT' ? menuImageUrl(productImage(product)) : null;
+  const canAdd = orderable && !product.soldByWeight;
 
-  // Show the photo first; play the ingredients video on hover / focus.
-  const startVideo = () => {
-    if (!hasVideo) return;
-    setPlayingVideo(true);
-    videoRef.current?.play().catch(() => {});
-  };
-  const stopVideo = () => {
-    if (!hasVideo) return;
-    setPlayingVideo(false);
-    const v = videoRef.current;
-    if (v) {
-      v.pause();
-      v.currentTime = 0;
-    }
-  };
+  const openLayer = (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={t('dish.open', { name: product.name })}
+      className="absolute inset-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-qr-accent"
+    />
+  );
 
-  // On touch devices (no hover) play the card whose video is in view — like
-  // Instagram: whichever card is on screen plays, pauses when scrolled away.
-  useEffect(() => {
-    if (!hasVideo) return;
-    if (
-      typeof window === "undefined" ||
-      !window.matchMedia("(hover: none)").matches
-    )
-      return; // desktop uses hover/focus instead
-    const el = cardRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.6)
-          startVideo();
-        else stopVideo();
-      },
-      { threshold: [0, 0.6, 1] },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasVideo]);
-  const has3d = !!product.model3dUrl;
-
-  const normalizeImageUrl = (url: string | null | undefined): string | null => {
-    if (!url) return null;
-    const normalizedPath = url.replace(/\\/g, "/");
-    if (
-      normalizedPath.startsWith("http://") ||
-      normalizedPath.startsWith("https://")
-    ) {
-      return normalizedPath;
-    }
-    const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
-    const BASE_URL = API_URL.replace(/\/api$/, "");
-    const path = normalizedPath.startsWith("/")
-      ? normalizedPath.substring(1)
-      : normalizedPath;
-    return `${BASE_URL}/${path}`;
-  };
-
-  const imageUrl = normalizeImageUrl(product.image || product.images?.[0]?.url);
-  const isUnavailable = product.isAvailable === false;
-
-  const handleQuickAdd = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!isUnavailable) {
-      onQuickAdd(e);
-    }
-  };
-
-  return (
-    <>
-      <motion.article
-        ref={cardRef}
-        onClick={onClick}
-        onMouseEnter={startVideo}
-        onMouseLeave={stopVideo}
-        onFocus={startVideo}
-        onBlur={stopVideo}
-        tabIndex={hasVideo ? 0 : undefined}
-        className={cn(
-          "relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer group outline-none",
-          // min-h, not h: a 44px quick-add plus a two-line description does
-          // not fit 112px at 320px wide, and a fixed height clipped the
-          // description rather than growing the row.
-          layoutStyle === "LIST" ? "flex flex-row min-h-28" : "flex flex-col",
-          isUnavailable && "opacity-75",
+  const price = showPrices && (
+    <p className="flex flex-wrap items-baseline gap-x-1.5 text-base font-semibold tabular-nums text-qr-ink">
+      {product.productType === 'COMBO' && (
+        <span className="text-[13px] font-normal text-qr-muted">{t('qrMenu.startingFrom')}</span>
+      )}
+      <span className="whitespace-nowrap">
+        {formatCurrency(product.price, currency)}
+        {product.soldByWeight && (
+          <span className="font-normal text-qr-muted"> / {t('dish.kg')}</span>
         )}
-        whileTap={{ scale: 0.98 }}
+      </span>
+      {product.campaignActive && product.listPrice != null && (
+        <s className="text-[13px] font-normal text-qr-muted">
+          {formatCurrency(product.listPrice, currency)}
+        </s>
+      )}
+    </p>
+  );
+
+  const campaign = product.campaignActive && (
+    <p className="mb-1 w-fit max-w-full truncate rounded-full bg-qr-primary px-2 py-0.5 text-xs font-semibold text-qr-on-primary">
+      {product.campaignLabel || t('qrMenu.campaign')}
+    </p>
+  );
+
+  const control =
+    canAdd &&
+    (onQuantityChange && inCart > 0 ? (
+      <QuantityStepper
+        quantity={inCart}
+        onChange={onQuantityChange}
+        name={product.name}
+        removable
+        className={cn('relative z-10', layout === 'GRID' ? 'w-full' : 'w-[7.5rem]')}
+      />
+    ) : layout === 'GRID' ? (
+      // As wide and tall as the counter it turns into, so adding a dish never
+      // moves the page under the thumb.
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={t('dish.add', { name: product.name })}
+        className="relative z-10 flex h-[2.875rem] w-full items-center justify-center gap-1.5 rounded-full bg-qr-soft font-semibold text-qr-accent active:scale-[0.98]"
       >
-        {/* Product Image */}
+        <Plus className="h-5 w-5" aria-hidden="true" />
+        {t('app.add', 'Add')}
+        {inCart > 0 && <span className="tabular-nums">({inCart})</span>}
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={onAdd}
+        aria-label={t('dish.add', { name: product.name })}
+        className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-qr-primary text-qr-on-primary active:scale-95"
+      >
+        <Plus className="h-5 w-5" aria-hidden="true" />
+        {inCart > 0 && (
+          <span className="absolute -end-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-qr-surface bg-qr-ink px-1 text-xs font-bold text-qr-surface">
+            {inCart}
+          </span>
+        )}
+      </button>
+    ));
+
+  const unknown = allergensUnknown && (
+    <p className="mt-1 text-[13px] font-medium leading-5 text-qr-ink">{t('dish.unknownShort')}</p>
+  );
+
+  if (layout === 'GRID') {
+    return (
+      <article className="relative flex h-full flex-col overflow-hidden rounded-xl bg-qr-surface ring-1 ring-qr-line">
         {showImages && (
-          <div
-            className={cn(
-              "relative overflow-hidden bg-slate-100 flex-shrink-0",
-              layoutStyle === "LIST" ? "w-28 self-stretch" : "w-full aspect-[4/3]",
-            )}
-          >
-            {/* Photo first (shown by default) */}
-            {imageUrl ? (
-              <ProgressiveImage
-                src={imageUrl}
-                alt={product.name}
-                className={cn(
-                  "group-hover:scale-105 transition-transform duration-500",
-                  isUnavailable && "grayscale",
-                )}
+          <div className="relative aspect-[4/3] w-full overflow-hidden bg-qr-soft">
+            {image ? (
+              <img
+                src={image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200">
-                <UtensilsCrossed className="h-10 w-10 text-slate-300" />
-              </div>
-            )}
-            {/* Ingredients video — fades in + plays only on hover / focus */}
-            {hasVideo && (
-              <video
-                ref={videoRef}
-                src={product.videoUrl as string}
-                muted
-                loop
-                playsInline
-                preload="metadata"
-                className={cn(
-                  "absolute inset-0 h-full w-full object-cover transition-opacity duration-300",
-                  playingVideo ? "opacity-100" : "opacity-0",
-                  isUnavailable && "grayscale",
-                )}
-              />
-            )}
-
-            {/* AR badge — a dish with a READY 3D model can be viewed in AR */}
-            {has3d && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setArOpen(true);
-                }}
-                className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm"
-                aria-label={t("qrMenu.arView", "3D / AR") as string}
-              >
-                <Box className="h-3.5 w-3.5" />
-                3D
-              </button>
-            )}
-
-            {/* Campaign ribbon — flags an active discount at a glance */}
-            {product.campaignActive && (
-              <span className="absolute top-2 left-2 rtl:left-auto rtl:right-2 z-10 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                {product.campaignLabel || t("qrMenu.campaign", "Kampanya")}
-              </span>
-            )}
-
-            {/* Unavailable Overlay */}
-            {isUnavailable && (
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <span className="text-white font-semibold text-xs px-3 py-1.5 bg-black/50 rounded-full backdrop-blur-sm">
-                  {t("qrMenu.unavailable", "Unavailable")}
-                </span>
-              </div>
-            )}
-
-            {/* Price Badge - Only for grid layout */}
-            {showPrices && layoutStyle !== "LIST" && (
-              <div
-                className="absolute bottom-2 right-2 rtl:right-auto rtl:left-2 flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold text-sm text-white shadow-lg"
-                style={{
-                  backgroundColor: primaryColor,
-                  boxShadow: `0 2px 10px ${primaryColor}50`,
-                }}
-              >
-                {product.campaignActive && product.listPrice != null && (
-                  <span className="text-[11px] font-medium text-white/70 line-through">
-                    {formatCurrency(product.listPrice, currency)}
-                  </span>
-                )}
-                {formatCurrency(product.price, currency)}
+              <div className="flex h-full items-center justify-center">
+                <Soup className="h-8 w-8 text-qr-accent opacity-40" aria-hidden="true" />
               </div>
             )}
           </div>
         )}
-
-        {/* Content */}
-        <div
-          className={cn(
-            "p-3 flex-1 flex flex-col",
-            layoutStyle === "LIST" ? "justify-between" : "min-h-0",
-            // The GRID quick-add floats over this box (bottom-3 right-3, 44px
-            // wide). Reserve its lane so the name and description wrap before
-            // the button instead of running underneath it.
-            layoutStyle !== "LIST" && enableCustomerOrdering && "pe-14",
+        <div className="flex flex-1 flex-col p-3">
+          {campaign}
+          <h3 className="line-clamp-3 text-base font-semibold leading-snug text-qr-ink">
+            <bdi>{product.name}</bdi>
+          </h3>
+          {showDescription && product.description && (
+            <p className="mt-0.5 line-clamp-2 text-sm leading-5 text-qr-muted">
+              <bdi>{product.description}</bdi>
+            </p>
           )}
-        >
-          <div>
-            <h3
-              className="font-semibold text-sm mb-1 line-clamp-2 leading-tight"
-              style={{ color: secondaryColor }}
-            >
-              {product.name}
-            </h3>
-
-            {showDescription && product.description && (
-              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                {product.description}
-              </p>
-            )}
+          <DishTags product={product} className="mt-1" />
+          {unknown}
+          <div className="mt-auto space-y-2.5 pt-2">
+            {price}
+            {control}
           </div>
-
-          {/* Price and Add Button for LIST layout */}
-          {layoutStyle === "LIST" && (
-            <div className="flex items-center justify-between mt-auto pt-2">
-              {showPrices && (
-                <span className="flex items-center gap-1.5">
-                  {product.campaignActive && product.listPrice != null && (
-                    <span className="text-xs font-medium text-slate-400 line-through">
-                      {formatCurrency(product.listPrice, currency)}
-                    </span>
-                  )}
-                  <span
-                    className="font-bold text-sm"
-                    style={{ color: primaryColor }}
-                  >
-                    {formatCurrency(product.price, currency)}
-                  </span>
-                </span>
-              )}
-
-              {enableCustomerOrdering && (
-                <motion.button
-                  onClick={handleQuickAdd}
-                  disabled={isUnavailable}
-                  // 44px minimum tap target (was p-2 → 32×32).
-                  className="flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-200"
-                  style={{
-                    backgroundColor: isAdded ? "#10b981" : primaryColor,
-                    opacity: isUnavailable ? 0.5 : 1,
-                  }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <AnimatePresence mode="wait">
-                    {isAdded ? (
-                      <motion.div
-                        key="check"
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Check className="h-4 w-4 text-white" />
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="plus"
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        exit={{ scale: 0 }}
-                      >
-                        <Plus className="h-4 w-4 text-white" />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.button>
-              )}
-            </div>
-          )}
         </div>
+        {openLayer}
+      </article>
+    );
+  }
 
-        {/* Floating Add Button - For GRID layout */}
-        {enableCustomerOrdering && layoutStyle !== "LIST" && (
-          <motion.button
-            onClick={handleQuickAdd}
-            disabled={isUnavailable}
-            // 44px minimum tap target (was p-2.5 → 36×36).
-            className="absolute bottom-3 right-3 rtl:right-auto rtl:left-3 flex h-11 w-11 items-center justify-center rounded-xl shadow-lg transition-all duration-200"
-            style={{
-              backgroundColor: isAdded ? "#10b981" : primaryColor,
-              opacity: isUnavailable ? 0.5 : 1,
-              boxShadow: `0 4px 15px ${isAdded ? "#10b98150" : primaryColor + "50"}`,
-            }}
-            whileTap={{ scale: 0.9 }}
-            whileHover={{ scale: 1.1 }}
-          >
-            <AnimatePresence mode="wait">
-              {isAdded ? (
-                <motion.div
-                  key="check"
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  exit={{ scale: 0 }}
-                >
-                  <Check className="h-4 w-4 text-white" />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="plus"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  exit={{ scale: 0 }}
-                >
-                  <Plus className="h-4 w-4 text-white" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.button>
+  const compact = layout === 'COMPACT';
+  // Without a photo the button shares the price's line. In a column of its own
+  // it narrowed the text when it grew into a counter, and the page jumped.
+  const inline = !compact && !image;
+  return (
+    <article
+      className={cn(
+        'relative flex items-center gap-3 bg-qr-surface px-4',
+        compact ? 'min-h-[3.75rem] py-2' : 'py-4',
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        {campaign}
+        <h3 className={cn('font-semibold leading-snug text-qr-ink', compact ? 'text-base' : 'text-[17px]')}>
+          <bdi>{product.name}</bdi>
+        </h3>
+        {!compact && showDescription && product.description && (
+          <p className="mt-1 line-clamp-2 text-[15px] leading-[1.4] text-qr-muted">
+            <bdi>{product.description}</bdi>
+          </p>
         )}
-      </motion.article>
-
-      {/* Full-screen AR / 3D viewer */}
-      {arOpen && has3d && (
-        <div
-          className="fixed inset-0 z-[100] flex flex-col bg-black/90"
-          onClick={(e) => {
-            e.stopPropagation();
-            setArOpen(false);
-          }}
-        >
-          <div
-            className="flex items-center justify-between p-4 text-white"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="font-semibold">{product.name}</span>
-            <button
-              type="button"
-              onClick={() => setArOpen(false)}
-              aria-label={t("qrMenu.close", "Kapat") as string}
-            >
-              <X className="h-6 w-6" />
-            </button>
+        {!compact && <DishTags product={product} className="mt-1" />}
+        {unknown}
+        {inline ? (
+          <div className="mt-1.5 flex min-h-[2.875rem] items-center justify-between gap-3">
+            {price || <span />}
+            {control}
           </div>
-          <div className="flex-1" onClick={(e) => e.stopPropagation()}>
-            <ModelViewerAR
-              glbUrl={product.model3dUrl as string}
-              usdzUrl={product.model3dUsdzUrl}
-              poster={imageUrl}
-              alt={product.name}
+        ) : (
+          <div className={compact ? 'mt-0.5' : 'mt-2'}>{price}</div>
+        )}
+      </div>
+      {!inline && (
+        <div className="flex shrink-0 flex-col items-center gap-2">
+          {image && (
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className={cn('h-24 rounded-lg bg-qr-soft object-cover', canAdd ? 'w-[7.5rem]' : 'w-24')}
             />
-          </div>
+          )}
+          {control}
         </div>
       )}
-    </>
+      {openLayer}
+    </article>
   );
 };
 

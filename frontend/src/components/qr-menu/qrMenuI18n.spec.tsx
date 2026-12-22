@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18next from 'i18next';
-import MenuDrawer from './MenuDrawer';
+import LanguageSheet from './LanguageSheet';
 import CartContent from './CartContent';
 
 import enCommon from '../../i18n/locales/en/common.json';
@@ -34,6 +34,7 @@ const BUNDLES: Record<string, Record<string, unknown>> = {
   ar: arCommon,
 };
 const LOCALES = Object.keys(BUNDLES);
+for (const locale of LOCALES) i18next.addResourceBundle(locale, 'common', BUNDLES[locale]);
 
 const lookup = (bundle: Record<string, unknown>, key: string) =>
   key
@@ -67,8 +68,17 @@ describe('qr-menu guest strings exist in every locale', () => {
     'qrMenu.noProducts',
     'qrMenu.noProductsDescription',
     'qrMenu.clearFilters',
-    'cart.swipeToDelete',
-    'cart.dragToReorder',
+    'cart.addMore',
+    'cart.somethingMissing',
+    'cart.undo',
+    'cart.location.needed',
+    'dish.allergens',
+    'dish.containsAlcohol',
+    'dish.containsPork',
+    'dish.unknownShort',
+    'qrMenu.unknownTable',
+    'qrMenu.legalNotice',
+    'qrMenu.loadFailed',
     'cart.empty',
     // The orders screen's own headings and the reorder button: this file's
     // sibling fix translated the drawer and the cart around them, but the
@@ -76,7 +86,6 @@ describe('qr-menu guest strings exist in every locale', () => {
     'orders.activeOrders',
     'orders.pastOrders',
     'orders.reorder',
-    'orders.adding',
     'qrMenu.notesPlaceholder',
     'common.delete',
     'common.language',
@@ -113,7 +122,7 @@ describe('qr-menu guest strings exist in every locale', () => {
 describe('cart item count uses real plural categories', () => {
   const formsFor = async (locale: string, counts: number[]) => {
     await i18next.changeLanguage(locale);
-    return counts.map((count) => i18next.t('cart.itemCount', { count }));
+    return counts.map((count) => i18next.t('common:cart.itemCount', { count }));
   };
 
   it('gives Russian three distinct forms for 1 / 2 / 5', async () => {
@@ -149,11 +158,10 @@ describe('cart item count uses real plural categories', () => {
     render(
       <MemoryRouter>
         <CartContent
-          settings={{ primaryColor: '#FF6B6B', secondaryColor: '#6366f1' } as never}
           enableCustomerOrdering
           currency="TRY"
           onSubmitOrder={() => {}}
-          onShowTableSelection={() => {}}
+          onBrowseMenu={() => {}}
           isSubmitting={false}
           specialNotes=""
           onSpecialNotesChange={() => {}}
@@ -168,50 +176,16 @@ describe('cart item count uses real plural categories', () => {
   });
 });
 
-/**
- * index.css already flips every `[dir="rtl"] .fixed.right-0` panel to the
- * left edge. The drawer ALSO branched on isRTL and emitted `right-0`, so
- * the two flips cancelled and the Arabic drawer slid in from the left.
- * The component must emit one side only and let the stylesheet mirror it.
- */
-describe('MenuDrawer RTL anchoring', () => {
-  const drawerPanel = () =>
-    document.querySelector('.fixed.top-0.bottom-0') as HTMLElement | null;
-
-  const renderDrawer = () =>
-    render(
-      <MemoryRouter>
-        <MenuDrawer
-          isOpen
-          onClose={() => {}}
-          tenant={{ id: 't1', name: 'Acme Diner' }}
-          settings={{ primaryColor: '#FF6B6B', secondaryColor: '#6366f1' }}
-          sessionId="sess-1"
-        />
-      </MemoryRouter>,
-    );
-
-  it('anchors to left-0 in Arabic and leaves the flip to the stylesheet', async () => {
-    await i18next.changeLanguage('ar');
-    renderDrawer();
-    const panel = drawerPanel();
-    expect(panel).not.toBeNull();
-    expect(panel!.className).toContain('left-0');
-    expect(panel!.className).not.toContain('right-0');
-  });
-
-  it('anchors to left-0 in Turkish too', async () => {
+describe('language picker', () => {
+  it('is titled in the active locale and offers every language by its own name', async () => {
     await i18next.changeLanguage('tr');
-    renderDrawer();
-    expect(drawerPanel()!.className).toContain('left-0');
-  });
-
-  it('labels the language picker in the active locale', async () => {
-    await i18next.changeLanguage('tr');
-    renderDrawer();
+    render(<LanguageSheet isOpen onClose={() => {}} />);
     expect(
-      screen.getByText(lookup(trCommon, 'common.language') as string),
+      screen.getByRole('dialog', { name: lookup(trCommon, 'common.language') as string }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Language')).not.toBeInTheDocument();
+    for (const name of ['Türkçe', 'English', 'Русский', 'العربية']) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
   });
 });

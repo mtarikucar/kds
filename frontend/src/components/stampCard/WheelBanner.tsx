@@ -30,13 +30,12 @@ export default function WheelBanner({ tenantId, color }: { tenantId: string; col
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-white shadow-sm"
-          style={{ backgroundColor: color }}
+          className="flex w-full items-center gap-3 rounded-xl bg-qr-soft px-4 py-3 text-start text-qr-ink"
         >
-          <Disc3 className="h-7 w-7 shrink-0" />
+          <Disc3 className="h-7 w-7 shrink-0 text-qr-accent" />
           <span className="flex-1">
             <span className="block font-semibold">{t('wheel.bannerTitle')}</span>
-            <span className="block text-xs text-white/90">{t('wheel.bannerText')}</span>
+            <span className="block text-sm text-qr-muted">{t('wheel.bannerText')}</span>
           </span>
         </button>
       </div>
