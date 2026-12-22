@@ -86,6 +86,13 @@ describe('BranchSelectionGate', () => {
     expect(screen.getByText('APP CONTENT')).toBeInTheDocument();
   });
 
+  it('moves an owner off a chosen branch that has been archived since', () => {
+    useBranchScopeStore.setState({ branchId: 'b-2', branchChosen: true });
+    h.branches.data = [branch('b-1'), branch('b-2', 'archived')];
+    renderGate();
+    expect(useBranchScopeStore.getState().branchId).toBe('b-1');
+  });
+
   it('renders the app for single-branch tenants', () => {
     h.branches.data = [branch('b-1')];
     renderGate();

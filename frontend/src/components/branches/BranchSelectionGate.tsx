@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { useListBranches } from '../../features/branches/branchesApi';
@@ -37,12 +37,32 @@ const RECOVERY_PREFIXES = [
 
 const BranchSelectionGate = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  const setBranchId = useBranchScopeStore((s) => s.setBranchId);
   const isPinned = useBranchScopeStore((s) => s.isPinned);
   const branchChosen = useBranchScopeStore((s) => s.branchChosen);
   const allowedBranchIds = useBranchScopeStore((s) => s.allowedBranchIds);
   const isWildcard = useBranchScopeStore((s) => s.isWildcard);
   const { hasFeature } = useSubscription();
   const { data: branches = [], isLoading } = useListBranches();
+
+  const active = branches.filter((b) => b.status === 'active');
+  // Mirrors backend BranchGuard: wildcard (ADMIN + empty allow-list) can
+  // roam every active branch; everyone else — including a non-ADMIN
+  // with an empty allow-list (a data bug, not intentional all-access) —
+  // is restricted to their explicit list.
+  const visible = isWildcard
+    ? active
+    : active.filter((b) => allowedBranchIds.includes(b.id));
+
+  // The chosen branch may have been archived since; the backend refuses every
+  // request that names it, so move on to one that is still open.
+  const stale =
+    branchChosen && !isPinned && visible.length > 0 && !visible.some((b) => b.id === branchId);
+  const openBranchId = (visible.find((b) => b.isHeadquarters) ?? visible[0])?.id;
+  useEffect(() => {
+    if (stale && openBranchId) setBranchId(openBranchId);
+  }, [stale, openBranchId, setBranchId]);
 
   if (isPinned || branchChosen) return <>{children}</>;
   if (!hasFeature('multiLocation')) return <>{children}</>;
@@ -53,15 +73,6 @@ const BranchSelectionGate = ({ children }: { children: React.ReactNode }) => {
     (p) => location.pathname === p || location.pathname.startsWith(`${p}/`),
   );
   if (onRecoveryPath) return <>{children}</>;
-
-  const active = branches.filter((b) => b.status === 'active');
-  // Mirrors backend BranchGuard: wildcard (ADMIN + empty allow-list) can
-  // roam every active branch; everyone else — including a non-ADMIN
-  // with an empty allow-list (a data bug, not intentional all-access) —
-  // is restricted to their explicit list.
-  const visible = isWildcard
-    ? active
-    : active.filter((b) => allowedBranchIds.includes(b.id));
 
   if (visible.length <= 1) return <>{children}</>;
 
