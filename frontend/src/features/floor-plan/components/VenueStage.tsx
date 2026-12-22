@@ -56,6 +56,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
+  const { ref: hudRef, size: panel } = useElementSize();
   // Next to an open side menu a tablet leaves no more room than a phone has.
   const narrow = size.width > 0 ? size.width < NARROW : phone;
   const levels = useMemo(() => [...new Set(zones.map((z) => z.level))].sort((a, b) => b - a), [zones]);
@@ -100,8 +101,8 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
     ? { top: underPanels, bottom: selectedId ? 330 : overBar }
     : { top: 44, bottom: overBar, left: 240 * tight, right: 110 * tight };
   const flatInsets = narrow
-    ? [{ top: underPanels, right: 0, bottom: overBar, left: 0 }]
-    : [{ top: 8, right: 124, bottom: overBar, left: 304 }, { top: 224, right: 124, bottom: overBar, left: 0 }];
+    ? [{ top: Math.min(panel.height + 12, size.height * 0.4), right: 0, bottom: overBar, left: 0 }]
+    : [{ top: 8, right: 124, bottom: overBar, left: panel.width + 16 }, { top: panel.height + 16, right: 124, bottom: overBar, left: 0 }];
 
   const isShown = (z: FloorZone) => (is3d ? (zoneId ? z.id === zoneId : focus.level === null || z.level === focus.level) : z.id === flat?.id);
   const pick = (z: FloorZone) => {
@@ -174,7 +175,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
         {is3d && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_48%,transparent_62%,rgba(44,18,38,.26))]" aria-hidden />}
       </div>
 
-      <div className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} pointer-events-none [&>*]:pointer-events-auto`}>{hud}</div>
+      <div ref={hudRef} className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} pointer-events-none [&>*]:pointer-events-auto`}>{hud}</div>
 
       <div className="absolute z-10 right-3 top-3 flex flex-col items-end gap-2">
         <div className={`flex items-center gap-2 ${narrow ? 'flex-col items-end' : 'flex-row-reverse'}`}>

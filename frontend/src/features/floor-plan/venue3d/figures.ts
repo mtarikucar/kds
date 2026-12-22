@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { warmed } from './glow';
 import type { Figure } from './life';
 
@@ -42,7 +42,8 @@ const CARRIES = 3;
 const LONG_HAIR = 4;
 const BUN = 5;
 
-function bodyGeometry(): THREE.BufferGeometry {
+/** `plain`: rounder is not worth it for people who only pass by in the street. */
+function bodyGeometry(plain: boolean): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const helper = new THREE.Object3D();
   const add = (
@@ -62,23 +63,22 @@ function bodyGeometry(): THREE.BufferGeometry {
     g.setAttribute('aPart', new THREE.BufferAttribute(info, 3));
     parts.push(g);
   };
-  const capsule = (r: number, length: number) => new THREE.CapsuleGeometry(r, length, 3, 10);
-  const ball = (r: number, n = 12) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.75));
+  const sides = (n: number) => (plain ? Math.max(5, Math.round(n * 0.6)) : n);
+  const capsule = (r: number, length: number) => new THREE.CapsuleGeometry(r, length, plain ? 1 : 2, sides(10));
+  const ball = (r: number, n = 12) => new THREE.SphereGeometry(r, sides(n), Math.ceil(sides(n) * 0.75));
 
   // Trunk: a turned profile, flattened front to back.
   const profile = [[0.001, 0.83], [0.12, 0.84], [0.152, 0.92], [0.14, 1.05], [0.163, 1.21], [0.17, 1.33], [0.135, 1.42], [0.06, 1.465], [0.001, 1.47]];
-  add(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 16), TORSO, TOP, [0, 0, 0], [0, 0, 0], [1.08, 1, 0.72]);
+  add(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), sides(16)), TORSO, TOP, [0, 0, 0], [0, 0, 0], [1.08, 1, 0.72]);
   add(ball(0.15), HIPS, BOTTOM, [0, 0.9, 0], [0, 0, 0], [1.08, 0.72, 0.78]);
-  add(new THREE.CylinderGeometry(0.046, 0.054, 0.12, 10), TORSO, SKIN, [0, 1.5, 0]);
+  add(new THREE.CylinderGeometry(0.046, 0.054, 0.12, sides(10)), TORSO, SKIN, [0, 1.5, 0]);
 
   add(ball(0.125, 18), HEAD, SKIN, [0, 1.63, 0], [0, 0, 0], [0.92, 1.08, 0.98]);
   add(ball(0.02, 6), HEAD, SKIN, [0, 1.62, 0.124]);
   for (const x of [-0.042, 0.042]) add(ball(0.0125, 6), HEAD, EYE, [x, 1.648, 0.112]);
-  add(new THREE.SphereGeometry(0.134, 18, 10, 0, Math.PI * 2, 0, 1.72), HEAD, HAIR, [0, 1.648, -0.014], [-0.42, 0, 0], [0.95, 1.06, 1]);
+  add(new THREE.SphereGeometry(0.134, sides(18), sides(10), 0, Math.PI * 2, 0, 1.72), HEAD, HAIR, [0, 1.648, -0.014], [-0.42, 0, 0], [0.95, 1.06, 1]);
   add(ball(0.12), HEAD, HAIR, [0, 1.55, -0.065], [0, 0, 0], [0.98, 1.4, 0.62], LONG_HAIR);
   add(ball(0.062, 10), HEAD, HAIR, [0, 1.75, -0.09], [0, 0, 0], [1, 1, 1], BUN);
-  add(new THREE.CylinderGeometry(0.132, 0.122, 0.17, 16), HEAD, WHITE, [0, 1.8, -0.02], [-0.08, 0, 0], [1, 1, 1], HAT);
-  add(ball(0.158, 14), HEAD, WHITE, [0, 1.9, -0.03], [0, 0, 0], [1, 0.58, 1], HAT);
 
   for (const s of [1, -1]) {
     const left = s > 0;
@@ -88,20 +88,25 @@ function bodyGeometry(): THREE.BufferGeometry {
     add(ball(0.045, 8), fore, SKIN, [s * 0.242, 0.865, 0.005], [0, 0, 0], [0.8, 1.2, 1]);
     add(capsule(0.076, 0.3), thigh, BOTTOM, [s * 0.088, 0.71, 0]);
     add(capsule(0.058, 0.32), shin, BOTTOM, [s * 0.09, 0.3, 0]);
-    add(new RoundedBoxGeometry(0.095, 0.085, 0.235, 2, 0.035), shin, SHOE, [s * 0.09, 0.043, 0.045]);
+    add(new RoundedBoxGeometry(0.095, 0.085, 0.235, 1, 0.035), shin, SHOE, [s * 0.09, 0.043, 0.045]);
   }
 
-  // Apron: a shell around the front of the body.
-  add(new THREE.CylinderGeometry(0.172, 0.188, 0.56, 14, 1, true, -1.15, 2.3), TORSO, APRON, [0, 0.98, 0.012], [0, 0, 0], [1.06, 1, 0.8], APRONED);
-  add(new THREE.CylinderGeometry(0.21, 0.19, 0.022, 24), TORSO, TRAY, [-0.2, 1.23, 0.36], [0, 0, 0], [1, 1, 1], CARRIES);
-  for (const [x, z] of [[-0.27, 0.32], [-0.12, 0.42]]) {
-    add(new THREE.CylinderGeometry(0.075, 0.05, 0.03, 14), TORSO, WHITE, [x, 1.256, z], [0, 0, 0], [1, 1, 1], CARRIES);
-    add(ball(0.05, 8), TORSO, FOOD, [x, 1.275, z], [0, 0, 0], [1.1, 0.6, 1], CARRIES);
+  if (!plain) {
+    // Work clothes. The apron is a shell around the front of the body.
+    add(new THREE.CylinderGeometry(0.132, 0.122, 0.17, 16), HEAD, WHITE, [0, 1.8, -0.02], [-0.08, 0, 0], [1, 1, 1], HAT);
+    add(ball(0.158, 14), HEAD, WHITE, [0, 1.9, -0.03], [0, 0, 0], [1, 0.58, 1], HAT);
+    add(new THREE.CylinderGeometry(0.172, 0.188, 0.56, 14, 1, true, -1.15, 2.3), TORSO, APRON, [0, 0.98, 0.012], [0, 0, 0], [1.06, 1, 0.8], APRONED);
+    add(new THREE.CylinderGeometry(0.21, 0.19, 0.022, 24), TORSO, TRAY, [-0.2, 1.23, 0.36], [0, 0, 0], [1, 1, 1], CARRIES);
+    for (const [x, z] of [[-0.27, 0.32], [-0.12, 0.42]]) {
+      add(new THREE.CylinderGeometry(0.075, 0.05, 0.03, 14), TORSO, WHITE, [x, 1.256, z], [0, 0, 0], [1, 1, 1], CARRIES);
+      add(ball(0.05, 8), TORSO, FOOD, [x, 1.275, z], [0, 0, 0], [1.1, 0.6, 1], CARRIES);
+    }
   }
 
   const merged = mergeGeometries(parts);
   parts.forEach((p) => p.dispose());
-  return merged;
+  // Shared corners: the shader that bends the limbs runs once for each.
+  return mergeVertices(merged);
 }
 
 const POSE_HEAD = /* glsl */ `
@@ -170,7 +175,7 @@ const TONES = /* glsl */ `
   }
 `;
 
-let body: THREE.BufferGeometry | null = null;
+const bodies = new Map<boolean, THREE.BufferGeometry>();
 let shade: THREE.MeshDepthMaterial | null = null;
 const skins = new Map<boolean, THREE.MeshStandardMaterial>();
 
@@ -214,10 +219,12 @@ export class Crowd {
   private slots: Record<'iLegs' | 'iArms' | 'iBody' | 'iWears' | 'iTop' | 'iBottom' | 'iSkin' | 'iHair', THREE.InstancedBufferAttribute>;
   private helper = new THREE.Object3D();
 
-  /** `indoors`: people in a room take on its evening light. */
+  /** `indoors`: people of the venue, who take on its evening light and are seen up close. */
   constructor(readonly capacity: number, indoors = false) {
-    body ??= bodyGeometry();
+    let body = bodies.get(!indoors);
+    if (!body) bodies.set(!indoors, (body = bodyGeometry(!indoors)));
     const g = new THREE.BufferGeometry();
+    g.setIndex(body.index);
     for (const name of ['position', 'normal', 'aPart']) g.setAttribute(name, body.getAttribute(name));
     const slot = (size: number) => {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size);
@@ -264,6 +271,7 @@ export class Crowd {
 
   dispose() {
     // The body itself is shared between crowds; only the per-person data goes.
+    this.mesh.geometry.setIndex(null);
     for (const name of ['position', 'normal', 'aPart']) this.mesh.geometry.deleteAttribute(name);
     this.mesh.geometry.dispose();
     this.mesh.dispose();

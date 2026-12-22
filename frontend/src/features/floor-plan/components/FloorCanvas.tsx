@@ -256,8 +256,8 @@ export default function FloorCanvas({
         )}
       </Stage>
 
-      {/* zoom overlay */}
-      <div className={`absolute right-3 flex gap-1.5 ${height < 480 ? '' : 'flex-col'}`} style={{ bottom: 12 + bottom }}>
+      {/* zoom overlay; where nothing is edited, the version badge of the shell sits in that corner */}
+      <div className={`absolute right-3 flex gap-1.5 ${height < 480 ? '' : 'flex-col'}`} style={{ bottom: 12 + Math.max(bottom, editable ? 0 : 44) }}>
         <button type="button" onClick={() => zoomBy(ZOOM_STEP)} className="w-9 h-9 rounded-lg bg-white shadow border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50" aria-label="zoom in">
           <ZoomIn className="w-4 h-4" />
         </button>

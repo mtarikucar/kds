@@ -160,7 +160,11 @@ function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } 
             {numbers}
           </div>
           {alerts.length > 0 && (
-            <ul className="flex max-w-full gap-1.5 overflow-x-auto sm:flex-col sm:items-start sm:overflow-visible" aria-label={t('floorPlan:panel.waiting')}>
+            <ul
+              // On a phone one row that runs to the edge of the screen, under the buttons on the right as well.
+              className="flex gap-1.5 max-sm:w-[calc(100vw-0.75rem)] max-sm:overflow-x-auto max-sm:pr-3 [scrollbar-width:none] sm:max-w-full sm:flex-col sm:items-start"
+              aria-label={t('floorPlan:panel.waiting')}
+            >
               {alerts.slice(0, ALERTS_SHOWN).map((a) => {
                 const Icon = ALERT_ICON[a.kind];
                 return (

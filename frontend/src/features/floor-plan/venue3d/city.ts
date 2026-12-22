@@ -161,7 +161,7 @@ function vehicle(kind: VehicleKind): THREE.BufferGeometry {
       b.put(soft(0.11, 0.4, 0.12, 0.05), '#3a2a35', [x, 0.48, 0.24]);
       b.put(soft(0.08, 0.08, 0.46, 0.03), '#2b3350', [x * 1.7, 1.12, 0.14], [0.25, 0, 0]);
     }
-    return b.build()!;
+    return b.build(true)!;
   }
   const van = kind === 'van';
   const [length, , width] = vehicleSize[kind];
@@ -189,21 +189,24 @@ function vehicle(kind: VehicleKind): THREE.BufferGeometry {
   }
   b.put(block(0.5, 0.12, 0.02), '#fffaf4', [0, 0.42, half + 0.005]);
   b.put(block(0.5, 0.12, 0.02), '#fffaf4', [0, 0.5, -half - 0.005]);
-  return b.build()!;
+  return b.build(true)!;
 }
 
-function tree(seed: number): THREE.BufferGeometry {
+/** Trees farther than this from the venue are small in the picture and out of reach of its shadows. */
+const FAR_TREE = 28;
+
+function tree(seed: number, detail: number): THREE.BufferGeometry {
   const random = randomFrom(seed);
   const b = new Batch(null);
   b.put(cyl(0.1, 0.17, 2.4, 9), '#7a5238', [0, 1.2, 0]);
   b.put(cyl(0.05, 0.08, 1.2, 7), '#7a5238', [0.25, 2.6, 0.05], [0, 0, -0.55]);
   b.put(cyl(0.05, 0.08, 1.1, 7), '#7a5238', [-0.22, 2.5, -0.06], [0.2, 0, 0.5]);
   const greens = [['#5d8f4c', '#78ab58', '#8fbd66'], ['#7d9c46', '#a3b553', '#c0c561']][seed % 2];
-  foliage(b, [0, 3.7, 0], 1.45, random, greens);
-  foliage(b, [0.75, 3.1, 0.3], 0.95, random, greens);
-  foliage(b, [-0.7, 3.2, -0.35], 1.0, random, greens);
-  foliage(b, [0.05, 4.6, -0.1], 1.0, random, greens);
-  return b.build()!;
+  foliage(b, [0, 3.7, 0], 1.45, random, greens, detail);
+  foliage(b, [0.75, 3.1, 0.3], 0.95, random, greens, detail);
+  foliage(b, [-0.7, 3.2, -0.35], 1.0, random, greens, detail);
+  foliage(b, [0.05, 4.6, -0.1], 1.0, random, greens, detail);
+  return b.build(true)!;
 }
 
 function softSpot(): THREE.CanvasTexture {
@@ -336,9 +339,13 @@ export class City {
 
     /* trees, lamps */
     const leaves = this.keep(leafMaterial());
-    for (const kind of [0, 1]) {
-      const spots = plan.trees.filter((_, i) => i % 3 === 0 ? kind === 1 : kind === 0);
-      const mesh = this.instances(tree(20 + kind), leaves, spots.length);
+    const isFar = (t: { x: number; z: number }) =>
+      light || Math.hypot(Math.max(foot.x0 - t.x, 0, t.x - foot.x1), Math.max(foot.z0 - t.z, 0, t.z - foot.z1)) > FAR_TREE;
+    for (const [kind, far] of [[0, false], [1, false], [0, true], [1, true]] as const) {
+      const spots = plan.trees.filter((t, i) => (i % 3 === 0 ? 1 : 0) === kind && isFar(t) === far);
+      if (!spots.length) continue;
+      const mesh = this.instances(tree(20 + kind, far ? 0 : 1), leaves, spots.length);
+      mesh.castShadow = !far;
       spots.forEach((t, i) => {
         helper.position.set(t.x, PAVEMENT, t.z);
         helper.rotation.set(0, random() * 6, 0);
@@ -352,7 +359,7 @@ export class City {
     pole.put(cyl(0.12, 0.15, 0.3, 10), '#3a2a35', [0, 0.15, 0]);
     pole.put(cyl(0.2, 0.07, 0.1, 10), '#3a2a35', [0, 4.42, 0]);
     pole.put(new THREE.ConeGeometry(0.24, 0.2, 10), '#3a2a35', [0, 4.98, 0]);
-    const poles = this.instances(pole.build()!, paint, plan.lamps.length);
+    const poles = this.instances(pole.build(true)!, paint, plan.lamps.length);
     this.bulbs = this.keep(new THREE.MeshBasicMaterial({ color: '#fff1d6' }));
     const heads = this.instances(new THREE.CylinderGeometry(0.19, 0.13, 0.42, 10).translate(0, 4.68, 0), this.bulbs, plan.lamps.length);
     heads.castShadow = false;

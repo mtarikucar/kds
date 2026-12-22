@@ -461,8 +461,10 @@ function boundsOf(arrangement: Arrangement, alive: boolean): THREE.Box3 {
   const box = new THREE.Box3();
   for (const { placed: p, y, mode } of arrangement.framed) {
     const top = mode === 'stacked' ? 1.4 : alive ? 1.8 : 2.2;
-    box.expandByPoint(new THREE.Vector3(p.x, y, p.y));
-    box.expandByPoint(new THREE.Vector3(p.x + p.width, y + top, p.y + p.depth));
+    // On the table the plinth has to be seen whole as well.
+    const rim = alive ? 0 : 0.4;
+    box.expandByPoint(new THREE.Vector3(p.x - rim, y - rim, p.y - rim));
+    box.expandByPoint(new THREE.Vector3(p.x + p.width + rim, y + top, p.y + p.depth + rim));
   }
   if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3(8, 2, 6));
   return box;
@@ -489,6 +491,7 @@ export default function Venue3DCanvas({
   const center = box.getCenter(new THREE.Vector3());
   const size = box.getSize(new THREE.Vector3());
   const radius = size.length() / 2 + 1;
+  const low = Math.min(...(arrangement.framed.length ? arrangement.framed.map((s) => s.y) : [0]));
   const viewKey = `${focusZoneId ?? `level ${focusLevel}`}:${[...center.toArray(), ...size.toArray()].map((n) => n.toFixed(1)).join()}`;
 
   // The restaurant's name goes on its biggest room of the storey in view.
@@ -545,7 +548,7 @@ export default function Venue3DCanvas({
       {alive && street ? (
         <Neighbourhood placed={placed} light={light} center={center} radius={radius} air={air} />
       ) : (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, box.min.y - 0.35 + PAVEMENT / 2, center.z]} receiveShadow>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[center.x, low - 0.35 + PAVEMENT / 2, center.z]} receiveShadow>
           <planeGeometry args={[radius * 8, radius * 8]} />
           <shadowMaterial opacity={0.18} />
         </mesh>

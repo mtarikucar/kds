@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   FloorElementType,
   FloorZoneKind,
@@ -64,12 +64,16 @@ export class Batch {
     this.parts.push(g);
   }
 
-  build(): THREE.BufferGeometry | null {
+  /**
+   * `often`: the shape is drawn many times over. Sharing its corners takes a
+   * moment here and spares the graphics chip most of the work on them.
+   */
+  build(often = false): THREE.BufferGeometry | null {
     if (this.parts.length === 0) return null;
     const merged = mergeGeometries(this.parts);
     this.parts.forEach((p) => p.dispose());
     this.parts = [];
-    return merged;
+    return often ? mergeVertices(merged) : merged;
   }
 }
 
@@ -134,15 +138,24 @@ const CREAM = '#fffaf4';
 const STEEL = '#c9c9ca';
 const COPPER = '#c56a35';
 
+/** A round clump of leaves; at detail 0 a mere twenty faces, for afar. */
+function clump(radius: number, detail: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(radius, detail);
+  // three.js gives the simplest one facets; with round normals nobody can tell.
+  g.setAttribute('normal', g.attributes.position.clone());
+  g.normalizeNormals();
+  return g;
+}
+
 /** A leafy ball made of smaller ones; darker underneath. */
-export function foliage(b: Batch, at: Vec3, radius: number, random: () => number, greens = GREENS) {
+export function foliage(b: Batch, at: Vec3, radius: number, random: () => number, greens = GREENS, detail = 1) {
   const n = 9;
   for (let i = 0; i < n; i++) {
     const a = i * 2.4;
     const q = 0.62 * radius * Math.sqrt((i + 0.3) / n);
     const lift = (1 - q / radius) * 0.7 + random() * 0.35 - 0.25;
     b.put(
-      new THREE.IcosahedronGeometry(radius * (0.46 + random() * 0.16), 1),
+      clump(radius * (0.46 + random() * 0.16), detail),
       greens[Math.min(greens.length - 1, Math.floor(random() * greens.length))],
       [at[0] + Math.cos(a) * q, at[1] + lift * radius, at[2] + Math.sin(a) * q],
       [a, a * 1.7, 0],
@@ -786,7 +799,7 @@ export function buildChair(zone: FloorZone): THREE.BufferGeometry {
     for (const z of [-0.16, 0.165]) b.put(cyl(0.018, 0.013, 0.43, 7), p.leg, [x, 0.215, z]);
     b.put(cyl(0.015, 0.015, 0.26, 6), p.leg, [x, 0.59, 0.19]);
   }
-  return b.build()!;
+  return b.build(true)!;
 }
 
 /** What lies on the tables, one geometry per kind, for instancing. */
@@ -800,7 +813,7 @@ export function buildTableware() {
     b.put(cyl(0.032, 0.026, 0.12, 12), drink, [0.17, 0.83, -0.06]);
     b.put(block(0.012, 0.006, 0.15), '#b9bec4', [0.155, 0.772, 0.03]);
     b.put(block(0.012, 0.006, 0.15), '#b9bec4', [-0.155, 0.772, 0.0]);
-    return b.build()!;
+    return b.build(true)!;
   };
   const vase = new Batch(null);
   vase.put(cyl(0.045, 0.036, 0.1, 14), '#0f8b8d', [0, 0.82, 0]);
@@ -817,8 +830,8 @@ export function buildTableware() {
   card.put(ball(0.013, 8), '#ffb347', [0.2, 0.855, 0], [0, 0, 0], [1, 1.7, 1]);
   return {
     settings: [setting('#c96a35', '#7fae4c', '#f7d774'), setting('#7fae4c', '#e5542a', '#ffffff'), setting('#e5a45a', '#6c9a58', '#e6733a')],
-    vase: vase.build()!,
-    card: card.build()!,
+    vase: vase.build(true)!,
+    card: card.build(true)!,
   };
 }
 
