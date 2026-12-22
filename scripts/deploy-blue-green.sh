@@ -55,7 +55,7 @@ DRAIN_SECONDS="${DRAIN_SECONDS:-60}"
 
 # Per-colour loopback ports (must match ops/deploy/color.<c>.env + upstream-*.conf)
 BLUE_BACKEND_PORT=3000;  BLUE_FRONTEND_PORT=8080
-GREEN_BACKEND_PORT=3010; GREEN_FRONTEND_PORT=8090
+GREEN_BACKEND_PORT=3010; GREEN_FRONTEND_PORT=8190
 
 log()  { printf '\033[0;36m[bg-deploy]\033[0m %s\n' "$*"; }
 warn() { printf '\033[0;33m[bg-deploy][warn]\033[0m %s\n' "$*" >&2; }

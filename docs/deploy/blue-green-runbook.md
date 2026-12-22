@@ -8,7 +8,7 @@ for about 20 seconds per release.
 | Piece | Role |
 |---|---|
 | `scripts/deploy-blue-green.sh` | `prod <vX.Y.Z>` / `prod rollback` / `prod status` |
-| `docker-compose.color.yml` | One colour of backend + frontend. Blue 3000/8080, green 3010/8090, loopback only |
+| `docker-compose.color.yml` | One colour of backend + frontend. Blue 3000/8080, green 3010/8190, loopback only |
 | `docker-compose.prod.yml` (project `kds-prod`) | postgres, redis, landing, developer, help. Not coloured |
 | `ops/nginx/upstream-{blue,green}.conf` | `kds_backend` / `kds_frontend` for each colour |
 | `ops/nginx/enable-blue-green.sh` | One-time nginx switch (`--check`, apply, `--undo <backup>`) |
@@ -26,7 +26,7 @@ free -m                                   # room for a second backend (~400 MB)
 docker network inspect kds-prod_kds_network >/dev/null && echo network ok
 docker volume ls | grep -E 'kds-prod_(invoice|uploads)_storage'
 curl -s -o /dev/null -w '%{http_code}\n' localhost:3000/api/healthz/ready   # must be 200
-ss -ltn | grep -E ':(3010|8090) ' && echo 'PORT TAKEN'
+ss -ltn | grep -E ':(3010|8190) ' && echo 'PORT TAKEN'
 # Other stacks reaching the backend through a host IP instead of nginx or the
 # container name would lose it: the colour ports bind 127.0.0.1 only.
 ss -tn state established '( sport = :3000 or sport = :8080 )'
