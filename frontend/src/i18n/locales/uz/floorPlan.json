@@ -153,5 +153,37 @@
     "create": "Yaratish",
     "emptyTitle": "Maskaningizni 3D da yarating",
     "emptyBody": "Maskan turini tanlang, o'lchamlari va stollar sonini yozing. Joylashuv o'zi tayyorlanadi, keyin xohlagancha o'zgartirasiz."
+  },
+  "live": {
+    "fullscreen": "To'liq ekran",
+    "exitFullscreen": "To'liq ekrandan chiqish",
+    "slow": "Bu qurilmada 3D sekin ishladi, 2D ga o'tdik. Xohlasangiz, 3D ni yana tanlashingiz mumkin.",
+    "failed": "3D ko'rinish uzildi, 2D ga o'tdik. 3D ni qayta sinab ko'rishingiz mumkin."
+  },
+  "panel": {
+    "title": "Maskaningiz",
+    "edit": "Tahrirlash",
+    "occupied": "Band stollar",
+    "reserved": "Bron qilingan",
+    "openOrders": "Ochiq buyurtmalar",
+    "waiting": "Kutayotgan stollar",
+    "table": "Stol {{number}}",
+    "minutes": "{{n}} daq",
+    "calls": {
+      "order": "tasdiq kutmoqda",
+      "bill": "hisob so'ramoqda",
+      "waiter": "ofitsiantni chaqirmoqda"
+    },
+    "approve": "Tasdiqlash",
+    "done": "Bajarildi",
+    "openOrder": "Buyurtmani ochish",
+    "newOrder": "Buyurtma olish",
+    "noOrder": "Ochiq buyurtma yo'q",
+    "more": "va yana {{n}} ta",
+    "setStatus": "Holatini o'zgartirish",
+    "sample": "Namunaviy maskan",
+    "sampleTitle": "Maskaningizni o'yindek boshqaring",
+    "sampleBody": "Zalingiz bu yerda 3D da jonlanadi: band stollar, ofitsiant chaqiruvlari va buyurtmalar stollar ustida ko'rinadi. Maskan turi va o'lchamini yozish kifoya.",
+    "later": "Hozir emas"
   }
 }

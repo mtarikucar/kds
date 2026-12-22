@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
   useHref: (to: string) => to,
+  useSearchParams: () => [new URLSearchParams(), () => {}],
 }));
 vi.mock('../../components/pos/MenuPanel', () => ({ default: () => <div data-testid="menu-panel" /> }));
 vi.mock('../../components/stampCard/StampCardTillButton', () => ({ default: () => null }));

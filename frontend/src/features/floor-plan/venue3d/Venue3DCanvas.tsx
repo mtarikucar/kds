@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../types';
 import { placeZones, type PlacedZone } from './building';
+import type { AlertKind } from '../venueAlerts';
+import { FrameMeter, judge, type Quality } from './frameMeter';
 import { buildChair, buildZoneModel, fitDistance, floorSurface, type TableModel, type UpperWall } from './venueModel';
 
 const STATUS_COLOR: Record<TableStatus, string> = {
@@ -31,10 +33,17 @@ export interface Venue3DProps {
   /** One zone, or null for the whole building. */
   focusZoneId: string | null;
   selectedIds?: ReadonlySet<string>;
+  /** Call sign to float above a table, by table id. */
+  alerts?: ReadonlyMap<string, AlertKind>;
   onTableClick?: (table: FloorPlanTable) => void;
   /** Called when the graphics context is lost and the view cannot go on. */
   onFail?: () => void;
+  /** Called when even the light version crawls on this device. */
+  onSlow?: () => void;
 }
+
+/** What this device turned out to manage; the next 3D view starts there. */
+let deviceQuality: Quality = 'full';
 
 /** Number pill (and open-order badge) drawn once per distinct look. */
 function drawPill(text: string, color: string, badge: number): THREE.CanvasTexture {
@@ -134,6 +143,72 @@ function Pill({ table, color, far }: { table: FloorPlanTable; color: string; far
   );
 }
 
+/** 24 x 24 line icons (lucide): clipboard with a tick, receipt, bell. */
+const CALL_ICON: Record<AlertKind, string> = {
+  order: 'M9 2h6v4H9z M15 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2 M9 14l2 2 4-4',
+  bill: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z M8 8h8 M8 12h8',
+  waiter: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0',
+};
+
+function drawCall(kind: AlertKind): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#f59e0b';
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 7;
+  g.beginPath();
+  g.arc(64, 54, 46, 0, Math.PI * 2);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(48, 98);
+  g.lineTo(64, 122);
+  g.lineTo(80, 98);
+  g.fill();
+  g.translate(64 - 27, 54 - 27);
+  g.scale(2.25, 2.25);
+  g.lineWidth = 2.2;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.stroke(new Path2D(CALL_ICON[kind]));
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Call sign bouncing above a waiting table. It stands still on weak devices. */
+function Call({ kind, still }: { kind: AlertKind; still: boolean }) {
+  const map = useTexture(() => drawCall(kind), [kind]);
+  const { invalidate } = useThree();
+  const ref = useRef<THREE.Sprite>(null);
+  const at = useMemo(() => new THREE.Vector3(), []);
+  const calm = still || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    if (calm) return;
+    // 20 frames a second is plenty for a bounce and leaves the till its power.
+    const timer = setInterval(() => !document.hidden && invalidate(), 50);
+    return () => clearInterval(timer);
+  }, [calm, invalidate]);
+  useFrame(({ camera, size }) => {
+    if (!ref.current) return;
+    const distance = ref.current.getWorldPosition(at).distanceTo(camera.position);
+    const perPixel = (2 * distance * Math.tan((FOV * Math.PI) / 360)) / Math.max(1, size.height);
+    const h = Math.min(1.9, Math.max(0.72, 42 * perPixel));
+    // The number pill below grows the same way; stand on top of it.
+    const pill = Math.min(1.7, Math.max(0.64, PILL_PIXELS * perPixel));
+    const bounce = calm ? 0 : Math.abs(Math.sin(performance.now() / 280)) * h * 0.3;
+    ref.current.scale.set(h, h, 1);
+    ref.current.position.y = 1 + pill * 0.8 + h / 2 + bounce;
+  }, -1);
+  return (
+    <sprite ref={ref} renderOrder={11}>
+      <spriteMaterial map={map} depthTest={false} depthWrite={false} transparent toneMapped={false} />
+    </sprite>
+  );
+}
+
 function Sign({ text, at }: { text: string; at: [number, number, number] }) {
   const map = useTexture(() => drawSign(text), [text]);
   const ref = useReadable(24, 0.36, 0.8, 512 / 96, at[1]);
@@ -144,7 +219,7 @@ function Sign({ text, at }: { text: string; at: [number, number, number] }) {
   );
 }
 
-function TableMarker({ model, selected, far, onClick }: { model: TableModel; selected: boolean; far: boolean; onClick?: (t: FloorPlanTable) => void }) {
+function TableMarker({ model, selected, far, call, still, onClick }: { model: TableModel; selected: boolean; far: boolean; call?: AlertKind; still: boolean; onClick?: (t: FloorPlanTable) => void }) {
   const { table, width, depth, round } = model;
   const color = STATUS_COLOR[table.status] ?? STATUS_COLOR[TableStatus.AVAILABLE];
   const pad = 0.42;
@@ -167,6 +242,7 @@ function TableMarker({ model, selected, far, onClick }: { model: TableModel; sel
         );
       })}
       <Pill table={table} color={selected ? SELECTED : color} far={far} />
+      {call && <Call kind={call} still={still} />}
       {/* generous invisible target: table, chairs and pill */}
       <mesh
         visible={false}
@@ -211,13 +287,15 @@ function Upper({ wall }: { wall: UpperWall }) {
 }
 
 function Zone({
-  placed, y, hasAbove, lowWalls, selectedIds, onTableClick,
+  placed, y, hasAbove, lowWalls, light, selectedIds, alerts, onTableClick,
 }: {
   placed: PlacedZone;
   y: number;
   hasAbove: boolean;
   lowWalls: boolean;
+  light: boolean;
   selectedIds?: ReadonlySet<string>;
+  alerts?: ReadonlyMap<string, AlertKind>;
   onTableClick?: (t: FloorPlanTable) => void;
 }) {
   const { zone } = placed;
@@ -279,6 +357,8 @@ function Zone({
             model={{ ...m, table }}
             selected={selectedIds?.has(table.id) ?? false}
             far={lowWalls}
+            call={alerts?.get(table.id)}
+            still={light}
             onClick={onTableClick}
           />
         );
@@ -359,8 +439,38 @@ function ContextGuard({ onFail }: { onFail?: () => void }) {
   return null;
 }
 
+/**
+ * Times a short run of frames once the scene has settled. A software-rendered
+ * or worn-out till can draw 3D and still be useless in it; only the clock
+ * tells.
+ */
+function FrameProbe({ onDone }: { onDone: (msPerFrame: number) => void }) {
+  const { invalidate } = useThree();
+  const meter = useRef<FrameMeter | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      meter.current = new FrameMeter();
+      invalidate();
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [invalidate]);
+  useFrame(() => {
+    const m = meter.current;
+    if (!m) return;
+    const result = m.tick(performance.now(), document.hidden);
+    if (result === null) invalidate();
+    else {
+      meter.current = null;
+      onDone(result);
+    }
+  });
+  return null;
+}
+
 /** The 3D venue. Loaded on demand (three.js is heavy): use `Venue3D` instead. */
-export default function Venue3DCanvas({ zones, focusZoneId, selectedIds, onTableClick, onFail }: Venue3DProps) {
+export default function Venue3DCanvas({ zones, focusZoneId, selectedIds, alerts, onTableClick, onFail, onSlow }: Venue3DProps) {
+  const [quality, setQuality] = useState<Quality>(deviceQuality);
+  const light = quality === 'light';
   const placed = useMemo(() => placeZones(zones), [zones]);
   const focused = focusZoneId ? placed.filter((p) => p.zone.id === focusZoneId) : [];
   const shown = focused.length ? focused : placed;
@@ -391,12 +501,20 @@ export default function Venue3DCanvas({ zones, focusZoneId, selectedIds, onTable
     <Canvas
       shadows
       frameloop="demand"
-      dpr={[1, 1.75]}
+      dpr={light ? 1 : [1, 1.75]}
       camera={{ fov: FOV, near: 0.5, far: 1200, position: [10, 18, 20] }}
       style={{ background: 'linear-gradient(#f8efe6, #e7d9cc)', touchAction: 'none' }}
     >
       <Environment />
       <ContextGuard onFail={onFail} />
+      <FrameProbe
+        key={quality}
+        onDone={(ms) => {
+          const verdict = judge(quality, ms);
+          if (verdict === 'lighten') setQuality((deviceQuality = 'light'));
+          else if (verdict === 'give-up') onSlow?.();
+        }}
+      />
       <hemisphereLight args={['#fff6ea', '#c9a58a', 0.9]} />
       <primitive object={sunTarget} position={center} />
       <directionalLight
@@ -405,7 +523,7 @@ export default function Venue3DCanvas({ zones, focusZoneId, selectedIds, onTable
         target={sunTarget}
         color="#fff0d8"
         intensity={2.6}
-        castShadow
+        castShadow={!light}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
         shadow-normalBias={0.04}
@@ -423,7 +541,9 @@ export default function Venue3DCanvas({ zones, focusZoneId, selectedIds, onTable
           y={heightOf(p)}
           hasAbove={levels.some((l) => l > p.zone.level)}
           lowWalls={whole}
+          light={light}
           selectedIds={selectedIds}
+          alerts={alerts}
           onTableClick={onTableClick}
         />
       ))}
