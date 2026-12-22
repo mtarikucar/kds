@@ -23,7 +23,8 @@ jobs:
     # Intel pool: macos-latest (Apple Silicon) is often out of capacity, and
     # GitHub cancels a job that waits 15 minutes for a runner.
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    # Intel macOS runners take 40 to 60 minutes for the universal build.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 

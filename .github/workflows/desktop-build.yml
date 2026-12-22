@@ -53,7 +53,8 @@ jobs:
   build:
     name: ${{ inputs.platform }} on ${{ inputs.runner }}
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 60
+    # Intel macOS runners take 40 to 60 minutes for the universal build.
+    timeout-minutes: 120
     continue-on-error: ${{ inputs.optional }}
     outputs:
       built: ${{ steps.done.outputs.built }}
