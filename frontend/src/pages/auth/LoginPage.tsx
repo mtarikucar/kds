@@ -257,8 +257,8 @@ const LoginPage = () => {
         )}
 
         {/* Header */}
-        <motion.div variants={itemVariants} className="text-center mb-8">
-          <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1c1917] mb-2">
+        <motion.div variants={itemVariants} className="mb-8">
+          <h1 className="mb-2 pe-14 font-[Gabarito,system-ui] text-[2rem] font-extrabold leading-[1.05] tracking-tight text-[#2c1226] sm:text-[2.5rem] lg:pe-0">
             {t("auth:login.welcomeBack", "Welcome Back")}
           </h1>
           <p className="text-slate-600">
@@ -297,7 +297,7 @@ const LoginPage = () => {
             />
             <Button
               type="submit"
-              className="w-full py-2.5"
+              className="w-full bg-[#d4490a] py-3 text-base hover:bg-[#b83c06]"
               isLoading={isPending || isGooglePending}
             >
               {t("auth:login.twoFactor.submit")}
@@ -354,7 +354,7 @@ const LoginPage = () => {
               />
               <Link
                 to="/forgot-password"
-                className="text-sm text-primary-600 hover:text-primary-700 font-medium transition-colors"
+                className="shrink-0 whitespace-nowrap text-sm font-medium text-[#b83c06] underline-offset-4 hover:underline"
               >
                 {t("auth:login.forgotPassword")}
               </Link>
@@ -363,7 +363,7 @@ const LoginPage = () => {
             <motion.div variants={itemVariants}>
               <Button
                 type="submit"
-                className="w-full py-2.5"
+                className="w-full bg-[#d4490a] py-3 text-base hover:bg-[#b83c06]"
                 isLoading={isPending}
                 disabled={isGooglePending}
               >

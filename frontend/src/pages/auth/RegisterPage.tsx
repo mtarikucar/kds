@@ -108,7 +108,17 @@ const RegisterPage = () => {
     defaultValues: { role: UserRole.ADMIN },
   });
 
-  const password = watch('password') || '';
+  const [password = '', businessName = '', firstName, lastName, phone = '', email = ''] = watch([
+    'password', 'restaurantName', 'firstName', 'lastName', 'phone', 'email',
+  ]);
+  // The restaurant beside the form is furnished one answer at a time.
+  const answered = [
+    joinMode || businessName.trim(),
+    firstName?.trim() && lastName?.trim(),
+    /^\+[1-9]\d{6,14}$/.test(phone),
+    /^\S+@\S+\.\S+$/.test(email),
+    password.length >= 8,
+  ].filter(Boolean).length;
 
   const switchMode = (staff: boolean) => {
     setJoinMode(staff);
@@ -172,15 +182,19 @@ const RegisterPage = () => {
   };
 
   return (
-    <AuthLayout variant="register">
+    <AuthLayout
+      variant="register"
+      sign={businessName.trim() || t('auth:branding.panel.sign', 'Your place')}
+      build={[0.1, 0.34, 0.5, 0.68, 0.84, 1][answered]}
+    >
       <motion.div
         initial="hidden"
         animate="visible"
         variants={{ visible: { transition: { staggerChildren: 0.05 } } }}
         className="w-full"
       >
-        <motion.div variants={item} className="text-center mb-6">
-          <h1 className="text-2xl sm:text-[1.75rem] font-semibold tracking-tight text-[#1c1917] mb-2">
+        <motion.div variants={item} className="mb-6">
+          <h1 className="mb-2 pe-14 font-[Gabarito,system-ui] text-[2rem] font-extrabold leading-[1.05] tracking-tight text-[#2c1226] sm:text-[2.5rem] lg:pe-0">
             {joinMode
               ? t('auth:register.staffTitle', 'Join your team')
               : t('auth:register.ownerTitle', 'Open your free account')}
@@ -304,7 +318,7 @@ const RegisterPage = () => {
           <motion.div variants={item}>
             <Button
               type="submit"
-              className="w-full py-3 text-base"
+              className="w-full bg-[#d4490a] py-3 text-base hover:bg-[#b83c06]"
               isLoading={isPending}
               disabled={isGooglePending}
             >

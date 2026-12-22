@@ -42,7 +42,7 @@ export default function CallbackForm() {
 
   if (done) {
     return (
-      <div className="flex items-start gap-3 rounded-2xl bg-white p-6 text-[#1c1917] shadow-sm">
+      <div className="flex items-start gap-3 rounded-2xl bg-white p-6 text-[#2c1226] shadow-sm">
         <Check className="mt-0.5 h-5 w-5 text-emerald-600" />
         <p>
           Teşekkürler! Mesai saatleri içinde sizi arayacağız. Beklemek
@@ -56,7 +56,7 @@ export default function CallbackForm() {
   }
 
   const input =
-    "w-full rounded-xl border border-[#ece2d4] bg-white px-4 py-3 text-[15px] text-[#1c1917] placeholder:text-[#a8a29e] focus:border-[#f97316] focus:outline-none focus:ring-2 focus:ring-[#f97316]/20";
+    "w-full rounded-xl border border-[#ecdccd] bg-white px-4 py-3 text-[15px] text-[#2c1226] placeholder:text-[#806b7a] focus:border-[#d4490a] focus:outline-none focus:ring-2 focus:ring-[#d4490a]/20";
 
   return (
     <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2" noValidate>
@@ -70,7 +70,7 @@ export default function CallbackForm() {
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1c1917] px-6 py-3.5 font-semibold text-white transition hover:bg-[#3a3531] disabled:opacity-60 sm:col-span-2"
+        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2c1226] px-6 py-3.5 font-semibold text-white transition hover:bg-[#4a2140] disabled:opacity-60 sm:col-span-2"
       >
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         Beni arayın

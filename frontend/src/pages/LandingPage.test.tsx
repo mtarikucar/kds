@@ -29,15 +29,15 @@ function renderAt(path = '/') {
 describe('LandingPage (marketing homepage)', () => {
   it('says what it is and offers the two next steps above the fold', () => {
     renderAt();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Adisyon, mutfak ekranı ve QR menü/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mekanınızı oyun gibi yönetin');
     const signUp = screen.getAllByRole('link', { name: /14 gün ücretsiz dene/ })[0];
     expect(signUp).toHaveAttribute('href', '/register');
     expect(screen.getByRole('link', { name: /Kayıt olmadan demoyu dene/ })).toHaveAttribute('href', '/demo');
   });
 
-  it('shows the start steps, a human to call, the FAQ and honest integrations', () => {
+  it('shows the packages, a human to call, the FAQ and honest integrations', () => {
     renderAt();
-    expect(screen.getByText('Üç adımda ilk siparişinizi alın')).toBeInTheDocument();
+    expect(screen.getByText('Üç paket, tek sistem')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Beni arayın' })).toBeInTheDocument();
     expect(screen.getAllByText(/0850 840 73 03/).length).toBeGreaterThan(0);
     expect(screen.getByText('Sıkça sorulan sorular')).toBeInTheDocument();

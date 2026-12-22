@@ -14,7 +14,7 @@ function DesktopDropdown({
 }) {
   return (
     <div className="group relative">
-      <button className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-[#57534e] transition hover:text-[#1c1917] group-focus-within:text-[#1c1917]">
+      <button className="flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-[#6b5163] transition hover:text-[#2c1226] group-focus-within:text-[#2c1226]">
         {label}
         <ChevronDown className="h-4 w-4 transition group-hover:rotate-180 group-focus-within:rotate-180" />
       </button>
@@ -29,14 +29,14 @@ export default function MarketingNav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#efe6da]/70 bg-[#faf6f0]/85 backdrop-blur">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
+    <header className="sticky top-0 z-40 bg-[#fffaf4]">
+      <nav className="mx-auto flex h-16 max-w-[82rem] items-center justify-between px-5 lg:px-10">
         <Link to="/" className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#f97316] text-white shadow-sm">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#d4490a] text-white shadow-sm">
             <ChefHat className="h-5 w-5" />
           </span>
           <span
-            className="text-lg font-semibold tracking-tight text-[#1c1917]"
+            className="text-xl font-bold tracking-tight text-[#2c1226]"
             style={display}
           >
             HummyTummy
@@ -46,20 +46,20 @@ export default function MarketingNav() {
         {/* Desktop nav */}
         <div className="hidden items-center gap-1 lg:flex">
           <DesktopDropdown label="Özellikler">
-            <div className="w-[54rem] rounded-2xl border border-[#ece2d4] bg-white p-4 shadow-xl shadow-stone-900/10">
+            <div className="w-[54rem] rounded-2xl border border-[#ecdccd] bg-white p-4 shadow-xl shadow-stone-900/10">
               <div className="grid grid-cols-4 gap-x-4 gap-y-1">
                 {CATEGORIES.map((cat) => (
                   <div key={cat}>
-                    <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#a8a29e]">
+                    <p className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#806b7a]">
                       {cat}
                     </p>
                     {modulesByCategory(cat).map((m) => (
                       <Link
                         key={m.slug}
                         to={`/ozellikler/${m.slug}`}
-                        className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#44403c] transition hover:bg-[#faf6f0]"
+                        className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#4a2f42] transition hover:bg-[#fffaf4]"
                       >
-                        <m.icon className="h-4 w-4 shrink-0 text-[#f97316]" />
+                        <m.icon className="h-4 w-4 shrink-0 text-[#d4490a]" />
                         {m.title}
                       </Link>
                     ))}
@@ -68,7 +68,7 @@ export default function MarketingNav() {
               </div>
               <Link
                 to="/ozellikler"
-                className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#faf6f0] px-3 py-2.5 text-sm font-semibold text-[#1c1917] transition hover:bg-[#f1e8db]"
+                className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-[#fffaf4] px-3 py-2.5 text-sm font-semibold text-[#2c1226] transition hover:bg-[#f9e6d5]"
               >
                 Tüm özellikleri gör <ArrowRight className="h-4 w-4" />
               </Link>
@@ -76,13 +76,13 @@ export default function MarketingNav() {
           </DesktopDropdown>
 
           <DesktopDropdown label="Çözümler">
-            <div className="w-80 rounded-2xl border border-[#ece2d4] bg-white p-3 shadow-xl shadow-stone-900/10">
+            <div className="w-80 rounded-2xl border border-[#ecdccd] bg-white p-3 shadow-xl shadow-stone-900/10">
               <div className="grid grid-cols-2 gap-1">
                 {SECTORS.map((s) => (
                   <Link
                     key={s.slug}
                     to={`/cozumler/${s.slug}`}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#44403c] transition hover:bg-[#faf6f0]"
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-[#4a2f42] transition hover:bg-[#fffaf4]"
                   >
                     <span aria-hidden>{s.emoji}</span>
                     {s.title}
@@ -91,7 +91,7 @@ export default function MarketingNav() {
               </div>
               <Link
                 to="/cozumler"
-                className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-[#faf6f0] px-3 py-2.5 text-sm font-semibold text-[#1c1917] transition hover:bg-[#f1e8db]"
+                className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-[#fffaf4] px-3 py-2.5 text-sm font-semibold text-[#2c1226] transition hover:bg-[#f9e6d5]"
               >
                 Tüm çözümler <ArrowRight className="h-4 w-4" />
               </Link>
@@ -100,19 +100,19 @@ export default function MarketingNav() {
 
           <Link
             to="/entegrasyonlar"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[#57534e] transition hover:text-[#1c1917]"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-[#6b5163] transition hover:text-[#2c1226]"
           >
             Entegrasyonlar
           </Link>
           <Link
             to="/fiyatlandirma"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[#57534e] transition hover:text-[#1c1917]"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-[#6b5163] transition hover:text-[#2c1226]"
           >
             Fiyatlar
           </Link>
           <Link
             to="/kurumsal"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-[#57534e] transition hover:text-[#1c1917]"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-[#6b5163] transition hover:text-[#2c1226]"
           >
             Kurumsal
           </Link>
@@ -121,13 +121,13 @@ export default function MarketingNav() {
         <div className="hidden items-center gap-2 lg:flex">
           <Link
             to="/login"
-            className="rounded-lg px-3 py-2 text-sm font-semibold text-[#1c1917] transition hover:bg-[#f1e8db]"
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-[#2c1226] transition hover:bg-[#f9e6d5]"
           >
             Giriş Yap
           </Link>
           <Link
             to="/register"
-            className="rounded-lg bg-[#1c1917] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3a3531]"
+            className="rounded-lg bg-[#2c1226] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4a2140]"
           >
             14 Gün Ücretsiz Dene
           </Link>
@@ -135,7 +135,7 @@ export default function MarketingNav() {
 
         {/* Mobile toggle */}
         <button
-          className="grid h-10 w-10 place-items-center rounded-lg text-[#1c1917] lg:hidden"
+          className="grid h-10 w-10 place-items-center rounded-lg text-[#2c1226] lg:hidden"
           onClick={() => setOpen((v) => !v)}
           aria-label="Menü"
           aria-expanded={open}
@@ -146,10 +146,10 @@ export default function MarketingNav() {
 
       {/* Mobile panel */}
       {open && (
-        <div className="max-h-[75vh] overflow-y-auto border-t border-[#efe6da] bg-[#faf6f0] px-5 py-4 lg:hidden">
+        <div className="max-h-[75vh] overflow-y-auto border-t border-[#ecdccd] bg-[#fffaf4] px-5 py-4 lg:hidden">
           {CATEGORIES.map((cat) => (
             <div key={cat} className="mb-3">
-              <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[#a8a29e]">
+              <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[#806b7a]">
                 {cat}
               </p>
               <div className="grid grid-cols-1 gap-0.5">
@@ -158,16 +158,16 @@ export default function MarketingNav() {
                     key={m.slug}
                     to={`/ozellikler/${m.slug}`}
                     onClick={() => setOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-[#44403c] hover:bg-[#f1e8db]"
+                    className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium text-[#4a2f42] hover:bg-[#f9e6d5]"
                   >
-                    <m.icon className="h-4 w-4 text-[#f97316]" />
+                    <m.icon className="h-4 w-4 text-[#d4490a]" />
                     {m.title}
                   </Link>
                 ))}
               </div>
             </div>
           ))}
-          <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[#a8a29e]">
+          <p className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[#806b7a]">
             Çözümler
           </p>
           <div className="grid grid-cols-2 gap-0.5">
@@ -176,46 +176,46 @@ export default function MarketingNav() {
                 key={s.slug}
                 to={`/cozumler/${s.slug}`}
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#44403c] hover:bg-[#f1e8db]"
+                className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium text-[#4a2f42] hover:bg-[#f9e6d5]"
               >
                 <span aria-hidden>{s.emoji}</span>
                 {s.title}
               </Link>
             ))}
           </div>
-          <div className="mt-3 flex flex-col gap-2 border-t border-[#efe6da] pt-3">
+          <div className="mt-3 flex flex-col gap-2 border-t border-[#ecdccd] pt-3">
             <Link
               to="/fiyatlandirma"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#1c1917] hover:bg-[#f1e8db]"
+              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#2c1226] hover:bg-[#f9e6d5]"
             >
               Fiyatlar
             </Link>
             <Link
               to="/kurumsal"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#1c1917] hover:bg-[#f1e8db]"
+              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#2c1226] hover:bg-[#f9e6d5]"
             >
               Kurumsal
             </Link>
             <Link
               to="/entegrasyonlar"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#1c1917] hover:bg-[#f1e8db]"
+              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#2c1226] hover:bg-[#f9e6d5]"
             >
               Entegrasyonlar
             </Link>
             <Link
               to="/login"
               onClick={() => setOpen(false)}
-              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#1c1917] hover:bg-[#f1e8db]"
+              className="rounded-lg px-2 py-2.5 text-sm font-semibold text-[#2c1226] hover:bg-[#f9e6d5]"
             >
               Giriş Yap
             </Link>
             <Link
               to="/register"
               onClick={() => setOpen(false)}
-              className="rounded-xl bg-[#f97316] px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#ea580c]"
+              className="rounded-xl bg-[#d4490a] px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#b03a05]"
             >
               14 Gün Ücretsiz Dene
             </Link>
