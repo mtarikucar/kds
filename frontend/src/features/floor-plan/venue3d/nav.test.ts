@@ -46,6 +46,15 @@ describe('NavGrid', () => {
     expect(grid.free(6.2, 3.8)).toBe(true);
   });
 
+  it('keeps inside the rooms, and goes from one to the other where they are open', () => {
+    const grid = new NavGrid(12, 6);
+    grid.keepTo([{ x0: 0, z0: 0, x1: 5, z1: 6 }, { x0: 6, z0: 0, x1: 12, z1: 4 }]);
+    expect([grid.free(2, 5), grid.free(5.5, 2), grid.free(9, 5), grid.free(9, 2)]).toEqual([true, false, false, true]);
+    expect(grid.path([2, 2], [9, 2])).toBeNull();
+    grid.clear(5.5, 3, 0.7);
+    expect(grid.path([2, 2], [9, 2])).not.toBeNull();
+  });
+
   it('starts and ends beside something that stands on the spot', () => {
     const grid = new NavGrid(6, 6);
     grid.block(3, 3, 1, 1, 0, 0.2);

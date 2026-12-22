@@ -4,10 +4,10 @@ import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import type { EditorElement, EditorTable, Selection } from '../floorEditorStore';
-import { FloorElementType, FloorZoneKind, type FloorZone } from '../../../types';
+import { FloorElementType, type FloorZone } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../constants';
-import { paletteOf } from '../palette';
+import { BACKDROP, floorOf, paletteOf } from '../palette';
 import { FLOOR_VEIL, VEIL } from '../planArt';
 import { floorTile } from '../surfacePaint';
 import TableShapeNode from './TableShapeNode';
@@ -162,17 +162,15 @@ export default function FloorCanvas({
 
   const selectedIds = new Set(selection.map((s) => s.id));
   const unit = zone.unitsPerMeter > 0 ? zone.unitsPerMeter : 100;
-  const furniture = zone.theme?.furniture;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const palette = useMemo(() => paletteOf(zone), [furniture, zone.kind]);
-  const material = zone.theme?.floor ?? (zone.kind === FloorZoneKind.OUTDOOR ? 'STONE' : 'WOOD');
+  const palette = paletteOf(zone);
+  const material = floorOf(zone);
   const floor = useMemo(() => floorTile(material), [material]);
   const perPixel = (floor.size * unit) / floor.canvas.width;
   const sorted = useMemo(() => [...elements].sort((a, b) => (ORDER[a.type] ?? 3) - (ORDER[b.type] ?? 3)), [elements]);
   const rim = 0.24 * unit;
 
   return (
-    <div className={['relative w-full h-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#fbe9d6,#e9cdb2)]', placing ? 'cursor-crosshair' : ''].join(' ')}>
+    <div className={['relative w-full h-full overflow-hidden', placing ? 'cursor-crosshair' : ''].join(' ')} style={{ background: BACKDROP }}>
       <Stage
         ref={stageRef}
         width={width}
@@ -193,8 +191,8 @@ export default function FloorCanvas({
         <Layer>
           {/* plinth with its shadow, then the floor itself; the bg Rect stays
               listening — stage-click detection matches on its name. */}
-          <Rect x={-rim - 0.2 * unit} y={-rim + 0.22 * unit} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.12 * unit} fill="#2c1226" opacity={0.16} listening={false} />
-          <Rect x={-rim} y={-rim} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.08 * unit} fill={palette.base} listening={false} />
+          <Rect x={-rim - 0.2 * unit} y={-rim + 0.22 * unit} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.12 * unit} fill="#3a2a22" opacity={0.16} listening={false} />
+          <Rect x={-rim} y={-rim} width={zone.canvasWidth + 2 * rim} height={zone.canvasHeight + 2 * rim} cornerRadius={0.08 * unit} fill="#fbf9f5" listening={false} />
           <Rect
             name="bg"
             x={0}

@@ -49,7 +49,7 @@ export class FloorThemeDto {
   @IsOptional()
   floor?: FloorMaterial;
 
-  @ApiProperty({ required: false, example: "#f3d3b8" })
+  @ApiProperty({ required: false, example: "#f4f0ea" })
   @Matches(/^#[0-9a-fA-F]{6}$/)
   @IsOptional()
   wall?: string;

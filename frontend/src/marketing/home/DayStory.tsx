@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check, X } from "lucide-react";
 import LiveRestaurant, { type LiveRestaurantHandle } from "../scene/LiveRestaurant";
 import { formatTl, seated, totalOf, type OrderLine, type Restaurant, type SceneTable } from "../scene/model";
-import { SHOTS } from "../scene/shots";
-import type { Shot } from "../scene/engine";
+import { SHOTS, type Shot } from "../scene/shots";
+import Studio from "../scene/Studio";
 import { display } from "../theme";
 
 /**
@@ -238,16 +238,13 @@ export default function DayStory() {
   const shot: Shot = SHOTS[chapter];
 
   return (
-    <div className="relative bg-[#f7a97c]">
+    <div className="relative bg-[#ecdccb]">
       <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_60%_25%,#ffe3c8,#f9b388_60%,#ee865c)]" />
-        <div
-          className={`absolute inset-0 bg-[radial-gradient(120%_90%_at_60%_30%,#7b3560,#451a47_55%,#260e2c)] transition-opacity duration-1000 ${night ? "" : "opacity-0"}`}
-        />
+        <Studio night={night} />
         <LiveRestaurant
           ref={scene}
           shot={shot}
-          poster="gunduz"
+          poster="open"
           service={chapter !== "closed"}
           selected={picked}
           onPick={(no) => playing && setPicked(no)}

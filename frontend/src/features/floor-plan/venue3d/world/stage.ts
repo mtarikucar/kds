@@ -1,0 +1,448 @@
+import * as THREE from 'three';
+import type { FloorPlanTable, FloorZone } from '../../../../types';
+import type { AlertKind } from '../../venueAlerts';
+import { arrangeStudio, arrangeVenue, type Arrangement, type ShownZone } from '../arrange';
+import { placeZones, type PlacedZone } from '../building';
+import { eveningAt } from '../daylight';
+import { frameVenue, type Edges, type Panels } from '../framing';
+import { loadSurfaces } from './material';
+import { Pace } from './pace';
+import { peopleShapes } from './people';
+import { openRenderer } from './renderer';
+import { FOV, Rig } from './rig';
+import { VenueScene } from './scene';
+import surfacesUrl from './assets/surfaces.webp?url';
+
+/**
+ * Canvas, clock, camera and pointer of a 3D venue. Draws only what somebody
+ * can see: nothing in a hidden tab, half as many frames once nobody has
+ * touched it for a while, and a still model only when something changed.
+ */
+
+export type DayTime = 'auto' | 'day' | 'evening';
+
+export interface StageProps {
+  zones: FloorZone[];
+  focusZoneId: string | null;
+  focusLevel: number | null;
+  alive: boolean;
+  street: boolean;
+  name?: string;
+  dayTime: DayTime;
+  inset: Edges;
+  panels?: Panels;
+  selectedIds?: ReadonlySet<string>;
+  alerts?: ReadonlyMap<string, AlertKind>;
+  callText?: Partial<Record<AlertKind, string>>;
+  onTableClick?: (table: FloorPlanTable) => void;
+  /** Something else keeps the graphics chip busy and covers this view. */
+  covered: boolean;
+}
+
+export interface StageEvents {
+  /** The first picture is there. */
+  ready: () => void;
+  /** 0 daylight … 1 dark. */
+  evening: (k: number) => void;
+  /** Even the simplest picture crawls on this device. */
+  slow: () => void;
+  /** It cannot go on: the graphics context is gone, or something did not load. */
+  lost: () => void;
+}
+
+const VENUE_VIEW = new THREE.Vector3(0.434, 0.6, 0.695);
+/** Storeys that hang apart are looked into from further above. */
+const STACK_VIEW = new THREE.Vector3(0.434, 0.86, 0.9);
+const ROOM_VIEW = new THREE.Vector3(0.434, 0.7, 0.72);
+
+/** After this long without a touch half the frames are enough. */
+const REST_MS = 60_000;
+
+const wantsCalm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function boundsOf(arrangement: Arrangement, street: boolean): THREE.Box3 {
+  const box = new THREE.Box3();
+  for (const { placed: p, y, mode } of arrangement.framed) {
+    const top = mode === 'stacked' ? 1.3 : 2.1;
+    const rim = street ? 0 : 0.15;
+    box.expandByPoint(new THREE.Vector3(p.x - rim, y - (street ? 0 : 0.25), p.y - rim));
+    box.expandByPoint(new THREE.Vector3(p.x + p.width + rim, y + top, p.y + p.depth + (street ? 1.6 : rim)));
+  }
+  if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3(8, 2, 6));
+  return box;
+}
+
+/** A table at the height where its number floats. */
+function tableAt({ placed: p, y }: ShownZone, t: FloorPlanTable): THREE.Vector3 {
+  const k = p.zone.unitsPerMeter || 100;
+  return new THREE.Vector3(p.x + (t.posX + t.width / 2) / k, y + 1, p.y + (t.posY + t.height / 2) / k);
+}
+
+export class Stage {
+  readonly gl: THREE.WebGLRenderer;
+  readonly canvas: HTMLCanvasElement;
+  readonly scene: VenueScene;
+  readonly rig: Rig;
+  /** There will be no more pictures. */
+  dead = false;
+  private calm = wantsCalm();
+  private props: StageProps | null = null;
+  private events: StageEvents | null = null;
+  private host: HTMLElement | null = null;
+  private pending = false;
+  private zones: FloorZone[] | null = null;
+  private placed: PlacedZone[] = [];
+  private arrangement: Arrangement | null = null;
+  private arrangedBy = '';
+  private frame = 0;
+  private last = 0;
+  private active = 0;
+  private dirty = true;
+  private resized = true;
+  private width = 0;
+  private height = 0;
+  private onScreen = true;
+  private loaded = false;
+  private shown = false;
+  private evening = { now: 0, to: 0, told: -1, first: true };
+  private far = false;
+  private pace = new Pace();
+  private builtAt = 0;
+  private buildTook = 0;
+  private pointer: { x: number; y: number } | null = null;
+  private press: { id: number; x: number; y: number; far: boolean } | null = null;
+  private observers: { disconnect: () => void }[] = [];
+  private clock = 0;
+
+  constructor() {
+    this.gl = openRenderer(() => this.lose());
+    this.canvas = this.gl.domElement;
+    Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'none', outline: 'none' });
+    this.scene = new VenueScene(this.gl, !this.pace.quality.rich);
+    this.rig = new Rig(this.canvas, this.calm, this.touch, this.redraw);
+    this.canvas.addEventListener('webglcontextlost', this.lose);
+    this.canvas.addEventListener('pointerdown', this.down);
+    this.canvas.addEventListener('pointermove', this.hoverAt);
+    this.canvas.addEventListener('pointerup', this.up);
+    this.canvas.addEventListener('pointercancel', this.cancel);
+    this.canvas.addEventListener('pointerleave', this.leave);
+    // They come from the same place as the page; without them there is no picture.
+    loadSurfaces(surfacesUrl, this.gl.capabilities.getMaxAnisotropy() >= 8 ? 8 : 4).then((surfaces) => {
+      if (this.dead) return;
+      this.scene.populate(peopleShapes(), surfaces);
+      this.loaded = true;
+      this.wake();
+    }).catch(() => this.lose());
+  }
+
+  attach(host: HTMLElement, events: StageEvents) {
+    this.host = host;
+    this.events = events;
+    this.rig.reset();
+    this.shown = false;
+    this.evening.first = true;
+    this.evening.told = -1;
+    this.resized = this.pending = true;
+    this.active = performance.now();
+    host.append(this.canvas);
+    const size = new ResizeObserver(() => {
+      this.resized = true;
+      this.wake();
+    });
+    size.observe(host);
+    const sight = new IntersectionObserver((list) => {
+      this.onScreen = list[list.length - 1].isIntersecting;
+      this.wake();
+    });
+    sight.observe(host);
+    this.observers = [size, sight];
+    document.addEventListener('visibilitychange', this.wake);
+    this.clock = window.setInterval(this.readClock, 60_000);
+  }
+
+  detach() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    for (const o of this.observers) o.disconnect();
+    this.observers = [];
+    document.removeEventListener('visibilitychange', this.wake);
+    window.clearInterval(this.clock);
+    this.canvas.remove();
+    this.canvas.style.cursor = '';
+    this.scene.hover(null);
+    this.host = this.events = this.props = null;
+    this.pointer = this.press = null;
+    this.pace.pause();
+  }
+
+  show(props: StageProps) {
+    const before = this.props;
+    this.props = props;
+    if (before && before.focusZoneId === props.focusZoneId && before.focusLevel === props.focusLevel && before.zones === props.zones
+      && before.alerts === props.alerts && before.selectedIds === props.selectedIds && before.name === props.name && before.street === props.street
+      && before.alive === props.alive && before.dayTime === props.dayTime && before.callText === props.callText && before.panels === props.panels
+      && before.covered === props.covered && (['top', 'right', 'bottom', 'left'] as const).every((k) => before.inset[k] === props.inset[k])) return;
+    this.pending = true;
+    if (before && (before.focusZoneId !== props.focusZoneId || before.focusLevel !== props.focusLevel || before.selectedIds !== props.selectedIds)) this.active = performance.now();
+    this.readClock();
+    this.wake();
+  }
+
+  private readClock = () => {
+    const { props } = this;
+    if (!props) return;
+    const to = !props.street ? 0 : props.dayTime === 'auto' ? eveningAt(new Date()) : props.dayTime === 'evening' ? 1 : 0;
+    if (to === this.evening.to) return;
+    this.evening.to = to;
+    this.dirty = true;
+    this.wake();
+  };
+
+  /** There is something new to draw. */
+  wake = () => {
+    if (!this.frame && this.host) this.frame = requestAnimationFrame(this.tick);
+  };
+  private redraw = () => {
+    this.dirty = true;
+    this.wake();
+  };
+  private touch = () => {
+    this.active = performance.now();
+    this.redraw();
+  };
+
+  // ---- time -------------------------------------------------------------
+
+  private tick = (now: number) => {
+    this.frame = 0;
+    const { props, events } = this;
+    if (!props || !events || !this.loaded || this.dead || document.hidden || !this.onScreen) {
+      this.last = 0;
+      return;
+    }
+    // Under something else one picture is enough, ready for when it goes away.
+    if (props.covered && this.shown && !this.pending) {
+      this.last = 0;
+      return;
+    }
+    const lively = props.alive && !this.calm;
+    const rest = lively && now - this.active > REST_MS;
+    if (this.last && now - this.last < (rest ? 30 : 12.5)) return this.wake();
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
+    this.last = now;
+
+    if (this.pending && now - this.builtAt >= this.buildTook * 3) {
+      const start = performance.now();
+      this.take(props);
+      this.pending = false;
+      this.dirty = true;
+      this.buildTook = performance.now() - start;
+      this.builtAt = now;
+    }
+    if (!this.arrangement) return this.wake();
+    if (this.resized) this.resize();
+    if (!this.width || !this.height) return;
+
+    const e = this.evening;
+    if (e.now !== e.to || e.first) {
+      e.now = e.first || !lively ? e.to : Math.abs(e.to - e.now) < 0.004 ? e.to : e.now + (e.to - e.now) * (1 - Math.exp(-1.6 * dt));
+      e.first = false;
+      const told = Math.round(e.now * 50) / 50;
+      if (told !== e.told) events.evening((e.told = told));
+      this.dirty = true;
+    }
+
+    const moving = this.rig.step(dt, lively);
+    const dir = this.rig.camera.position.clone().sub(this.rig.orbit.target);
+    const busy = this.scene.step(dt, dir, e.now, this.shown ? this.pace.light : 0);
+    this.look();
+    if (this.pointer) this.point();
+    if (lively || moving || busy || this.dirty) {
+      this.scene.draw(this.gl, this.rig.camera);
+      this.dirty = false;
+    }
+    if (!this.shown && this.scene.lit) {
+      this.shown = true;
+      events.ready();
+    }
+    this.watch(now, rest || props.covered, busy);
+    if (lively || moving || busy || this.pending || this.pace.watching || (!this.pace.measured && this.shown && !props.covered)) this.wake();
+    else this.last = 0;
+  };
+
+  /** How big things are on the screen decides on words and on the cut of the clothes. */
+  private look() {
+    const { rig, gl } = this;
+    const metre = rig.distance * rig.pixel;
+    this.far = metre > (this.far ? 0.03 : 0.033);
+    this.scene.look(rig.pixel, this.far, (1.35 / metre) * gl.getPixelRatio());
+  }
+
+  /** A simpler picture when the device cannot keep up. */
+  private watch(now: number, idle: boolean, busy: boolean) {
+    if (!this.shown || idle) return this.pace.pause();
+    const verdict = this.pace.tick(now, busy);
+    // Without anybody moving there are frames only while somebody asks for them.
+    if (this.pace.watching) this.dirty = true;
+    if (verdict === 'change') {
+      this.scene.simplify(!this.pace.quality.rich);
+      this.resized = this.dirty = true;
+    } else if (verdict === 'give-up') this.events?.slow();
+  }
+
+  private resize() {
+    const { host } = this;
+    if (!host) return;
+    this.resized = false;
+    this.width = host.clientWidth;
+    this.height = host.clientHeight;
+    if (!this.width || !this.height) return;
+    this.gl.setPixelRatio(this.pace.sharpness);
+    this.gl.setSize(this.width, this.height, false);
+    this.rig.resize(this.width, this.height);
+    this.dirty = true;
+    if (this.props) this.aim(this.props);
+  }
+
+  // ---- what there is to see ---------------------------------------------
+
+  private take(p: StageProps) {
+    const by = `${p.street}|${p.focusZoneId}|${p.focusLevel}`;
+    if (this.zones !== p.zones || this.arrangedBy !== by) {
+      if (this.zones !== p.zones) this.placed = placeZones(p.zones);
+      this.zones = p.zones;
+      this.arrangedBy = by;
+      this.arrangement = p.street ? arrangeVenue(this.placed, { zoneId: p.focusZoneId, level: p.focusLevel }) : arrangeStudio(this.placed, p.focusZoneId);
+    }
+    const arrangement = this.arrangement!;
+    this.scene.set({
+      placed: this.placed, arrangement, street: p.street && arrangement.street, alive: p.alive && !this.calm,
+      name: p.name, selectedIds: p.selectedIds, alerts: p.alerts, callText: p.callText,
+    });
+    if (this.width) this.aim(p);
+  }
+
+  /** Points the camera at what is on show. */
+  private aim(p: StageProps) {
+    const { arrangement } = this;
+    if (!arrangement) return;
+    const box = boundsOf(arrangement, p.street);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const stacked = arrangement.shown.some((s) => s.mode === 'stacked');
+    const direction = stacked ? STACK_VIEW : p.street ? VENUE_VIEW : ROOM_VIEW;
+    const tables = arrangement.framed.flatMap((s) => s.placed.zone.tables.map((t) => tableAt(s, t).sub(center)));
+    const { inset } = p;
+    const framing = frameVenue({ size, tables, direction }, { width: this.width, height: this.height, fov: FOV }, inset, p.street ? 1.02 : 1.05, p.panels);
+    const key = [
+      p.focusZoneId ?? `level ${p.focusLevel}`, stacked, ...center.toArray().map((n) => n.toFixed(1)), ...size.toArray().map((n) => n.toFixed(1)),
+      (this.width / this.height).toFixed(2), ...[inset.top / this.height, inset.bottom / this.height, inset.left / this.width, inset.right / this.width].map((n) => n.toFixed(2)),
+    ].join();
+    this.rig.stand({ center, direction, ...framing }, key, p.street && !p.covered);
+    // The one selected table, for the camera to step up to.
+    const picked = p.street && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null;
+    let close: { key: string; at: THREE.Vector3 } | null = null;
+    for (const s of picked ? arrangement.shown : []) {
+      const table = s.mode === 'closed' ? undefined : s.placed.zone.tables.find((t) => t.id === picked);
+      if (table) close = { key: table.id, at: tableAt(s, table) };
+    }
+    this.rig.approach(close);
+  }
+
+  // ---- pointer ------------------------------------------------------------
+
+  private under(x: number, y: number): FloorPlanTable | null {
+    const r = this.canvas.getBoundingClientRect();
+    const at = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2);
+    const caster = new THREE.Raycaster();
+    caster.setFromCamera(at, this.rig.camera);
+    return this.scene.tableAt(caster.ray);
+  }
+  private down = (e: PointerEvent) => {
+    // A second finger zooms; that is no tap.
+    if (this.press) this.press.far = true;
+    else this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, far: e.button !== 0 };
+  };
+  private hoverAt = (e: PointerEvent) => {
+    if (this.press?.id === e.pointerId && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > 8) this.press.far = true;
+    if (e.pointerType !== 'mouse' || e.buttons || !this.props?.onTableClick) return;
+    this.pointer = { x: e.clientX, y: e.clientY };
+    this.wake();
+  };
+  /** Once a frame at most, however fast the mouse reports. */
+  private point() {
+    const { x, y } = this.pointer!;
+    this.pointer = null;
+    const id = this.under(x, y)?.id ?? null;
+    this.canvas.style.cursor = id ? 'pointer' : '';
+    if (this.scene.hover(id)) this.dirty = true;
+  }
+  private up = (e: PointerEvent) => {
+    const { press } = this;
+    if (!press || press.id !== e.pointerId) return;
+    this.press = null;
+    this.touch();
+    if (press.far || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) return;
+    const table = this.under(e.clientX, e.clientY);
+    if (table) this.props?.onTableClick?.(table);
+  };
+  private cancel = () => {
+    this.press = null;
+  };
+  private leave = () => {
+    this.pointer = null;
+    this.canvas.style.cursor = '';
+    if (this.scene.hover(null)) this.touch();
+  };
+  private lose = () => {
+    if (this.dead) return;
+    this.dead = true;
+    this.events?.lost();
+  };
+
+  /** Everything as it will look once all light is worked out; for stills. */
+  still() {
+    if (this.props && this.pending) this.take(this.props);
+    this.pending = false;
+    if (this.resized) this.resize();
+    this.scene.complete();
+    this.look();
+    this.scene.draw(this.gl, this.rig.camera);
+  }
+
+  dispose() {
+    if (this.host) this.detach();
+    this.dead = true;
+    this.rig.dispose();
+    this.scene.dispose();
+    this.gl.dispose();
+    this.gl.forceContextLoss();
+  }
+}
+
+/** A stage that was just left: going back to the venue shows it at once. */
+let idle: { stage: Stage; timer: number } | null = null;
+const KEEP_MS = 120_000;
+
+export function borrowStage(): Stage {
+  if (idle) {
+    const { stage, timer } = idle;
+    window.clearTimeout(timer);
+    idle = null;
+    if (!stage.dead) return stage;
+    stage.dispose();
+  }
+  return new Stage();
+}
+
+export function returnStage(stage: Stage) {
+  stage.detach();
+  if (stage.dead || idle) return stage.dispose();
+  idle = {
+    stage,
+    timer: window.setTimeout(() => {
+      stage.dispose();
+      idle = null;
+    }, KEEP_MS),
+  };
+}

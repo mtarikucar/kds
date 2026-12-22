@@ -1,7 +1,12 @@
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
 import { webglAvailable } from '../../features/floor-plan/venue3d/Venue3D';
-import type { Engine, Shot } from './engine';
+import type { Engine } from './engine';
 import { waiting, type Restaurant, type SceneTable } from './model';
+import type { Shot } from './shots';
+import openStill from './stills/open.webp';
+import openStillTall from './stills/open-tall.webp';
+import signInStill from './stills/sign-in.webp';
+import signInDayStill from './stills/sign-in-day.webp';
 
 const LABEL: Record<SceneTable['state'], string> = {
   empty: 'boş',
@@ -12,8 +17,18 @@ const LABEL: Record<SceneTable['state'], string> = {
   bill: 'Hesap istedi',
 };
 
-/** Phones and tills with very little memory keep the still picture. */
-const roomy = () => ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) > 2;
+/** Pictures of the live room on a clear ground, by the shot they were taken with. */
+const STILLS = {
+  open: { wide: openStill, tall: openStillTall },
+  signIn: { wide: signInStill, tall: signInStill },
+  signInDay: { wide: signInDayStill, tall: signInDayStill },
+};
+
+/** Phones and tills with very little memory, and people who save data, keep the still picture. */
+const roomy = () => {
+  const n = navigator as { deviceMemory?: number; connection?: { saveData?: boolean } };
+  return (n.deviceMemory ?? 8) > 2 && !n.connection?.saveData;
+};
 
 export type LiveRestaurantHandle = Pick<Engine, 'act' | 'orderFrom'>;
 
@@ -30,8 +45,8 @@ interface Props {
   onPick?: (no: number) => void;
   showLabels?: boolean;
   onChange?: (r: Restaurant) => void;
-  /** Still picture shown until (or instead of) the live one: name in /brand/scene. */
-  poster: 'gunduz' | 'aksam';
+  /** Still picture shown until (or instead of) the live one. */
+  poster: keyof typeof STILLS;
   className?: string;
 }
 
@@ -128,9 +143,9 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
   return (
     <div ref={root} className={`absolute inset-0 isolate overflow-hidden ${className}`}>
       <picture>
-        <source media="(max-aspect-ratio: 9/10)" srcSet={`/brand/scene/${poster}-dik.webp`} />
+        <source media="(max-aspect-ratio: 9/10)" srcSet={STILLS[poster].tall} />
         <img
-          src={`/brand/scene/${poster}.webp`}
+          src={STILLS[poster].wide}
           alt=""
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${running ? 'opacity-0' : ''}`}
         />
@@ -146,6 +161,8 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
           const t = tables[i];
           const asks = !!t && waiting(t);
           const on = selected === i + 1;
+          // The first word says enough where twelve tables share a phone's width.
+          const [word, ...rest] = asks ? LABEL[t.state].split(' ') : [String(i + 1)];
           return (
             <button
               key={i}
@@ -155,11 +172,12 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
               aria-label={t ? `Masa ${t.no}: ${LABEL[t.state]}` : `Masa ${i + 1}`}
               className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-full font-semibold shadow-md shadow-[#2c1226]/20 before:absolute before:-inset-2 before:content-[''] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white ${
                 asks
-                  ? `z-10 px-3 py-1.5 text-[13px] ${t.state === 'bill' ? 'bg-[#c2185b] text-white' : 'bg-[#ffd23f] text-[#2c1226]'}`
+                  ? `z-10 px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-[13px] ${t.state === 'bill' ? 'bg-[#c2185b] text-white' : 'bg-[#ffd23f] text-[#2c1226]'}`
                   : 'grid h-6 min-w-6 place-items-center bg-[#fffaf4] px-1.5 text-xs text-[#2c1226]'
               } ${on ? 'ring-4 ring-[#2c1226]' : ''}`}
             >
-              {asks ? LABEL[t.state] : i + 1}
+              {word}
+              {rest.length > 0 && <span className="hidden sm:inline"> {rest.join(' ')}</span>}
             </button>
           );
         })}

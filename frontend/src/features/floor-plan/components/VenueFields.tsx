@@ -1,23 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FloorMaterial, FloorTheme, FurnitureStyle } from '../../../types';
+import { FLOOR_TINT, WALL_COLORS } from '../palette';
 
-const FLOOR_MATERIALS: { id: FloorMaterial; swatch: string }[] = [
-  { id: 'WOOD', swatch: '#c08455' },
-  { id: 'TILE', swatch: '#a9c4bf' },
-  { id: 'STONE', swatch: '#d8c9b4' },
-  { id: 'CONCRETE', swatch: '#c9c6c1' },
-  { id: 'GRASS', swatch: '#7fae63' },
-];
+const FLOOR_MATERIALS: FloorMaterial[] = ['WOOD', 'TILE', 'STONE', 'CONCRETE', 'GRASS'];
 
 const FURNITURE_STYLES: { id: FurnitureStyle; swatch: string }[] = [
-  { id: 'WARM', swatch: '#d9512c' },
-  { id: 'DARK', swatch: '#5b3a29' },
-  { id: 'LIGHT', swatch: '#e2c79c' },
-  { id: 'COLORFUL', swatch: '#f2a51a' },
+  { id: 'WARM', swatch: '#b7705a' },
+  { id: 'DARK', swatch: '#55685d' },
+  { id: 'LIGHT', swatch: '#e2c9a2' },
+  { id: 'COLORFUL', swatch: '#dba03c' },
 ];
-
-const WALL_COLORS = ['#f3d3b8', '#e9e2d6', '#fde68a', '#a7c4b5', '#8fb1cc', '#c9553a', '#8a5a5a', '#e2e8f0'];
 
 /** Floor, wall and furniture pickers; also used by the zone settings. */
 export function ThemePicker({ theme, onChange }: { theme: FloorTheme; onChange: (patch: FloorTheme) => void }) {
@@ -36,8 +29,8 @@ export function ThemePicker({ theme, onChange }: { theme: FloorTheme; onChange: 
         <div className="text-xs text-slate-500 mb-1">{t('floorPlan:venue.floorMaterial')}</div>
         <div className="flex flex-wrap gap-1.5">
           {FLOOR_MATERIALS.map((m) => (
-            <button key={m.id} type="button" aria-pressed={theme.floor === m.id} onClick={() => onChange({ floor: m.id })} className={chip(theme.floor === m.id)}>
-              {dot(m.swatch)} {t(`floorPlan:venue.materials.${m.id}`)}
+            <button key={m} type="button" aria-pressed={theme.floor === m} onClick={() => onChange({ floor: m })} className={chip(theme.floor === m)}>
+              {dot(FLOOR_TINT[m])} {t(`floorPlan:venue.materials.${m}`)}
             </button>
           ))}
         </div>

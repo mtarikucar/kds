@@ -20,7 +20,14 @@ export const STATUS_TONE: Record<TableStatus, string> = {
 };
 export const SELECTED_TONE = '#0ea5e9';
 export const INK = '#2c1226';
-const CREAM = '#fffaf4';
+const CHINA = '#fbf8f2';
+/** Joinery, steel and enamel, as in the 3D view. */
+const FRAME = '#fbfaf7';
+const EDGE = '#bfb6a9';
+const STEEL = '#d3d5d4';
+const FRONT = '#f3f0ea';
+/** Darkness under things. */
+const SHADE = '#3a2a22';
 
 function box(g: G, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath();
@@ -47,9 +54,9 @@ function line(g: G, tone: string, width: number, alpha = 1) {
 function shadow(g: G, u: number, height: number, shape: (dx: number, dy: number, grow: number) => void) {
   const d = height * u;
   shape(-d * 0.55, d * 0.5, 0.02 * u);
-  fill(g, INK, 0.1);
+  fill(g, SHADE, 0.09);
   shape(-d * 0.3, d * 0.3, 0);
-  fill(g, INK, 0.13);
+  fill(g, SHADE, 0.13);
 }
 
 const mix = (hex: string, other: number, k: number) => {
@@ -82,7 +89,7 @@ function person(g: G, u: number, random: () => number) {
     g.beginPath();
     g.moveTo(side * 0.2 * u, 0.02 * u);
     g.lineTo(side * 0.15 * u, -0.2 * u);
-    line(g, look.shortSleeves ? look.skin : look.top, 0.085 * u);
+    line(g, look.wear === 'tee' ? look.skin : look.top, 0.085 * u);
     disc(g, side * 0.145 * u, -0.23 * u, 0.045 * u);
     fill(g, look.skin);
   }
@@ -96,25 +103,25 @@ function person(g: G, u: number, random: () => number) {
   fill(g, look.skin);
   disc(g, 0, -0.005 * u, 0.118 * u);
   fill(g, look.hair);
-  if (look.hairStyle === 2) {
+  if (look.hairStyle === 'bun') {
     disc(g, 0, 0.12 * u, 0.055 * u);
     fill(g, look.hair);
-  } else if (look.hairStyle === 1) {
+  } else if (look.hairStyle === 'long' || look.hairStyle === 'bob') {
     g.beginPath();
     g.ellipse(0, 0.07 * u, 0.11 * u, 0.1 * u, 0, 0, Math.PI * 2);
     fill(g, look.hair);
   }
 }
 
-const FOOD = ['#c96a35', '#7fae4c', '#e5a45a', '#b8412c'];
+const FOOD = ['#c96a35', '#7f9e4c', '#d9a05a', '#a8452f'];
 
 function plate(g: G, u: number, n: number) {
   disc(g, -0.012 * u, 0.015 * u, 0.132 * u);
-  fill(g, INK, 0.16);
+  fill(g, SHADE, 0.18);
   disc(g, 0, 0, 0.125 * u);
-  fill(g, CREAM);
+  fill(g, CHINA);
   disc(g, 0, 0, 0.09 * u);
-  line(g, '#e6d8c6', 0.012 * u);
+  line(g, '#e2dacd', 0.012 * u);
   g.beginPath();
   g.ellipse(0.012 * u, 0, 0.066 * u, 0.054 * u, n, 0, Math.PI * 2);
   fill(g, FOOD[n % FOOD.length]);
@@ -228,38 +235,37 @@ export function drawElement(g: G, a: Art) {
         return;
       }
       shadow(g, u, 0.42, (dx, dy, grow) => box(g, dx - grow, dy - grow, w + 2 * grow, h + 2 * grow, 0.02 * u));
+      // Cut through: white inside, the colour of the paint around it.
       box(g, 0, 0, w, h, 0.015 * u);
-      fill(g, darker(wall, 0.38));
-      box(g, 0.025 * u, 0.025 * u, w - 0.05 * u, h - 0.05 * u, 0.01 * u);
-      fill(g, lighter(wall, 0.25));
+      fill(g, darker(wall, 0.24));
+      box(g, 0.022 * u, 0.022 * u, w - 0.044 * u, h - 0.044 * u, 0.01 * u);
+      fill(g, '#ffffff');
       return;
     }
     case FloorElementType.WINDOW: {
       box(g, 0, 0, w, h, 0.01 * u);
-      fill(g, '#5b3a34');
-      box(g, 0.05 * u, h * 0.16, w - 0.1 * u, h * 0.68, 0);
-      fill(g, '#bfe6e6');
+      fill(g, EDGE);
+      box(g, 0.02 * u, 0.02 * u, w - 0.04 * u, h - 0.04 * u, 0);
+      fill(g, FRAME);
+      box(g, 0.06 * u, h * 0.26, w - 0.12 * u, h * 0.48, 0);
+      fill(g, '#bcd6e0');
       const n = Math.max(1, Math.round(w / (0.8 * u)));
       g.beginPath();
       for (let i = 1; i < n; i++) {
-        g.moveTo((w * i) / n, 0);
-        g.lineTo((w * i) / n, h);
+        g.moveTo((w * i) / n, 0.02 * u);
+        g.lineTo((w * i) / n, h - 0.02 * u);
       }
-      line(g, '#5b3a34', 0.045 * u);
-      g.beginPath();
-      g.moveTo(0.05 * u, h / 2);
-      g.lineTo(w - 0.05 * u, h / 2);
-      line(g, '#ffffff', 0.02 * u, 0.9);
+      line(g, FRAME, 0.05 * u);
       return;
     }
     case FloorElementType.DOOR: {
       // The sill reaches as far as the wall (or the hedge) it interrupts.
       const sill = a.hedge ? Math.max(0, 0.42 * u - h) / 2 : 0.01 * u;
       box(g, 0, -sill, w, h + 2 * sill, 0);
-      fill(g, '#d9a574');
+      fill(g, lighter(p.wood, 0.2));
       for (const x of [0, w - 0.06 * u]) {
         box(g, x, -0.03 * u, 0.06 * u, h + 0.06 * u, 0.01 * u);
-        fill(g, '#5b3a34');
+        fill(g, darker(p.wood, 0.25));
       }
       // One leaf, or two for a wide door, swung into the room.
       const leaves = w > 1.4 * u ? 2 : 1;
@@ -273,10 +279,10 @@ export function drawElement(g: G, a: Art) {
         g.moveTo(hinge, y);
         g.arc(hinge, y, leaf, dir > 0 ? 0 : Math.PI, s < 0 ? Math.PI / 2 : -Math.PI / 2, (dir > 0) === (s > 0));
         g.closePath();
-        fill(g, '#d9a574', 0.2);
-        line(g, '#a8683a', 0.02 * u, 0.7);
+        fill(g, p.wood, 0.2);
+        line(g, darker(p.wood, 0.25), 0.02 * u, 0.7);
         box(g, hinge - (dir < 0 ? 0.05 * u : 0), s < 0 ? y : y - leaf, 0.05 * u, leaf, 0.02 * u);
-        fill(g, '#a8683a');
+        fill(g, darker(p.wood, 0.1));
       }
       return;
     }
@@ -293,32 +299,27 @@ export function drawElement(g: G, a: Art) {
       const cy = h / 2;
       shadow(g, u, 0.3, (dx, dy, grow) => disc(g, cx + dx, cy + dy, r * 1.15 + grow));
       disc(g, cx, cy, r * 0.8);
-      fill(g, '#f1e4d3');
+      fill(g, '#f1ede6');
       for (let i = 0; i < 13; i++) {
         const t = i * 2.4;
         const q = r * 0.95 * Math.sqrt((13 - i) / 13);
         disc(g, cx + Math.cos(t) * q * 0.8, cy + Math.sin(t) * q * 0.8, r * (0.36 + random() * 0.1));
         fill(g, darker(GREENS[i % GREENS.length], i < 5 ? 0.18 : 0));
         disc(g, cx + Math.cos(t) * q * 0.8 + r * 0.08, cy + Math.sin(t) * q * 0.8 - r * 0.1, r * 0.18);
-        fill(g, '#eaf5c8', i < 5 ? 0.12 : 0.24);
+        fill(g, '#d8ecb8', i < 5 ? 0.12 : 0.26);
       }
       return;
     }
     case FloorElementType.DECOR: {
-      box(g, 0, 0, w, h, 0.05 * u);
-      fill(g, '#a83f34');
+      // A woven rug: plain, with two lines along its edge.
       const m = Math.min(w, h);
-      box(g, m * 0.06, m * 0.06, w - m * 0.12, h - m * 0.12, 0.03 * u);
-      line(g, '#f0b48a', m * 0.035);
-      box(g, m * 0.12, m * 0.12, w - m * 0.24, h - m * 0.24, 0.02 * u);
-      fill(g, '#c9553a');
-      for (const [k, tone] of [[0.26, '#f0b48a'], [0.18, '#0f6f72'], [0.08, '#f6e7d5']] as const) {
-        g.beginPath();
-        g.moveTo(w / 2, h / 2 - h * k);
-        g.lineTo(w / 2 + w * k, h / 2);
-        g.lineTo(w / 2, h / 2 + h * k);
-        g.lineTo(w / 2 - w * k, h / 2);
-        fill(g, tone);
+      box(g, -0.01 * u, 0.015 * u, w, h, 0.05 * u);
+      fill(g, SHADE, 0.12);
+      box(g, 0, 0, w, h, 0.05 * u);
+      fill(g, p.rug);
+      for (const [k, wide] of [[0.07, 0.03], [0.13, 0.012]] as const) {
+        box(g, m * k, m * k, w - 2 * m * k, h - 2 * m * k, 0.03 * u);
+        line(g, lighter(p.rug, 0.62), m * wide, 0.85);
       }
       return;
     }
@@ -336,9 +337,9 @@ export function drawElement(g: G, a: Art) {
       for (let i = 0; i < n; i++) {
         // Lighter with every step: the flight climbs towards the back.
         box(g, 0, (run * i) / n, wide, run / n + 0.5, 0);
-        fill(g, mix('#a8683a', 255, 0.42 * (1 - i / n)));
+        fill(g, mix(p.wood, 255, 0.34 * (1 - i / n)));
         box(g, 0, (run * (i + 1)) / n - 0.035 * u, wide, 0.035 * u, 0);
-        fill(g, INK, 0.28);
+        fill(g, SHADE, 0.26);
       }
       for (const x of [0, wide - 0.06 * u]) {
         box(g, x, 0, 0.06 * u, run, 0.02 * u);
@@ -351,42 +352,44 @@ export function drawElement(g: G, a: Art) {
       g.lineTo(wide / 2, run * 0.18);
       g.lineTo(wide / 2 + 0.14 * u, run * 0.18 + 0.18 * u);
       g.lineCap = g.lineJoin = 'round';
-      line(g, CREAM, 0.045 * u, 0.95);
+      line(g, INK, 0.04 * u, 0.6);
       g.restore();
       return;
     }
     case FloorElementType.ELEVATOR: {
       shadow(g, u, 0.4, (dx, dy, grow) => box(g, dx - grow, dy - grow, w + 2 * grow, h + 2 * grow, 0.03 * u));
       box(g, 0, 0, w, h, 0.03 * u);
-      fill(g, '#8b9298');
-      box(g, 0.08 * u, 0.08 * u, w - 0.16 * u, h - 0.16 * u, 0.02 * u);
-      fill(g, '#e3e5e6');
+      fill(g, EDGE);
+      box(g, 0.02 * u, 0.02 * u, w - 0.04 * u, h - 0.04 * u, 0.02 * u);
+      fill(g, '#ffffff');
+      box(g, 0.12 * u, 0.12 * u, w - 0.24 * u, h - 0.24 * u, 0.02 * u);
+      fill(g, STEEL);
       g.beginPath();
-      g.moveTo(0.08 * u, 0.08 * u);
-      g.lineTo(w - 0.08 * u, h - 0.08 * u);
-      g.moveTo(w - 0.08 * u, 0.08 * u);
-      g.lineTo(0.08 * u, h - 0.08 * u);
-      line(g, '#b3bac0', 0.02 * u);
+      g.moveTo(0.12 * u, 0.12 * u);
+      g.lineTo(w - 0.12 * u, h - 0.12 * u);
+      g.moveTo(w - 0.12 * u, 0.12 * u);
+      g.lineTo(0.12 * u, h - 0.12 * u);
+      line(g, '#a9adad', 0.02 * u);
       // Doors at the bottom edge, like in 3D.
       for (const x of [0.1, 0.51]) {
         box(g, w * x, h - 0.09 * u, w * 0.39, 0.09 * u, 0);
-        fill(g, '#5b6670');
+        fill(g, '#8d9294');
       }
       return;
     }
     case FloorElementType.COLUMN:
       shadow(g, u, 0.42, (dx, dy, grow) => box(g, dx - grow, dy - grow, w + 2 * grow, h + 2 * grow, 0.03 * u));
       box(g, 0, 0, w, h, 0.03 * u);
-      fill(g, '#6b3a30');
-      box(g, 0.05 * u, 0.05 * u, w - 0.1 * u, h - 0.1 * u, 0.02 * u);
-      fill(g, a.fill ?? '#e7d8c6');
+      fill(g, EDGE);
+      box(g, 0.025 * u, 0.025 * u, w - 0.05 * u, h - 0.05 * u, 0.02 * u);
+      fill(g, a.fill ?? '#ffffff');
       return;
     default: // RECT
       shadow(g, u, 0.24, (dx, dy, grow) => box(g, dx - grow, dy - grow, w + 2 * grow, h + 2 * grow, 0.05 * u));
       box(g, 0, 0, w, h, 0.05 * u);
-      fill(g, a.fill ?? '#e2e8f0');
-      box(g, 0.05 * u, 0.05 * u, w - 0.1 * u, h - 0.1 * u, 0.03 * u);
-      line(g, '#ffffff', 0.02 * u, 0.6);
+      fill(g, a.fill ?? '#efebe4');
+      box(g, 0.04 * u, 0.04 * u, w - 0.08 * u, h - 0.08 * u, 0.03 * u);
+      line(g, a.fill ? '#ffffff' : p.wood, 0.02 * u, 0.7);
   }
 }
 
@@ -399,16 +402,18 @@ function hedge(g: G, w: number, h: number, u: number, seed: string) {
   if (h > w) g.rotate(Math.PI / 2);
   shadow(g, u, 0.3, (dx, dy, grow) => box(g, -len / 2 + dx - grow, -wide / 2 + dy - grow, len + 2 * grow, wide + 2 * grow, 0.06 * u));
   box(g, -len / 2, -wide / 2, len, wide, 0.05 * u);
-  fill(g, '#5a2338');
+  fill(g, FRONT);
+  box(g, -len / 2 + 0.03 * u, -wide / 2 + 0.03 * u, len - 0.06 * u, wide - 0.06 * u, 0.03 * u);
+  fill(g, '#4f3a2c');
   const n = Math.max(1, Math.round(len / (0.3 * u)));
   for (let i = 0; i < n; i++) {
     const x = -len / 2 + (len * (i + 0.5)) / n;
     const y = (random() - 0.5) * 0.08 * u;
     const tone = GREENS[Math.floor(random() * GREENS.length)];
-    disc(g, x, y, wide * (0.5 + random() * 0.08));
+    disc(g, x, y, wide * (0.44 + random() * 0.08));
     fill(g, tone);
-    disc(g, x + 0.05 * u, y - 0.05 * u, wide * 0.24);
-    fill(g, '#eaf5c8', 0.24);
+    disc(g, x + 0.05 * u, y - 0.05 * u, wide * 0.22);
+    fill(g, '#d8ecb8', 0.24);
   }
   g.restore();
 }
@@ -432,7 +437,7 @@ function bar(g: G, len: number, dep: number, u: number, p: FurniturePalette) {
     const x = (len * (i + 0.5)) / stools;
     const y = dep + 0.26 * u;
     disc(g, x - 0.05 * u, y + 0.06 * u, 0.19 * u);
-    fill(g, INK, 0.16);
+    fill(g, SHADE, 0.16);
     disc(g, x, y, 0.185 * u);
     fill(g, p.chair);
     disc(g, x, y, 0.125 * u);
@@ -449,46 +454,45 @@ function bar(g: G, len: number, dep: number, u: number, p: FurniturePalette) {
   if (len > 1.4 * u) {
     const x = 0.26 * u;
     box(g, x, y - 0.21 * u, 0.72 * u, 0.42 * u, 0.05 * u);
-    fill(g, '#dcd8d4');
+    fill(g, STEEL);
     box(g, x + 0.05 * u, y + 0.1 * u, 0.62 * u, 0.09 * u, 0.02 * u);
-    fill(g, '#c94a2a');
+    fill(g, '#2f2d2c');
     for (let i = 0; i < 5; i++) {
       disc(g, x + 0.12 * u + i * 0.12 * u, y - 0.07 * u, 0.04 * u);
-      fill(g, CREAM);
+      fill(g, CHINA);
       disc(g, x + 0.12 * u + i * 0.12 * u, y - 0.07 * u, 0.022 * u);
       fill(g, '#5b3320');
     }
     box(g, len - 0.72 * u, y - 0.12 * u, 0.42 * u, 0.26 * u, 0.03 * u);
-    fill(g, '#241526');
+    fill(g, '#2f2d2c');
     box(g, len - 0.69 * u, y - 0.09 * u, 0.36 * u, 0.17 * u, 0.01 * u);
-    fill(g, '#ff8a3c');
+    fill(g, '#ffb469');
   }
   if (len > 2.6 * u) {
     for (const [k, tone] of [[0, '#b8492e'], [1, '#f3d9a4'], [2, '#7b3b2a']] as const) {
       const x = len / 2 - 0.35 * u + k * 0.42 * u;
       if (x > len - 0.9 * u) break;
       disc(g, x, dep * 0.62, 0.15 * u);
-      fill(g, CREAM);
+      fill(g, CHINA);
       disc(g, x, dep * 0.62, 0.11 * u);
       fill(g, tone);
-      disc(g, x, dep * 0.62, 0.022 * u);
-      fill(g, '#c2185b');
     }
   }
 }
 
 function kitchen(g: G, w: number, h: number, u: number, p: FurniturePalette) {
   box(g, 0, 0, w, h, 0);
-  fill(g, '#e4ddd3');
-  const t = 0.4 * u;
-  g.save();
-  g.clip();
-  for (let i = 0; i * t < w; i++) for (let j = 0; j * t < h; j++) {
-    if ((i + j) % 2 === 0) continue;
-    box(g, i * t, j * t, t, t, 0);
-    fill(g, '#c4d3cf');
+  fill(g, '#ebe7df');
+  g.beginPath();
+  for (let x = 0.3 * u; x < w; x += 0.3 * u) {
+    g.moveTo(x, 0);
+    g.lineTo(x, h);
   }
-  g.restore();
+  for (let y = 0.3 * u; y < h; y += 0.3 * u) {
+    g.moveTo(0, y);
+    g.lineTo(w, y);
+  }
+  line(g, '#cfc8bc', 0.014 * u);
   const back = Math.min(0.65 * u, h * 0.45);
   const counter = (x: number, width: number, tone: string) => {
     box(g, x, 0, width, back, 0.03 * u);
@@ -499,23 +503,23 @@ function kitchen(g: G, w: number, h: number, u: number, p: FurniturePalette) {
   let x = 0;
   shadow(g, u, 0.24, (dx, dy) => box(g, dx, dy, w, back, 0));
   if (w > 2.6 * u) {
-    counter(x, 0.76 * u, '#eef0f1');
+    counter(x, 0.76 * u, STEEL);
     g.beginPath();
     g.moveTo(x + 0.38 * u, back * 0.1);
     g.lineTo(x + 0.38 * u, back * 0.85);
-    line(g, '#9aa1a7', 0.02 * u);
+    line(g, '#a9adad', 0.02 * u);
     x += 0.8 * u;
   }
   if (w - x > 2.2 * u) {
-    counter(x, 0.8 * u, '#dfe2e4');
+    counter(x, 0.8 * u, FRONT);
     box(g, x + 0.15 * u, back * 0.24, 0.5 * u, back * 0.5, 0.05 * u);
-    fill(g, '#9fb4ba');
+    fill(g, '#b4babb');
     disc(g, x + 0.4 * u, back * 0.5, 0.03 * u);
-    fill(g, '#5b6670');
+    fill(g, '#6f7476');
     x += 0.8 * u;
   }
   const stove = Math.min(1.7 * u, Math.max(0.6 * u, (w - x) * 0.55));
-  counter(x, stove, '#3a2a33');
+  counter(x, stove, '#33302f');
   const pans = Math.min(4, Math.max(1, Math.floor(stove / (0.42 * u))));
   for (let i = 0; i < pans; i++) {
     const px = x + (stove * (i + 0.5)) / pans;
@@ -523,31 +527,31 @@ function kitchen(g: G, w: number, h: number, u: number, p: FurniturePalette) {
     disc(g, px, back * 0.48, r + 0.03 * u);
     line(g, '#ff8a3c', 0.02 * u, 0.8);
     box(g, px - 0.02 * u, back * 0.48, 0.04 * u, r + 0.2 * u, 0.02 * u);
-    fill(g, i % 2 ? '#5c5259' : '#a8562c');
+    fill(g, i % 2 ? '#8d9294' : '#a1532f');
     disc(g, px, back * 0.48, r);
-    fill(g, i % 2 ? '#5c5259' : '#c56a35');
+    fill(g, i % 2 ? '#a9adad' : '#b5654a');
     disc(g, px, back * 0.48, r * 0.82);
-    fill(g, ['#e5542a', '#f0a43a', '#7fae4c', '#c98a4b'][i % 4]);
+    fill(g, ['#c8452e', '#e2b84d', '#7f9e4c', '#c98a4b'][i % 4]);
   }
   x += stove;
   if (w - x > 1.5 * u) {
     const r = Math.min(0.72 * u, back * 1.02);
     const cx = w - r - 0.02 * u;
     const cy = r * 0.92;
-    if (cx - r - x > 0.3 * u) counter(x, cx - r - x - 0.02 * u, '#dfe2e4');
+    if (cx - r - x > 0.3 * u) counter(x, cx - r - x - 0.02 * u, FRONT);
     disc(g, cx, cy, r);
-    fill(g, '#d9b08c');
-    disc(g, cx, cy, r * 0.86);
-    fill(g, '#e8c39e');
+    fill(g, '#cfc6b8');
+    disc(g, cx, cy, r * 0.9);
+    fill(g, '#ece6db');
     disc(g, cx, cy, r * 0.5);
-    fill(g, '#f3d8b8');
+    fill(g, '#f8f4ec');
     g.beginPath();
     g.ellipse(cx, cy + r * 0.88, r * 0.42, r * 0.13, 0, 0, Math.PI * 2);
     fill(g, '#ff9d3c');
   } else if (w - x > 0.3 * u) {
-    counter(x, w - x, '#dfe2e4');
+    counter(x, w - x, FRONT);
     box(g, x + (w - x) * 0.15, back * 0.3, (w - x) * 0.7, back * 0.42, 0.03 * u);
-    fill(g, '#a8683a');
+    fill(g, p.wood);
   }
   if (h > 1.5 * u) {
     const pass = Math.min(0.55 * u, h * 0.25);
@@ -555,9 +559,9 @@ function kitchen(g: G, w: number, h: number, u: number, p: FurniturePalette) {
     const px = (w - wide) / 2;
     shadow(g, u, 0.2, (dx, dy) => box(g, px + dx, h - pass + dy, wide, pass, 0.04 * u));
     box(g, px, h - pass, wide, pass, 0.04 * u);
-    fill(g, '#4a2136');
-    box(g, px + 0.03 * u, h - 0.07 * u, wide - 0.06 * u, 0.05 * u, 0);
-    fill(g, p.bar);
+    fill(g, darker(p.wood, 0.2));
+    box(g, px + 0.02 * u, h - pass + 0.02 * u, wide - 0.04 * u, pass - 0.06 * u, 0.03 * u);
+    fill(g, lighter(p.wood, 0.1));
     const n = Math.min(6, Math.floor(wide / (0.42 * u)));
     for (let i = 0; i < n; i++) {
       g.save();
@@ -569,5 +573,5 @@ function kitchen(g: G, w: number, h: number, u: number, p: FurniturePalette) {
 }
 
 /** How much of the floor's pattern is veiled on the plan: seen from high up it would flicker. */
-export const FLOOR_VEIL: Record<FloorMaterial, number> = { TILE: 0.52, WOOD: 0.2, STONE: 0.2, GRASS: 0.16, CONCRETE: 0.1 };
-export const VEIL = '#fbeedd';
+export const FLOOR_VEIL: Record<FloorMaterial, number> = { TILE: 0.35, WOOD: 0.3, STONE: 0.25, GRASS: 0.2, CONCRETE: 0.1 };
+export const VEIL = '#f6f1e9';

@@ -33,6 +33,8 @@ export function arrangeStudio(placed: PlacedZone[], zoneId: string | null): Arra
   const one = placed.filter((p) => p.zone.id === zoneId);
   if (one.length) return only(one.map((p) => ({ placed: { ...p, x: 0, y: 0 }, y: 0, mode: 'open' })));
   if (placed.length < 2) return only(placed.map((p) => ({ placed: { ...p, x: 0, y: 0 }, y: 0, mode: 'open' })));
+  // Rooms side by side need no pulling apart: their back walls may stand.
+  if (levelsOf(placed).length === 1) return only(placed.map((p) => ({ placed: p, y: 0, mode: 'open' })));
   return only(apart(placed));
 }
 

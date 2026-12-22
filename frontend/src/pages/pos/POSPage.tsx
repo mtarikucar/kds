@@ -1173,7 +1173,7 @@ const POSPage = () => {
 
       {/* ========== STEP 1: TABLE SELECTION SCREEN ========== */}
       {currentView === 'table-selection' && !isTablelessMode && (
-        <div className="min-h-0 flex-1 flex flex-col">
+        <div className={`min-h-0 flex-1 flex flex-col ${tableViewMode === 'map' ? 'overflow-y-auto' : ''}`}>
           {/* Header */}
           <div className="mb-6 flex items-start justify-between gap-3">
             <div>
@@ -1361,7 +1361,7 @@ const POSPage = () => {
               up the full Table by id so handleSelectTable keeps every branch
               (reservation dialog, manual-lock, load-existing-order). */}
           {!isLoadingTables && tableViewMode === 'map' && (
-            <div className="flex-1 min-h-0 rounded-2xl border border-slate-200 overflow-hidden bg-white">
+            <div className="flex-1 min-h-[24rem] rounded-2xl border border-slate-200 overflow-hidden bg-white">
               <LiveFloorMap
                 onTableClick={(fpt) => {
                   const full = tables?.find((tb) => tb.id === fpt.id);

@@ -1,7 +1,7 @@
 /**
- * Where one can walk in a room: a grid of the free floor and the shortest way
- * across it. The figures use it today; a serving robot will need the same map.
- * Pure maths, metres, zone coordinates.
+ * Where one can walk on a storey: a grid of the free floor and the shortest
+ * way across it. The figures use it today; a serving robot will need the same
+ * map. Pure maths, in metres.
  */
 export type Spot = [x: number, z: number];
 
@@ -17,6 +17,13 @@ export class NavGrid {
     this.cols = Math.max(1, Math.ceil(width / CELL));
     this.rows = Math.max(1, Math.ceil(depth / CELL));
     this.blocked = new Uint8Array(this.cols * this.rows);
+  }
+
+  /** Blocks everything outside of these rooms. */
+  keepTo(rooms: { x0: number; z0: number; x1: number; z1: number }[]) {
+    this.each(0, 0, this.width, this.depth, (i, x, z) => {
+      if (!rooms.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)) this.blocked[i] = 1;
+    });
   }
 
   /** Blocks a box turned by `angle` (clockwise on the plan), grown by `margin`. */

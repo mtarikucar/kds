@@ -70,4 +70,11 @@ describe('arrangeStudio', () => {
     expect(all.shown).toHaveLength(5);
     expect([one.street, all.street]).toEqual([false, false]);
   });
+
+  it('leaves the back walls standing while all areas are on one floor', () => {
+    const flat = arrangeStudio(placeZones([zone('salon', 0), zone('bahce', 0, FloorZoneKind.OUTDOOR)]), null);
+    expect(modes(flat)).toEqual({ salon: 'open', bahce: 'open' });
+    expect(flat.shown.map((s) => s.y)).toEqual([0, 0]);
+    expect(new Set(Object.values(modes(arrangeStudio(placed, null))))).toEqual(new Set(['stacked']));
+  });
 });

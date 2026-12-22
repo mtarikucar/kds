@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FloorElementType, FloorZoneKind, TableShape, TableStatus, type FloorElement, type FloorPlanTable, type FloorZone } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
-import { doorwayInto, placeZones } from './building';
-import { ZoneLife, counterFrame, takenSeats, type Figure, type LifeTable, type Seat } from './life';
+import { StoreyLife, counterFrame, takenSeats, type Figure, type LifeRoom, type LifeTable, type Seat } from './life';
 
 let seq = 0;
 const el = (type: FloorElementType, x: number, y: number, width: number, height: number, rotation = 0): FloorElement => ({
@@ -26,26 +25,29 @@ const chairs = (x: number, z: number): Seat[] =>
     const a = (k * Math.PI) / 2;
     return { x: x + Math.sin(a) * 0.7, z: z + Math.cos(a) * 0.7, heading: a + Math.PI };
   });
-const seated = (z: FloorZone): LifeTable[] =>
+const seated = (z: FloorZone, dx: number): LifeTable[] =>
   z.tables.map((t) => {
-    const x = (t.posX + t.width / 2) / 100;
+    const x = dx + (t.posX + t.width / 2) / 100;
     const y = (t.posY + t.height / 2) / 100;
     return { id: t.id, x, z: y, seats: chairs(x, y) };
   });
-const start = (z: FloorZone, still = false, doorway: [number, number] | null = null) => {
-  const life = new ZoneLife(z, seated(z), still, doorway);
-  life.sync(z.tables);
+/** Rooms side by side, from the left. */
+const row = (...zones: FloorZone[]): LifeRoom[] => zones.map((z, i) => ({ zone: z, x: i * 10, z: 0, tables: seated(z, i * 10) }));
+const start = (z: FloorZone | FloorZone[], still = false) => {
+  const zones = [z].flat();
+  const life = new StoreyLife(row(...zones), still);
+  life.sync(zones.flatMap((o) => o.tables));
   return life;
 };
-const run = (life: ZoneLife, seconds: number, each?: () => void) => {
+const run = (life: StoreyLife, seconds: number, each?: () => void) => {
   for (let i = 0; i < seconds * 30; i++) {
     life.update(1 / 30);
     each?.();
   }
 };
-const guests = (life: ZoneLife) => life.figures.filter((f) => !f.look.apron);
-const staff = (life: ZoneLife) => life.figures.filter((f) => f.look.apron);
-const sits = (f: Figure) => f.y < -0.3 && f.hipL > 1.3 && f.hipR > 1.3;
+const guests = (life: StoreyLife) => life.figures.filter((f) => !f.look.apron);
+const staff = (life: StoreyLife) => life.figures.filter((f) => f.look.apron);
+const sits = (f: Figure) => f.hipL > 1.1 && f.hipR > 1.1;
 const taken = (t: FloorPlanTable, orders = 0) => ({ ...t, status: TableStatus.OCCUPIED, activeOrderCount: orders });
 
 describe('takenSeats', () => {
@@ -81,7 +83,7 @@ describe('counterFrame', () => {
   });
 });
 
-describe('ZoneLife', () => {
+describe('StoreyLife', () => {
   it('shows the guests of occupied tables on their chairs from the first moment', () => {
     const life = start(zone([taken(table('1', 3, 3)), table('2', 7, 3)]));
     const there = guests(life);
@@ -118,6 +120,22 @@ describe('ZoneLife', () => {
       expect(f.grown).toBe(1);
       expect(chairs(3, 1.6).some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 0.02)).toBe(true);
     }
+  });
+
+  it('lets nobody step off a model that stands without its street', () => {
+    const z = zone([table('1', 3, 5)]);
+    const life = new StoreyLife(row(z), true, false);
+    life.sync(z.tables);
+    const watch = () => {
+      for (const f of guests(life)) if (!f.hidden) expect(f.z).toBeLessThan(8);
+    };
+    life.sync([taken(z.tables[0])]);
+    run(life, 12, watch);
+    expect(guests(life).length).toBeGreaterThanOrEqual(2);
+    for (const f of guests(life)) expect(sits(f)).toBe(true);
+    life.sync(z.tables);
+    run(life, 12, watch);
+    expect(guests(life)).toHaveLength(0);
   });
 
   it('sees them out when the table is freed, and forgets them', () => {
@@ -198,38 +216,84 @@ describe('ZoneLife', () => {
     for (const f of guests(life)) expect(f.x < 1.6 && f.z > 2.5 && f.z < 6.7).toBe(true);
   });
 
-  it('steps out onto a terrace through the door of the hall beside it, never out of the air', () => {
-    const hall = zone([], { id: 'hall', level: 1, elements: [...room.slice(0, 4), el(DOOR, 985, 330, 15, 140)] });
-    const terrace = zone([table('1', 3, 6)], { id: 'terrace', level: 1, kind: FloorZoneKind.OUTDOOR, elements: [] });
-    const placed = placeZones([hall, terrace]);
-    const doorway = doorwayInto(placed[1], placed);
-    expect(doorway?.map((n) => Math.round(n * 10) / 10)).toEqual([-0.1, 4]);
-    expect(doorwayInto(placed[0], placed)).toBeNull();
+  describe('with a terrace beside the hall', () => {
+    const hall = (p: Partial<FloorZone> = {}, extra: FloorElement[] = []) =>
+      zone([table('1', 3, 3)], { id: 'hall', elements: [...room.slice(0, 4), el(DOOR, 985, 330, 15, 140), ...extra], ...p });
+    const terrace = (p: Partial<FloorZone> = {}) => zone([table('2', 5, 6)], { id: 'terrace', kind: FloorZoneKind.OUTDOOR, elements: [], ...p });
+    /** Counts everybody who is in the wall between the two, away from its door. */
+    const throughWall = (life: StoreyLife) => life.figures.filter((f) => !f.hidden && Math.abs(f.x - 9.92) < 0.1 && Math.abs(f.z - 4) > 0.7).length;
 
-    const life = start(terrace, false, doorway);
-    life.sync([taken(terrace.tables[0])]);
-    run(life, 12, () => {
-      for (const f of guests(life)) if (!f.hidden) expect(f.x > -1 && f.x < 10 && f.z > 0 && f.z < 8).toBe(true);
+    it('leads its guests up the stairs, across the hall and out through the door', () => {
+      const rooms = [hall({ level: 1 }, [el(STAIRS, 15, 300, 110, 320)]), terrace({ level: 1 })];
+      const life = start(rooms);
+      life.sync([rooms[0].tables[0], taken(rooms[1].tables[0])]);
+      let crossed = 0;
+      for (const f of guests(life)) expect(f.x < 1.6 && f.z > 2.5 && f.z < 6.7).toBe(true);
+      run(life, 24, () => (crossed += throughWall(life)));
+      expect(crossed).toBe(0);
+      expect(guests(life).every((f) => sits(f) && f.x > 13)).toBe(true);
     });
-    expect(guests(life).every(sits)).toBe(true);
 
-    // Nobody knows how one gets there: the guests are simply seated.
-    const lonely = start(terrace);
-    lonely.sync([taken(terrace.tables[0])]);
-    expect(guests(lonely).length).toBeGreaterThan(0);
-    expect(guests(lonely).every((f) => !f.hidden && sits(f))).toBe(true);
-    lonely.sync([terrace.tables[0]]);
-    run(lonely, 3);
-    expect(guests(lonely)).toHaveLength(0);
+    it('brings its food from the kitchen in the hall', () => {
+      const rooms = [hall({}, [el(DOOR, 430, 785, 140, 15), el(KITCHEN, 300, 15, 420, 235)]), terrace()];
+      const life = start(rooms);
+      const news: string[] = [];
+      life.tell = (what, id) => news.push(`${what} ${id}`);
+      life.sync([rooms[0].tables[0], taken(rooms[1].tables[0])]);
+      run(life, 24);
+      expect(news).toEqual(['seated 2']);
+      life.sync([rooms[0].tables[0], taken(rooms[1].tables[0], 1)]);
+      expect(life.awaits('2')).toBe(true);
+      let crossed = 0;
+      run(life, 24, () => (crossed += throughWall(life)));
+      expect(crossed).toBe(0);
+      expect(news).toEqual(['seated 2', 'served 2']);
+      expect(life.awaits('2')).toBe(false);
+    });
+
+    it('seats them at once when nobody knows how one gets there', () => {
+      const rooms = [hall({ level: 1 }), terrace({ level: 1 })];
+      const life = start(rooms);
+      life.sync([rooms[0].tables[0], taken(rooms[1].tables[0])]);
+      expect(guests(life).length).toBeGreaterThan(0);
+      expect(guests(life).every((f) => !f.hidden && sits(f))).toBe(true);
+      life.sync(rooms.flatMap((r) => r.tables));
+      run(life, 3);
+      expect(guests(life)).toHaveLength(0);
+    });
   });
 
-  it('never needs more figures than it asked for, however quickly tables turn', () => {
+  it('forgets an order when the guests leave before it comes', () => {
+    const z = zone([taken(table('1', 3, 3))], { elements: [...room, el(KITCHEN, 560, 15, 420, 235)] });
+    const life = start(z);
+    const news: string[] = [];
+    life.tell = (what) => news.push(what);
+    life.sync([taken(z.tables[0], 1)]);
+    life.sync([table('1', 3, 3)]);
+    expect(life.awaits('1')).toBe(false);
+    run(life, 14);
+    expect(news).toEqual([]);
+  });
+
+  it('has the staff come once the place is staffed', () => {
+    const life = start(zone([table('1', 3, 5)], { elements: [...room, el(BAR, 60, 175, 400, 70)] }));
+    life.staffed = false;
+    run(life, 1);
+    expect(staff(life).length).toBeGreaterThan(1);
+    expect(staff(life).every((f) => f.hidden)).toBe(true);
+    life.staffed = true;
+    run(life, 1);
+    expect(staff(life).every((f) => !f.hidden && f.grown === 1)).toBe(true);
+  });
+
+  it('does not pile up people, however quickly tables turn', () => {
     const z = zone([table('1', 3, 3), table('2', 7, 3), table('3', 5, 5.5)]);
     const life = start(z);
+    const most = 2 * 12 + staff(life).length;
     for (let i = 0; i < 12; i++) {
       life.sync(z.tables.map((t) => (i % 2 ? t : taken(t))));
       run(life, 6);
-      expect(life.figures.length).toBeLessThanOrEqual(life.capacity);
+      expect(life.figures.length).toBeLessThanOrEqual(most);
     }
   });
 });

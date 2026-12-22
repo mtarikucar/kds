@@ -109,7 +109,7 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return;
           if (id.includes('@huggingface/transformers') || id.includes('onnxruntime')) return 'ml';
-          if (id.includes('three') || id.includes('@react-three')) return 'three';
+          if (id.includes('node_modules/three/')) return 'three';
           if (id.includes('konva')) return 'konva';
           if (id.includes('leaflet')) return 'leaflet';
           // The arrival flight's map: only fetched when a flight starts.

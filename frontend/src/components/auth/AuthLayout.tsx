@@ -5,6 +5,7 @@ import { ChefHat } from 'lucide-react';
 import LanguageSwitcher from '../LanguageSwitcher';
 import { RTL_LANGUAGES } from '../../i18n/config';
 import LiveRestaurant from '../../marketing/scene/LiveRestaurant';
+import Studio from '../../marketing/scene/Studio';
 import { SHOTS } from '../../marketing/scene/shots';
 import { display } from '../../marketing/theme';
 
@@ -52,25 +53,22 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ children, variant = 'login', si
     return hour < 7 || hour >= 18;
   });
   const night = build === undefined ? dark : build >= LAMPS_ON;
+  const view = night ? 'signIn' : 'signInDay';
 
   return (
     <div className="min-h-screen bg-[#fffaf4] text-[#2c1226] lg:flex" dir={isRTL ? 'rtl' : 'ltr'}>
       <aside
         data-testid="auth-brand-panel"
-        className={`sticky top-0 h-[34svh] min-h-[15rem] overflow-hidden bg-[#f7a97c] transition-colors duration-700 lg:h-[100svh] lg:flex-1 ${night ? 'text-white' : ''}`}
+        className={`sticky top-0 h-[34svh] min-h-[15rem] overflow-hidden bg-[#ecdccb] transition-colors duration-700 lg:h-[100svh] lg:flex-1 ${night ? 'text-white' : ''}`}
       >
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_30%,#ffe3c8,#f9b388_60%,#ee865c)]" />
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_35%,#7b3560,#451a47_55%,#260e2c)] transition-opacity duration-1000 ${night ? '' : 'opacity-0'}`}
-        />
+        <Studio night={night} />
         {/* Lowered on wide screens so the room stands clear of the headline. */}
         <div className="absolute inset-0 lg:top-[13%]">
           <LiveRestaurant
-            shot={night ? SHOTS.signIn : SHOTS.signInDay}
+            shot={SHOTS[view]}
             sign={sign}
             build={build}
-            poster={night ? 'aksam' : 'gunduz'}
+            poster={view}
           />
         </div>
         <div className="pointer-events-none relative flex h-full flex-col p-4 lg:p-10 xl:p-14">
