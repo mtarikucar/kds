@@ -507,7 +507,7 @@ describe("PaymentsService — progressive per-item payments", () => {
           },
           TENANT_ID,
         ),
-      ).rejects.toThrow(/[Dd]uplicate/);
+      ).rejects.toThrow(/iki kez gönderildi/);
     });
 
     it("rejects paying for a cancelled order", async () => {
@@ -524,7 +524,7 @@ describe("PaymentsService — progressive per-item payments", () => {
           },
           TENANT_ID,
         ),
-      ).rejects.toThrow(/cancelled/i);
+      ).rejects.toThrow(/İptal edilmiş/);
     });
 
     it("rejects paying for an order in PENDING_APPROVAL with requiresApproval", async () => {
@@ -544,7 +544,7 @@ describe("PaymentsService — progressive per-item payments", () => {
           },
           TENANT_ID,
         ),
-      ).rejects.toThrow(/approval/i);
+      ).rejects.toThrow(/onay bekliyor/);
     });
 
     it("returns the cached payment on idempotency replay without re-creating", async () => {
@@ -566,8 +566,8 @@ describe("PaymentsService — progressive per-item payments", () => {
       (prisma.payment.findFirst as unknown as jest.Mock).mockResolvedValueOnce(
         cached,
       );
-      // getPayableItems still runs to build the remaining summary:
-      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValueOnce({
+      // The order read under the lock, then getPayableItems for the summary:
+      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue({
         ...makeOrder(),
         orderItems: [
           {
@@ -600,7 +600,6 @@ describe("PaymentsService — progressive per-item payments", () => {
       );
 
       expect(result.payment).toBe(cached);
-      expect(prisma.$transaction).not.toHaveBeenCalled();
       expect(prisma.payment.create).not.toHaveBeenCalled();
       expect(prisma.orderItemPayment.createMany).not.toHaveBeenCalled();
     });
@@ -765,7 +764,7 @@ describe("PaymentsService — progressive per-item payments", () => {
         cached,
       );
       // getPayableItems read: item paid in full → remainingQuantity=0
-      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValueOnce({
+      (prisma.order.findFirst as unknown as jest.Mock).mockResolvedValue({
         ...makeOrder({
           finalAmount: new Prisma.Decimal("50.00"),
           status: OrderStatus.PAID,

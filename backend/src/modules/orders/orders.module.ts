@@ -3,7 +3,6 @@ import { OrdersService } from "./services/orders.service";
 import { OrderTransferService } from "./services/order-transfer.service";
 import { OrderPricingCalculator } from "./services/order-pricing.calculator";
 import { PaymentsService } from "./services/payments.service";
-import { PaymentMathCalculator } from "./services/payment-math.calculator";
 import { PaymentFinalizer } from "./services/payment-finalizer.service";
 import { PaymentValidator } from "./services/payment-validator.service";
 import { ReceiptSnapshotBuilder } from "./services/receipt-snapshot.builder";
@@ -44,16 +43,14 @@ import { OrderControlsModule } from "../order-controls/order-controls.module";
     // the thin facade owning every $transaction + discount policy.
     OrderPricingCalculator,
     PaymentsService,
-    // Refactor split of payments.service.ts: pure per-item math
-    // (PaymentMathCalculator, zero deps) + the finalization cluster
+    // Refactor split of payments.service.ts: the finalization cluster
     // (PaymentFinalizer — same forwardRef(KdsGateway)/@Optional accounting
     // wiring PaymentsService already carries). PaymentsService remains a
     // thin facade that owns every $transaction boundary.
-    PaymentMathCalculator,
     PaymentFinalizer,
     // PASS 3 — pure validation seams (order-state guards, split-total
     // tolerance, item membership/dedup) lifted out of create/splitBill/
-    // payByItems. Zero deps, like PaymentMathCalculator.
+    // payByItems. Zero deps.
     PaymentValidator,
     ReceiptSnapshotBuilder,
   ],

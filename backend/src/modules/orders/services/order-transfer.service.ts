@@ -33,9 +33,7 @@ export class OrderTransferService {
 
     // Validate: source and target cannot be the same
     if (sourceTableId === targetTableId) {
-      throw new BadRequestException(
-        "Source and target tables cannot be the same",
-      );
+      throw new BadRequestException("Adisyon aynı masaya taşınamaz.");
     }
 
     // v3.0.0 — source AND target must live in the caller's branch.
@@ -46,7 +44,7 @@ export class OrderTransferService {
     });
 
     if (!sourceTable) {
-      throw new NotFoundException("Source table not found in current branch");
+      throw new NotFoundException("Taşınacak masa bu şubede bulunamadı.");
     }
 
     const targetTable = await this.prisma.table.findFirst({
@@ -54,34 +52,29 @@ export class OrderTransferService {
     });
 
     if (!targetTable) {
-      throw new NotFoundException("Target table not found in current branch");
+      throw new NotFoundException("Hedef masa bu şubede bulunamadı.");
     }
 
     // Cannot transfer to a RESERVED table
     if (targetTable.status === TableStatus.RESERVED) {
       throw new BadRequestException(
-        "Cannot transfer orders to a reserved table",
+        "Rezerve masaya adisyon taşınamaz. Önce rezervasyonu başka masaya alın.",
       );
     }
 
     // Check if target table has active orders (occupied)
     if (targetTable.status === TableStatus.OCCUPIED && !allowMerge) {
-      throw new BadRequestException(
-        "Target table has active orders. Set allowMerge to true to merge orders.",
-      );
+      throw new BadRequestException("Hedef masada açık adisyon var.");
     }
 
-    // Find active orders on source table (exclude PAID, CANCELLED, PENDING_APPROVAL)
+    // Every open order moves, a QR order still waiting for approval included:
+    // left behind, it would keep the empty table occupied.
     const activeOrders = await this.prisma.order.findMany({
       where: {
         tableId: sourceTableId,
         ...branchScope(scope),
         status: {
-          notIn: [
-            OrderStatus.PAID,
-            OrderStatus.CANCELLED,
-            OrderStatus.PENDING_APPROVAL,
-          ],
+          notIn: [OrderStatus.PAID, OrderStatus.CANCELLED],
         },
       },
       include: {
@@ -105,10 +98,11 @@ export class OrderTransferService {
     });
 
     if (activeOrders.length === 0) {
-      throw new BadRequestException("No active orders found on source table");
+      throw new BadRequestException("Bu masada taşınacak açık adisyon yok.");
     }
 
     // Perform the transfer in a transaction
+    let sourceStatus = sourceTable.status as TableStatus;
     const result = await this.prisma.$transaction(async (tx) => {
       // v2.8.97 — lock both tables FOR UPDATE in deterministic id-sort
       // order before any write. Pre-fix two concurrent transfers
@@ -138,7 +132,7 @@ export class OrderTransferService {
       });
       if (stillActiveIds.length === 0) {
         throw new BadRequestException(
-          "All source-table orders changed status while waiting for the table lock — refresh and retry.",
+          "Adisyon az önce kapandı. Ekranı yenileyip tekrar deneyin.",
         );
       }
 
@@ -149,6 +143,7 @@ export class OrderTransferService {
         where: {
           id: { in: stillActiveIds.map((o) => o.id) },
           ...branchScope(scope),
+          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
         },
         data: {
           tableId: targetTableId,
@@ -166,6 +161,7 @@ export class OrderTransferService {
         },
       });
       if (remainingOnSource === 0) {
+        sourceStatus = TableStatus.AVAILABLE;
         await tx.table.updateMany({
           where: { id: sourceTableId, ...branchScope(scope) },
           data: { status: TableStatus.AVAILABLE },
@@ -181,7 +177,7 @@ export class OrderTransferService {
       // Fetch updated orders with new table info
       const updatedOrders = await tx.order.findMany({
         where: {
-          id: { in: activeOrders.map((o) => o.id) },
+          id: { in: stillActiveIds.map((o) => o.id) },
         },
         include: {
           orderItems: {
@@ -222,7 +218,7 @@ export class OrderTransferService {
       sourceTable: {
         id: sourceTableId,
         number: sourceTable.number,
-        newStatus: TableStatus.AVAILABLE,
+        newStatus: sourceStatus,
       },
       targetTable: {
         id: targetTableId,

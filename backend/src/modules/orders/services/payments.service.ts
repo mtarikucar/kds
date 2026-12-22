@@ -32,7 +32,22 @@ import { AccountingSettingsService } from "../../accounting/services/accounting-
 import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
-import { PaymentMathCalculator } from "./payment-math.calculator";
+import {
+  expandCombos,
+  openLines,
+  paidUnits,
+  payableLines,
+  PricedEntry,
+  priceEntries,
+  spreadAmount,
+  sumPayments,
+} from "./bill-settlement";
+import {
+  releaseDeposit,
+  reverseEarnedPoints,
+  rollBackCustomerStats,
+} from "./refund-unwind";
+import { OrderAuditType } from "../../order-controls/order-controls.constants";
 import { PaymentFinalizer } from "./payment-finalizer.service";
 import { PaymentValidator } from "./payment-validator.service";
 import {
@@ -62,23 +77,13 @@ const PAYMENT_TOLERANCE = PaymentValidator.PAYMENT_TOLERANCE;
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
 
-  // PASS 1 / PASS 2 of the refactor split the pure per-item math and the
-  // post-/in-transaction finalization cluster out of this 2158-LOC class
-  // into PaymentMathCalculator + PaymentFinalizer. Both are normally
-  // DI-injected (registered in orders.module.ts). They are declared as
-  // trailing optional constructor params so the existing unit specs that
-  // construct PaymentsService positionally with the original 9 arguments
-  // keep working — when omitted, the constructor builds equivalent
-  // instances from this class's own (already-injected) dependencies, so
-  // behaviour is byte-identical whether DI wires them or a test omits
-  // them. PaymentsService STILL owns every $transaction boundary; the
-  // finalizer methods all take `tx` as their first param.
-  private readonly math: PaymentMathCalculator;
+  // The post-/in-transaction finalization cluster (PaymentFinalizer) and the
+  // pure validation guards (PaymentValidator) are normally DI-injected. They
+  // are trailing optional params so unit specs can construct the service
+  // positionally; when omitted, equivalent instances are built here.
+  // PaymentsService owns every $transaction boundary; the finalizer methods
+  // take `tx` as their first param.
   private readonly finalizer: PaymentFinalizer;
-  // PASS 3 — pure, stateless validation seams (order-state guards, split
-  // total tolerance, item membership/dedup) lifted out of the three
-  // orchestrators. Same optional-trailing-param construction pattern as
-  // math/finalizer so positional-construction unit specs keep working.
   private readonly validator: PaymentValidator;
 
   constructor(
@@ -98,15 +103,12 @@ export class PaymentsService {
     @Inject(forwardRef(() => KdsGateway))
     private kdsGateway?: KdsGateway,
     @Optional()
-    paymentMathCalculator?: PaymentMathCalculator,
-    @Optional()
     paymentFinalizer?: PaymentFinalizer,
     @Optional()
     paymentValidator?: PaymentValidator,
     @Optional()
     private hotelPms?: HotelPmsService,
   ) {
-    this.math = paymentMathCalculator ?? new PaymentMathCalculator();
     this.finalizer =
       paymentFinalizer ??
       new PaymentFinalizer(
@@ -358,6 +360,102 @@ export class PaymentsService {
     return this.finalizer.recordTableAnalyticsForPaidOrder(orderId, tenantId);
   }
 
+  /**
+   * Everything that follows a bill being closed, after the commit: invoice
+   * for whatever has not been invoiced per payment yet, yazarkasa receipt,
+   * points, table analytics and recipe stock. Each step is best effort; the
+   * payment itself is already safe.
+   */
+  private async runCloseOut(orderId: string, tenantId: string) {
+    await this.maybeGenerateAutoInvoice(orderId, tenantId);
+    await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
+    await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
+    await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
+    // A counter sale goes straight from "new" to "paid" and never passes the
+    // kitchen status that normally draws the ingredients.
+    try {
+      const drawn = await this.stockDeductionService?.deductForOrder(
+        orderId,
+        tenantId,
+        OrderStatus.PAID,
+      );
+      if (drawn?.lowStockAlerts?.length) {
+        const { branchId } = await this.prisma.order.findFirstOrThrow({
+          where: { id: orderId, tenantId },
+          select: { branchId: true },
+        });
+        this.kdsGateway?.emitLowStockAlert(
+          tenantId,
+          branchId,
+          drawn.lowStockAlerts,
+        );
+      }
+    } catch (err: any) {
+      this.logger.error(
+        `Ingredient deduction failed for paid order ${orderId}: ${err.message}`,
+      );
+    }
+  }
+
+  /**
+   * PosSettings.requireServedForDineInPayment: the food must have left the
+   * kitchen before money is taken at a table. READY counts, because not every
+   * restaurant marks "served" separately.
+   */
+  private async assertServedIfRequired(
+    tx: Prisma.TransactionClient,
+    order: { type: string; status: string },
+    tenantId: string,
+  ) {
+    if (
+      order.type !== "DINE_IN" ||
+      order.status === OrderStatus.SERVED ||
+      order.status === OrderStatus.READY
+    ) {
+      return;
+    }
+    // findFirst: Prisma rejects the compound unique with branchId null.
+    const posSettings = await tx.posSettings.findFirst({
+      where: { tenantId, branchId: null },
+      select: { requireServedForDineInPayment: true },
+    });
+    if (posSettings?.requireServedForDineInPayment) {
+      throw new BadRequestException(
+        "Sipariş henüz hazır değil. Ayarlarınıza göre ödeme, sipariş hazır olduktan sonra alınır.",
+      );
+    }
+  }
+
+  /** Units guests are paying for on their phones right now, per item. */
+  private async loadReservedUnits(
+    db: PrismaService | Prisma.TransactionClient,
+    orderIds: string[],
+    tenantId: string,
+  ): Promise<Map<string, number>> {
+    const pending = await db.pendingSelfPayment.findMany({
+      where: { tenantId, status: "PENDING", expiresAt: { gt: new Date() } },
+      select: { itemsByOrder: true },
+    });
+    const reserved = new Map<string, number>();
+    for (const intent of pending ?? []) {
+      const buckets = intent.itemsByOrder as unknown as Array<{
+        orderId: string;
+        items?: Array<{ orderItemId: string; quantity: number }>;
+      }>;
+      if (!Array.isArray(buckets)) continue;
+      for (const bucket of buckets) {
+        if (!orderIds.includes(bucket?.orderId)) continue;
+        for (const it of bucket.items ?? []) {
+          reserved.set(
+            it.orderItemId,
+            (reserved.get(it.orderItemId) ?? 0) + it.quantity,
+          );
+        }
+      }
+    }
+    return reserved;
+  }
+
   async create(
     orderId: string,
     createPaymentDto: CreatePaymentDto,
@@ -387,31 +485,27 @@ export class PaymentsService {
           createPaymentDto.method === PaymentMethod.ACCOUNT &&
           !createPaymentDto.customerId
         ) {
-          throw new BadRequestException(
-            "A customer must be selected to put the bill on account",
-          );
+          throw new BadRequestException("Veresiye yazmak için müşteri seçin.");
         }
         if (
           createPaymentDto.method === PaymentMethod.LOYALTY &&
           !createPaymentDto.customerId
         ) {
-          throw new BadRequestException(
-            "Select the customer whose points pay the bill",
-          );
+          throw new BadRequestException("Puanla ödeme için müşteri seçin.");
         }
         if (createPaymentDto.method === PaymentMethod.HOUSE) {
-          throw new BadRequestException(
-            "HOUSE is recorded through the write-off endpoint only",
-          );
+          throw new BadRequestException("Zarar yazma bu ekrandan yapılamaz.");
         }
         const isRoomCharge = createPaymentDto.method === PaymentMethod.ROOM;
         if (isRoomCharge && !createPaymentDto.roomCharge?.reservationRef) {
           throw new BadRequestException(
-            "Select the hotel guest to charge the bill to their room",
+            "Odaya yazmak için otel misafirini seçin.",
           );
         }
         if (isRoomCharge && !this.hotelPms) {
-          throw new BadRequestException("Hotel PMS is not available");
+          throw new BadRequestException(
+            "Otel bağlantısı şu an kullanılamıyor.",
+          );
         }
 
         // Verify order exists and belongs to tenant (lightweight pre-check for tenant isolation)
@@ -425,26 +519,30 @@ export class PaymentsService {
         // (orderId, idempotencyKey) WHERE idempotencyKey IS NOT NULL — this
         // pre-check is a responsiveness optimization; P2002 below handles the
         // concurrent-retry race authoritatively.
-        if (createPaymentDto.idempotencyKey) {
-          const existing = await this.prisma.payment.findFirst({
-            where: {
-              orderId,
-              tenantId,
-              idempotencyKey: createPaymentDto.idempotencyKey,
-            },
-            include: {
-              order: {
-                include: {
-                  orderItems: { include: { product: true } },
+        const replay = async (db: PrismaService | Prisma.TransactionClient) =>
+          createPaymentDto.idempotencyKey
+            ? db.payment.findFirst({
+                where: {
+                  orderId,
+                  tenantId,
+                  idempotencyKey: createPaymentDto.idempotencyKey,
                 },
-              },
-            },
-          });
-          if (existing) return existing;
-        }
+                include: {
+                  order: {
+                    include: {
+                      orderItems: { include: { product: true } },
+                    },
+                  },
+                },
+              })
+            : null;
+        const earlier = await replay(this.prisma);
+        if (earlier) return earlier;
 
         // Create payment and update order status in a transaction
         let result;
+        let replayed = false;
+        let fullyPaid = false;
         // Set once a room charge is on the hotel folio; if the transaction
         // below does not commit, the charge is taken back off the folio.
         let roomPosted: PostedRoomCharge | null = null;
@@ -461,7 +559,15 @@ export class PaymentsService {
               });
 
               if (!order) {
-                throw new NotFoundException("Order not found");
+                throw new NotFoundException("Adisyon bulunamadı.");
+              }
+
+              // A double tap waited for the lock: the first tap may have
+              // recorded this payment (and closed the bill) meanwhile.
+              const existing = await replay(tx);
+              if (existing) {
+                replayed = true;
+                return existing;
               }
 
               // PASS 3 — order-state guards (PAID / CANCELLED /
@@ -481,27 +587,7 @@ export class PaymentsService {
                 tenantId,
               );
 
-              // PosSettings.requireServedForDineInPayment gates dine-in
-              // payments on order.status === SERVED — opt-in for tenants
-              // who want the waiter to confirm the food landed before
-              // taking money. Tenants who leave the toggle off keep the
-              // legacy "pay anytime" behaviour.
-              if (
-                order.type === "DINE_IN" &&
-                order.status !== OrderStatus.SERVED
-              ) {
-                // v3.0.1 — findFirst (Prisma rejects compound-unique with
-                // branchId: null even when DB allows it; see branch-scope helper).
-                const posSettings = await tx.posSettings.findFirst({
-                  where: { tenantId, branchId: null },
-                  select: { requireServedForDineInPayment: true },
-                });
-                if (posSettings?.requireServedForDineInPayment) {
-                  throw new BadRequestException(
-                    "Order must be SERVED before payment (tenant policy: requireServedForDineInPayment).",
-                  );
-                }
-              }
+              await this.assertServedIfRequired(tx, order, tenantId);
 
               // Validate payment amount against REMAINING (not total). A partial
               // payment must not be allowed to push the order into overpayment by
@@ -523,7 +609,7 @@ export class PaymentsService {
                 )
               ) {
                 throw new BadRequestException(
-                  `Payment amount exceeds remaining (${remaining.toFixed(2)})`,
+                  `Ödeme tutarı kalan tutardan (${remaining.toFixed(2)}) fazla olamaz.`,
                 );
               }
 
@@ -706,6 +792,7 @@ export class PaymentsService {
               // order is stranded SERVED forever (no invoice/loyalty/fiş, table
               // never releases). Mirrors splitBill + payByItems (M13).
               if (totalPaidAmount.gte(orderAmount.sub(PAYMENT_TOLERANCE))) {
+                fullyPaid = true;
                 await this.finalizeFullyPaid(
                   tx,
                   order,
@@ -742,34 +829,15 @@ export class PaymentsService {
             err.code === "P2002" &&
             createPaymentDto.idempotencyKey
           ) {
-            const existing = await this.prisma.payment.findFirst({
-              where: {
-                orderId,
-                tenantId,
-                idempotencyKey: createPaymentDto.idempotencyKey,
-              },
-              include: {
-                order: {
-                  include: {
-                    orderItems: { include: { product: true } },
-                  },
-                },
-              },
-            });
+            const existing = await replay(this.prisma);
             if (existing) return existing;
           }
           throw err;
         }
 
-        // Auto-generate invoice AFTER transaction commits. The helper
-        // already does bounded retry + Sentry tagging
-        // (REVENUE_SYNC_FAILED) so the receipt-snapshot branch's
-        // inline copy is no longer needed — kept the helper because
-        // splitBill and payByItems share it too.
-        await this.maybeGenerateAutoInvoice(orderId, tenantId);
-        await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
-        await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
-        await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
+        if (replayed) return result;
+        // After the commit, and only once the bill is closed.
+        if (fullyPaid) await this.runCloseOut(orderId, tenantId);
         this.safeEmitPaymentSuccess(tenantId, result, initiatedByUserId);
 
         return result;
@@ -817,7 +885,7 @@ export class PaymentsService {
     });
 
     if (!payment) {
-      throw new NotFoundException(`Payment with ID ${id} not found`);
+      throw new NotFoundException("Ödeme bulunamadı.");
     }
 
     // Validate payment state transition
@@ -830,263 +898,8 @@ export class PaymentsService {
       );
     }
 
-    // REFUNDED requires rolling back the order + customer stats atomically.
-    // Previously this endpoint flipped payment.status alone, leaving the
-    // order as PAID and the customer's lifetime spend inflated — so
-    // reports, loyalty, and accounting all drifted.
     if (status === PaymentStatus.REFUNDED) {
-      // Oda hesabı: take the charge off the hotel folio first. If the PMS
-      // refuses, the refund is refused too (the guest would still owe it).
-      if (payment.method === PaymentMethod.ROOM && this.hotelPms) {
-        await this.hotelPms.cancelForPayment(tenantId, id);
-      }
-      // Track whether the refund flipped the order out of PAID so we can
-      // run stock reversal AFTER the tx commits (mirrors the pattern in
-      // orders.service.ts:719-728). Doing it inside the tx would tie the
-      // cancellation to the success of an external stock service.
-      let orderMovedToCancelled = false;
-      const result = await this.prisma.$transaction(
-        async (tx) => {
-          // Atomic claim: filtering on status=COMPLETED prevents a double-tap
-          // refund click from both passing the (stale) VALID_TRANSITIONS check
-          // above and both deducting from customer stats. The findUnique used
-          // for that validation runs outside this tx and can race with another
-          // request flipping status; updateMany + count check serializes them.
-          //
-          // Serializable isolation (set on $transaction below) covers the
-          // SEPARATE race where two refunds of DIFFERENT payments of the
-          // SAME order both reach this tx — without it, the customer-stats
-          // read-modify-write at line ~849 would lose-update (both read
-          // totalOrders=N, both write N-1).
-          const refundResult = await tx.payment.updateMany({
-            where: { id, status: PaymentStatus.COMPLETED },
-            data: { status: PaymentStatus.REFUNDED, paidAt: null },
-          });
-          if (refundResult.count === 0) {
-            throw new BadRequestException(
-              "Payment is no longer refundable (state changed mid-flight)",
-            );
-          }
-
-          // A refunded veresiye payment comes back off the customer's
-          // account.
-          if (payment.method === PaymentMethod.ACCOUNT) {
-            await reverseAccountCharge(tx, tenantId, id);
-          }
-          // A refunded puanla ödeme gives the points back.
-          if (payment.method === PaymentMethod.LOYALTY && payment.customerId) {
-            await refundLoyaltyPoints(tx, {
-              tenantId,
-              customerId: payment.customerId,
-              amount: payment.amount,
-              orderId: payment.orderId,
-              paymentId: id,
-            });
-          }
-
-          // Free the per-item allocations linked to this payment. The
-          // OrderItemPayment.amount snapshot stays in the Payment audit
-          // (Payment is not deleted, only flipped to REFUNDED), but the
-          // units become payable again because subsequent reads filter on
-          // payment.status = COMPLETED.
-          //
-          // Filter by paymentId alone: the Payment row was already
-          // authenticated by tenantId at line 376, and a tenantId guard
-          // here would silently strand rows in the (impossible-today
-          // but possible-tomorrow) world where allocation.tenantId
-          // drifts from payment.tenantId.
-          await tx.orderItemPayment.deleteMany({
-            where: { paymentId: id },
-          });
-          const updated = await tx.payment.findUnique({ where: { id } });
-
-          const completedSum = await tx.payment.aggregate({
-            where: {
-              orderId: payment.orderId,
-              status: PaymentStatus.COMPLETED,
-            },
-            _sum: { amount: true },
-          });
-          const stillPaid = new Prisma.Decimal(completedSum._sum.amount ?? 0);
-          const orderAmount = new Prisma.Decimal(payment.order.finalAmount);
-
-          // If the remaining completed payments no longer cover the order,
-          // we need to back the order out of PAID. The right target state
-          // depends on whether ANY completed payment survives the refund:
-          //
-          //  - Other completed payments exist (typical for progressive
-          //    flow: A and B already paid for their share, C refunds his)
-          //    → drop back to SERVED. Table stays OCCUPIED. The remaining
-          //    customers' allocations are intact; the items C originally
-          //    paid for are re-payable. NO stock reversal — the order is
-          //    not cancelled, the food was served.
-          //
-          //  - Zero completed payments left (the refunded payment was the
-          //    only one; the order was paid in a single Payment.create
-          //    that has now been refunded) → CANCELLED + stock reversal.
-          //    This is the legacy single-payment flow.
-          //
-          // Customer-stats rollback is always per-Payment.amount, never
-          // per-order finalAmount — only the refunded payment's
-          // contribution should be undone.
-          if (
-            stillPaid.lt(orderAmount) &&
-            payment.order.status === OrderStatus.PAID
-          ) {
-            const otherCompletedCount = await tx.payment.count({
-              where: {
-                orderId: payment.orderId,
-                status: PaymentStatus.COMPLETED,
-                id: { not: id },
-              },
-            });
-
-            if (otherCompletedCount === 0) {
-              // Full unwind: nothing left, treat as if the order was cancelled.
-              await tx.order.update({
-                where: { id: payment.orderId },
-                data: {
-                  status: OrderStatus.CANCELLED,
-                  paidAt: null,
-                  cancelledAt: new Date(),
-                },
-              });
-              orderMovedToCancelled = true;
-            } else {
-              // Partial unwind: there are still paying customers. Back
-              // the order to SERVED and keep the table occupied. Don't
-              // touch cancelledAt; this is not a cancellation.
-              await tx.order.update({
-                where: { id: payment.orderId },
-                data: {
-                  status: OrderStatus.SERVED,
-                  paidAt: null,
-                },
-              });
-              if (payment.order.tableId) {
-                // v2.8.93 — updateMany with (id, tenantId) compound WHERE.
-                // Same cross-tenant write risk as the AVAILABLE branch in
-                // finalizeFullyPaid above; mirror the fix here.
-                await tx.table.updateMany({
-                  where: {
-                    id: payment.order.tableId,
-                    tenantId: payment.order.tenantId,
-                  },
-                  data: { status: TableStatus.OCCUPIED },
-                });
-              }
-            }
-
-            // Roll back THIS payment's contribution to customer stats —
-            // regardless of which branch we took.
-            if (payment.order.customerId) {
-              // v2.8.93 — tenantId-scoped lookup matches finalizeFullyPaid.
-              const cust = await tx.customer.findFirst({
-                where: {
-                  id: payment.order.customerId,
-                  tenantId: payment.order.tenantId,
-                },
-              });
-              if (cust && cust.totalOrders > 0) {
-                const refundedAmt = new Prisma.Decimal(payment.amount);
-                const newTotalOrders = Math.max(0, cust.totalOrders - 1);
-                const newTotalSpent = Prisma.Decimal.max(
-                  new Prisma.Decimal(0),
-                  new Prisma.Decimal(cust.totalSpent).sub(refundedAmt),
-                );
-                const newAverage =
-                  newTotalOrders > 0
-                    ? newTotalSpent.div(newTotalOrders)
-                    : new Prisma.Decimal(0);
-                await tx.customer.updateMany({
-                  where: { id: cust.id, tenantId: payment.order.tenantId },
-                  data: {
-                    totalOrders: newTotalOrders,
-                    totalSpent: newTotalSpent,
-                    averageOrder: newAverage,
-                  },
-                });
-              }
-            }
-          }
-
-          return updated;
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-
-      // Reverse the stock deductions the original PAID transition booked.
-      // Until 2026-05-11 the refund flow silently left stock decremented
-      // even though the order was now CANCELLED — inventory drifted.
-      if (orderMovedToCancelled && this.stockDeductionService) {
-        try {
-          await this.stockDeductionService.reverseForOrder(
-            payment.orderId,
-            tenantId,
-          );
-        } catch (err: any) {
-          this.logger.error(
-            `CRITICAL: stock reversal failed for refunded order ${payment.orderId}: ${err.message}`,
-            err.stack,
-          );
-          Sentry.captureException(err, {
-            tags: { event: "REFUND_STOCK_REVERSAL_FAILED", tenantId },
-            extra: { orderId: payment.orderId, paymentId: id },
-          });
-        }
-      }
-
-      // Also reverse finished-good (Product.currentStock) deductions —
-      // symmetric with the deduct booked on sale/approval. Idempotent, so a
-      // cancel-then-refund (or vice versa) on the same order won't double-credit.
-      if (orderMovedToCancelled) {
-        try {
-          await this.ordersService.reverseProductStockForOrder(
-            payment.orderId,
-            tenantId,
-          );
-        } catch (err: any) {
-          this.logger.error(
-            `Product stock reversal failed for refunded order ${payment.orderId}: ${err.message}`,
-          );
-        }
-      }
-
-      // Fiscal reversal: a full refund (order → CANCELLED) that had an ISSUED
-      // fatura gets a reversing İade faturası (credit note) so the books/e-fatura
-      // net to zero. Best-effort + idempotent — a missing accounting config or
-      // an un-invoiced order simply no-ops. Closes the compliance gap where a
-      // refund left the sale invoice standing with no reversal.
-      if (orderMovedToCancelled && this.salesInvoiceService) {
-        try {
-          await this.salesInvoiceService.createRefundCreditNote(
-            payment.orderId,
-            tenantId,
-          );
-        } catch (err: any) {
-          this.logger.error(
-            `Credit-note (İade faturası) generation failed for refunded order ${payment.orderId}: ${err.message}`,
-          );
-        }
-      } else if (this.salesInvoiceService) {
-        // Partial unwind (split-bill / progressive): the order stays open, but
-        // if THIS refunded payment carried its own per-payment invoice
-        // (createFromPayment), that invoice must still be reversed — the other
-        // customers' invoices stand. Best-effort + idempotent; no-ops when the
-        // payment was never individually invoiced.
-        try {
-          await this.salesInvoiceService.createRefundCreditNoteForPayment(
-            id,
-            tenantId,
-          );
-        } catch (err: any) {
-          this.logger.error(
-            `Per-payment credit-note generation failed for refunded payment ${id}: ${err.message}`,
-          );
-        }
-      }
-
-      return result;
+      return this.unwindPayment(payment, tenantId);
     }
 
     // Defence-in-depth: tenantId in the WHERE so a regression of the
@@ -1100,13 +913,266 @@ export class PaymentsService {
       },
     });
     if (claim.count === 0) {
-      throw new NotFoundException(`Payment with ID ${id} not found`);
+      throw new NotFoundException("Ödeme bulunamadı.");
     }
     // Defence-in-depth — the compound updateMany above proved tenant
     // ownership; keep the same compound WHERE on the post-write read so
     // a future reorder of these steps can't regress into a cross-tenant
     // leak (same pattern as the inner-tx writes at L894 above).
     return this.prisma.payment.findFirstOrThrow({ where: { id, tenantId } });
+  }
+
+  /**
+   * "Ödemeyi geri al": a payment was taken by mistake (wrong method, wrong
+   * amount, wrong table) or the guest gets the money back.
+   *
+   * The bill opens again when other payments remain on it, or when `reopen`
+   * is set. Without either, nothing is left of the sale and it is cancelled.
+   */
+  async refund(
+    orderId: string,
+    paymentId: string,
+    dto: { reason?: string; reopen?: boolean },
+    scope: BranchScope,
+  ) {
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        id: paymentId,
+        orderId,
+        tenantId: scope.tenantId,
+        order: { branchId: scope.branchId },
+      },
+      include: { order: true },
+    });
+    if (!payment) throw new NotFoundException("Ödeme bulunamadı.");
+    if (payment.status !== PaymentStatus.COMPLETED) {
+      throw new BadRequestException("Bu ödeme zaten geri alınmış.");
+    }
+    if (payment.order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException("İptal edilmiş adisyonun ödemesi yok.");
+    }
+    const refunded = await this.unwindPayment(payment, scope.tenantId, {
+      ...dto,
+      scope,
+    });
+    const order = await this.prisma.order.findFirstOrThrow({
+      where: { id: orderId, tenantId: scope.tenantId },
+      select: { id: true, status: true },
+    });
+    return { payment: refunded, order };
+  }
+
+  /**
+   * Take one COMPLETED payment back, with everything it caused: order
+   * status, table, item allocations, veresiye / points / deposit, customer
+   * totals, stock and invoices.
+   */
+  private async unwindPayment(
+    payment: Prisma.PaymentGetPayload<{ include: { order: true } }>,
+    tenantId: string,
+    opts: { reason?: string; reopen?: boolean; scope?: BranchScope } = {},
+  ) {
+    const id = payment.id;
+    // Oda hesabı: take the charge off the hotel folio first. If the PMS
+    // refuses, the refund is refused too (the guest would still owe it).
+    if (payment.method === PaymentMethod.ROOM && this.hotelPms) {
+      await this.hotelPms.cancelForPayment(tenantId, id);
+    }
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      // Same lock every payment path takes: two refunds on one order, or a
+      // refund racing a payment, run one after the other.
+      await this.acquireOrderLock(tx, payment.orderId, tenantId);
+      const locked =
+        (await tx.order.findFirst({
+          where: { id: payment.orderId, tenantId },
+        })) ?? payment.order;
+      const others = await tx.payment.findMany({
+        where: {
+          orderId: payment.orderId,
+          status: PaymentStatus.COMPLETED,
+          id: { not: id },
+        },
+        include: { orderItemPayments: { select: { id: true } } },
+      });
+      const own = await tx.orderItemPayment.findMany({
+        where: { paymentId: id },
+        select: { id: true },
+      });
+
+      // Atomic claim: a double tap finds the row no longer COMPLETED.
+      const claim = await tx.payment.updateMany({
+        where: { id, status: PaymentStatus.COMPLETED },
+        data: {
+          status: PaymentStatus.REFUNDED,
+          paidAt: null,
+          // These keys name the order or the deposit, not one attempt: the
+          // same write-off or deposit may be booked again after this. A
+          // guest's card payment keeps its key, so a late bank callback can
+          // not book it twice.
+          ...(/^(writeoff|deposit):/.test(payment.idempotencyKey ?? "")
+            ? { idempotencyKey: null }
+            : {}),
+        },
+      });
+      if (claim.count === 0) {
+        throw new BadRequestException("Bu ödeme zaten geri alınmış.");
+      }
+
+      if (payment.method === PaymentMethod.ACCOUNT) {
+        await reverseAccountCharge(tx, tenantId, id);
+      }
+      if (payment.method === PaymentMethod.LOYALTY && payment.customerId) {
+        await refundLoyaltyPoints(tx, {
+          tenantId,
+          customerId: payment.customerId,
+          amount: payment.amount,
+          orderId: payment.orderId,
+          paymentId: id,
+        });
+      }
+      await releaseDeposit(
+        tx,
+        tenantId,
+        payment.orderId,
+        payment.idempotencyKey ?? null,
+      );
+
+      // The units become payable again.
+      await tx.orderItemPayment.deleteMany({ where: { paymentId: id } });
+
+      const wasPaid = locked.status === OrderStatus.PAID;
+      const leavesPaid =
+        wasPaid &&
+        sumPayments(others).lt(
+          new Prisma.Decimal(locked.finalAmount).sub(PAYMENT_TOLERANCE),
+        );
+      let status = locked.status as OrderStatus;
+      if (leavesPaid) {
+        const cancel = others.length === 0 && !opts.reopen;
+        status = cancel ? OrderStatus.CANCELLED : OrderStatus.SERVED;
+        await tx.order.update({
+          where: { id: payment.orderId },
+          data: cancel
+            ? {
+                status,
+                paidAt: null,
+                cancelledAt: new Date(),
+                ...(opts.scope ? { cancelledById: opts.scope.userId } : {}),
+                ...(opts.reason ? { cancelReason: opts.reason } : {}),
+              }
+            : { status, paidAt: null },
+        });
+        if (!cancel && locked.tableId) {
+          await tx.table.updateMany({
+            where: { id: locked.tableId, tenantId: locked.tenantId },
+            data: { status: TableStatus.OCCUPIED },
+          });
+        }
+        if (cancel) await reverseEarnedPoints(tx, tenantId, payment.orderId);
+      }
+      await rollBackCustomerStats(tx, {
+        order: locked,
+        payment: { ...payment, orderItemPayments: own ?? [] },
+        others,
+        leavesPaid,
+      });
+
+      if (opts.scope) {
+        const actor = await tx.user.findFirst({
+          where: { id: opts.scope.userId, tenantId },
+          select: { firstName: true, lastName: true },
+        });
+        await tx.orderAuditEvent.create({
+          data: {
+            tenantId,
+            branchId: locked.branchId,
+            orderId: payment.orderId,
+            orderNumber: locked.orderNumber,
+            type: OrderAuditType.REFUND,
+            amount: payment.amount,
+            reason: opts.reason ?? null,
+            actorId: opts.scope.userId,
+            actorName: actor
+              ? `${actor.firstName} ${actor.lastName}`.trim()
+              : "Bilinmeyen kullanıcı",
+            actorRole: opts.scope.role,
+            details: { paymentId: id, method: payment.method, status },
+          },
+        });
+      }
+      const refunded = await tx.payment.findUnique({ where: { id } });
+      return { refunded, leavesPaid, status, branchId: locked.branchId };
+    });
+
+    const cancelled =
+      outcome.leavesPaid && outcome.status === OrderStatus.CANCELLED;
+    if (cancelled) {
+      try {
+        await this.stockDeductionService?.reverseForOrder(
+          payment.orderId,
+          tenantId,
+        );
+      } catch (err: any) {
+        this.logger.error(
+          `CRITICAL: stock reversal failed for refunded order ${payment.orderId}: ${err.message}`,
+          err.stack,
+        );
+        Sentry.captureException(err, {
+          tags: { event: "REFUND_STOCK_REVERSAL_FAILED", tenantId },
+          extra: { orderId: payment.orderId, paymentId: id },
+        });
+      }
+      try {
+        await this.ordersService.reverseProductStockForOrder(
+          payment.orderId,
+          tenantId,
+        );
+      } catch (err: any) {
+        this.logger.error(
+          `Product stock reversal failed for refunded order ${payment.orderId}: ${err.message}`,
+        );
+      }
+    }
+
+    // İade faturası. Nothing of the sale left: every invoice is reversed.
+    // Bill open again: the refunded payment's own invoice and the bill's
+    // invoice are reversed, the other guests' own invoices stand, and
+    // closing the bill again invoices what is not covered.
+    if (this.salesInvoiceService) {
+      try {
+        if (cancelled) {
+          await this.salesInvoiceService.createRefundCreditNote(
+            payment.orderId,
+            tenantId,
+          );
+        } else {
+          await this.salesInvoiceService.createRefundCreditNoteForPayment(
+            id,
+            tenantId,
+          );
+          if (outcome.leavesPaid) {
+            await this.salesInvoiceService.reverseBillInvoices(
+              payment.orderId,
+              tenantId,
+            );
+          }
+        }
+      } catch (err: any) {
+        this.logger.error(
+          `Credit-note (İade faturası) generation failed for refunded payment ${id}: ${err.message}`,
+        );
+      }
+    }
+
+    if (outcome.leavesPaid) {
+      this.emitOrderStatus(
+        tenantId,
+        outcome.branchId,
+        payment.orderId,
+        outcome.status,
+      );
+    }
+    return outcome.refunded;
   }
 
   // ========================================
@@ -1119,22 +1185,13 @@ export class PaymentsService {
     tenantId: string,
     initiatedByUserId: string | null = null,
   ) {
-    // Pre-validate order exists and is in valid state
-    const preCheck = await this.prisma.order.findFirst({
-      where: { id: orderId, tenantId },
-    });
-
-    if (!preCheck) {
-      throw new NotFoundException("Order not found");
-    }
-
-    if (preCheck.status === OrderStatus.PAID) {
-      throw new BadRequestException("Order is already fully paid");
-    }
-
-    if (preCheck.status === OrderStatus.CANCELLED) {
-      throw new BadRequestException("Cannot pay for a cancelled order");
-    }
+    // Per-entry idempotency: the entry's own key, or one derived from the
+    // batch key and position, so a retry of the whole body is recognised.
+    const keys = dto.payments.map(
+      (entry, idx) =>
+        entry.idempotencyKey ??
+        (dto.idempotencyKey ? `${dto.idempotencyKey}:${idx}` : undefined),
+    );
 
     // All validation and payment creation inside transaction for race-condition safety
     const result = await this.prisma.$transaction(async (tx) => {
@@ -1151,8 +1208,28 @@ export class PaymentsService {
       });
 
       if (!order) {
-        throw new NotFoundException("Order not found");
+        throw new NotFoundException("Adisyon bulunamadı.");
       }
+
+      // Looked up under the lock, before any other check: the first call may
+      // have closed the bill already, and its answer is still the answer.
+      const known = keys.filter((k): k is string => !!k);
+      if (known.length > 0) {
+        const existing = await tx.payment.findMany({
+          where: { orderId, tenantId, idempotencyKey: { in: known } },
+          orderBy: { createdAt: "asc" },
+        });
+        if (existing.length > 0) {
+          return {
+            payments: existing,
+            isFullyPaid: order.status === OrderStatus.PAID,
+            replayed: true,
+          };
+        }
+      }
+
+      this.validator.assertOrderPayable(order);
+      await this.assertServedIfRequired(tx, order, tenantId);
 
       // v3.0.1 round-5 — same conflicting-self-pay-intent gate as
       // create(). A waiter splitting the bill while a customer is
@@ -1167,22 +1244,7 @@ export class PaymentsService {
       // fully-paid compare + the finalizeFullyPaid closing amount.
       const { orderAmount } = this.validator.validateSplitTotal(order, dto);
 
-      // Per-entry idempotency. Use the explicit key from the DTO when the
-      // client supplied one; otherwise derive a stable key from the batch
-      // key + position index so a network retry of the whole split-bill
-      // body recovers the same payments instead of duplicating them. The
-      // partial unique index `payments_orderId_idempotencyKey_notnull_key`
-      // (migration 20260420180000) is the authoritative dedupe — P2002
-      // resolves to the existing row on retry.
-      const batchKey = dto.idempotencyKey;
-      // Track which entries were freshly inserted vs. recovered from
-      // a P2002 idempotent retry. Only fresh inserts emit
-      // payment:success — a recovered row already fired its socket
-      // event on the original call, so re-emitting on retry would
-      // duplicate prints + cash-drawer pops on every Tauri tablet.
-      const payments: Array<
-        Awaited<ReturnType<typeof tx.payment.create>> & { __replayed?: boolean }
-      > = [];
+      const payments: Array<Awaited<ReturnType<typeof tx.payment.create>>> = [];
       // Fetch the snapshot graph (tenant + full order) ONCE — it is identical
       // for every split entry (only payment.method differs). Hoisting it out of
       // the loop avoids 2N redundant deep order reads under the FOR UPDATE lock.
@@ -1192,18 +1254,15 @@ export class PaymentsService {
         tenantId,
       );
       for (const [idx, entry] of dto.payments.entries()) {
-        const key =
-          entry.idempotencyKey ?? (batchKey ? `${batchKey}:${idx}` : undefined);
-        try {
-          // Per-split snapshot so each entry in the split has its own
-          // reprintable fiş. Method differs per entry (one diner cash, next
-          // card etc.); built in-memory from the pre-fetched graph.
-          const receiptSnapshot = this.finalizer.buildReceiptSnapshotFromGraph(
-            snapshotGraph,
-            orderId,
-            { method: entry.method, transactionId: null },
-          );
-          const payment = await tx.payment.create({
+        // Each entry has its own reprintable fiş (one diner cash, the next
+        // card); built in memory from the pre-fetched graph.
+        const receiptSnapshot = this.finalizer.buildReceiptSnapshotFromGraph(
+          snapshotGraph,
+          orderId,
+          { method: entry.method, transactionId: null },
+        );
+        payments.push(
+          await tx.payment.create({
             data: {
               amount: entry.amount,
               method: entry.method,
@@ -1211,35 +1270,15 @@ export class PaymentsService {
               notes: entry.label || null,
               orderId: orderId,
               tenantId,
-              // v3.0.0 — required branchId, derived from the order so every
-              // split entry settles in the order's branch (no cross-branch
-              // leak even if a stray request reached the wrong terminal).
+              // Derived from the order, so every entry settles in the
+              // order's branch.
               branchId: order.branchId,
               paidAt: new Date(),
-              idempotencyKey: key,
+              idempotencyKey: keys[idx],
               receiptSnapshot,
             },
-          });
-          payments.push(payment);
-        } catch (err) {
-          if (
-            err instanceof Prisma.PrismaClientKnownRequestError &&
-            err.code === "P2002" &&
-            key
-          ) {
-            const existing = await tx.payment.findFirst({
-              where: { orderId, tenantId, idempotencyKey: key },
-            });
-            if (existing) {
-              // Tag so the post-tx emit loop skips this entry.
-              // `Object.assign` keeps the type compatible with the
-              // existing `payments` array shape.
-              payments.push(Object.assign(existing, { __replayed: true }));
-              continue;
-            }
-          }
-          throw err;
-        }
+          }),
+        );
       }
 
       // Check if order is fully paid now
@@ -1262,52 +1301,25 @@ export class PaymentsService {
       );
 
       if (isFullyPaid) {
-        // Preserve pre-refactor splitBill semantics: customer stats
-        // were NOT bumped here. payByItems opts in, create() always
-        // bumped — splitBill stays opt-out to avoid a behaviour drift
-        // on the first deploy.
-        await this.finalizeFullyPaid(
-          tx,
-          order,
-          dto.customerPhone,
-          orderAmount,
-          {
-            bumpCustomerStats: false,
-          },
-        );
+        await this.finalizeFullyPaid(tx, order, dto.customerPhone, orderAmount);
       }
 
-      return { payments, isFullyPaid };
+      return { payments, isFullyPaid, replayed: false };
     });
 
-    // Auto-generate invoice AFTER transaction commits
-    if (result.isFullyPaid) {
-      await this.maybeGenerateAutoInvoice(orderId, tenantId);
-      await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
-      await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
-      await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
+    // A replay already ran these on the first call; doing it again would
+    // print every fiş twice.
+    if (!result.replayed) {
+      if (result.isFullyPaid) await this.runCloseOut(orderId, tenantId);
+      for (const p of result.payments) {
+        this.safeEmitPaymentSuccess(tenantId, p, initiatedByUserId);
+      }
     }
-    // Emit per-payment so each Tauri terminal prints its own fiş.
-    // Skip replayed entries (P2002 recovery): the original call
-    // already emitted, a duplicate would print the same fiş twice.
-    for (const p of result.payments) {
-      if ((p as any).__replayed) continue;
-      this.safeEmitPaymentSuccess(tenantId, p, initiatedByUserId);
-    }
-
-    // Strip the internal `__replayed` dedup tag before handing the
-    // payments array to the controller — it's a server-side concern
-    // (suppresses double-emit on a P2002 retry) and must not leak
-    // into the HTTP response shape.
-    const cleanedPayments = result.payments.map((p) => {
-      const { __replayed, ...rest } = p as typeof p & { __replayed?: boolean };
-      return rest;
-    });
 
     return {
       orderId: orderId,
       splitType: dto.splitType,
-      payments: cleanedPayments,
+      payments: result.payments,
       orderFullyPaid: result.isFullyPaid,
     };
   }
@@ -1315,66 +1327,6 @@ export class PaymentsService {
   // ========================================
   // PROGRESSIVE ("DUTCH-STYLE") PAYMENTS
   // ========================================
-
-  /**
-   * Per-unit pre-discount value for an OrderItem.
-   *
-   * NOTE on tax: prices in this codebase are KDV-INCLUSIVE
-   * (orders.service.ts:190-198 — `subtotal = qty * (price + modifierTotal)`,
-   * then `taxAmount` is *extracted* from that subtotal via
-   * `taxCalculationService.extractTax`). So `subtotal` already contains
-   * both modifier value and tax — we MUST NOT add `taxAmount` or
-   * `modifierTotal` on top, or every per-item payment overstates by
-   * the embedded tax (and double-counts modifiers).
-   * Likewise `order.totalAmount = sum(orderItem.subtotal)`.
-   */
-  /**
-   * Public wrapper used by the customer self-pay path (QR-menu PayTR
-   * flow) to compute the amount it will charge before requesting a
-   * PayTR token. Mirrors the per-unit math used inside payByItems so
-   * the server-side amount is consistent across staff and customer
-   * payment paths.
-   *
-   * Returns the discount-adjusted per-unit value of an OrderItem
-   * (subtotal/quantity × discountMultiplier). Caller scales by qty.
-   */
-  public derivePerUnitNet(
-    item: { quantity: number; subtotal: Prisma.Decimal | number | string },
-    order: {
-      discount: Prisma.Decimal | number | string;
-      totalAmount: Prisma.Decimal | number | string;
-    },
-  ): Prisma.Decimal {
-    // PASS 1 — delegates to PaymentMathCalculator. Kept public on the
-    // facade because customer-self-pay.service.ts calls
-    // `paymentsService.derivePerUnitNet(...)` to pre-compute the PayTR
-    // charge amount; signature unchanged.
-    return this.math.derivePerUnitNet(item, order);
-  }
-
-  private perUnitGross(item: {
-    quantity: number;
-    subtotal: Prisma.Decimal | number | string;
-  }): Prisma.Decimal {
-    return this.math.perUnitGross(item);
-  }
-
-  private discountMultiplier(order: {
-    discount: Prisma.Decimal | number | string;
-    totalAmount: Prisma.Decimal | number | string;
-  }): Prisma.Decimal {
-    return this.math.discountMultiplier(order);
-  }
-
-  private itemTotalWithDiscount(
-    item: { subtotal: Prisma.Decimal | number | string },
-    order: {
-      discount: Prisma.Decimal | number | string;
-      totalAmount: Prisma.Decimal | number | string;
-    },
-  ): Prisma.Decimal {
-    return this.math.itemTotalWithDiscount(item, order);
-  }
 
   /**
    * Settle specific OrderItem units in a single Payment. Lets a customer
@@ -1391,13 +1343,18 @@ export class PaymentsService {
    *    same PAID transition the other two payment paths use.
    *
    * Idempotency: same partial unique index as `create()` / `splitBill()`.
+   *
+   * @param charged set by the QR flow only: the amount already taken from the
+   *   guest's card for these units. It is booked as is.
    */
   async payByItems(
     orderId: string,
     dto: PayItemsDto,
     tenantId: string,
     initiatedByUserId: string | null = null,
+    charged?: Prisma.Decimal | number | string | null,
   ) {
+    const selfPay = charged !== undefined;
     return withTransaction(
       {
         name: "payment.payByItems",
@@ -1418,39 +1375,20 @@ export class PaymentsService {
         // Lightweight existence check to fail fast on cross-tenant ids.
         await this.ordersService.findOneByTenant(orderId, tenantId);
 
-        // Idempotency fast-path: if the key already maps to a payment,
-        // rebuild and return the response from that row's allocations.
-        if (dto.idempotencyKey) {
-          const existing = await this.prisma.payment.findFirst({
-            where: { orderId, tenantId, idempotencyKey: dto.idempotencyKey },
-            include: { orderItemPayments: true },
-          });
-          if (existing) {
-            const remaining = await this.getPayableItems(orderId, tenantId);
-            return {
-              payment: existing,
-              itemAllocations: existing.orderItemPayments.map((a) => ({
-                orderItemId: a.orderItemId,
-                quantity: a.quantity,
-                amount: a.amount.toFixed(2),
-              })),
-              orderFullyPaid: remaining.remainingQuantity === 0,
-              remaining,
-            };
-          }
-        }
+        const replay = async (db: PrismaService | Prisma.TransactionClient) =>
+          dto.idempotencyKey
+            ? db.payment.findFirst({
+                where: {
+                  orderId,
+                  tenantId,
+                  idempotencyKey: dto.idempotencyKey,
+                },
+                include: { orderItemPayments: true },
+              })
+            : null;
 
-        let payment: Awaited<ReturnType<typeof this.prisma.payment.create>>;
-        let isFullyPaid = false;
-        let allocations: Array<{
-          orderItemId: string;
-          quantity: number;
-          amount: string;
-        }>;
-        let replayedFromInnerCatch = false;
-
-        try {
-          const txResult = await this.prisma.$transaction(async (tx) => {
+        const result = await this.prisma
+          .$transaction(async (tx) => {
             await this.acquireOrderLock(tx, orderId, tenantId);
 
             const order = await tx.order.findFirst({
@@ -1465,50 +1403,26 @@ export class PaymentsService {
             });
 
             if (!order) {
-              throw new NotFoundException("Order not found");
+              throw new NotFoundException("Adisyon bulunamadı.");
             }
-            // PASS 3 — same order-state guards as create(), moved verbatim
-            // into PaymentValidator (byte-identical exceptions/order).
+            // The first tap may have recorded this payment (and closed the
+            // bill) while this one waited for the lock.
+            const existing = await replay(tx);
+            if (existing) {
+              return {
+                payment: existing,
+                allocations: existing.orderItemPayments,
+                isFullyPaid: order.status === OrderStatus.PAID,
+                replayed: true,
+              };
+            }
+
             this.validator.assertOrderPayable(order);
+            // A card that was already charged has to be booked either way.
+            if (!selfPay)
+              await this.assertServedIfRequired(tx, order, tenantId);
 
-            // Combo split-bill: a combo is paid AS A WHOLE. getPayableItems
-            // emits ONE payable line keyed by the 0₺ parent; expand that here
-            // into its money-bearing children so the allocation settles the
-            // entire combo atomically. A combo CHILD can't be paid in isolation
-            // (that would split the combo across payers / leave it partial).
-            const childrenByParent = new Map<string, any[]>();
-            for (const oi of order.orderItems as any[]) {
-              if (oi.parentOrderItemId) {
-                const arr = childrenByParent.get(oi.parentOrderItemId) ?? [];
-                arr.push(oi);
-                childrenByParent.set(oi.parentOrderItemId, arr);
-              }
-            }
-            const childIds = new Set(
-              (order.orderItems as any[])
-                .filter((oi) => oi.parentOrderItemId)
-                .map((oi) => oi.id),
-            );
-            if (dto.items.some((d) => childIds.has(d.orderItemId))) {
-              throw new BadRequestException(
-                "Kombo bileşeni tek başına ödenemez — komboyu (ana satırı) seçin",
-              );
-            }
-            const expandedItems = dto.items.flatMap((d) => {
-              const kids = childrenByParent.get(d.orderItemId);
-              return kids && kids.length > 0
-                ? kids.map((k) => ({ orderItemId: k.id, quantity: k.quantity }))
-                : [d];
-            });
-
-            // PASS 3 — item membership + duplicate-id validation moved
-            // verbatim into PaymentValidator. Returns the id→OrderItem map
-            // reused below for the quantity validation and allocation math.
-            const itemsById = this.validator.resolveItemsById(
-              order.orderItems,
-              expandedItems,
-            );
-
+            this.validator.resolveItemsById(order.orderItems, dto.items);
             // Sum already-paid quantities per OrderItem (only COMPLETED payments count).
             const paidAgg = await tx.orderItemPayment.groupBy({
               by: ["orderItemId"],
@@ -1522,146 +1436,87 @@ export class PaymentsService {
             const paidByItem = new Map<string, number>(
               paidAgg.map((r) => [r.orderItemId, r._sum.quantity ?? 0]),
             );
+            // Units a guest is paying for on their phone can not be taken in
+            // cash at the same time: both would be booked. (The QR flow's own
+            // booking arrives here with those units reserved by itself.)
+            const reservedByItem = selfPay
+              ? new Map<string, number>()
+              : await this.loadReservedUnits(tx, [orderId], tenantId);
 
-            // Pending PayTR self-pay intents reserve units. The waiter
-            // calling payByItems should not be able to take cash for
-            // items a customer is currently paying for via PayTR —
-            // both would book Payments and the second one's webhook
-            // would 0-remaining-fail with no auto-refund. Read directly
-            // (separate scope = single-query, race window is tiny vs.
-            // the 1h intent TTL).
-            const pendingIntents = await tx.pendingSelfPayment.findMany({
-              where: {
-                tenantId,
-                status: "PENDING",
-                expiresAt: { gt: new Date() },
-              },
-              select: { itemsByOrder: true },
-            });
-            const reservedByItem = new Map<string, number>();
-            for (const intent of pendingIntents) {
-              const buckets = intent.itemsByOrder as Array<{
-                orderId: string;
-                items?: Array<{ orderItemId: string; quantity: number }>;
-              }>;
-              if (!Array.isArray(buckets)) continue;
-              for (const bucket of buckets) {
-                if (bucket.orderId !== orderId) continue;
-                for (const it of bucket.items || []) {
-                  reservedByItem.set(
-                    it.orderItemId,
-                    (reservedByItem.get(it.orderItemId) ?? 0) + it.quantity,
-                  );
-                }
-              }
+            // A combo is paid as a whole: its line stands for the children
+            // that carry the money. The till never sends children; the QR
+            // flow does, after resolving them when the payment started.
+            const comboChildIds = new Set(
+              order.orderItems
+                .filter((oi) => oi.parentOrderItemId)
+                .map((oi) => oi.id),
+            );
+            if (
+              !selfPay &&
+              dto.items.some((d) => comboChildIds.has(d.orderItemId))
+            ) {
+              throw new BadRequestException(
+                "Kombo bileşeni tek başına ödenemez — komboyu (ana satırı) seçin",
+              );
             }
+            const expandedItems = expandCombos(
+              order.orderItems,
+              dto.items,
+              paidByItem,
+              reservedByItem,
+            );
+            const itemsById = this.validator.resolveItemsById(
+              order.orderItems,
+              expandedItems,
+            );
 
             // Validate that requested quantities don't exceed remaining.
             for (const entry of expandedItems) {
               const item = itemsById.get(entry.orderItemId)!;
               const alreadyPaid = paidByItem.get(entry.orderItemId) ?? 0;
               const reserved = reservedByItem.get(entry.orderItemId) ?? 0;
-              if (
-                reserved > 0 &&
-                entry.quantity > item.quantity - alreadyPaid - reserved
-              ) {
-                throw new ConflictException(
-                  `Item ${entry.orderItemId} has ${reserved} unit(s) currently being paid by a customer via PayTR — wait for that intent to finalize (up to 15 minutes) before collecting at the POS.`,
-                );
-              }
               const remaining = item.quantity - alreadyPaid;
               if (entry.quantity > remaining) {
                 throw new BadRequestException(
-                  `Item ${entry.orderItemId} has ${remaining} units remaining, cannot pay for ${entry.quantity}`,
+                  `Bu üründen ödenmemiş ${remaining} adet kaldı, ${entry.quantity} adet ödenemez.`,
+                );
+              }
+              if (entry.quantity > remaining - reserved) {
+                throw new ConflictException(
+                  `Bu üründen ${reserved} adedi misafir şu an telefonundan ödüyor. Ödeme bitince (en fazla 15 dakika) tekrar deneyin.`,
                 );
               }
             }
 
-            // Derive the payment amount and per-entry allocation amounts.
-            // When this entry closes the last remaining unit of an item,
-            // its amount absorbs the rounding residual so per-payment
-            // totals reconcile exactly to itemTotal × discount-factor.
-            const allocationRows: {
-              orderItemId: string;
-              quantity: number;
-              amount: Prisma.Decimal;
-            }[] = [];
-            let derivedTotal = new Prisma.Decimal(0);
-            for (const entry of expandedItems) {
-              const item = itemsById.get(entry.orderItemId)!;
-              const alreadyPaid = paidByItem.get(entry.orderItemId) ?? 0;
-              const isLastUnits =
-                alreadyPaid + entry.quantity === item.quantity;
-
-              let entryAmount: Prisma.Decimal;
-              if (isLastUnits) {
-                // Subtract every prior allocation's amount from the
-                // discount-adjusted item total. Guarantees the order
-                // closes at exactly finalAmount.
-                const itemTotal = this.itemTotalWithDiscount(item, order);
-                const priorAgg = await tx.orderItemPayment.aggregate({
-                  where: {
-                    orderItemId: item.id,
-                    payment: { status: PaymentStatus.COMPLETED },
-                  },
-                  _sum: { amount: true },
-                });
-                const priorSum = new Prisma.Decimal(priorAgg._sum.amount ?? 0);
-                entryAmount = itemTotal.sub(priorSum);
-                if (entryAmount.lt(0)) entryAmount = new Prisma.Decimal(0);
-              } else {
-                const perUnit = this.perUnitGross(item).mul(
-                  this.discountMultiplier(order),
-                );
-                entryAmount = perUnit.mul(entry.quantity);
-              }
-              // Round to 2dp for the snapshot.
-              entryAmount = entryAmount.toDecimalPlaces(2);
-              allocationRows.push({
-                orderItemId: entry.orderItemId,
-                quantity: entry.quantity,
-                amount: entryAmount,
-              });
-              derivedTotal = derivedTotal.add(entryAmount);
-            }
-
-            // ORDER-LEVEL RECONCILIATION (audit fix). The per-item amounts
-            // above round the pro-rata discount INDEPENDENTLY, so when every
-            // item is paid in its own call the sum of those rounded item
-            // totals drifts from order.finalAmount (e.g. 60×round2(1.49×0.9954)
-            // = 88.80 vs finalAmount 88.99 → 0.19 lost; or the mirror case
-            // overcharges). When THIS call allocates the last outstanding
-            // unit(s) of the whole order, force the closing payment to the
-            // exact order residual (finalAmount − already-collected) so
-            // Σ(all completed payments) === finalAmount to the kuruş, and push
-            // the drift onto the closing allocation row so the per-item ledger
-            // stays consistent with the Payment row.
-            const postAllocated = new Map<string, number>(paidByItem);
-            for (const entry of expandedItems) {
-              postAllocated.set(
-                entry.orderItemId,
-                (postAllocated.get(entry.orderItemId) ?? 0) + entry.quantity,
-              );
-            }
-            const closesOrder = order.orderItems.every(
-              (oi) => (postAllocated.get(oi.id) ?? 0) >= oi.quantity,
+            // Priced on the server from what is still due (see
+            // bill-settlement): all open units together always cost exactly
+            // the remaining amount, so the last payer closes the bill to the
+            // kuruş and nobody can be charged past it.
+            const priorPaid = sumPayments(order.payments ?? []);
+            const due = Prisma.Decimal.max(
+              0,
+              new Prisma.Decimal(order.finalAmount).sub(priorPaid),
             );
-            if (closesOrder) {
-              const priorPaid = (order.payments ?? []).reduce(
-                (s, p) => s.add(new Prisma.Decimal(p.amount)),
-                new Prisma.Decimal(0),
-              );
-              let target = new Prisma.Decimal(order.finalAmount).sub(priorPaid);
-              if (target.lt(0)) target = new Prisma.Decimal(0);
-              target = target.toDecimalPlaces(2);
-              const drift = target.sub(derivedTotal);
-              if (!drift.isZero() && allocationRows.length > 0) {
-                const last = allocationRows[allocationRows.length - 1];
-                let adjusted = last.amount.add(drift);
-                if (adjusted.lt(0)) adjusted = new Prisma.Decimal(0);
-                last.amount = adjusted;
+            const open = openLines(order, priorPaid, paidByItem);
+            const priced = priceEntries(open, expandedItems);
+            let derivedTotal = priced.total;
+            let allocationRows: PricedEntry[] = priced.entries;
+            if (charged != null) {
+              const taken = Prisma.Decimal.min(charged, due);
+              // A few kuruş of rounding must not leave a bill open whose
+              // every unit is paid; a real difference is booked as charged.
+              const settles =
+                derivedTotal.eq(due) &&
+                due.sub(charged).abs().lte(new Prisma.Decimal("0.05"));
+              if (!settles) {
+                derivedTotal = taken;
+                allocationRows = spreadAmount(allocationRows, taken);
               }
-              derivedTotal = target;
+            }
+            if (derivedTotal.lte(0)) {
+              throw new BadRequestException(
+                "Seçilen ürünler için ödenecek tutar yok.",
+              );
             }
 
             // Build the per-payment receipt snapshot so this Payment
@@ -1677,60 +1532,22 @@ export class PaymentsService {
               { method: dto.method, transactionId: dto.transactionId ?? null },
             );
 
-            // Create the Payment row.
-            try {
-              payment = await tx.payment.create({
-                data: {
-                  amount: derivedTotal,
-                  method: dto.method,
-                  status: PaymentStatus.COMPLETED,
-                  notes: dto.notes,
-                  orderId,
-                  tenantId,
-                  // v3.0.0 — required branchId. Order is the authoritative
-                  // source of branch scope for every payment that closes it
-                  // (waiter cash, customer self-pay via PayTR webhook etc.).
-                  branchId: order.branchId,
-                  paidAt: new Date(),
-                  transactionId: dto.transactionId,
-                  idempotencyKey: dto.idempotencyKey,
-                  receiptSnapshot,
-                },
-              });
-            } catch (err) {
-              if (
-                err instanceof Prisma.PrismaClientKnownRequestError &&
-                err.code === "P2002" &&
-                dto.idempotencyKey
-              ) {
-                const existing = await tx.payment.findFirst({
-                  where: {
-                    orderId,
-                    tenantId,
-                    idempotencyKey: dto.idempotencyKey,
-                  },
-                  include: { orderItemPayments: true },
-                });
-                if (existing) {
-                  // Concurrent retry collided on the idempotency key; reuse
-                  // the winning payment. The order's PAID/remaining state
-                  // is re-derived from the fresh summary fetched outside
-                  // the tx — the original call (or another writer) already
-                  // ran finalizeFullyPaid if it was the closing payment.
-                  return {
-                    payment: existing,
-                    allocations: existing.orderItemPayments.map((a) => ({
-                      orderItemId: a.orderItemId,
-                      quantity: a.quantity,
-                      amount: a.amount.toFixed(2),
-                    })),
-                    isFullyPaid: false,
-                    replayed: true,
-                  };
-                }
-              }
-              throw err;
-            }
+            const payment = await tx.payment.create({
+              data: {
+                amount: derivedTotal,
+                method: dto.method,
+                status: PaymentStatus.COMPLETED,
+                notes: dto.notes,
+                orderId,
+                tenantId,
+                // The order is the source of branch scope for every payment.
+                branchId: order.branchId,
+                paidAt: new Date(),
+                transactionId: dto.transactionId,
+                idempotencyKey: dto.idempotencyKey,
+                receiptSnapshot,
+              },
+            });
 
             // Insert the per-item allocation rows.
             await tx.orderItemPayment.createMany({
@@ -1765,40 +1582,10 @@ export class PaymentsService {
               );
             }
 
-            // Check whether the order is now fully paid.
-            const totalPaid = await tx.payment.aggregate({
-              where: { orderId, status: PaymentStatus.COMPLETED },
-              _sum: { amount: true },
-            });
-            const totalPaidAmount = new Prisma.Decimal(
-              totalPaid._sum.amount ?? 0,
-            );
             const orderAmount = new Prisma.Decimal(order.finalAmount);
-            // deep-review M13 — drive the PAID transition off the same
-            // ±PAYMENT_TOLERANCE the rest of the module uses (and an
-            // explicit all-units-allocated check), not a strict gte.
-            // Each per-entry amount is independently rounded to 2dp, so
-            // the SUM of the closing per-item totals can fall a sub-kuruş
-            // short of finalAmount even when every unit is paid. A strict
-            // gte left such an order stranded in SERVED forever (table
-            // never released, no invoice/loyalty) while the response said
-            // orderFullyPaid:true. We compute allUnitsAllocated inside the
-            // tx from the already-loaded order.orderItems + paidByItem
-            // (folding in this payment's allocations) so the authoritative
-            // "all units paid" signal also flips the order.
-            const allocatedByItem = new Map<string, number>(paidByItem);
-            for (const row of allocationRows) {
-              allocatedByItem.set(
-                row.orderItemId,
-                (allocatedByItem.get(row.orderItemId) ?? 0) + row.quantity,
-              );
-            }
-            const allUnitsAllocated = order.orderItems.every(
-              (oi) => (allocatedByItem.get(oi.id) ?? 0) >= oi.quantity,
-            );
-            const fullyPaid =
-              totalPaidAmount.gte(orderAmount.sub(PAYMENT_TOLERANCE)) ||
-              allUnitsAllocated;
+            const fullyPaid = priorPaid
+              .add(derivedTotal)
+              .gte(orderAmount.sub(PAYMENT_TOLERANCE));
 
             if (fullyPaid) {
               // bumpCustomerStats:false because each progressive
@@ -1817,79 +1604,40 @@ export class PaymentsService {
 
             return {
               payment,
-              allocations: allocationRows.map((r) => ({
-                orderItemId: r.orderItemId,
-                quantity: r.quantity,
-                amount: r.amount.toFixed(2),
-              })),
+              allocations: allocationRows,
               isFullyPaid: fullyPaid,
               replayed: false,
             };
-          });
-
-          payment = txResult.payment;
-          allocations = txResult.allocations;
-          // On an in-tx idempotent replay, the original call (or a
-          // concurrent writer) already ran finalizeFullyPaid if it
-          // was the closing payment — we re-derive that from the
-          // remaining-items summary below instead of trusting the
-          // (always-false) inner replay flag.
-          isFullyPaid = txResult.isFullyPaid;
-          replayedFromInnerCatch = txResult.replayed;
-        } catch (err) {
-          if (
-            err instanceof Prisma.PrismaClientKnownRequestError &&
-            err.code === "P2002" &&
-            dto.idempotencyKey
-          ) {
-            const existing = await this.prisma.payment.findFirst({
-              where: { orderId, tenantId, idempotencyKey: dto.idempotencyKey },
-              include: { orderItemPayments: true },
-            });
-            if (existing) {
-              const remaining = await this.getPayableItems(orderId, tenantId);
-              return {
-                payment: existing,
-                itemAllocations: existing.orderItemPayments.map((a) => ({
-                  orderItemId: a.orderItemId,
-                  quantity: a.quantity,
-                  amount: a.amount.toFixed(2),
-                })),
-                orderFullyPaid: remaining.remainingQuantity === 0,
-                remaining,
-              };
+          })
+          .catch(async (err) => {
+            if (
+              err instanceof Prisma.PrismaClientKnownRequestError &&
+              err.code === "P2002"
+            ) {
+              const existing = await replay(this.prisma);
+              if (existing) {
+                return {
+                  payment: existing,
+                  allocations: existing.orderItemPayments,
+                  isFullyPaid: false,
+                  replayed: true,
+                };
+              }
             }
-          }
-          throw err;
-        }
+            throw err;
+          });
+        const { payment } = result;
 
-        const remaining = await this.getPayableItems(orderId, tenantId);
-        // Authoritative "fully paid" derives from the freshly-read
-        // summary. An in-tx idempotency replay returns isFullyPaid=false
-        // by design (we no longer trust the inner branch's flag).
-        const orderFullyPaid = isFullyPaid || remaining.remainingQuantity === 0;
-
-        // Every successful payByItems gets its own per-Payment fatura
-        // (Turkish e-fatura compliance: customer-A's invoice carries
-        // A's payment method + only the items A bought). Idempotent
-        // against the partial unique on SalesInvoice.paymentId — a
-        // replay returns the existing invoice.
-        if (!replayedFromInnerCatch) {
+        // Every per-item payment gets its own fatura (guest A's invoice
+        // carries A's payment method and only what A bought); the close-out
+        // then invoices only what no payment invoice covers.
+        if (!result.replayed) {
           await this.maybeGenerateAutoInvoice(orderId, tenantId, payment.id);
-          // Physical yazarkasa prints ONE fiscal receipt for the whole order,
-          // only once it is fully settled (not per progressive item-payment).
-          // Idempotent per order, so even if multiple paths reach PAID it
-          // issues once.
-          if (orderFullyPaid) {
-            await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
-            await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
-          }
-          await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
-          // Tell the POS to auto-print + open cash drawer (Tauri).
-          // Skip the emit on idempotent replay — the first call
-          // already fired and a second print would duplicate.
+          if (result.isFullyPaid) await this.runCloseOut(orderId, tenantId);
           this.safeEmitPaymentSuccess(tenantId, payment, initiatedByUserId);
         }
+        const remaining = await this.getPayableItems(orderId, tenantId);
+        const orderFullyPaid = remaining.orderStatus === OrderStatus.PAID;
 
         addBreadcrumb("Per-item payment completed", "payment", {
           paymentId: payment.id,
@@ -1898,7 +1646,11 @@ export class PaymentsService {
 
         return {
           payment,
-          itemAllocations: allocations,
+          itemAllocations: result.allocations.map((a) => ({
+            orderItemId: a.orderItemId,
+            quantity: a.quantity,
+            amount: new Prisma.Decimal(a.amount).toFixed(2),
+          })),
           orderFullyPaid,
           remaining,
         };
@@ -1951,18 +1703,9 @@ export class PaymentsService {
 
         await this.ordersService.findOneByTenant(orderId, tenantId);
 
-        // Idempotency fast-path
+        // Default key per order: a double click writes one row. Taking a
+        // write-off back frees the key again (see the refund path).
         const idemKey = dto.idempotencyKey ?? `writeoff:${orderId}`;
-        const existing = await this.prisma.payment.findFirst({
-          where: { orderId, tenantId, idempotencyKey: idemKey },
-        });
-        if (existing) {
-          return {
-            payment: existing,
-            orderFullyPaid: true,
-            writtenOffAmount: existing.amount.toFixed(2),
-          };
-        }
 
         const result = await this.prisma.$transaction(async (tx) => {
           await this.acquireOrderLock(tx, orderId, tenantId);
@@ -1970,13 +1713,13 @@ export class PaymentsService {
           const order = await tx.order.findFirst({
             where: { id: orderId, tenantId },
           });
-          if (!order) throw new NotFoundException("Order not found");
-          if (order.status === OrderStatus.PAID) {
-            throw new BadRequestException("Order is already paid in full");
-          }
-          if (order.status === OrderStatus.CANCELLED) {
-            throw new BadRequestException("Cannot write off a cancelled order");
-          }
+          if (!order) throw new NotFoundException("Adisyon bulunamadı.");
+          const existing = await tx.payment.findFirst({
+            where: { orderId, tenantId, idempotencyKey: idemKey },
+          });
+          if (existing) return { payment: existing, replayed: true };
+          this.validator.assertOrderPayable(order);
+          await this.assertNoConflictingSelfPayIntent(tx, orderId, tenantId);
 
           const completedSum = await tx.payment.aggregate({
             where: { orderId, status: PaymentStatus.COMPLETED },
@@ -1987,7 +1730,7 @@ export class PaymentsService {
           const remaining = finalAmount.sub(alreadyPaid);
           if (remaining.lte(0)) {
             throw new BadRequestException(
-              "Nothing to write off — the order is already fully paid.",
+              "Zarar yazılacak tutar yok; adisyonun kalanı sıfır.",
             );
           }
 
@@ -2001,38 +1744,20 @@ export class PaymentsService {
             { method: "HOUSE", transactionId: null },
           );
 
-          let payment: Awaited<ReturnType<typeof tx.payment.create>>;
-          try {
-            payment = await tx.payment.create({
-              data: {
-                amount: remaining,
-                method: "HOUSE",
-                status: PaymentStatus.COMPLETED,
-                notes: dto.reason ?? "House write-off",
-                orderId,
-                tenantId,
-                // v3.0.0 — required branchId. HOUSE write-offs still need
-                // a branch (manager at branch A absorbing a no-show on an
-                // order opened at branch A); deriving from the order keeps
-                // that consistent regardless of where the manager logs in.
-                branchId: order.branchId,
-                paidAt: new Date(),
-                idempotencyKey: idemKey,
-                receiptSnapshot,
-              },
-            });
-          } catch (err) {
-            if (
-              err instanceof Prisma.PrismaClientKnownRequestError &&
-              err.code === "P2002"
-            ) {
-              const dup = await tx.payment.findFirst({
-                where: { orderId, tenantId, idempotencyKey: idemKey },
-              });
-              if (dup) return { payment: dup, fullyPaid: true };
-            }
-            throw err;
-          }
+          const payment = await tx.payment.create({
+            data: {
+              amount: remaining,
+              method: "HOUSE",
+              status: PaymentStatus.COMPLETED,
+              notes: dto.reason ?? "House write-off",
+              orderId,
+              tenantId,
+              branchId: order.branchId,
+              paidAt: new Date(),
+              idempotencyKey: idemKey,
+              receiptSnapshot,
+            },
+          });
 
           // No bumpCustomerStats — this isn't real revenue. Also no
           // customerPhone — write-off has no payer to link.
@@ -2040,29 +1765,19 @@ export class PaymentsService {
             bumpCustomerStats: false,
           });
 
-          return { payment, fullyPaid: true };
+          return { payment, replayed: false };
         });
 
-        // Per-payment fatura for the HOUSE line — passing paymentId
-        // so it goes through createFromPayment, not createFromOrder.
-        // Without paymentId, an order that already had per-payment
-        // fataralar for diners A/B would also generate an order-level
-        // invoice double-counting the same line items.
-        await this.maybeGenerateAutoInvoice(
-          orderId,
-          tenantId,
-          result.payment.id,
-        );
-        // Order is fully settled by the write-off; issue the yazarkasa
-        // receipt once (idempotent per order, gated on a physical ÖKC).
-        await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
-        await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
-        await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
-        this.safeEmitPaymentSuccess(
-          tenantId,
-          result.payment,
-          initiatedByUserId,
-        );
+        // The invoice covers only money that was really collected; the
+        // written-off part is left out there.
+        if (!result.replayed) {
+          await this.runCloseOut(orderId, tenantId);
+          this.safeEmitPaymentSuccess(
+            tenantId,
+            result.payment,
+            initiatedByUserId,
+          );
+        }
 
         addBreadcrumb("Write-off completed", "payment", {
           paymentId: result.payment.id,
@@ -2075,6 +1790,64 @@ export class PaymentsService {
         };
       },
     );
+  }
+
+  /**
+   * Close a bill with nothing left to pay: everything on the house, a 100%
+   * discount, or items removed until the total equals what was collected.
+   * No payment row is written, because no money moved.
+   */
+  async closeSettled(orderId: string, tenantId: string) {
+    const closed = await this.prisma.$transaction(async (tx) => {
+      await this.acquireOrderLock(tx, orderId, tenantId);
+      const order = await tx.order.findFirst({
+        where: { id: orderId, tenantId },
+        include: { payments: { where: { status: PaymentStatus.COMPLETED } } },
+      });
+      if (!order) throw new NotFoundException("Adisyon bulunamadı.");
+      if (order.status === OrderStatus.PAID) return null; // double tap
+      this.validator.assertOrderPayable(order);
+      await this.assertNoConflictingSelfPayIntent(tx, orderId, tenantId);
+      const finalAmount = new Prisma.Decimal(order.finalAmount);
+      const remaining = finalAmount.sub(sumPayments(order.payments));
+      if (remaining.gt(PAYMENT_TOLERANCE)) {
+        throw new BadRequestException(
+          `Adisyonda ödenmemiş ${remaining.toFixed(2)} var; önce ödemeyi alın.`,
+        );
+      }
+      await this.finalizeFullyPaid(tx, order, undefined, finalAmount);
+      return order;
+    });
+    if (closed) {
+      await this.runCloseOut(orderId, tenantId);
+      this.emitOrderStatus(
+        tenantId,
+        closed.branchId,
+        orderId,
+        OrderStatus.PAID,
+      );
+    }
+    return { orderId, orderFullyPaid: true };
+  }
+
+  private emitOrderStatus(
+    tenantId: string,
+    branchId: string,
+    orderId: string,
+    status: OrderStatus,
+  ) {
+    try {
+      this.kdsGateway?.emitOrderStatusChange(
+        tenantId,
+        branchId,
+        orderId,
+        status,
+      );
+    } catch (err) {
+      this.logger.warn(
+        `order status emit failed for ${orderId}: ${(err as Error).message}`,
+      );
+    }
   }
 
   /**
@@ -2156,28 +1929,22 @@ export class PaymentsService {
           const order = await tx.order.findFirst({
             where: { id: orderId, tenantId },
           });
-          if (!order) throw new NotFoundException("Order not found");
-          if (order.status === OrderStatus.PAID) {
-            throw new BadRequestException("Order is already paid in full");
-          }
-          if (order.status === OrderStatus.CANCELLED) {
-            throw new BadRequestException(
-              "Cannot apply a deposit to a cancelled order",
-            );
-          }
+          if (!order) throw new NotFoundException("Adisyon bulunamadı.");
+          this.validator.assertOrderPayable(order);
+          await this.assertNoConflictingSelfPayIntent(tx, orderId, tenantId);
 
           const reservation = await tx.reservation.findFirst({
             where: { id: reservationId, tenantId, branchId: order.branchId },
           });
           if (!reservation) {
-            throw new NotFoundException("Reservation not found");
+            throw new NotFoundException("Rezervasyon bulunamadı.");
           }
           if (
             reservation.depositStatus !== "HELD" ||
             !reservation.depositAmount
           ) {
             throw new BadRequestException(
-              "This reservation has no deposit waiting to be used",
+              "Bu rezervasyonun kullanılacak kaporası yok.",
             );
           }
 
@@ -2189,7 +1956,9 @@ export class PaymentsService {
           const finalAmount = new Prisma.Decimal(order.finalAmount);
           const remaining = finalAmount.sub(alreadyPaid);
           if (remaining.lte(0)) {
-            throw new BadRequestException("Nothing left to pay on this order");
+            throw new BadRequestException(
+              "Bu adisyonda ödenecek tutar kalmadı.",
+            );
           }
           const deposit = new Prisma.Decimal(reservation.depositAmount);
           const amount = Prisma.Decimal.min(deposit, remaining);
@@ -2206,7 +1975,7 @@ export class PaymentsService {
           });
           if (claim.count === 0) {
             throw new BadRequestException(
-              "This deposit was already used; please refresh",
+              "Bu kapora zaten kullanılmış. Ekranı yenileyin.",
             );
           }
 
@@ -2252,12 +2021,7 @@ export class PaymentsService {
         // The close-out chain (fatura, fiş, loyalty, analytics) runs only
         // when the deposit settled the bill; otherwise the final payment
         // that closes the order runs it.
-        if (result.fullyPaid) {
-          await this.maybeGenerateAutoInvoice(orderId, tenantId);
-          await this.maybeIssueYazarkasaReceipt(orderId, tenantId);
-          await this.creditLoyaltyForFinalizedOrder(orderId, tenantId);
-          await this.recordTableAnalyticsForPaidOrder(orderId, tenantId);
-        }
+        if (result.fullyPaid) await this.runCloseOut(orderId, tenantId);
         this.safeEmitPaymentSuccess(
           tenantId,
           result.payment,
@@ -2282,6 +2046,7 @@ export class PaymentsService {
       where: { id: orderId, tenantId },
       include: {
         orderItems: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: {
             product: true,
             modifiers: { include: { modifier: true } },
@@ -2299,89 +2064,51 @@ export class PaymentsService {
     });
 
     if (!order) {
-      throw new NotFoundException("Order not found");
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
 
     const finalAmount = new Prisma.Decimal(order.finalAmount);
-    const paidAmount = order.payments.reduce<Prisma.Decimal>(
-      (sum, p) => sum.add(new Prisma.Decimal(p.amount)),
-      new Prisma.Decimal(0),
-    );
+    const paidAmount = sumPayments(order.payments);
     const remainingAmount = finalAmount.sub(paidAmount);
-
-    // Combo lines: the 0₺ parent is a grouping row (money lives on its
-    // children). Exclude it from the payable/split-bill list so no confusing
-    // ₺0 "Maxi Menü" line appears and item-level completion can't wait on a
-    // parent that never carries an amount. The children remain individually
-    // payable — their apportioned amounts still sum to the combo total.
-    // Group combo children under their 0₺ parent → ONE payable line per combo,
-    // priced at the sum of its children (paid AS A WHOLE via payByItems'
-    // parent-expansion). Standalone items keep their own per-line behaviour.
-    const childrenByParent = new Map<string, typeof order.orderItems>();
-    for (const it of order.orderItems) {
-      if (it.parentOrderItemId) {
-        const arr = childrenByParent.get(it.parentOrderItemId) ?? [];
-        arr.push(it);
-        childrenByParent.set(it.parentOrderItemId, arr);
-      }
-    }
-
-    const items: any[] = [];
-    for (const item of order.orderItems) {
-      if (item.parentOrderItemId) continue; // folded into its combo line
-      const kids = childrenByParent.get(item.id) ?? [];
-      if (kids.length > 0) {
-        // Combo line: one payable unit for the whole combo.
-        const comboTotal = kids.reduce(
-          (s, k) => s.add(this.itemTotalWithDiscount(k, order)),
-          new Prisma.Decimal(0),
-        );
-        const allPaid = kids.every(
-          (k) =>
-            k.orderItemPayments.reduce((s, a) => s + a.quantity, 0) >=
-            k.quantity,
-        );
-        items.push({
-          orderItemId: item.id,
-          productName: item.product?.name ?? null,
-          quantity: 1,
-          paidQuantity: allPaid ? 1 : 0,
-          remainingQuantity: allPaid ? 0 : 1,
-          unitPrice: comboTotal.toFixed(2),
-          unitTotal: comboTotal.toFixed(2),
-          itemTotal: comboTotal.toFixed(2),
-          modifierLabels: [],
-          isCombo: true,
-        });
-        continue;
-      }
-      const paidQuantity = item.orderItemPayments.reduce(
-        (s, a) => s + a.quantity,
-        0,
-      );
-      const remainingQuantity = item.quantity - paidQuantity;
-      const perUnit = this.perUnitGross(item).mul(
-        this.discountMultiplier(order),
-      );
-      // itemTotal is the authoritative discount-adjusted line total
-      // used server-side for last-unit residual settlement. Exposing
-      // it lets the UI display the same number the server will charge
-      // (per-unit × quantity drifts on sub-kuruş rounding).
-      const itemTotal = this.itemTotalWithDiscount(item, order);
-      items.push({
-        orderItemId: item.id,
-        productName: item.product?.name ?? null,
-        quantity: item.quantity,
-        paidQuantity,
-        remainingQuantity,
-        unitPrice: new Prisma.Decimal(item.unitPrice).toFixed(2),
-        unitTotal: perUnit.toFixed(2),
-        itemTotal: itemTotal.toFixed(2),
-        modifierLabels: (item.modifiers || [])
-          .map((m) => m.modifier?.displayName || m.modifier?.name || "")
-          .filter(Boolean),
-      });
-    }
+    const reserved = await this.loadReservedUnits(
+      this.prisma,
+      [orderId],
+      tenantId,
+    );
+    const items = payableLines(
+      order,
+      paidAmount,
+      paidUnits(order.orderItems),
+      reserved,
+    ).map((l) => ({
+      orderItemId: l.item.id,
+      productName: l.item.product?.name ?? null,
+      quantity: l.quantity,
+      paidQuantity: l.paidQuantity,
+      reservedQuantity: l.reservedQuantity,
+      remainingQuantity: l.remainingQuantity,
+      unitPrice: (l.children.length > 0
+        ? l.unitAmount
+        : new Prisma.Decimal(l.item.unitPrice)
+      ).toFixed(2),
+      unitTotal: l.unitAmount.toFixed(2),
+      // Paid units at today's share plus the exact rest: "all remaining
+      // units" always comes out as remainingTotal on every client.
+      itemTotal: l.unitAmount
+        .mul(l.quantity - l.remainingQuantity)
+        .add(l.remainingAmount)
+        .toFixed(2),
+      remainingTotal: l.remainingAmount.toFixed(2),
+      modifierLabels: (l.item.modifiers || [])
+        .map((m) => m.modifier?.displayName || m.modifier?.name || "")
+        .filter(Boolean),
+      ...(l.children.length > 0
+        ? {
+            isCombo: true,
+            comboItems: l.children.map((c) => c.product?.name).filter(Boolean),
+          }
+        : {}),
+    }));
 
     const remainingQuantity = items.reduce(
       (s, i) => s + i.remainingQuantity,
@@ -2390,6 +2117,7 @@ export class PaymentsService {
 
     return {
       orderId: order.id,
+      orderStatus: order.status,
       finalAmount: finalAmount.toFixed(2),
       paidAmount: paidAmount.toFixed(2),
       remainingAmount: remainingAmount.toFixed(2),
@@ -2441,33 +2169,37 @@ export class PaymentsService {
     });
 
     if (tables.length === 0) {
-      throw new NotFoundException("Table group not found");
+      throw new NotFoundException("Masa grubu bulunamadı.");
     }
 
     const allOrders = tables.flatMap((t) => t.orders);
+    const reserved = await this.loadReservedUnits(
+      this.prisma,
+      allOrders.map((o) => o.id),
+      scope.tenantId,
+    );
     const allItems = allOrders.flatMap((o) =>
-      o.orderItems.map((item) => {
-        const paidQuantity = (item.orderItemPayments || []).reduce(
-          (s, a) => s + a.quantity,
-          0,
-        );
-        return {
-          id: item.id,
-          orderId: o.id,
-          orderNumber: o.orderNumber,
-          tableNumber: tables.find((t) => t.id === o.tableId)?.number,
-          productName: item.product?.name,
-          quantity: item.quantity,
-          paidQuantity,
-          remainingQuantity: item.quantity - paidQuantity,
-          unitPrice: Number(item.unitPrice),
-          subtotal: Number(item.subtotal),
-          modifiers: item.modifiers?.map((m) => ({
-            name: m.modifier?.displayName || m.modifier?.name,
-            price: Number(m.modifier?.priceAdjustment || 0),
-          })),
-        };
-      }),
+      payableLines(
+        o,
+        sumPayments(o.payments),
+        paidUnits(o.orderItems),
+        reserved,
+      ).map((l) => ({
+        id: l.item.id,
+        orderId: o.id,
+        orderNumber: o.orderNumber,
+        tableNumber: tables.find((t) => t.id === o.tableId)?.number,
+        productName: l.item.product?.name,
+        quantity: l.quantity,
+        paidQuantity: l.paidQuantity,
+        remainingQuantity: l.remainingQuantity,
+        unitPrice: l.unitAmount.toNumber(),
+        subtotal: l.remainingAmount.toNumber(),
+        modifiers: l.item.modifiers?.map((m) => ({
+          name: m.modifier?.displayName || m.modifier?.name,
+          price: Number(m.modifier?.priceAdjustment || 0),
+        })),
+      })),
     );
 
     // Group bill totals in Decimal end-to-end so cross-table groups

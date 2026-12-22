@@ -315,7 +315,7 @@ const MenuPanel = ({
                     {product.description && (
                       <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1 line-clamp-1">{product.description}</p>
                     )}
-                    <div className="mt-2 sm:mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="mt-2 sm:mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                       <p className="text-primary-600 font-bold text-base sm:text-lg leading-tight flex items-center gap-1.5">
                         {product.campaignActive && product.listPrice != null && (
                           <span className="text-xs font-medium text-slate-400 line-through">

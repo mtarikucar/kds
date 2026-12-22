@@ -116,6 +116,7 @@ describe("SalesInvoiceService.createFromOrder discount consistency (deep-review 
       const tx: any = {
         salesInvoice: {
           findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
           create: jest.fn().mockImplementation(async ({ data }: any) => ({
             id: "inv-1",
             ...data,
@@ -211,6 +212,7 @@ describe("SalesInvoiceService.createFromOrder delivery reconciliation (CONCERN B
       const tx: any = {
         salesInvoice: {
           findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
           create: jest.fn().mockImplementation(async ({ data }: any) => ({
             id: "inv-2",
             ...data,
@@ -409,6 +411,7 @@ describe("SalesInvoiceService seller-identity snapshot (fake-working sweep #3)",
       const tx: any = {
         salesInvoice: {
           findFirst: jest.fn().mockResolvedValue(null),
+          findMany: jest.fn().mockResolvedValue([]),
           create: jest.fn().mockImplementation(async ({ data }: any) => ({
             id: "inv-s",
             ...data,

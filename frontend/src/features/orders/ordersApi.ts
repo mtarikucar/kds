@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, keepPreviousData, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../i18n/config';
 import api from '../../lib/api';
@@ -43,6 +43,8 @@ export interface UseOrdersOptions {
   keepPreviousData?: boolean;
   /** Skip fetching (and polling) while false — e.g. a closed slide-over. */
   enabled?: boolean;
+  /** ms a cached answer counts as fresh; 0 refetches whenever it is opened. */
+  staleTime?: number;
 }
 
 export const useOrders = (filters?: OrderFilters, options?: UseOrdersOptions) => {
@@ -54,6 +56,7 @@ export const useOrders = (filters?: OrderFilters, options?: UseOrdersOptions) =>
       return response.data;
     },
     enabled: options?.enabled ?? true,
+    ...(options?.staleTime !== undefined ? { staleTime: options.staleTime } : {}),
     refetchInterval: options?.refetchInterval ?? false,
     placeholderData: options?.keepPreviousData ? keepPreviousData : undefined,
   });
@@ -70,6 +73,32 @@ export const useOrder = (id: string) => {
     enabled: !!id,
   });
 };
+
+/**
+ * Put the server's answer to a save into every order list that holds the bill,
+ * so the amount due on screen is the new one before the lists are refetched.
+ * A refetch that was already running would bring the old bill back: stop it.
+ */
+async function writeSavedOrder(queryClient: QueryClient, saved: Order) {
+  if (!saved?.id || (saved as { isOffline?: boolean }).isOffline) return;
+  await queryClient.cancelQueries({ queryKey: ['orders'] });
+  queryClient.setQueriesData<unknown>({ queryKey: ['orders'] }, (old: unknown) => {
+    if (Array.isArray(old)) {
+      return (old as Order[]).some((o) => o?.id === saved.id)
+        ? (old as Order[]).map((o) => (o?.id === saved.id ? { ...o, ...saved } : o))
+        : old;
+    }
+    return (old as Order | undefined)?.id === saved.id ? { ...(old as Order), ...saved } : old;
+  });
+}
+
+/** Everything on screen that depends on what was paid. */
+function invalidateBills(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
+  for (const key of ['payments', 'tables', 'tableGroup', 'groupBillSummary', 'payableItems']) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
+}
 
 export const useCreateOrder = () => {
   const queryClient = useQueryClient();
@@ -150,12 +179,15 @@ export const useUpdateOrder = () => {
         return queueUpdateOrder(resolvedId, body as Record<string, unknown>, extras, branchId, queryClient) as unknown as Order;
       }
     },
-    onSuccess: (order) => {
+    onSuccess: async (order) => {
+      await writeSavedOrder(queryClient, order);
       // Invalidate all order queries (including filtered ones)
       queryClient.invalidateQueries({ 
         queryKey: ['orders'],
         refetchType: 'all' 
       });
+      queryClient.invalidateQueries({ queryKey: ['payableItems'] });
+      queryClient.invalidateQueries({ queryKey: ['groupBillSummary'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
       if (!(order as { isOffline?: boolean })?.isOffline) {
         toast.success(i18n.t('pos:orderUpdated'));
@@ -179,7 +211,8 @@ export const useFireHeldItems = () => {
       const response = await api.post(`/orders/${id}/fire`, course ? { course } : {});
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: async (order) => {
+      await writeSavedOrder(queryClient, order);
       queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
       toast.success(i18n.t('pos:hold.fired'));
     },
@@ -303,14 +336,16 @@ export const useCreatePayment = () => {
         return queueCreatePayment(resolvedId, body, branchId, queryClient) as unknown as Payment;
       }
     },
-    onSuccess: (payment) => {
-      // Invalidate all order queries (including filtered ones)
-      queryClient.invalidateQueries({
-        queryKey: ['orders'],
-        refetchType: 'all'
-      });
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+    onSuccess: (payment, variables) => {
+      if ((payment as { isOffline?: boolean })?.isOffline) {
+        // The lists can not be refetched now; a bill paid in full has to
+        // leave the screen all the same.
+        const paidId = useOutboxStore.getState().resolve(variables.orderId);
+        queryClient.setQueriesData<unknown>({ queryKey: ['orders'] }, (old: unknown) =>
+          Array.isArray(old) ? (old as Order[]).filter((o) => o?.id !== paidId) : old,
+        );
+      }
+      invalidateBills(queryClient);
       // Invalidate customer queries since payment may link to customer
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['customer'] });
@@ -348,10 +383,7 @@ export const useSplitBill = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
-      queryClient.invalidateQueries({ queryKey: ['tableGroup'] });
+      invalidateBills(queryClient);
       toast.success(i18n.t('pos:billSplit.splitSuccess'));
     },
     onError: (error: any) => {
@@ -372,6 +404,55 @@ export const useGroupBillSummary = (groupId: string | null) => {
   });
 };
 
+/** Close a bill that has nothing left to pay (all ikram, or fully discounted). */
+export const useCloseOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (orderId: string): Promise<{ orderFullyPaid: boolean }> => {
+      const response = await api.post(`/orders/${orderId}/payments/close`);
+      return response.data;
+    },
+    onSuccess: () => {
+      invalidateBills(queryClient);
+      toast.success(i18n.t('pos:bills.closed'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('pos:bills.closeFailed')));
+    },
+  });
+};
+
+/** Take one payment back (manager). */
+export const useRefundPayment = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      paymentId,
+      ...body
+    }: {
+      orderId: string;
+      paymentId: string;
+      reason?: string;
+      reopen: boolean;
+    }): Promise<{ order: { id: string; status: string } }> => {
+      const response = await api.post(`/orders/${orderId}/payments/${paymentId}/refund`, body);
+      return response.data;
+    },
+    onSuccess: () => {
+      invalidateBills(queryClient);
+      queryClient.invalidateQueries({ queryKey: ['customers'] });
+      queryClient.invalidateQueries({ queryKey: ['customer'] });
+      toast.success(i18n.t('pos:refund.done'));
+    },
+    onError: (error: any) => {
+      toast.error(getApiErrorMessage(error, i18n.t('pos:refund.failed')));
+    },
+  });
+};
+
 // ========================================
 // PROGRESSIVE ("DUTCH-STYLE") PAYMENTS
 // ========================================
@@ -385,7 +466,29 @@ export const usePayableItems = (orderId: string | null) => {
       return response.data;
     },
     enabled: !!orderId,
+    staleTime: 0,
     // Real-time invalidation comes from usePosSocket on order:updated.
+  });
+};
+
+/** What is still owed on each of several bills (hesap bölme). */
+export const usePayableBills = (orderIds: string[], enabled: boolean) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQueries({
+    queries: orderIds.map((orderId) => ({
+      queryKey: ['payableItems', orderId, branchId],
+      queryFn: async (): Promise<PayableItemsSummary> => {
+        const response = await api.get(`/orders/${orderId}/payments/payable-items`);
+        return response.data;
+      },
+      enabled,
+      staleTime: 0,
+    })),
+    combine: (results) => ({
+      bills: results.map((q) => q.data).filter((d): d is PayableItemsSummary => !!d),
+      isReady: results.every((q) => !!q.data),
+      isFetching: results.some((q) => q.isFetching),
+    }),
   });
 };
 
@@ -409,15 +512,8 @@ export const usePayByItems = () => {
       );
       return response.data;
     },
-    onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['orders'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['payments'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
-      queryClient.invalidateQueries({ queryKey: ['tableGroup'] });
-      queryClient.invalidateQueries({ queryKey: ['groupBillSummary'] });
-      queryClient.invalidateQueries({
-        queryKey: ['payableItems', variables.orderId],
-      });
+    onSuccess: () => {
+      invalidateBills(queryClient);
       toast.success(i18n.t('pos:progressive.paymentRecorded'));
     },
     onError: (error: any) => {

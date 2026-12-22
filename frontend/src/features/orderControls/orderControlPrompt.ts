@@ -3,7 +3,7 @@ import { create } from 'zustand';
 /**
  * Server contract (backend order-controls module): a money-reducing order
  * action (indirim, iptal, ikram, kalem silme) answers 400/403 with
- * `code: ORDER_CONTROL_REQUIRED` when it needs a reason and/or a manager's
+ * `errorCode: ORDER_CONTROL_REQUIRED` when it needs a reason and/or a manager's
  * approval PIN. The api interceptor asks the operator through this store and
  * retries the same request with the answers in two headers, so no call site
  * has to know about the control.
@@ -48,11 +48,25 @@ export const useOrderControlPrompt = create<State>((set, get) => ({
   },
 }));
 
-/** True when an axios error is a control challenge the operator can answer. */
-export function isOrderControlChallenge(data: unknown): data is OrderControlChallenge & {
-  code: string;
-  locked?: boolean;
-} {
-  const d = data as { code?: string; locked?: boolean } | undefined;
-  return !!d && d.code === ORDER_CONTROL_CODE && !d.locked;
+/**
+ * What the operator has to fill in, read from an API error body; null when
+ * the error is something else, or when PIN entry is locked for now.
+ */
+export function readOrderControlChallenge(data: unknown): OrderControlChallenge | null {
+  const d = data as
+    | {
+        errorCode?: string;
+        message?: string;
+        actionable?: { control?: OrderControlChallenge & { locked?: boolean } };
+      }
+    | undefined;
+  const control = d?.actionable?.control;
+  if (d?.errorCode !== ORDER_CONTROL_CODE || !control || control.locked) return null;
+  return {
+    needReason: !!control.needReason,
+    needApproval: !!control.needApproval,
+    wrongPin: !!control.wrongPin,
+    actions: control.actions,
+    message: d.message,
+  };
 }

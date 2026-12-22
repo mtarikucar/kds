@@ -224,7 +224,8 @@
       "CANCEL": "Cancel",
       "ITEM_VOID": "Item void",
       "COMP": "Comp",
-      "ORDER_DELETE": "Order delete"
+      "ORDER_DELETE": "Order delete",
+      "REFUND": "Refund"
     }
   }
 }

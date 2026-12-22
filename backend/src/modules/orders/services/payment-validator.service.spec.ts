@@ -35,7 +35,7 @@ describe("PaymentValidator", () => {
           status: OrderStatus.PAID,
           requiresApproval: false,
         }),
-      ).toThrow("Order is already paid");
+      ).toThrow("Bu adisyon zaten ödenmiş.");
     });
 
     it("rejects a CANCELLED order with the exact message", () => {
@@ -44,7 +44,7 @@ describe("PaymentValidator", () => {
           status: OrderStatus.CANCELLED,
           requiresApproval: false,
         }),
-      ).toThrow("Cannot pay for a cancelled order");
+      ).toThrow("İptal edilmiş adisyondan ödeme alınamaz.");
     });
 
     it("rejects requiresApproval + PENDING_APPROVAL", () => {
@@ -53,7 +53,7 @@ describe("PaymentValidator", () => {
           status: OrderStatus.PENDING_APPROVAL,
           requiresApproval: true,
         }),
-      ).toThrow("Order requires approval before payment");
+      ).toThrow("Sipariş onay bekliyor");
     });
 
     it("does NOT block PENDING_APPROVAL when requiresApproval is false", () => {
@@ -82,7 +82,7 @@ describe("PaymentValidator", () => {
           status: OrderStatus.PAID,
           requiresApproval: true,
         }),
-      ).toThrow("Order is already paid");
+      ).toThrow("Bu adisyon zaten ödenmiş.");
     });
 
     // Marketplace/delivery-platform orders are settled BY the platform —
@@ -98,7 +98,7 @@ describe("PaymentValidator", () => {
           requiresApproval: false,
           source: "YEMEKSEPETI",
         }),
-      ).toThrow("settled by the platform");
+      ).toThrow("ödemesini platform alır");
     });
 
     it("throws BadRequestException (type) for a marketplace order", () => {
@@ -149,7 +149,7 @@ describe("PaymentValidator", () => {
         v.validateSplitTotal(order("100.00"), {
           payments: [{ amount: 60 }, { amount: 41 }],
         }),
-      ).toThrow("Split total (101.00) exceeds remaining amount (100.00)");
+      ).toThrow("Bölünen toplam (101.00) kalan tutardan (100.00) fazla.");
     });
 
     it("rejects a total that is BELOW remaining beyond tolerance", () => {
@@ -157,7 +157,7 @@ describe("PaymentValidator", () => {
         v.validateSplitTotal(order("100.00"), {
           payments: [{ amount: 50 }, { amount: 49 }],
         }),
-      ).toThrow("Split total (99.00) is below remaining amount (100.00)");
+      ).toThrow("Bölünen toplam (99.00) kalan tutardan (100.00) az.");
     });
 
     it("accepts the +0.01 tolerance edge", () => {
@@ -203,7 +203,7 @@ describe("PaymentValidator", () => {
     it("rejects an entry that does not belong to the order", () => {
       expect(() =>
         v.resolveItemsById(items, [{ orderItemId: "ghost" }]),
-      ).toThrow("OrderItem ghost does not belong to this order");
+      ).toThrow("Seçilen ürün bu adisyonda yok");
     });
 
     it("rejects a duplicate orderItemId in the same request", () => {
@@ -212,7 +212,7 @@ describe("PaymentValidator", () => {
           { orderItemId: "i1" },
           { orderItemId: "i1" },
         ]),
-      ).toThrow("Duplicate orderItemId i1 in items list");
+      ).toThrow("Aynı satır iki kez gönderildi");
     });
 
     it("checks membership BEFORE the duplicate guard", () => {
@@ -222,7 +222,7 @@ describe("PaymentValidator", () => {
           { orderItemId: "ghost" },
           { orderItemId: "ghost" },
         ]),
-      ).toThrow("does not belong to this order");
+      ).toThrow("Seçilen ürün bu adisyonda yok");
     });
 
     it("exposes the shared ±0.01 tolerance constant", () => {

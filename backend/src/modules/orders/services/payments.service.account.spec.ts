@@ -90,7 +90,7 @@ describe("PaymentsService — cari hesap (ACCOUNT)", () => {
         { amount: 150, method: PaymentMethod.ACCOUNT } as any,
         TENANT_ID,
       ),
-    ).rejects.toThrow(/customer must be selected/i);
+    ).rejects.toThrow(/müşteri seçin/);
     expect(prisma.payment.create).not.toHaveBeenCalled();
   });
 

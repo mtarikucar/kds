@@ -316,7 +316,9 @@
     "splitSuccess": "Bill split and payments recorded",
     "splitFailed": "Failed to split bill",
     "amountMismatch": "Split amounts must equal the total",
-    "collectAll": "Collect All Payments"
+    "collectAll": "Collect All Payments",
+    "unfinished_one": "The payment for {{count}} bill is not recorded yet. Try again to take the rest.",
+    "unfinished_other": "The payments for {{count}} bills are not recorded yet. Try again to take the rest."
   },
   "progressive": {
     "title": "Pay by Customer",
@@ -347,7 +349,9 @@
       "CARD": "Card",
       "DIGITAL": "Digital",
       "ROOM": "Room charge"
-    }
+    },
+    "reserved_one": "{{count}} unit is being paid on a phone right now",
+    "reserved_other": "{{count}} units are being paid on a phone right now"
   },
   "transfer": {
     "title": "Transfer Table Orders",
@@ -521,5 +525,41 @@
     "total": "Line total",
     "cancel": "Cancel",
     "add": "Add to order"
+  },
+  "bills": {
+    "onTable": "Open bills on this table",
+    "new": "New bill",
+    "close": "Close bill",
+    "closed": "Bill closed",
+    "closeFailed": "The bill could not be closed",
+    "cancel": "Cancel bill",
+    "revert": "Undo changes",
+    "discardConfirm": "There are unsaved items. Continue without saving?",
+    "closedElsewhere": "This bill was closed or moved on another device. The unsaved changes were not added.",
+    "emptyUseCancel": "No items are left on the bill. To remove it, undo the changes and press \"Cancel bill\".",
+    "needsConnection": "This needs an internet connection.",
+    "partPaid": "Payment taken. Still owed: {{amount}}",
+    "count_one": "{{count}} bill",
+    "count_other": "{{count}} bills"
+  },
+  "refund": {
+    "open": "Payments and refunds",
+    "title": "Payments and refunds",
+    "take": "Refund",
+    "asking": "The {{amount}} payment ({{method}}) on bill {{orderNumber}} will be refunded.",
+    "cardNote": "Money taken by card does not go back by itself. Also make the refund on the card terminal or in the payment provider's panel.",
+    "reason": "Reason for the refund",
+    "after": "What happens to the bill afterwards?",
+    "reopen": "Open it again, payment will be taken again",
+    "cancelBill": "Cancel it, the guest will not pay",
+    "confirm": "Record refund",
+    "done": "Payment refunded",
+    "failed": "The refund failed",
+    "none": "There is no payment to refund",
+    "closed": "Closed",
+    "stillOpen": "Open"
+  },
+  "kitchen": {
+    "printFailed": "The kitchen ticket did not print. Print it again from the order."
   }
 }

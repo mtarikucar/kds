@@ -224,7 +224,8 @@
       "CANCEL": "İptal",
       "ITEM_VOID": "Kalem silme",
       "COMP": "İkram",
-      "ORDER_DELETE": "Sipariş silme"
+      "ORDER_DELETE": "Sipariş silme",
+      "REFUND": "İade"
     }
   }
 }

@@ -11,9 +11,9 @@ import {
   Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { CreateOrderDto } from "../dto/create-order.dto";
+import { CreateOrderDto, CreateOrderItemDto } from "../dto/create-order.dto";
 import { UpdateOrderDto } from "../dto/update-order.dto";
 import { UpdateOrderStatusDto } from "../dto/update-order-status.dto";
 import {
@@ -47,6 +47,12 @@ import {
   ComboCatalog,
   ComboValidationError,
 } from "./combo-pricing";
+import { PAID_UNITS_MESSAGE, planOrderItems } from "./order-item-plan";
+import type {
+  OrderItemPlan,
+  RequestedLine,
+  StoredLine,
+} from "./order-item-plan";
 import { ReservationStatus } from "../../reservations/constants/reservation-status.enum";
 import { OutboxService } from "../../outbox/outbox.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
@@ -193,8 +199,7 @@ export class OrdersService {
     });
     if (conflicts) {
       throw new ConflictException(
-        "A customer is currently paying for this order via PayTR. " +
-          "Wait until their payment finalizes (or expires) before modifying.",
+        "Bir misafir şu an telefonundan ödeme yapıyor. Ödeme bitince (en fazla 15 dakika) tekrar deneyin.",
       );
     }
   }
@@ -251,7 +256,7 @@ export class OrdersService {
       `Failed to allocate order number after ${maxAttempts} tries: ${lastErr}`,
     );
     throw new BadRequestException(
-      "Could not allocate an order number — please retry",
+      "Adisyon numarası alınamadı. Lütfen tekrar deneyin.",
     );
   }
 
@@ -264,14 +269,45 @@ export class OrdersService {
       createOrderDto.type === OrderType.DELIVERY &&
       !createOrderDto.deliveryAddress?.trim()
     ) {
-      throw new BadRequestException("A delivery order needs an address");
+      throw new BadRequestException("Paket siparişi için adres gerekli.");
     }
-    const created = await this.createInner(scope, createOrderDto, ctl);
+    const replayed = await this.findByIdempotencyKey(
+      scope,
+      createOrderDto.idempotencyKey,
+    );
+    if (replayed) return replayed;
+    let created: Awaited<ReturnType<typeof this.createInner>>;
+    try {
+      created = await this.createInner(scope, createOrderDto, ctl);
+    } catch (err) {
+      // Double tap: both requests passed the lookup above and the unique
+      // index let only the first one in. The second gets that same order.
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        const winner = await this.findByIdempotencyKey(
+          scope,
+          createOrderDto.idempotencyKey,
+        );
+        if (winner) return winner;
+      }
+      throw err;
+    }
     // Outbox emit happens AFTER the transaction commits so consumers don't
     // see an order that later rolled back. Best-effort: a failed emit logs
     // a warning but never undoes a committed order.
     this.emitOrderEvent("order.created.v1", created);
     return created;
+  }
+
+  /** The order a client already created with this key in this branch. */
+  private async findByIdempotencyKey(scope: BranchScope, key?: string) {
+    if (!key) return null;
+    return this.prisma.order.findFirst({
+      where: { ...branchScope(scope), idempotencyKey: key },
+      include: ORDER_DETAIL_INCLUDE,
+    });
   }
 
   /**
@@ -315,6 +351,70 @@ export class OrdersService {
       );
       return null;
     }
+  }
+
+  /**
+   * Fill in the slot of every selection. A re-opened cart sends the stored
+   * components without a slot, once per stored unit: a slot item that serves
+   * two (or a line of three combos) appears that many times, so those repeats
+   * are folded back into single choices.
+   */
+  static normalizeComboSelections(
+    catalog: Pick<ComboCatalog, "groups">,
+    selections:
+      | Array<{ groupId: string; componentProductId: string }>
+      | undefined,
+    comboQuantity: number,
+  ): Array<{ groupId: string; componentProductId: string }> | undefined {
+    if (!selections) return undefined;
+    if (selections.some((s) => s.groupId)) {
+      return selections.map((sel) =>
+        sel.groupId
+          ? sel
+          : {
+              ...sel,
+              groupId:
+                catalog.groups.find((g) =>
+                  g.items.some(
+                    (it) => it.componentProductId === sel.componentProductId,
+                  ),
+                )?.id ?? "",
+            },
+      );
+    }
+    const counts = new Map<string, number>();
+    for (const s of selections) {
+      counts.set(
+        s.componentProductId,
+        (counts.get(s.componentProductId) ?? 0) + 1,
+      );
+    }
+    const fold = (combos: number) => {
+      const out: Array<{ groupId: string; componentProductId: string }> = [];
+      for (const [componentProductId, n] of counts) {
+        const group = catalog.groups.find((g) =>
+          g.items.some((it) => it.componentProductId === componentProductId),
+        );
+        const perChoice =
+          group?.items.find(
+            (it) => it.componentProductId === componentProductId,
+          )?.quantity ?? 1;
+        const times = Math.max(1, Math.round(n / (perChoice * combos)));
+        for (let i = 0; i < times; i++) {
+          out.push({ groupId: group?.id ?? "", componentProductId });
+        }
+      }
+      return out;
+    };
+    const fits = (sel: Array<{ groupId: string }>) =>
+      catalog.groups.every((g) => {
+        const n = sel.filter((s) => s.groupId === g.id).length;
+        return n >= g.minSelect && n <= g.maxSelect;
+      });
+    const once = fold(1);
+    if (fits(once) || comboQuantity === 1) return once;
+    const perCombo = fold(comboQuantity);
+    return fits(perCombo) ? perCombo : once;
   }
 
   /**
@@ -403,18 +503,11 @@ export class OrdersService {
       // absent" into "explicit empty"). Absent → combo defaults; a present
       // array (even empty/partial) is explicit — omitted groups add nothing,
       // required groups still validate.
-      const normalizedSelections = item.comboSelections?.map((sel) => {
-        if (sel.groupId) return sel;
-        const g = catalog.groups.find((gr) =>
-          gr.items.some(
-            (it) => it.componentProductId === sel.componentProductId,
-          ),
-        );
-        return {
-          groupId: g?.id ?? "",
-          componentProductId: sel.componentProductId,
-        };
-      });
+      const normalizedSelections = OrdersService.normalizeComboSelections(
+        catalog,
+        item.comboSelections,
+        item.quantity,
+      );
 
       let exploded;
       try {
@@ -490,12 +583,12 @@ export class OrdersService {
       where: { id, ...branchScope(scope) },
       select: { id: true, status: true },
     });
-    if (!order) throw new NotFoundException("Order not found");
+    if (!order) throw new NotFoundException("Adisyon bulunamadı.");
     if (
       order.status === OrderStatus.PAID ||
       order.status === OrderStatus.CANCELLED
     ) {
-      throw new BadRequestException("Order is closed");
+      throw new BadRequestException("Adisyon kapanmış.");
     }
 
     const firedAt = new Date();
@@ -508,7 +601,9 @@ export class OrdersService {
         select: { id: true },
       });
       if (held.length === 0) {
-        throw new BadRequestException("No held items to fire");
+        throw new BadRequestException(
+          "Mutfağa gönderilecek bekleyen ürün yok.",
+        );
       }
       const ids = held.map((h) => h.id);
       await tx.orderItem.updateMany({
@@ -527,10 +622,19 @@ export class OrdersService {
       const reloaded = await tx.order.findUniqueOrThrow({
         where: { id },
         include: {
+          // The POS shows this answer as is, so it needs what was paid too.
+          payments: true,
           orderItems: {
+            orderBy: ORDER_DETAIL_INCLUDE.orderItems.orderBy,
             include: {
               product: {
-                select: { id: true, name: true, price: true, image: true },
+                select: {
+                  id: true,
+                  name: true,
+                  price: true,
+                  image: true,
+                  categoryId: true,
+                },
               },
               modifiers: { include: { modifier: true } },
             },
@@ -567,6 +671,223 @@ export class OrdersService {
     return fired;
   }
 
+  /**
+   * Validate requested lines against the catalog (tenant, availability,
+   * option rules) and price them from the database: branch price, happy hour,
+   * weight, options, ikram and combos. Used for a new order and for the lines
+   * an edit adds to an open one.
+   */
+  private async priceNewLines(
+    tenantId: string,
+    branchId: string,
+    items: CreateOrderItemDto[],
+  ) {
+    // Validate all products exist and belong to tenant.
+    // Eager-load the modifier groups (active) → available modifiers so the
+    // staff POS path enforces the SAME ModifierGroup required/min/max rules
+    // the customer QR path enforces (see validateModifierSelections below).
+    // The same product may be on several lines (different options, ikram,
+    // weight), so compare against the distinct ids.
+    const productIds = [...new Set(items.map((item) => item.productId))];
+    const products = await this.prisma.product.findMany({
+      where: {
+        id: { in: productIds },
+        tenantId,
+      },
+      include: {
+        modifierGroups: {
+          include: {
+            group: {
+              include: {
+                modifiers: {
+                  where: { isAvailable: true },
+                  select: { id: true },
+                },
+              },
+            },
+          },
+        },
+        // Combo slots + their selectable components (spec §5). Only
+        // populated for COMBO products; a STANDARD product carries none.
+        comboGroups: {
+          orderBy: { displayOrder: "asc" },
+          include: {
+            items: {
+              orderBy: { displayOrder: "asc" },
+              include: {
+                componentProduct: {
+                  select: {
+                    id: true,
+                    name: true,
+                    price: true,
+                    taxRate: true,
+                    isAvailable: true,
+                    campaignPrice: true,
+                    campaignStartAt: true,
+                    campaignEndAt: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (products.length !== productIds.length) {
+      throw new BadRequestException(
+        "Adisyondaki bir ürün artık menüde yok. Ekranı yenileyin.",
+      );
+    }
+
+    // Check product availability
+    const unavailableProducts = products.filter((p) => !p.isAvailable);
+    if (unavailableProducts.length > 0) {
+      throw new BadRequestException(
+        `Şu an satışta olmayan ürün var: ${unavailableProducts.map((p) => p.name).join(", ")}`,
+      );
+    }
+
+    // Validate modifiers if present
+    const allModifierIds = items.flatMap((item) =>
+      (item.modifiers || []).map((m) => m.modifierId),
+    );
+
+    const modifiers =
+      allModifierIds.length > 0
+        ? await this.prisma.modifier.findMany({
+            where: {
+              id: { in: allModifierIds },
+              tenantId,
+              isAvailable: true,
+            },
+            select: {
+              id: true,
+              name: true,
+              priceAdjustment: true,
+              groupId: true,
+            },
+          })
+        : [];
+
+    const modifierMap = new Map(modifiers.map((m) => [m.id, m]));
+
+    // Validate all modifiers exist
+    for (const modifierId of allModifierIds) {
+      if (!modifierMap.has(modifierId)) {
+        throw new BadRequestException(
+          "Seçilen ek seçeneklerden biri artık yok ya da satışta değil. Ürünü yeniden ekleyin.",
+        );
+      }
+    }
+
+    // Validate each modifier is allowed on the product the client attached
+    // it to. Without this check, a malicious client could attach a $100
+    // "add caviar" modifier (defined for a steak) to a $2 drink, since the
+    // modifier exists somewhere in the tenant and passes isAvailable. The
+    // ProductModifierGroup junction is the source of truth for "which
+    // groups apply to which product"; cross-reference each modifier's
+    // groupId against that mapping.
+    if (allModifierIds.length > 0) {
+      const productGroupLinks = await this.prisma.productModifierGroup.findMany(
+        {
+          where: { productId: { in: productIds } },
+          select: { productId: true, groupId: true },
+        },
+      );
+      // Map productId → Set<groupId> for O(1) lookup per modifier.
+      const allowedGroupsByProduct = new Map<string, Set<string>>();
+      for (const link of productGroupLinks) {
+        const s =
+          allowedGroupsByProduct.get(link.productId) ?? new Set<string>();
+        s.add(link.groupId);
+        allowedGroupsByProduct.set(link.productId, s);
+      }
+      for (const item of items) {
+        const allowed =
+          allowedGroupsByProduct.get(item.productId) ?? new Set<string>();
+        for (const m of item.modifiers ?? []) {
+          const modifier = modifierMap.get(m.modifierId);
+          if (!modifier) continue; // already caught above
+          if (!allowed.has(modifier.groupId)) {
+            throw new BadRequestException(
+              `"${modifier.name}" bu ürüne eklenemez.`,
+            );
+          }
+        }
+      }
+    }
+
+    // M7 — enforce ModifierGroup required / minSelections / maxSelections
+    // on the staff POS path, mirroring the customer QR path
+    // (customer-orders.service.validateAndCalculateItems). Without this a
+    // waiter could ring a steak with no cooking-temperature (required group
+    // skipped) or stack a "max 2 sauces" group past its limit — producing
+    // ambiguous kitchen tickets / unlimited free extras. Pure shared helper
+    // over the eager-loaded product.modifierGroups → group → modifiers{id}.
+    for (const item of items) {
+      const product = products.find((p) => p.id === item.productId);
+      if (!product) continue; // already caught above
+      validateModifierSelections(
+        product,
+        (item.modifiers ?? []).map((m) => m.modifierId),
+      );
+    }
+
+    // Build product price map from DB (never trust client-supplied prices).
+    // Branch prices + happy hours fold into the campaign fields here so
+    // the shared pricing math below charges what the menu shows.
+    const pricedProducts = this.priceRules
+      ? await this.priceRules.apply(tenantId, branchId, products)
+      : products;
+    const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
+
+    // Calculate totals with tax. STANDARD items go through the pure
+    // OrderPricingCalculator (verbatim math, now campaign-aware). COMBO
+    // items explode into a 0₺ parent + qty-1 children carrying the money
+    // (spec §2/§4) — priced by buildComboOrderItems below. Children are
+    // written in a second, atomic step (they need orderId).
+    const now = new Date();
+    const standardDtoItems = items.filter(
+      (i) => productMap.get(i.productId)?.productType !== "COMBO",
+    );
+    const comboDtoItems = items.filter(
+      (i) => productMap.get(i.productId)?.productType === "COMBO",
+    );
+    if (comboDtoItems.some((i: any) => i.complimentary)) {
+      throw new BadRequestException(
+        "Kombo ürünler ikram edilemez; kombonun içindeki ürünleri ayrı ayrı ikram edin.",
+      );
+    }
+    const standard = this.pricingCalculator.priceItems(
+      standardDtoItems,
+      productMap,
+      modifierMap,
+      this.taxCalculationService,
+      now,
+    );
+    const combo = this.buildComboOrderItems(
+      comboDtoItems,
+      productMap as any,
+      now,
+    );
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
+    const totalTaxAmount = round2(
+      standard.totalTaxAmount + combo.totalTaxAmount,
+    );
+    // One millisecond apart, so a bill always lists its lines in this order.
+    const base = Date.now();
+    const stamped = (rows: any[], offset: number): any[] =>
+      rows.map((r, i) => ({ ...r, createdAt: new Date(base + offset + i) }));
+    return {
+      orderItems: stamped([...standard.orderItems, ...combo.parents], 0),
+      comboChildren: stamped(combo.children, 500),
+      itemsTotal,
+      totalTaxAmount,
+    };
+  }
+
   private async createInner(
     scope: BranchScope,
     createOrderDto: CreateOrderDto,
@@ -594,57 +915,6 @@ export class OrdersService {
           itemCount: createOrderDto.items.length,
         });
 
-        // Idempotency fast-path: if the client supplied a key and we've
-        // already recorded an order for this (tenantId, branchId, key),
-        // return the existing row instead of creating a duplicate.
-        //
-        // v3.0.1 audit fix — branchId is now part of the idempotency
-        // address. Pre-fix the lookup AND the DB partial unique were
-        // (tenantId, idempotencyKey) only; a POS terminal in branch B2
-        // retrying with idempotencyKey=k could collide with a different
-        // order created in branch B1 by another tablet using the same
-        // key (UUIDv4 client-side, very low odds but non-zero, and any
-        // chain that templates keys deterministically would hit it).
-        // The DB migration also widens the partial unique to
-        // (tenantId, branchId, idempotencyKey).
-        if (createOrderDto.idempotencyKey) {
-          const existing = await this.prisma.order.findFirst({
-            where: {
-              ...branchScope(scope),
-              idempotencyKey: createOrderDto.idempotencyKey,
-            },
-            include: {
-              orderItems: {
-                include: {
-                  product: {
-                    select: { id: true, name: true, price: true, image: true },
-                  },
-                  modifiers: {
-                    include: {
-                      modifier: {
-                        select: { id: true, name: true, priceAdjustment: true },
-                      },
-                    },
-                  },
-                },
-              },
-              table: { select: { id: true, number: true, section: true } },
-              user: { select: { id: true, firstName: true, lastName: true } },
-            },
-          });
-          if (existing) {
-            addBreadcrumb(
-              "Idempotency hit — returning existing order",
-              "order",
-              {
-                orderId: existing.id,
-                orderNumber: existing.orderNumber,
-              },
-            );
-            return existing;
-          }
-        }
-
         // Validate table if provided
         let tableBranchId: string | null = null;
         if (createOrderDto.tableId) {
@@ -657,9 +927,7 @@ export class OrdersService {
           });
 
           if (!table) {
-            throw new BadRequestException(
-              "Invalid table or table does not belong to your tenant",
-            );
+            throw new BadRequestException("Masa bulunamadı.");
           }
 
           // v3.0.1 audit fix (round 2) — explicit cross-branch table
@@ -676,8 +944,7 @@ export class OrdersService {
           // diverge — see the round-2 audit note on P2002→500.
           if (table.branchId && table.branchId !== scope.branchId) {
             throw new ForbiddenException(
-              "Table belongs to a different branch than the request scope. " +
-                "Switch to that branch (X-Branch-Id) and retry.",
+              "Bu masa başka bir şubeye ait. Önce o şubeye geçin.",
             );
           }
 
@@ -692,214 +959,25 @@ export class OrdersService {
           // Without this check a waiter could open an order on a table
           // that a customer reserved weeks ago; later when they arrive,
           // the reservation seat-flow would overwrite the order's table
-          // and orphan the items. SEATED reservations also block —
-          // those mean the rezervationist already physically seated the
-          // guest, walk-in on the same table is nonsense.
+          // and orphan the items. A SEATED reservation does not block: the
+          // guest is at the table and this order is theirs.
           await this.assertNoReservationOverlap(
             tenantId,
             createOrderDto.tableId,
           );
         }
 
-        // Validate all products exist and belong to tenant.
-        // Eager-load the modifier groups (active) → available modifiers so the
-        // staff POS path enforces the SAME ModifierGroup required/min/max rules
-        // the customer QR path enforces (see validateModifierSelections below).
-        const productIds = createOrderDto.items.map((item) => item.productId);
-        const products = await this.prisma.product.findMany({
-          where: {
-            id: { in: productIds },
-            tenantId,
-          },
-          include: {
-            modifierGroups: {
-              include: {
-                group: {
-                  include: {
-                    modifiers: {
-                      where: { isAvailable: true },
-                      select: { id: true },
-                    },
-                  },
-                },
-              },
-            },
-            // Combo slots + their selectable components (spec §5). Only
-            // populated for COMBO products; a STANDARD product carries none.
-            comboGroups: {
-              orderBy: { displayOrder: "asc" },
-              include: {
-                items: {
-                  orderBy: { displayOrder: "asc" },
-                  include: {
-                    componentProduct: {
-                      select: {
-                        id: true,
-                        name: true,
-                        price: true,
-                        taxRate: true,
-                        isAvailable: true,
-                        campaignPrice: true,
-                        campaignStartAt: true,
-                        campaignEndAt: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
-
-        if (products.length !== productIds.length) {
-          throw new BadRequestException(
-            "One or more products are invalid or do not belong to your tenant",
-          );
-        }
-
-        // Check product availability
-        const unavailableProducts = products.filter((p) => !p.isAvailable);
-        if (unavailableProducts.length > 0) {
-          throw new BadRequestException(
-            `Products not available: ${unavailableProducts.map((p) => p.name).join(", ")}`,
-          );
-        }
-
-        // Validate modifiers if present
-        const allModifierIds = createOrderDto.items.flatMap((item) =>
-          (item.modifiers || []).map((m) => m.modifierId),
-        );
-
-        const modifiers =
-          allModifierIds.length > 0
-            ? await this.prisma.modifier.findMany({
-                where: {
-                  id: { in: allModifierIds },
-                  tenantId,
-                  isAvailable: true,
-                },
-                select: {
-                  id: true,
-                  name: true,
-                  priceAdjustment: true,
-                  groupId: true,
-                },
-              })
-            : [];
-
-        const modifierMap = new Map(modifiers.map((m) => [m.id, m]));
-
-        // Validate all modifiers exist
-        for (const modifierId of allModifierIds) {
-          if (!modifierMap.has(modifierId)) {
-            throw new BadRequestException(
-              `Modifier ${modifierId} not found or unavailable`,
-            );
-          }
-        }
-
-        // Validate each modifier is allowed on the product the client attached
-        // it to. Without this check, a malicious client could attach a $100
-        // "add caviar" modifier (defined for a steak) to a $2 drink, since the
-        // modifier exists somewhere in the tenant and passes isAvailable. The
-        // ProductModifierGroup junction is the source of truth for "which
-        // groups apply to which product"; cross-reference each modifier's
-        // groupId against that mapping.
-        if (allModifierIds.length > 0) {
-          const productGroupLinks =
-            await this.prisma.productModifierGroup.findMany({
-              where: { productId: { in: productIds } },
-              select: { productId: true, groupId: true },
-            });
-          // Map productId → Set<groupId> for O(1) lookup per modifier.
-          const allowedGroupsByProduct = new Map<string, Set<string>>();
-          for (const link of productGroupLinks) {
-            const s =
-              allowedGroupsByProduct.get(link.productId) ?? new Set<string>();
-            s.add(link.groupId);
-            allowedGroupsByProduct.set(link.productId, s);
-          }
-          for (const item of createOrderDto.items) {
-            const allowed =
-              allowedGroupsByProduct.get(item.productId) ?? new Set<string>();
-            for (const m of item.modifiers ?? []) {
-              const modifier = modifierMap.get(m.modifierId);
-              if (!modifier) continue; // already caught above
-              if (!allowed.has(modifier.groupId)) {
-                throw new BadRequestException(
-                  `Modifier "${modifier.name}" is not allowed on this product`,
-                );
-              }
-            }
-          }
-        }
-
-        // M7 — enforce ModifierGroup required / minSelections / maxSelections
-        // on the staff POS path, mirroring the customer QR path
-        // (customer-orders.service.validateAndCalculateItems). Without this a
-        // waiter could ring a steak with no cooking-temperature (required group
-        // skipped) or stack a "max 2 sauces" group past its limit — producing
-        // ambiguous kitchen tickets / unlimited free extras. Pure shared helper
-        // over the eager-loaded product.modifierGroups → group → modifiers{id}.
-        for (const item of createOrderDto.items) {
-          const product = products.find((p) => p.id === item.productId);
-          if (!product) continue; // already caught above
-          validateModifierSelections(
-            product,
-            (item.modifiers ?? []).map((m) => m.modifierId),
-          );
-        }
-
-        // Build product price map from DB (never trust client-supplied prices).
-        // Branch prices + happy hours fold into the campaign fields here so
-        // the shared pricing math below charges what the menu shows.
-        const pricedProducts = this.priceRules
-          ? await this.priceRules.apply(
-              tenantId,
-              tableBranchId ?? scope.branchId,
-              products,
-            )
-          : products;
-        const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
-
-        // Calculate totals with tax. STANDARD items go through the pure
-        // OrderPricingCalculator (verbatim math, now campaign-aware). COMBO
-        // items explode into a 0₺ parent + qty-1 children carrying the money
-        // (spec §2/§4) — priced by buildComboOrderItems below. Children are
-        // written in a second, atomic step (they need orderId).
-        const now = new Date();
-        const standardDtoItems = createOrderDto.items.filter(
-          (i) => productMap.get(i.productId)?.productType !== "COMBO",
-        );
-        const comboDtoItems = createOrderDto.items.filter(
-          (i) => productMap.get(i.productId)?.productType === "COMBO",
-        );
-        if (comboDtoItems.some((i: any) => i.complimentary)) {
-          throw new BadRequestException(
-            "Kombo ürünler ikram edilemez; kombonun içindeki ürünleri ayrı ayrı ikram edin.",
-          );
-        }
-        const standard = this.pricingCalculator.priceItems(
-          standardDtoItems,
-          productMap,
-          modifierMap,
-          this.taxCalculationService,
-          now,
-        );
-        const combo = this.buildComboOrderItems(
-          comboDtoItems,
-          productMap as any,
-          now,
+        // Validate against the catalog and price from the DB (client prices
+        // are never trusted); shared with update().
+        const priced = await this.priceNewLines(
+          tenantId,
+          tableBranchId ?? scope.branchId,
+          createOrderDto.items,
         );
         // Top-level create rows = standard rows + combo parent rows. Combo
         // children are held back for the atomic second write.
-        const orderItems = [...standard.orderItems, ...combo.parents];
-        const comboChildren = combo.children;
-        const round2 = (n: number) => Math.round(n * 100) / 100;
-        const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
-        const totalTaxAmount = round2(
-          standard.totalTaxAmount + combo.totalTaxAmount,
-        );
+        const { orderItems, comboChildren, itemsTotal, totalTaxAmount } =
+          priced;
 
         // Cap the discount at the order total — discount > total would mint a
         // negative finalAmount and effectively pay the customer. DTO `@Min(0)`
@@ -908,7 +986,7 @@ export class OrdersService {
         const requestedDiscount = createOrderDto.discount || 0;
         if (requestedDiscount > itemsTotal) {
           throw new BadRequestException(
-            `Discount (${requestedDiscount}) cannot exceed order total (${itemsTotal}).`,
+            `İndirim (${requestedDiscount}) ürün toplamından (${itemsTotal}) fazla olamaz.`,
           );
         }
         // Kuver + servis ücreti (dine-in only), folded into the totals.
@@ -946,27 +1024,6 @@ export class OrdersService {
           this.orderControls && createActions.length > 0
             ? await this.orderControls.authorize(scope, createActions, ctl)
             : null;
-
-        // Shared read shape for the created order (both the plain and the
-        // combo-atomic write branches return exactly this).
-        const orderCreateInclude = {
-          orderItems: {
-            include: {
-              product: {
-                select: { id: true, name: true, price: true, image: true },
-              },
-              modifiers: {
-                include: {
-                  modifier: {
-                    select: { id: true, name: true, priceAdjustment: true },
-                  },
-                },
-              },
-            },
-          },
-          table: { select: { id: true, number: true, section: true } },
-          user: { select: { id: true, firstName: true, lastName: true } },
-        } satisfies Prisma.OrderInclude;
 
         // Paket servis: a phone/address delivery order links (or creates)
         // the customer by phone and remembers the address for next time.
@@ -1041,7 +1098,7 @@ export class OrdersService {
             if (comboChildren.length === 0) {
               return this.prisma.order.create({
                 data: createData,
-                include: orderCreateInclude,
+                include: ORDER_DETAIL_INCLUDE,
               });
             }
 
@@ -1062,7 +1119,7 @@ export class OrdersService {
               });
               return tx.order.findUniqueOrThrow({
                 where: { id: order.id },
-                include: orderCreateInclude,
+                include: ORDER_DETAIL_INCLUDE,
               });
             });
           },
@@ -1242,7 +1299,7 @@ export class OrdersService {
     });
 
     if (!order) {
-      throw new NotFoundException(`Order with ID ${id} not found`);
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
 
     return order;
@@ -1267,7 +1324,7 @@ export class OrdersService {
       include: ORDER_DETAIL_INCLUDE,
     });
     if (!order) {
-      throw new NotFoundException(`Order with ID ${id} not found`);
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
     return order;
   }
@@ -1306,6 +1363,7 @@ export class OrdersService {
   private diffForControl(
     order: any,
     updateData: any,
+    newItems: any[] | undefined,
   ): {
     actions: ControlledAction[];
     events: Array<{
@@ -1339,7 +1397,6 @@ export class OrdersService {
       }
     }
 
-    const newItems: any[] | undefined = updateData.orderItems?.create;
     if (newItems) {
       type Agg = { paid: number; comp: number; value: number; name?: string };
       const tally = (rows: any[], useSubtotal: boolean) => {
@@ -1351,7 +1408,14 @@ export class OrdersService {
           if (r.isComplimentary) a.comp += q;
           else {
             a.paid += q;
-            if (useSubtotal) a.value += Number(r.subtotal) || 0;
+            // A combo parent is 0₺; its children carry the money.
+            if (useSubtotal) {
+              a.value +=
+                (Number(r.subtotal) || 0) +
+                (rows ?? [])
+                  .filter((k) => k.parentOrderItemId === r.id && r.id)
+                  .reduce((v, k) => v + (Number(k.subtotal) || 0), 0);
+            }
           }
           a.name = a.name ?? r.product?.name;
           m.set(r.productId, a);
@@ -1423,11 +1487,165 @@ export class OrdersService {
     return { actions, events };
   }
 
+  /**
+   * Edit an open bill. Reads and prices outside the transaction, then writes
+   * under the order's row lock only if nothing moved in between; when another
+   * till or the kitchen was faster it starts over on the fresh bill.
+   */
   async update(
     scope: BranchScope,
     id: string,
     updateOrderDto: UpdateOrderDto,
     ctl: ControlInput = {},
+  ) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const updated = await this.updateOnce(scope, id, updateOrderDto, ctl);
+      if (updated) return updated;
+    }
+    throw new ConflictException(
+      "Adisyon şu anda başka bir cihazdan da değiştiriliyor. Lütfen tekrar deneyin.",
+    );
+  }
+
+  /** Everything an edit's plan depends on, as one comparable string. */
+  private static editFingerprint(
+    order: any,
+    lockedUnits: Map<string, number>,
+  ): string {
+    return JSON.stringify([
+      order.status,
+      String(order.discount),
+      String(order.finalAmount),
+      (order.orderItems ?? [])
+        .map((i: any) =>
+          [
+            i.id,
+            i.quantity,
+            i.status ?? "",
+            i.notes ?? "",
+            !!i.held,
+            i.course ?? "",
+            !!i.isComplimentary,
+          ].join("|"),
+        )
+        .sort(),
+      [...lockedUnits].map(([k, v]) => `${k}:${v}`).sort(),
+    ]);
+  }
+
+  /**
+   * Units of each item that are already paid for, plus the ones a guest is
+   * paying on their phone right now.
+   */
+  private async loadUnitLocks(
+    db: PrismaService | Prisma.TransactionClient,
+    orderId: string,
+    tenantId: string,
+  ): Promise<{
+    paid: Map<string, number>;
+    reserved: Map<string, number>;
+    all: Map<string, number>;
+  }> {
+    const allocations = await db.orderItemPayment.findMany({
+      where: {
+        tenantId,
+        orderItem: { orderId },
+        payment: { status: "COMPLETED" },
+      },
+      select: { orderItemId: true, quantity: true },
+    });
+    const paid = new Map<string, number>();
+    for (const a of allocations) {
+      paid.set(a.orderItemId, (paid.get(a.orderItemId) ?? 0) + a.quantity);
+    }
+    const intents = await db.pendingSelfPayment.findMany({
+      where: { tenantId, status: "PENDING", expiresAt: { gt: new Date() } },
+      select: { itemsByOrder: true },
+    });
+    const reserved = new Map<string, number>();
+    for (const intent of intents) {
+      const buckets = intent.itemsByOrder as unknown as Array<{
+        orderId: string;
+        items?: Array<{ orderItemId: string; quantity: number }>;
+      }>;
+      if (!Array.isArray(buckets)) continue;
+      for (const b of buckets) {
+        if (b?.orderId !== orderId) continue;
+        for (const i of b.items ?? []) {
+          reserved.set(
+            i.orderItemId,
+            (reserved.get(i.orderItemId) ?? 0) + i.quantity,
+          );
+        }
+      }
+    }
+    const all = new Map(paid);
+    for (const [k, v] of reserved) all.set(k, (all.get(k) ?? 0) + v);
+    return { paid, reserved, all };
+  }
+
+  /** How a requested combo line resolves to the components of one combo. */
+  private async comboResolver(tenantId: string, items: RequestedLine[]) {
+    const ids = [...new Set(items.map((i) => i.productId))];
+    const products = await this.prisma.product.findMany({
+      where: { id: { in: ids }, tenantId, productType: "COMBO" },
+      select: {
+        id: true,
+        comboGroups: {
+          select: {
+            id: true,
+            minSelect: true,
+            maxSelect: true,
+            items: {
+              select: {
+                componentProductId: true,
+                quantity: true,
+                isDefault: true,
+              },
+            },
+          },
+        },
+      },
+    });
+    const byId = new Map((products ?? []).map((p) => [p.id, p]));
+    return (line: RequestedLine): string[] | null => {
+      const groups = byId.get(line.productId)?.comboGroups;
+      if (!groups?.length) return null;
+      const chosen = line.comboSelections
+        ? OrdersService.normalizeComboSelections(
+            { groups } as never,
+            line.comboSelections,
+            line.quantity,
+          )!
+        : groups.flatMap((g) =>
+            g.items
+              .filter((i) => i.isDefault)
+              .map((i) => ({
+                groupId: g.id,
+                componentProductId: i.componentProductId,
+              })),
+          );
+      return chosen.flatMap((c) => {
+        const item = groups
+          .find((g) => g.id === c.groupId)
+          ?.items.find((i) => i.componentProductId === c.componentProductId);
+        return Array<string>(item?.quantity ?? 1).fill(c.componentProductId);
+      });
+    };
+  }
+
+  /** Stable row ids per edit, so a retried request is recognised. */
+  private static editRowId(key: string, index: number): string {
+    const h = createHash("sha256").update(`${key}:${index}`).digest("hex");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+  }
+
+  /** One attempt; null when the bill changed while it was being priced. */
+  private async updateOnce(
+    scope: BranchScope,
+    id: string,
+    updateOrderDto: UpdateOrderDto,
+    ctl: ControlInput,
   ) {
     // Check if order exists and belongs to scope
     const order = await this.findOne(scope, id);
@@ -1437,7 +1655,19 @@ export class OrdersService {
       order.status === OrderStatus.PAID ||
       order.status === OrderStatus.CANCELLED
     ) {
-      throw new BadRequestException("Cannot update paid or cancelled orders");
+      throw new BadRequestException(
+        "Ödenmiş ya da iptal edilmiş adisyon değiştirilemez.",
+      );
+    }
+
+    const editKey = updateOrderDto.idempotencyKey;
+    if (
+      editKey &&
+      order.orderItems.some(
+        (i) => i.id === OrdersService.editRowId(`${id}:${editKey}`, 0),
+      )
+    ) {
+      return order; // the same request, sent again after a lost answer
     }
 
     const updateData: any = {
@@ -1451,177 +1681,68 @@ export class OrdersService {
         : {}),
     };
 
-    // Combo children written in the atomic second step of the item rewrite.
-    let comboChildren: any[] = [];
+    const locks = await this.loadUnitLocks(this.prisma, id, scope.tenantId);
+    let plan: OrderItemPlan | null = null;
+    let newRows: any[] = [];
+    let newChildren: any[] = [];
 
-    // If items are provided, update the order items
     if (updateOrderDto.items && updateOrderDto.items.length > 0) {
-      // Validate all products exist and belong to tenant
-      // (Product/Modifier are tenant-scoped catalog rows, not branch-scoped.)
-      // Eager-load modifier groups so update() enforces the SAME
-      // belongs-to-product + required/min/max rules as createInner / the QR
-      // path — previously update() did neither (M7).
-      const productIds = updateOrderDto.items.map((item) => item.productId);
-      const products = await this.prisma.product.findMany({
-        where: {
-          id: { in: productIds },
-          tenantId: scope.tenantId,
-        },
-        include: {
-          modifierGroups: {
-            include: {
-              group: {
-                include: {
-                  modifiers: {
-                    where: { isAvailable: true },
-                    select: { id: true },
-                  },
-                },
-              },
-            },
-          },
-          // Combo slots so update() can re-explode a combo line (POS reopen +
-          // add-items keeps the combo priced correctly instead of rejecting).
-          comboGroups: {
-            orderBy: { displayOrder: "asc" },
-            include: {
-              items: {
-                orderBy: { displayOrder: "asc" },
-                include: {
-                  componentProduct: {
-                    select: {
-                      id: true,
-                      name: true,
-                      price: true,
-                      taxRate: true,
-                      isAvailable: true,
-                      campaignPrice: true,
-                      campaignStartAt: true,
-                      campaignEndAt: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
+      const requested = updateOrderDto.items as RequestedLine[];
+      plan = planOrderItems({
+        stored: order.orderItems as unknown as StoredLine[],
+        requested,
+        lockedUnits: locks.all,
+        baseItems: updateOrderDto.baseItems,
+        resolveCombo: await this.comboResolver(scope.tenantId, requested),
       });
 
-      if (products.length !== productIds.length) {
-        throw new BadRequestException(
-          "One or more products are invalid or do not belong to your tenant",
+      let addedTotal = 0;
+      let addedTax = 0;
+      if (plan.additions.length > 0) {
+        const priced = await this.priceNewLines(
+          scope.tenantId,
+          order.branchId ?? scope.branchId,
+          plan.additions.map(
+            ({ line, quantity }) =>
+              ({ ...line, quantity }) as CreateOrderItemDto,
+          ),
         );
+        const ids = new Map<string, string>();
+        newRows = priced.orderItems.map((row, i) => {
+          const rowId = editKey
+            ? OrdersService.editRowId(`${id}:${editKey}`, i)
+            : randomUUID();
+          if (row.id) ids.set(row.id, rowId);
+          return { ...row, id: rowId };
+        });
+        newChildren = priced.comboChildren.map((c) => ({
+          ...c,
+          parentOrderItemId: ids.get(c.parentOrderItemId),
+        }));
+        addedTotal = priced.itemsTotal;
+        addedTax = priced.totalTaxAmount;
       }
 
-      // Check product availability
-      const unavailableProducts = products.filter((p) => !p.isAvailable);
-      if (unavailableProducts.length > 0) {
-        throw new BadRequestException(
-          `Products not available: ${unavailableProducts.map((p) => p.name).join(", ")}`,
-        );
-      }
-
-      // Fetch modifiers DB-side too — do NOT trust client-sent prices
-      // or IDs. Previously modifiers were silently dropped on update(),
-      // so a customer tweak that removed or reordered modifiers left the
-      // bill wrong.
-      const allModifierIds = updateOrderDto.items.flatMap((item) =>
-        (item.modifiers || []).map((m) => m.modifierId),
-      );
-      const modifiers =
-        allModifierIds.length > 0
-          ? await this.prisma.modifier.findMany({
-              where: {
-                id: { in: allModifierIds },
-                tenantId: scope.tenantId,
-                isAvailable: true,
-              },
-            })
-          : [];
-      const modifierMap = new Map(modifiers.map((m) => [m.id, m]));
-      for (const modifierId of allModifierIds) {
-        if (!modifierMap.has(modifierId)) {
-          throw new BadRequestException(
-            `Modifier ${modifierId} not found or unavailable`,
-          );
-        }
-      }
-
-      // M7 — update() previously skipped the belongs-to-product cross-reference
-      // AND the required/min/max enforcement entirely. Apply the same shared
-      // helper as createInner so a PATCH can't smuggle in a foreign modifier,
-      // skip a required group, or exceed a group's max.
-      for (const item of updateOrderDto.items) {
-        const product = products.find((p) => p.id === item.productId);
-        if (!product) continue; // already caught above
-        validateModifierSelections(
-          product,
-          (item.modifiers ?? []).map((m) => m.modifierId),
-        );
-      }
-
-      // Build product price map from DB (never trust client-supplied prices);
-      // branch price + happy hour applied like on create.
-      const pricedProducts = this.priceRules
-        ? await this.priceRules.apply(
-            scope.tenantId,
-            order.branchId ?? scope.branchId,
-            products,
-          )
-        : products;
-      const productMap = new Map(pricedProducts.map((p) => [p.id, p]));
-
-      // Calculate new totals using server-side prices. STANDARD items go
-      // through the pure calculator (campaign-aware); COMBO items explode into
-      // a 0₺ parent + qty-1 children — same split as createInner so a reopened
-      // combo table can be re-saved (add items) without losing/mis-pricing the
-      // combo. Children are written in the atomic second step below.
-      const now = new Date();
-      const standardDtoItems = updateOrderDto.items.filter(
-        (i) => (productMap.get(i.productId) as any)?.productType !== "COMBO",
-      );
-      const comboDtoItems = updateOrderDto.items.filter(
-        (i) => (productMap.get(i.productId) as any)?.productType === "COMBO",
-      );
-      if (comboDtoItems.some((i: any) => i.complimentary)) {
-        throw new BadRequestException(
-          "Kombo ürünler ikram edilemez; kombonun içindeki ürünleri ayrı ayrı ikram edin.",
-        );
-      }
-      const standard = this.pricingCalculator.priceItems(
-        standardDtoItems,
-        productMap,
-        modifierMap,
-        this.taxCalculationService,
-        now,
-      );
-      const combo = this.buildComboOrderItems(
-        comboDtoItems as any,
-        productMap as any,
-        now,
-      );
-      const orderItems = [...standard.orderItems, ...combo.parents];
-      comboChildren = combo.children;
       const round2 = (n: number) => Math.round(n * 100) / 100;
-      const itemsTotal = round2(standard.totalAmount + combo.totalAmount);
-      const totalTaxAmount = round2(
-        standard.totalTaxAmount + combo.totalTaxAmount,
+      const keptMoney = plan.rows.flatMap((r) => [r, ...r.children]);
+      const itemsTotal = round2(
+        keptMoney.reduce((s, r) => s + r.subtotal, 0) + addedTotal,
       );
-
+      const totalTaxAmount = round2(
+        keptMoney.reduce((s, r) => s + r.taxAmount, 0) + addedTax,
+      );
       const rawDiscount =
         updateOrderDto.discount !== undefined
           ? updateOrderDto.discount
           : Number(order.discount);
-      // The discount is capped at the items total inside
-      // computeOrderCharges — same protection as the create() path.
-      // Shrinking the item set during update could leave a stored discount
-      // > new items total, which would mint a negative finalAmount.
+      // The discount is capped at the items total inside computeOrderCharges:
+      // shrinking the bill could otherwise leave a discount larger than it.
       const guestCount =
         updateOrderDto.guestCount !== undefined
           ? updateOrderDto.guestCount
           : ((order as any).guestCount ?? null);
       const charges = computeOrderCharges({
-        orderType: updateOrderDto.type ?? order.type,
+        orderType: order.type,
         guestCount,
         itemsTotal,
         itemsTax: totalTaxAmount,
@@ -1630,9 +1751,6 @@ export class OrdersService {
         deliveryFee: (order as any).deliveryFee,
       });
 
-      updateData.orderItems = {
-        create: orderItems,
-      };
       updateData.totalAmount = charges.totalAmount;
       updateData.discount = charges.discount;
       updateData.finalAmount = charges.finalAmount;
@@ -1640,6 +1758,18 @@ export class OrdersService {
       updateData.guestCount = guestCount;
       updateData.coverCharge = charges.coverCharge;
       updateData.serviceCharge = charges.serviceCharge;
+
+      // New food on a bill the kitchen had finished: back to the kitchen.
+      const toKitchen =
+        newRows.some((r) => !r.held) || plan.rows.some((r) => r.fired);
+      if (
+        toKitchen &&
+        (order.status === OrderStatus.READY ||
+          order.status === OrderStatus.SERVED)
+      ) {
+        updateData.status = OrderStatus.PREPARING;
+        updateData.preparingAt = new Date();
+      }
     } else if (
       updateOrderDto.discount !== undefined ||
       updateOrderDto.guestCount !== undefined
@@ -1726,147 +1856,60 @@ export class OrdersService {
 
     // İndirim / ikram / kalem silme kontrolü: diff the request against the
     // stored order and ask for a reason / approval before anything is written.
-    const control = this.diffForControl(order, updateData);
+    const control = this.diffForControl(
+      order,
+      updateData,
+      plan
+        ? [
+            ...plan.rows.map((r) => ({
+              ...r,
+              productId: r.source.productId,
+            })),
+            ...newRows,
+          ]
+        : undefined,
+    );
     const updateDecision =
       this.orderControls && control.actions.length > 0
         ? await this.orderControls.authorize(scope, control.actions, ctl)
         : null;
 
-    // Atomic replace of the item set: a crash between the deleteMany
-    // and the nested create previously produced empty orders. Same tx
-    // covers the order.update so a validation failure doesn't leave
-    // the order without its items.
+    const before = OrdersService.editFingerprint(order, locks.all);
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
-      // v2.8.94 — SELECT...FOR UPDATE on the order row before any
-      // other read inside the txn. Pre-fix the ensureNoInFlightSelfPayIntent
-      // check (line 945) and the deleteMany (line 946) had a real but
-      // small race window: a customer-self-pay PayTR intent
-      // concurrently being created would see no order lock to block on
-      // and could land its pendingSelfPayment row between the check and
-      // the items deleteMany — the waiter rewrites the cart, the
-      // customer's PayTR webhook finalizes against orphan item ids,
-      // and the customer reports a phantom charge. The row lock
-      // serializes all concurrent waiters and the self-pay creator
-      // against the same order.
+      // Payments, QR payments and other edits take the same row lock.
       await tx.$queryRaw`
         SELECT id FROM orders WHERE id = ${id} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE
       `;
-      // Re-verify status inside the transaction: a concurrent cancel /
-      // pay between the findOne above and this write could otherwise let
-      // us layer new items onto a PAID/CANCELLED order (corrupting the
-      // audit trail). The terminal statuses are guarded at line 468 but
-      // only against the stale snapshot. Compound scope WHERE also
-      // doubles as defense-in-depth against a regression that drops
-      // the findOne(scope, id) pre-check.
-      const stillEditable = await tx.order.count({
-        where: {
-          id,
-          ...branchScope(scope),
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
+      const current = await tx.order.findFirst({
+        where: { id, ...branchScope(scope) },
+        include: {
+          orderItems: true,
+          payments: {
+            where: { status: "COMPLETED" },
+            select: { amount: true },
+          },
         },
       });
-      if (stillEditable === 0) {
-        throw new BadRequestException("Cannot update paid or cancelled orders");
+      const locksNow = await this.loadUnitLocks(tx, id, scope.tenantId);
+      if (
+        !current ||
+        OrdersService.editFingerprint(current, locksNow.all) !== before
+      ) {
+        return null;
       }
-      // Discount-only updates: both the allocation and self-pay
-      // guards run INSIDE the tx so a webhook landing between the
-      // pre-tx read and the order.update can't slip past. Mirrors
-      // the items-rewrite branch below.
-      if (updateOrderDto.discount !== undefined && !updateData.orderItems) {
-        const allocCount = await tx.orderItemPayment.count({
-          where: { tenantId: scope.tenantId, orderItem: { orderId: id } },
-        });
-        if (allocCount > 0) {
-          throw new ConflictException(
-            "Cannot change the order discount once any per-item payment has been collected. " +
-              "Refund the existing payment(s) first, then re-apply the discount.",
-          );
-        }
-        // A plain (non-per-item) Payment — e.g. a partial cash payment via
-        // create() — writes no OrderItemPayment row, so the allocCount guard
-        // above misses it. Without this, a discount that drops finalAmount
-        // below the amount already collected silently over-charges the
-        // customer (order.finalAmount < Σ COMPLETED payments) with no refund.
-        const paidAgg = await tx.payment.aggregate({
-          where: {
-            orderId: id,
-            tenantId: scope.tenantId,
-            status: "COMPLETED",
-          },
-          _sum: { amount: true },
-        });
-        const alreadyPaid = new Prisma.Decimal(paidAgg._sum.amount ?? 0);
-        const newFinal = new Prisma.Decimal(updateData.finalAmount as any);
-        if (alreadyPaid.gt(0) && newFinal.lt(alreadyPaid)) {
-          throw new ConflictException(
-            "Cannot lower the order total below the amount already paid. " +
-              "Refund the existing payment(s) first, then re-apply the discount.",
-          );
-        }
-        await this.ensureNoInFlightSelfPayIntent(tx, id, scope.tenantId);
-      }
-      if (updateData.orderItems) {
-        // The whole-order rewrite path drops every existing OrderItem
-        // and recreates the requested set. If any of the items being
-        // dropped has an OrderItemPayment row, the FK Restrict would
-        // fire on the deleteMany — and even if the cascade allowed it,
-        // a customer who already paid for their share would lose the
-        // audit trail of what they bought.
-        //
-        // For surgical changes (waiter wants to remove ONE unpaid item
-        // from a table where other customers already paid) use the
-        // dedicated `DELETE /orders/:orderId/items/:itemId` endpoint
-        // which preserves untouched allocations.
-        const paidItemCount = await tx.orderItemPayment.count({
-          where: { tenantId: scope.tenantId, orderItem: { orderId: id } },
-        });
-        if (paidItemCount > 0) {
-          throw new ConflictException(
-            "Cannot rewrite the full item set when partial per-item payments exist. " +
-              "Use DELETE /orders/:orderId/items/:itemId to drop a single unpaid item, " +
-              "or refund the payment(s) first.",
-          );
-        }
-        // Block when a customer is mid-PayTR on this order — the
-        // intent's itemsByOrder JSON snapshot references the
-        // current OrderItem ids; deleteMany would orphan them and
-        // the webhook would fail with "item no longer exists" AFTER
-        // PayTR already charged the card.
-        await this.ensureNoInFlightSelfPayIntent(tx, id, scope.tenantId);
-        await tx.orderItem.deleteMany({ where: { orderId: id } });
-      }
-      const updateInclude = {
-        orderItems: {
-          include: {
-            product: {
-              select: { id: true, name: true, price: true, image: true },
-            },
-          },
-        },
-        table: { select: { id: true, number: true, section: true } },
-        user: { select: { id: true, firstName: true, lastName: true } },
-      } satisfies Prisma.OrderInclude;
 
-      const updated = await tx.order.update({
+      if (updateData.finalAmount !== undefined) {
+        this.assertMoneyEditAllowed(current, updateData, locksNow);
+      }
+      if (plan) await this.writeItemPlan(tx, id, plan, newRows, newChildren);
+
+      return tx.order.update({
         where: { id },
         data: updateData,
-        include: updateInclude,
+        include: ORDER_DETAIL_INCLUDE,
       });
-
-      // Combo children reference the (now-created) parent + the order, so they
-      // are written in the same atomic tx AFTER the parents exist, then the
-      // order is re-read with the full response shape.
-      if (comboChildren.length > 0) {
-        await tx.orderItem.createMany({
-          data: comboChildren.map((c) => ({ ...c, orderId: id })),
-        });
-        return tx.order.findUniqueOrThrow({
-          where: { id },
-          include: updateInclude,
-        });
-      }
-      return updated;
     });
+    if (!updatedOrder) return null;
 
     if (updateDecision && this.orderControls) {
       for (const ev of control.events) {
@@ -1876,6 +1919,24 @@ export class OrdersService {
           orderNumber: order.orderNumber,
         });
       }
+    }
+
+    if (plan) {
+      await this.syncStockAfterEdit(id, scope.tenantId, updatedOrder.branchId);
+      this.sendEditToKitchen(scope.tenantId, updatedOrder, {
+        addedIds: [
+          ...newRows.filter((r) => !r.held).map((r) => r.id as string),
+          ...updatedOrder.orderItems
+            .filter((i) =>
+              newRows.some((r) => !r.held && r.id === i.parentOrderItemId),
+            )
+            .map((i) => i.id),
+          ...plan.rows
+            .filter((r) => r.fired)
+            .flatMap((r) => [r.id, ...r.children.map((c) => c.source.id)]),
+        ],
+        voided: plan.voided,
+      });
     }
 
     // Always emit to kitchen via WebSocket when order is updated
@@ -1894,12 +1955,240 @@ export class OrdersService {
     return updatedOrder;
   }
 
+  /**
+   * Money already collected (or being collected on a guest's phone) limits
+   * what an edit may do to the total.
+   */
+  private assertMoneyEditAllowed(
+    current: any,
+    next: {
+      totalAmount?: unknown;
+      discount?: unknown;
+      finalAmount?: unknown;
+      coverCharge?: unknown;
+      serviceCharge?: unknown;
+    },
+    locks: { paid: Map<string, number>; reserved: Map<string, number> },
+  ) {
+    const collected = (current.payments ?? []).reduce(
+      (s: Prisma.Decimal, p: any) => s.add(p.amount),
+      new Prisma.Decimal(0),
+    );
+    if (
+      collected.gt(0) &&
+      new Prisma.Decimal(next.finalAmount as any).lt(collected)
+    ) {
+      throw new ConflictException(
+        `Bu adisyonda ${collected.toFixed(2)} tahsil edildi; toplam bunun altına inemez. Önce ödemeyi iade edin.`,
+      );
+    }
+    const discountMoved = !new Prisma.Decimal(next.discount as any)
+      .sub(current.discount)
+      .abs()
+      .lt("0.005");
+    if (discountMoved && locks.paid.size > 0) {
+      throw new ConflictException(
+        "Bu adisyonda ürün bazlı ödeme alındı; indirim artık değiştirilemez. Önce ödemeyi iade edin.",
+      );
+    }
+    // The amount on the guest's payment page is fixed; the price of the items
+    // they are paying for may not move underneath it.
+    if (locks.reserved.size > 0) {
+      const factor = (o: any) => {
+        const items = new Prisma.Decimal(o.totalAmount ?? current.totalAmount)
+          .sub(o.coverCharge ?? current.coverCharge ?? 0)
+          .sub(o.serviceCharge ?? current.serviceCharge ?? 0)
+          .sub(current.deliveryFee ?? 0);
+        return items.gt(0)
+          ? new Prisma.Decimal(o.finalAmount).div(items)
+          : new Prisma.Decimal(1);
+      };
+      if (factor(next).sub(factor(current)).abs().gt("0.0005")) {
+        throw new ConflictException(
+          "Bir misafir şu an telefonundan ödeme yapıyor. Ödeme bitince (en fazla 15 dakika) tekrar deneyin.",
+        );
+      }
+    }
+  }
+
+  /** Write a planned edit: only the rows that changed are touched. */
+  private async writeItemPlan(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    plan: OrderItemPlan,
+    newRows: any[],
+    newChildren: any[],
+  ) {
+    for (const row of plan.rows) {
+      if (!row.changed) continue;
+      const src = row.source;
+      const data = {
+        quantity: row.quantity,
+        notes: row.notes,
+        held: row.held,
+        course: row.course,
+        isComplimentary: row.isComplimentary,
+        unitPrice: row.unitPrice,
+        modifierTotal: row.modifierTotal,
+        subtotal: row.subtotal,
+        taxAmount: row.taxAmount,
+        listUnitPrice: row.listUnitPrice,
+        ...(row.fired ? { firedAt: new Date() } : {}),
+      };
+      if (row.splitFrom) {
+        await tx.orderItem.create({
+          data: {
+            ...data,
+            id: row.id,
+            orderId,
+            productId: src.productId,
+            status: src.status ?? "PENDING",
+            weightGrams: src.weightGrams ?? null,
+            taxRate: src.taxRate ?? 10,
+            ...(src.createdAt ? { createdAt: src.createdAt } : {}),
+            ...(src.modifiers?.length
+              ? {
+                  modifiers: {
+                    create: src.modifiers.map((m) => ({
+                      modifierId: m.modifierId,
+                      quantity: m.quantity,
+                      priceAdjustment: m.priceAdjustment as any,
+                    })),
+                  },
+                }
+              : {}),
+          },
+        });
+      } else {
+        await tx.orderItem.update({ where: { id: row.id }, data });
+      }
+      if (row.children.length > 0) {
+        await tx.orderItem.updateMany({
+          where: { id: { in: row.children.map((c) => c.source.id) } },
+          data: {
+            parentOrderItemId: row.id,
+            held: row.held,
+            course: row.course,
+            ...(row.fired ? { firedAt: new Date() } : {}),
+          },
+        });
+        for (const c of row.children) {
+          if (c.subtotal === Number(c.source.subtotal)) continue;
+          await tx.orderItem.update({
+            where: { id: c.source.id },
+            data: {
+              unitPrice: c.subtotal,
+              subtotal: c.subtotal,
+              taxAmount: c.taxAmount,
+            },
+          });
+        }
+      }
+    }
+    if (plan.deletedIds.length > 0) {
+      await tx.orderItem.deleteMany({
+        where: { id: { in: plan.deletedIds }, orderId },
+      });
+    }
+    for (const row of newRows) {
+      await tx.orderItem.create({ data: { ...row, orderId } });
+    }
+    if (newChildren.length > 0) {
+      await tx.orderItem.createMany({
+        data: newChildren.map((c) => ({ ...c, orderId })),
+      });
+    }
+  }
+
+  /** Bring stock in line with an edited bill. Best effort, like a new order. */
+  private async syncStockAfterEdit(
+    orderId: string,
+    tenantId: string,
+    branchId: string,
+  ) {
+    try {
+      await this.deductStockForOrder(orderId, tenantId);
+    } catch (error: any) {
+      this.logger.error(
+        `Product stock sync failed for order ${orderId}: ${error.message}`,
+      );
+    }
+    try {
+      const result = await this.stockDeductionService?.syncForOrder(
+        orderId,
+        tenantId,
+      );
+      if (result?.lowStockAlerts?.length) {
+        this.kdsGateway.emitLowStockAlert(
+          tenantId,
+          branchId,
+          result.lowStockAlerts,
+        );
+      }
+    } catch (error: any) {
+      this.logger.error(
+        `Ingredient sync failed for order ${orderId}: ${error.message}`,
+      );
+    }
+  }
+
+  /**
+   * Print what an edit changed: the added lines, and an İPTAL line for food
+   * that was taken off after its ticket went out.
+   */
+  private sendEditToKitchen(
+    tenantId: string,
+    order: any,
+    change: {
+      addedIds: string[];
+      voided: Array<{ source: StoredLine; quantity: number }>;
+    },
+  ) {
+    // The kitchen has not seen a bill that still waits for approval.
+    if (order.status === OrderStatus.PENDING_APPROVAL) return;
+    const voided = change.voided.filter((v) => !v.source.held);
+    if (change.addedIds.length === 0 && voided.length === 0) return;
+    try {
+      const ticket = this.receiptSnapshotBuilder.buildKitchenTicketSnapshot({
+        order: ReceiptSnapshotBuilder.toBuilderOrder(order),
+        onlyItemIds: new Set(change.addedIds),
+      });
+      for (const v of voided) {
+        ticket.items.push({
+          name: `İPTAL: ${v.source.product?.name ?? ""}`.trim(),
+          quantity: v.quantity,
+          modifiers: [],
+          notes: v.source.notes ?? null,
+        });
+      }
+      this.kdsGateway.emitItemsFired(tenantId, order.branchId, {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        itemIds: change.addedIds,
+        course: null,
+        kitchenTicketSnapshot: ticket,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `Failed to send edit ticket for order ${order.orderNumber}: ${(err as Error).message}`,
+      );
+    }
+  }
+
   async updateStatus(
     scope: BranchScope,
     id: string,
     updateStatusDto: UpdateOrderStatusDto,
     ctl: ControlInput = {},
+    via: "pos" | "kds" = "pos",
   ) {
+    // A bill becomes PAID only by taking (or closing) its payment, never by
+    // a status write: that would show money that was not collected.
+    if (updateStatusDto.status === OrderStatus.PAID) {
+      throw new BadRequestException(
+        "Adisyon yalnızca ödeme alınarak kapatılabilir.",
+      );
+    }
     // İptal: reason + permission (or a manager's approval PIN) first.
     const cancelDecision: ControlDecision | null =
       updateStatusDto.status === OrderStatus.CANCELLED && this.orderControls
@@ -1917,6 +2206,11 @@ export class OrdersService {
 
     // Use transaction to prevent race conditions on status transitions
     const updatedOrder = await this.prisma.$transaction(async (tx) => {
+      // Same lock as payments and edits: a cancel can not slip in between a
+      // payment's check and its write.
+      await tx.$queryRaw`
+        SELECT id FROM orders WHERE id = ${id} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE
+      `;
       // Check if order exists and belongs to scope (tenant + branch)
       const order = await tx.order.findFirst({
         where: { id, ...branchScope(scope) },
@@ -1927,7 +2221,7 @@ export class OrdersService {
       });
 
       if (!order) {
-        throw new NotFoundException(`Order with ID ${id} not found`);
+        throw new NotFoundException("Adisyon bulunamadı.");
       }
 
       // Prevent status updates for orders awaiting approval (must use approve endpoint)
@@ -1935,27 +2229,24 @@ export class OrdersService {
         order.requiresApproval &&
         order.status === OrderStatus.PENDING_APPROVAL
       ) {
-        throw new BadRequestException(
-          "Order requires approval before status can be changed. Please approve the order first.",
-        );
+        throw new BadRequestException("Sipariş onay bekliyor; önce onaylayın.");
       }
 
       // Validate state transition using state machine (STRICT mode)
       validateTransition(order.status as OrderStatus, updateStatusDto.status);
 
-      // Block CANCELLED if there are any per-item payments. A CANCELLED
-      // order with active OrderItemPayment rows leaves the customer who
-      // already paid for their share without a refund trail — refund
-      // the payment(s) explicitly instead, which also frees the items.
+      // Money that was collected needs a refund trail before the bill can go:
+      // cancelling would keep the guest's money on an order that never was.
       if (updateStatusDto.status === OrderStatus.CANCELLED) {
-        const paidItemCount = await tx.orderItemPayment.count({
-          where: { tenantId: scope.tenantId, orderItem: { orderId: id } },
+        const collected = await tx.payment.count({
+          where: { orderId: id, status: "COMPLETED" },
         });
-        if (paidItemCount > 0) {
+        if (collected > 0) {
           throw new ConflictException(
-            "Cannot cancel an order with partial per-item payments. Refund the corresponding payment(s) first.",
+            "Bu adisyonda alınmış ödeme var. İptal etmeden önce ödemeyi iade edin.",
           );
         }
+        await this.ensureNoInFlightSelfPayIntent(tx, id, scope.tenantId);
       }
 
       // Build update data with status timestamps
@@ -1987,7 +2278,7 @@ export class OrdersService {
       });
       if (writeResult.count === 0) {
         throw new BadRequestException(
-          `Order state changed mid-flight; please retry. Expected ${order.status}, found something else.`,
+          "Adisyonun durumu bu arada değişti. Ekranı yenileyip tekrar deneyin.",
         );
       }
       const updated = await tx.order.findUniqueOrThrow({
@@ -2012,24 +2303,8 @@ export class OrdersService {
             where: { id: updated.tableId },
             data: { status: TableStatus.OCCUPIED },
           });
-        } else if (
-          updateStatusDto.status === OrderStatus.PAID ||
-          updateStatusDto.status === OrderStatus.CANCELLED
-        ) {
-          const activeOrdersCount = await tx.order.count({
-            where: {
-              tableId: updated.tableId,
-              id: { not: id },
-              status: { in: activeStatuses },
-            },
-          });
-
-          if (activeOrdersCount === 0) {
-            await tx.table.update({
-              where: { id: updated.tableId },
-              data: { status: TableStatus.AVAILABLE },
-            });
-          }
+        } else if (updateStatusDto.status === OrderStatus.CANCELLED) {
+          await this.releaseTableIfIdle(tx, updated.tableId, id);
         }
       }
 
@@ -2047,7 +2322,7 @@ export class OrdersService {
         orderId: id,
         orderNumber: from.orderNumber,
         amount: Number(from.finalAmount ?? 0),
-        details: { previousStatus: from.status, via: "pos" },
+        details: { previousStatus: from.status, via },
       });
     }
 
@@ -2154,13 +2429,11 @@ export class OrdersService {
     // KDS screen on completion / cancellation. The mesh consumer subscribes
     // to all three (created/updated/completed/cancelled) and dispatches a
     // `clear_order` command on the terminal transitions.
-    // PAID and SERVED are the two "terminal" non-cancel statuses: PAID is
-    // cashier-side closure, SERVED is kitchen-side. Both translate to
-    // "completed" on the mesh because that's when the KDS clear_order
-    // command should fire.
+    // SERVED is the kitchen-side end, so it is "completed" on the mesh; PAID
+    // is emitted by the payment flow.
     const status = updateStatusDto.status as OrderStatus;
     const eventType =
-      status === OrderStatus.PAID || status === OrderStatus.SERVED
+      status === OrderStatus.SERVED
         ? "order.completed.v1"
         : status === OrderStatus.CANCELLED
           ? "order.cancelled.v1"
@@ -2180,8 +2453,24 @@ export class OrdersService {
       order.status !== OrderStatus.CANCELLED
     ) {
       throw new BadRequestException(
-        "Can only delete pending or cancelled orders",
+        "Yalnızca mutfağa düşmemiş ya da iptal edilmiş adisyon silinebilir.",
       );
+    }
+
+    // A payment (even a refunded one) is an accounting record; deleting the
+    // order would take it along.
+    const payments = await this.prisma.payment.count({
+      where: { orderId: id },
+    });
+    if (payments > 0) {
+      throw new ConflictException(
+        "Bu adisyonda ödeme kaydı var, silinemez. Gerekirse iptal edin.",
+      );
+    }
+
+    // Stock goes back first: afterwards there is no order left to read.
+    if (order.status !== OrderStatus.CANCELLED) {
+      await this.releaseStock(id, scope.tenantId);
     }
 
     // Compound WHERE: scope (tenantId, branchId) IDOR guard + status
@@ -2189,16 +2478,24 @@ export class OrdersService {
     // (a waiter moves the order to PREPARING between our findOne and
     // this delete) the count=0 result tells us to refuse the delete
     // rather than dropping a now-active kitchen order on the floor.
-    const result = await this.prisma.order.deleteMany({
-      where: {
-        id,
-        ...branchScope(scope),
-        status: { in: [OrderStatus.PENDING, OrderStatus.CANCELLED] },
-      },
+    const result = await this.prisma.$transaction(async (tx) => {
+      const deleted = await tx.order.deleteMany({
+        where: {
+          id,
+          ...branchScope(scope),
+          status: { in: [OrderStatus.PENDING, OrderStatus.CANCELLED] },
+          payments: { none: {} },
+        },
+      });
+      if (deleted.count > 0 && order.tableId) {
+        await this.releaseTableIfIdle(tx, order.tableId, id);
+      }
+      return deleted;
     });
     if (result.count === 0) {
+      await this.syncStockAfterEdit(id, scope.tenantId, order.branchId);
       throw new BadRequestException(
-        "Order status changed concurrently — cannot delete.",
+        "Adisyonun durumu bu arada değişti; silinemedi.",
       );
     }
     if (this.orderControls) {
@@ -2221,7 +2518,57 @@ export class OrdersService {
         },
       });
     }
+    // Kitchen and other tills drop the ticket.
+    this.kdsGateway.emitOrderStatusChange(
+      scope.tenantId,
+      order.branchId,
+      id,
+      OrderStatus.CANCELLED,
+    );
+    if (order.status !== OrderStatus.CANCELLED) {
+      this.emitOrderEvent("order.cancelled.v1", order);
+    }
     return { id };
+  }
+
+  /** Free the table when no other open bill sits on it. */
+  private async releaseTableIfIdle(
+    tx: Prisma.TransactionClient,
+    tableId: string,
+    exceptOrderId: string,
+  ) {
+    const others = await tx.order.count({
+      where: {
+        tableId,
+        id: { not: exceptOrderId },
+        status: {
+          in: [
+            OrderStatus.PENDING,
+            OrderStatus.PREPARING,
+            OrderStatus.READY,
+            OrderStatus.SERVED,
+          ],
+        },
+      },
+    });
+    if (others === 0) {
+      await tx.table.update({
+        where: { id: tableId },
+        data: { status: TableStatus.AVAILABLE },
+      });
+    }
+  }
+
+  /** Give back all product and ingredient stock an order holds. */
+  private async releaseStock(orderId: string, tenantId: string) {
+    try {
+      await this.reverseProductStockForOrder(orderId, tenantId);
+      await this.stockDeductionService?.reverseForOrder(orderId, tenantId);
+    } catch (error: any) {
+      this.logger.error(
+        `Stock release failed for order ${orderId}: ${error.message}`,
+      );
+    }
   }
 
   /**
@@ -2250,34 +2597,41 @@ export class OrdersService {
           ctl,
         )
       : null;
-    return this.prisma.$transaction(async (tx) => {
+    const { updated, voided } = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM orders WHERE id = ${orderId} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE
+      `;
       const order = await tx.order.findFirst({
         where: { id: orderId, ...branchScope(scope) },
-        include: { orderItems: true },
+        include: {
+          orderItems: { include: { product: { select: { name: true } } } },
+          payments: {
+            where: { status: "COMPLETED" },
+            select: { amount: true },
+          },
+        },
       });
       if (!order) {
-        throw new NotFoundException(`Order ${orderId} not found`);
+        throw new NotFoundException("Adisyon bulunamadı.");
       }
       if (
         order.status === OrderStatus.PAID ||
         order.status === OrderStatus.CANCELLED
       ) {
         throw new BadRequestException(
-          "Cannot modify a paid or cancelled order",
+          "Ödenmiş ya da iptal edilmiş adisyon değiştirilemez.",
         );
       }
       if (
         order.requiresApproval &&
         order.status === OrderStatus.PENDING_APPROVAL
       ) {
-        throw new BadRequestException(
-          "Order requires approval before items can be modified.",
-        );
+        throw new BadRequestException("Sipariş onay bekliyor; önce onaylayın.");
       }
 
       const item = order.orderItems.find((i) => i.id === itemId);
       if (!item) {
-        throw new NotFoundException(`Item ${itemId} not found on this order`);
+        throw new NotFoundException("Bu ürün adisyonda yok.");
       }
 
       // Combo integrity: a combo CHILD can't be removed alone (it would leave a
@@ -2302,7 +2656,7 @@ export class OrdersService {
       // line would leave the order with zero items — cancel it instead.
       if (order.orderItems.every((i) => removedIds.has(i.id))) {
         throw new BadRequestException(
-          "Cannot remove the last item from an order; cancel the order instead.",
+          "Adisyondaki son ürün silinemez; bunun yerine adisyonu iptal edin.",
         );
       }
 
@@ -2310,9 +2664,7 @@ export class OrdersService {
         where: { orderItemId: { in: [...removedIds] } },
       });
       if (allocations > 0) {
-        throw new ConflictException(
-          "This item has been partially paid for. Refund the corresponding payment(s) first.",
-        );
+        throw new ConflictException(PAID_UNITS_MESSAGE);
       }
 
       // Also block when any removed item is reserved by a PENDING self-pay
@@ -2328,18 +2680,22 @@ export class OrdersService {
 
       // Delete the parent — the cascade removes its children in the same tx.
       await tx.orderItem.delete({ where: { id: itemId } });
+      // A combo's money sits on its children.
+      const voidedValue = order.orderItems
+        .filter((i) => removedIds.has(i.id))
+        .reduce((s, i) => s + Number(i.subtotal), 0);
       if (voidDecision && this.orderControls && !item.isComplimentary) {
         await this.orderControls.record(tx, scope, voidDecision, {
           type: OrderAuditType.ITEM_VOID,
           orderId,
           orderNumber: order.orderNumber,
-          amount: Number(item.subtotal),
+          amount: voidedValue,
           details: {
             lines: [
               {
                 productId: item.productId,
                 quantity: item.quantity,
-                value: Number(item.subtotal),
+                value: voidedValue,
               },
             ],
             orderStatus: order.status,
@@ -2371,6 +2727,16 @@ export class OrdersService {
         deliveryFee: (order as any).deliveryFee,
       });
 
+      const collected = (order.payments ?? []).reduce(
+        (s, p) => s.add(p.amount),
+        new Prisma.Decimal(0),
+      );
+      if (collected.gt(0) && collected.gt(charges.finalAmount)) {
+        throw new ConflictException(
+          `Bu adisyonda ${collected.toFixed(2)} tahsil edildi; toplam bunun altına inemez. Önce ödemeyi iade edin.`,
+        );
+      }
+
       const updated = await tx.order.update({
         where: { id: orderId },
         data: {
@@ -2381,11 +2747,20 @@ export class OrdersService {
           coverCharge: charges.coverCharge,
           serviceCharge: charges.serviceCharge,
         },
-        include: { orderItems: { include: { product: true } } },
+        include: ORDER_DETAIL_INCLUDE,
       });
 
-      return updated;
+      return { updated, voided: item as unknown as StoredLine };
     });
+
+    await this.syncStockAfterEdit(orderId, scope.tenantId, updated.branchId);
+    this.sendEditToKitchen(scope.tenantId, updated, {
+      addedIds: [],
+      voided: [{ source: voided, quantity: voided.quantity }],
+    });
+    this.kdsGateway.emitOrderUpdated(scope.tenantId, updated.branchId, updated);
+    this.emitOrderEvent("order.updated.v1", updated);
+    return updated;
   }
 
   // The StockMovement.reason marker that ties an OUT movement to its order.
@@ -2398,85 +2773,134 @@ export class OrdersService {
     return `Order ${orderNumber} reversal`;
   }
 
+  /**
+   * Take the order's stock-tracked products off the shelf. Safe to call any
+   * number of times and after every edit: only the difference with what this
+   * order already took is moved.
+   */
   async deductStockForOrder(orderId: string, tenantId: string) {
-    // System path — tenant-only (called from background jobs, settlement
-    // flows where no BranchScope exists; the order's own branchId
-    // propagates to the StockMovement.create below).
-    const order = await this.findOneByTenant(orderId, tenantId);
-    const deductReason = OrdersService.productDeductReason(order.orderNumber);
+    return this.syncProductStock(orderId, tenantId);
+  }
 
+  /** Put back everything this order still holds (cancel / refund / delete). */
+  async reverseProductStockForOrder(orderId: string, tenantId: string) {
+    return this.syncProductStock(orderId, tenantId, { release: true });
+  }
+
+  private async syncProductStock(
+    orderId: string,
+    tenantId: string,
+    opts: { release?: boolean } = {},
+  ) {
     return this.prisma.$transaction(async (tx) => {
-      // Aggregate quantity per product FIRST. The idempotency marker is keyed
-      // (order, product), so an order with two lines of the same product — the
-      // combo's cola child + a standalone cola, say — must be summed into one
-      // deduction. Iterating per-item skipped the second line entirely (its
-      // OUT marker already existed), silently undercounting stock. Summing
-      // keeps the (order,product) key AND deducts the true total.
-      const qtyByProduct = new Map<string, number>();
-      for (const item of order.orderItems) {
-        qtyByProduct.set(
-          item.productId,
-          (qtyByProduct.get(item.productId) ?? 0) + Number(item.quantity),
+      // The order lock serialises two syncs of the same order (cancel and
+      // refund firing together, a double tap on "kaydet").
+      await tx.$queryRaw`
+        SELECT id FROM orders WHERE id = ${orderId} AND "tenantId" = ${tenantId} FOR UPDATE
+      `;
+      const order = await tx.order.findFirst({
+        where: { id: orderId, tenantId },
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          userId: true,
+          branchId: true,
+          tenantId: true,
+          orderItems: {
+            select: { productId: true, quantity: true, weightGrams: true },
+          },
+        },
+      });
+      if (!order) throw new NotFoundException("Adisyon bulunamadı.");
+
+      const deductReason = OrdersService.productDeductReason(order.orderNumber);
+      const reverseReason = OrdersService.productReverseReason(
+        order.orderNumber,
+      );
+      const target = new Map<string, Prisma.Decimal>();
+      const holdsStock =
+        !opts.release &&
+        order.status !== OrderStatus.CANCELLED &&
+        order.status !== OrderStatus.PENDING_APPROVAL;
+      if (holdsStock) {
+        for (const item of order.orderItems) {
+          // A weighed line is sold by the kilo.
+          const qty = new Prisma.Decimal(item.quantity).mul(
+            item.weightGrams
+              ? new Prisma.Decimal(item.weightGrams).div(1000)
+              : 1,
+          );
+          target.set(
+            item.productId,
+            (target.get(item.productId) ?? new Prisma.Decimal(0)).add(qty),
+          );
+        }
+      }
+      const taken = new Map<string, Prisma.Decimal>();
+      const movements = await tx.stockMovement.findMany({
+        where: { tenantId, reason: { in: [deductReason, reverseReason] } },
+        select: { productId: true, type: true, quantity: true },
+      });
+      for (const m of movements) {
+        const signed = new Prisma.Decimal(m.quantity).mul(
+          m.type === StockMovementType.OUT ? 1 : -1,
+        );
+        taken.set(
+          m.productId,
+          (taken.get(m.productId) ?? new Prisma.Decimal(0)).add(signed),
         );
       }
 
-      for (const [productId, totalQty] of qtyByProduct) {
+      // Fixed order, so two orders sharing products can not deadlock.
+      const productIds = [
+        ...new Set([...target.keys(), ...taken.keys()]),
+      ].sort();
+      for (const productId of productIds) {
+        const delta = (target.get(productId) ?? new Prisma.Decimal(0)).sub(
+          taken.get(productId) ?? 0,
+        );
+        if (delta.isZero()) continue;
+        await tx.$queryRaw`
+          SELECT id FROM products WHERE id = ${productId} FOR UPDATE
+        `;
         const product = await tx.product.findUnique({
           where: { id: productId },
+          select: { currentStock: true, stockTracked: true },
         });
         if (!product || !product.stockTracked) continue;
+        const current = new Prisma.Decimal(product.currentStock);
 
-        // Idempotency: one OUT marker per (order, product) — if it exists this
-        // product is already counted (re-finalize, approve-after-create, retry).
-        const alreadyDeducted = await tx.stockMovement.findFirst({
-          where: {
-            productId: product.id,
-            tenantId,
-            type: StockMovementType.OUT,
-            reason: deductReason,
-          },
-          select: { id: true },
-        });
-        if (alreadyDeducted) continue;
-
-        // v2.8.98 — currentStock is Decimal; route through Prisma.Decimal so
-        // fractional units (kg cuts, pours) compose correctly.
-        const cur = new Prisma.Decimal(product.currentStock);
-        const raw = cur.sub(totalQty);
-        // Best-effort: NEVER throw (the caller runs this post-commit and must
-        // not roll back a real sale) and NEVER write negative stock — floor at
-        // 0 and log an oversell.
-        const newStock = raw.lt(0) ? new Prisma.Decimal(0) : raw;
-        // Record the amount that ACTUALLY left stock (cur − newStock), not the
-        // requested totalQty. On an oversell the two differ: we floor stock at
-        // 0 but only `cur` units physically existed. Recording the real
-        // decrement keeps the ledger honest AND makes the reversal symmetric —
-        // reverseProductStockForOrder credits back exactly THIS movement's
-        // quantity, so cancelling an oversold order can't mint phantom stock
-        // above the pre-sale level. (Non-oversell: removed === totalQty, so
-        // behaviour is unchanged.) Int column → round the (integer-in-practice)
-        // decrement.
-        const removed = Math.max(0, Math.round(Number(cur.sub(newStock))));
-        if (raw.lt(0)) {
+        // Never negative and never throws: a sale that really happened must
+        // not fail on a wrong count. Only what was physically there is
+        // recorded, so giving it back later can not mint stock.
+        const moved = delta.gt(0)
+          ? Prisma.Decimal.min(Prisma.Decimal.max(current, 0), delta)
+          : delta;
+        if (delta.gt(moved)) {
           this.logger.warn(
-            `Oversell on order ${order.orderNumber}: product ${product.id} qty ${totalQty} > stock ${product.currentStock} — flooring to 0 (removed ${removed})`,
+            `Oversell on order ${order.orderNumber}: product ${productId} needs ${delta} but ${current} in stock`,
           );
         }
-
+        if (moved.isZero()) continue;
+        const next = current.sub(moved);
         await tx.product.update({
-          where: { id: product.id },
-          data: { currentStock: newStock as any, isAvailable: newStock.gt(0) },
+          where: { id: productId },
+          data: {
+            currentStock: next,
+            // Flip availability only when the shelf empties or refills, so a
+            // product the manager switched off by hand stays off.
+            ...(next.lte(0) ? { isAvailable: false } : {}),
+            ...(current.lte(0) && next.gt(0) ? { isAvailable: true } : {}),
+          },
         });
-
-        // v3.0.0 — branchId is NOT NULL on StockMovement; inherit from the
-        // originating order. order.userId is null for customer/QR/delivery
-        // orders (StockMovement.userId is nullable for exactly that case).
         await tx.stockMovement.create({
           data: {
-            type: StockMovementType.OUT,
-            quantity: removed,
-            reason: deductReason,
-            productId: product.id,
+            type: moved.gt(0) ? StockMovementType.OUT : StockMovementType.IN,
+            quantity: moved.abs(),
+            reason: moved.gt(0) ? deductReason : reverseReason,
+            productId,
+            // Null for QR / online / delivery orders (no staff actor).
             userId: order.userId ?? null,
             tenantId: order.tenantId,
             branchId: order.branchId,
@@ -2484,97 +2908,6 @@ export class OrdersService {
         });
       }
     });
-  }
-
-  /**
-   * Compensating reverse of deductStockForOrder — restores finished-good
-   * Product.currentStock when an order is cancelled/refunded, mirroring the
-   * ingredient subsystem's reverseForOrder. Idempotent (a reversal IN marker
-   * per order+product) so cancel + refund can't double-credit, and only
-   * reverses products that were actually deducted for THIS order.
-   */
-  async reverseProductStockForOrder(orderId: string, tenantId: string) {
-    const order = await this.findOneByTenant(orderId, tenantId);
-    const deductReason = OrdersService.productDeductReason(order.orderNumber);
-    const reverseReason = OrdersService.productReverseReason(order.orderNumber);
-
-    // Serializable: the two reverse callers (updateStatus→CANCELLED and the
-    // refund→CANCELLED path) can fire concurrently for the same order. Under
-    // READ COMMITTED both could pass the findFirst "already-reversed?" check
-    // and double-credit. Serializable makes the loser fail (P2034) — swallowed
-    // by the best-effort caller — so exactly one reversal IN is written.
-    return this.prisma.$transaction(
-      async (tx) => {
-        // Aggregate per product — symmetric with deductStockForOrder. An order
-        // with two lines of the same product deducted ONE summed OUT marker, so
-        // the reversal must credit that same summed quantity ONCE, not just the
-        // first line's quantity.
-        const qtyByProduct = new Map<string, number>();
-        for (const item of order.orderItems) {
-          qtyByProduct.set(
-            item.productId,
-            (qtyByProduct.get(item.productId) ?? 0) + Number(item.quantity),
-          );
-        }
-
-        for (const [productId] of qtyByProduct) {
-          const product = await tx.product.findUnique({
-            where: { id: productId },
-          });
-          if (!product || !product.stockTracked) continue;
-
-          // Only reverse what we deducted, and only once. Credit back EXACTLY
-          // the OUT movement's recorded quantity (the amount that actually left
-          // stock), NOT the order's requested quantity — otherwise cancelling
-          // an oversold order would restore more than was ever removed and mint
-          // phantom stock. Non-oversell: recorded == requested, so unchanged.
-          const deducted = await tx.stockMovement.findFirst({
-            where: {
-              productId: product.id,
-              tenantId,
-              type: StockMovementType.OUT,
-              reason: deductReason,
-            },
-            select: { id: true, quantity: true },
-          });
-          if (!deducted) continue;
-          const alreadyReversed = await tx.stockMovement.findFirst({
-            where: {
-              productId: product.id,
-              tenantId,
-              type: StockMovementType.IN,
-              reason: reverseReason,
-            },
-            select: { id: true },
-          });
-          if (alreadyReversed) continue;
-
-          const creditQty = deducted.quantity;
-          const newStock = new Prisma.Decimal(product.currentStock).add(
-            creditQty,
-          );
-          await tx.product.update({
-            where: { id: product.id },
-            data: {
-              currentStock: newStock as any,
-              isAvailable: newStock.gt(0),
-            },
-          });
-          await tx.stockMovement.create({
-            data: {
-              type: StockMovementType.IN,
-              quantity: creditQty,
-              reason: reverseReason,
-              productId: product.id,
-              userId: order.userId ?? null,
-              tenantId: order.tenantId,
-              branchId: order.branchId,
-            },
-          });
-        }
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
   }
 
   async approveOrder(scope: BranchScope, orderId: string) {
@@ -2601,11 +2934,11 @@ export class OrdersService {
     });
 
     if (!order) {
-      throw new NotFoundException("Order not found");
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
 
     if (order.status !== OrderStatus.PENDING_APPROVAL) {
-      throw new BadRequestException("Order is not pending approval");
+      throw new BadRequestException("Bu sipariş onay beklemiyor.");
     }
 
     // Compound WHERE on the original PENDING_APPROVAL status + scope.
@@ -2631,7 +2964,7 @@ export class OrdersService {
     });
     if (claim.count === 0) {
       throw new BadRequestException(
-        "Order status changed concurrently — refresh and retry.",
+        "Siparişin durumu bu arada değişti. Ekranı yenileyip tekrar deneyin.",
       );
     }
     const updatedOrder = await this.prisma.order.findUniqueOrThrow({
@@ -2801,13 +3134,13 @@ export class OrdersService {
 
   /**
    * Refuses to open a walk-in order on a table whose next reservation
-   * (CONFIRMED or SEATED) is either active right now or starts within
+   * (CONFIRMED) is either active right now or starts within
    * the next {@link RESERVATION_HOLD_WINDOW_MINUTES} minutes.
    *
    * Date math note: reservations store `date` as a Postgres DATE and
    * `startTime`/`endTime` as HH:mm strings. We can't filter the
    * combined timestamp at the DB layer without a join+cast, so the
-   * query pulls today's + tomorrow's CONFIRMED/SEATED rows for the
+   * query pulls today's + tomorrow's CONFIRMED rows for the
    * table and the comparison happens in JS. The result set is tiny
    * (one table × at most a handful of bookings per day) so this stays
    * O(small) regardless of overall reservation volume.
@@ -2817,16 +3150,18 @@ export class OrdersService {
     tableId: string,
   ): Promise<void> {
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    // DATE columns compare as UTC midnight of the local calendar day.
+    const today = new Date(
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+    );
+    const tomorrow = new Date(today.getTime() + 86_400_000);
 
     const candidates = await this.prisma.reservation.findMany({
       where: {
         tenantId,
         tableId,
         date: { in: [today, tomorrow] },
-        status: { in: [ReservationStatus.CONFIRMED, ReservationStatus.SEATED] },
+        status: ReservationStatus.CONFIRMED,
       },
       select: {
         id: true,
@@ -2843,10 +3178,18 @@ export class OrdersService {
     for (const r of candidates) {
       const [sh, sm] = r.startTime.split(":").map(Number);
       const [eh, em] = r.endTime.split(":").map(Number);
-      const start = new Date(r.date);
-      start.setHours(sh, sm, 0, 0);
-      const end = new Date(r.date);
-      end.setHours(eh, em, 0, 0);
+      const at = (h: number, m: number) =>
+        new Date(
+          r.date.getUTCFullYear(),
+          r.date.getUTCMonth(),
+          r.date.getUTCDate(),
+          h,
+          m,
+        );
+      const start = at(sh, sm);
+      const end = at(eh, em);
+      // 22:00-01:00 ends the next day.
+      if (end <= start) end.setDate(end.getDate() + 1);
 
       // Currently in-window OR starts soon. The "ends after now" guard
       // skips reservations whose window has already closed but the

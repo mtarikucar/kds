@@ -136,7 +136,7 @@ describe('OrdersService — staff modifier-group required/min/max (M7)', () => {
             },
           ],
         } as any),
-      ).rejects.toThrow(/at most 2 selection/);
+      ).rejects.toThrow(/en fazla 2 seçim/);
       expect(prisma.order.create).not.toHaveBeenCalled();
     });
 
@@ -173,8 +173,7 @@ describe('OrdersService — staff modifier-group required/min/max (M7)', () => {
 
     beforeEach(() => {
       prisma.order.findFirst.mockResolvedValue(existingOrder as any);
-      (prisma.order.count as any).mockResolvedValue(1);
-      (prisma.orderItemPayment.count as any).mockResolvedValue(0);
+      (prisma.orderItemPayment.findMany as any).mockResolvedValue([]);
       (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
       prisma.orderItem.deleteMany.mockResolvedValue({ count: 0 } as any);
       (prisma.order.update as any).mockImplementation(async ({ data }: any) => ({
@@ -209,7 +208,7 @@ describe('OrdersService — staff modifier-group required/min/max (M7)', () => {
             },
           ],
         } as any),
-      ).rejects.toThrow(/at most 2 selection/);
+      ).rejects.toThrow(/en fazla 2 seçim/);
     });
 
     it('rejects a foreign modifier on update (belongs-to-product guard it previously lacked)', async () => {
@@ -231,7 +230,7 @@ describe('OrdersService — staff modifier-group required/min/max (M7)', () => {
             },
           ],
         } as any),
-      ).rejects.toThrow(/not allowed on product/);
+      ).rejects.toThrow(/bu ürüne eklenemez/);
     });
 
     it('accepts a valid PATCH selection', async () => {

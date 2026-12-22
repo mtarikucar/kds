@@ -1,14 +1,11 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { forwardRef, Inject } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { hasActiveMerchantGateway } from "../../merchant-gateway/merchant-gateway.constants";
-import { PaymentsService } from "../../orders/services/payments.service";
+import { paidUnits, payableLines } from "../../orders/services/bill-settlement";
 import { CustomerSessionService } from "../../customers/customer-session.service";
-import {
-  OrderStatus,
-  PaymentStatus,
-} from "../../../common/constants/order-status.enum";
+import { PaymentStatus } from "../../../common/constants/order-status.enum";
+import { SELF_PAY_CLOSED_STATUSES } from "./self-pay-pricing.util";
 import { SelfPayReservationService } from "./self-pay-reservation.service";
 
 /**
@@ -22,8 +19,6 @@ import { SelfPayReservationService } from "./self-pay-reservation.service";
 export class SelfPayQueryService {
   constructor(
     private prisma: PrismaService,
-    @Inject(forwardRef(() => PaymentsService))
-    private paymentsService: PaymentsService,
     private customerSessionService: CustomerSessionService,
     private reservations: SelfPayReservationService,
   ) {}
@@ -60,22 +55,17 @@ export class SelfPayQueryService {
     //    this session created. A takeaway customer paying from their
     //    phone shouldn't see (or be able to pay for) some other
     //    customer's pickup order.
-    const orderWhere = session.tableId
-      ? {
-          tableId: session.tableId,
-          tenantId: session.tenantId,
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        }
-      : {
-          sessionId,
-          tenantId: session.tenantId,
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        };
+    const orderWhere = {
+      ...(session.tableId ? { tableId: session.tableId } : { sessionId }),
+      tenantId: session.tenantId,
+      status: { notIn: [...SELF_PAY_CLOSED_STATUSES] },
+    };
 
     const orders = await this.prisma.order.findMany({
       where: orderWhere,
       include: {
         orderItems: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: {
             product: true,
             modifiers: { include: { modifier: true } },
@@ -148,36 +138,37 @@ export class SelfPayQueryService {
       grandTotal = grandTotal.add(finalAmount);
       grandPaid = grandPaid.add(paidAmount);
 
-      const items = o.orderItems.map((item) => {
-        const paidQuantity = item.orderItemPayments.reduce(
-          (s, a) => s + a.quantity,
-          0,
-        );
-        const reservedQuantity = reservations.get(item.id) ?? 0;
-        // No legacyShare here — orders with non-allocation Payments
-        // were filtered out above, so the per-item count is fully
-        // backed by OrderItemPayment rows.
-        const remainingQuantity = Math.max(
-          0,
-          item.quantity - paidQuantity - reservedQuantity,
-        );
-        grandRemainingQty += remainingQuantity;
-        const perUnit = this.paymentsService.derivePerUnitNet(item, o);
-        const itemTotal = perUnit.mul(item.quantity);
-        return {
-          orderItemId: item.id,
-          productName: item.product?.name ?? null,
-          quantity: item.quantity,
-          paidQuantity,
-          reservedQuantity,
-          remainingQuantity,
-          unitTotal: perUnit.toFixed(2),
-          itemTotal: itemTotal.toFixed(2),
-          modifierLabels: (item.modifiers || [])
-            .map((m) => m.modifier?.displayName || m.modifier?.name || "")
-            .filter(Boolean),
-        };
-      });
+      // One line per combo, priced by the rules the payment is booked with.
+      // Free lines (ikram) cost nobody anything and are left out.
+      const paid = paidUnits(o.orderItems);
+      const items = payableLines(o, paidAmount, paid, reservations)
+        .filter(
+          (l) =>
+            l.remainingQuantity > 0 ||
+            l.reservedQuantity > 0 ||
+            [l.item, ...l.children].some((i) => (paid.get(i.id) ?? 0) > 0),
+        )
+        .map((l) => {
+          grandRemainingQty += l.remainingQuantity;
+          return {
+            orderItemId: l.item.id,
+            productName: l.item.product?.name ?? null,
+            quantity: l.quantity,
+            paidQuantity: l.paidQuantity,
+            reservedQuantity: l.reservedQuantity,
+            remainingQuantity: l.remainingQuantity,
+            unitTotal: l.unitAmount.toFixed(2),
+            // "All remaining units" always comes out as remainingTotal.
+            itemTotal: l.unitAmount
+              .mul(l.quantity - l.remainingQuantity)
+              .add(l.remainingAmount)
+              .toFixed(2),
+            remainingTotal: l.remainingAmount.toFixed(2),
+            modifierLabels: (l.item.modifiers || [])
+              .map((m) => m.modifier?.displayName || m.modifier?.name || "")
+              .filter(Boolean),
+          };
+        });
 
       return {
         orderId: o.id,

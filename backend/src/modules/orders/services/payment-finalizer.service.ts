@@ -18,7 +18,10 @@ import { TableStatus } from "../../tables/dto/create-table.dto";
 import { StampCardService } from "../../customers/stamp-card.service";
 import { LoyaltyService } from "../../customers/loyalty.service";
 import * as Sentry from "@sentry/node";
-import { SalesInvoiceService } from "../../accounting/services/sales-invoice.service";
+import {
+  NothingToInvoiceException,
+  SalesInvoiceService,
+} from "../../accounting/services/sales-invoice.service";
 import { AccountingSettingsService } from "../../accounting/services/accounting-settings.service";
 import { ReceiptSnapshotBuilder } from "./receipt-snapshot.builder";
 import { KdsGateway } from "../../kds/kds.gateway";
@@ -148,7 +151,7 @@ export class PaymentFinalizer {
       SELECT id FROM orders WHERE id = ${orderId} AND "tenantId" = ${tenantId} FOR UPDATE
     `;
     if (rows.length === 0) {
-      throw new NotFoundException("Order not found");
+      throw new NotFoundException("Adisyon bulunamadı.");
     }
   }
 
@@ -173,16 +176,19 @@ export class PaymentFinalizer {
     tenantId: string,
   ): Promise<void> {
     const now = new Date();
-    const pending = await tx.pendingSelfPayment.findFirst({
+    const pending = await tx.pendingSelfPayment.findMany({
       where: { tenantId, status: "PENDING", expiresAt: { gt: now } },
-      select: { itemsByOrder: true, expiresAt: true },
+      select: { itemsByOrder: true },
     });
-    if (!pending) return;
-    const buckets = pending.itemsByOrder as Array<{ orderId: string }>;
-    if (!Array.isArray(buckets)) return;
-    if (buckets.some((b) => b?.orderId === orderId)) {
+    const conflict = (pending ?? []).some((intent) => {
+      const buckets = intent.itemsByOrder as Array<{ orderId: string }>;
+      return (
+        Array.isArray(buckets) && buckets.some((b) => b?.orderId === orderId)
+      );
+    });
+    if (conflict) {
       throw new ConflictException(
-        "A customer is currently paying for this order via PayTR — wait for that intent to finalize (up to 15 minutes) before collecting at the POS.",
+        "Bir misafir bu adisyonu şu an telefonundan ödüyor. Ödeme bitince (en fazla 15 dakika) tekrar deneyin.",
       );
     }
   }
@@ -434,6 +440,7 @@ export class PaymentFinalizer {
       where: { id: orderId, tenantId },
       include: {
         orderItems: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: {
             product: true,
             modifiers: { include: { modifier: true } },
@@ -598,6 +605,8 @@ export class PaymentFinalizer {
           lastErr = undefined;
           break;
         } catch (err) {
+          // Guests' own invoices already cover the bill: nothing to do.
+          if (err instanceof NothingToInvoiceException) return;
           lastErr = err;
           if (attempt < 3) {
             await new Promise((r) => setTimeout(r, attempt * 250));

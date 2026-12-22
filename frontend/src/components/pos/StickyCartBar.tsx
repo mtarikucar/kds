@@ -1,6 +1,6 @@
 import { ShoppingCart } from 'lucide-react';
 import Button from '../ui/Button';
-import { formatCurrency } from '../../lib/utils';
+import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useTranslation } from 'react-i18next';
 
 interface StickyCartBarProps {
@@ -14,6 +14,8 @@ interface StickyCartBarProps {
   isTwoStepCheckout?: boolean;
   hasActiveOrder?: boolean;
   canProceedToPayment?: boolean;
+  /** The open bill has unsaved changes; it is saved before it is paid. */
+  cartDirty?: boolean;
 }
 
 const StickyCartBar = ({
@@ -27,8 +29,10 @@ const StickyCartBar = ({
   isTwoStepCheckout = false,
   hasActiveOrder = false,
   canProceedToPayment = true,
+  cartDirty = false,
 }: StickyCartBarProps) => {
   const { t } = useTranslation('pos');
+  const formatCurrency = useFormatCurrency();
   if (!hasItems) return null;
 
   return (
@@ -79,7 +83,7 @@ const StickyCartBar = ({
                   variant="primary"
                   size="lg"
                   onClick={onCheckout}
-                  disabled={!hasActiveOrder || !canProceedToPayment}
+                  disabled={!hasActiveOrder || !canProceedToPayment || cartDirty || isCheckingOut}
                   className="min-w-[100px] h-12 text-sm font-semibold"
                 >
                   {t('stickyCart.payment')}

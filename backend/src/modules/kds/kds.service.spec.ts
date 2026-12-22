@@ -81,28 +81,31 @@ describe("KdsService branch scope", () => {
     expect(claimWhere.branchId).toBe("b-1");
   });
 
-  it("cancelOrder scopes the lookup AND the compound cancel claim by branchId", async () => {
-    (prisma.order.findFirst as any).mockResolvedValue({
-      id: "o-1",
-      tenantId: "t-1",
-      branchId: "b-1",
-      status: "PENDING",
-    });
-    (prisma.order.updateMany as any).mockResolvedValue({ count: 1 });
-    (prisma.order.findUniqueOrThrow as any).mockResolvedValue({
-      id: "o-1",
-      branchId: "b-1",
-      orderItems: [],
-    });
+  it("cancelOrder goes through the order service, with the branch scope and the approval it needs", async () => {
+    const ordersService = { updateStatus: jest.fn().mockResolvedValue({}) };
+    svc = new KdsService(
+      prisma as any,
+      gateway as any,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      ordersService as any,
+    );
+    const ctl = { reason: "Yanlış girildi" } as any;
 
-    await svc.cancelOrder(scope, "o-1");
+    await svc.cancelOrder(scope, "o-1", ctl);
 
-    const findWhere = (prisma.order.findFirst as any).mock.calls[0][0].where;
-    expect(findWhere.tenantId).toBe("t-1");
-    expect(findWhere.branchId).toBe("b-1");
-    const claimWhere = (prisma.order.updateMany as any).mock.calls[0][0].where;
-    expect(claimWhere.tenantId).toBe("t-1");
-    expect(claimWhere.branchId).toBe("b-1");
+    // Table, stock, payments, loyalty and the durable event are all undone
+    // there; the kitchen screen must not have a second, thinner cancel path.
+    expect(ordersService.updateStatus).toHaveBeenCalledWith(
+      scope,
+      "o-1",
+      { status: "CANCELLED" },
+      ctl,
+      "kds",
+    );
+    expect(prisma.order.updateMany).not.toHaveBeenCalled();
   });
 
   it("updateOrderItemStatus scopes the item lookup by branch via the order relation", async () => {
@@ -581,47 +584,6 @@ describe("KdsService durable outbox events", () => {
         }),
       }),
     );
-  });
-
-  it("cancelOrder appends a durable order.cancelled.v1 AND still WS-broadcasts", async () => {
-    (prisma.order.findFirst as any).mockResolvedValue({
-      id: "o-1",
-      tenantId: "t-1",
-      branchId: "b-1",
-      status: "PENDING",
-    });
-    (prisma.order.updateMany as any).mockResolvedValue({ count: 1 });
-    (prisma.order.findUniqueOrThrow as any).mockResolvedValue({
-      id: "o-1",
-      tenantId: "t-1",
-      branchId: "b-1",
-      tableId: "tbl-3",
-      status: "CANCELLED",
-      finalAmount: "50.00",
-      orderItems: [],
-    });
-
-    await svc.cancelOrder(scope, "o-1");
-
-    expect(gateway.emitOrderStatusChange).toHaveBeenCalledWith(
-      "t-1",
-      "b-1",
-      "o-1",
-      "CANCELLED",
-    );
-    expect(outbox.append).toHaveBeenCalledWith({
-      type: "order.cancelled.v1",
-      tenantId: "t-1",
-      payload: {
-        orderId: "o-1",
-        tenantId: "t-1",
-        branchId: "b-1",
-        tableId: "tbl-3",
-        status: "CANCELLED",
-        // string finalAmount → integer cents.
-        totalCents: 5000,
-      },
-    });
   });
 
   it("does not throw and still WS-broadcasts when no OutboxService is injected (optional dep)", async () => {

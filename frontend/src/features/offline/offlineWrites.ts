@@ -29,14 +29,17 @@ import {
 export interface OfflineOrderExtras {
   offlineLines?: LocalLine[];
   offlineTableNumber?: string | null;
+  /** The cart as it was, and the cover + service charge it showed. */
+  offlineCart?: unknown[];
+  offlineCharges?: number;
 }
 
 /** Time limit for POS writes, so a dead uplink turns into "offline" quickly. */
 export const POS_WRITE_TIMEOUT_MS = 15_000;
 
 export function splitOfflineExtras<T extends OfflineOrderExtras>(data: T) {
-  const { offlineLines, offlineTableNumber, ...body } = data;
-  return { extras: { offlineLines, offlineTableNumber }, body };
+  const { offlineLines, offlineTableNumber, offlineCart, offlineCharges, ...body } = data;
+  return { extras: { offlineLines, offlineTableNumber, offlineCart, offlineCharges }, body };
 }
 
 function notifyQueued() {
@@ -117,6 +120,9 @@ export function queueCreateOrder(
     discount: Number(body.discount ?? 0),
     lines: extras.offlineLines ?? [],
     createdAt,
+    guestCount: (body.guestCount as number | undefined) ?? null,
+    charges: extras.offlineCharges,
+    cart: extras.offlineCart,
   };
   store.saveLocalOrder(snapshot);
   store.enqueue({
@@ -163,22 +169,30 @@ export function queueUpdateOrder(
     discount: Number(body.discount ?? prev?.discount ?? 0),
     lines: extras.offlineLines ?? prev?.lines ?? [],
     createdAt: prev?.createdAt ?? new Date().toISOString(),
+    guestCount: (body.guestCount as number | undefined) ?? prev?.guestCount ?? null,
+    charges: extras.offlineCharges ?? prev?.charges,
+    paid: prev?.paid,
+    cart: extras.offlineCart ?? prev?.cart,
   };
 
   // An order that itself is still waiting in the outbox: fold the edit into
   // its create, so the server receives one order with the final content.
   const folded = isLocalId(id) && store.replaceCreateBody(id, body);
-  if (folded) {
-    store.saveLocalOrder(next);
-  } else {
+  // Until the edit is sent, this is what the bill looks like (withWaitingWrites).
+  store.saveLocalOrder(next);
+  if (!folded && ( isLocalId(id) || !store.foldUpdate(`/orders/${id}`, body))) {
+    const url = `/orders/${id}`;
+    // An earlier edit still waiting will have changed the rows by the time
+    // this one is sent, so it can not be checked against them.
+    const waiting = store.entries.some((e) => e.kind === 'updateOrder' && e.url === url);
+    const { baseItems, ...rest } = body;
     store.enqueue({
       kind: 'updateOrder',
       method: 'patch',
-      url: `/orders/${id}`,
-      body,
+      url,
+      body: waiting || isLocalId(id) || !baseItems ? rest : body,
       branchId,
     });
-    if (isLocalId(id)) store.saveLocalOrder(next);
   }
   store.markOffline();
 

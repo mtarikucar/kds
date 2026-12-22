@@ -11,10 +11,32 @@ import { StockSettingsService } from "./stock-settings.service";
 
 type Tx = Prisma.TransactionClient;
 
+const STATUS_ORDER = ["PENDING", "PREPARING", "READY", "SERVED", "PAID"];
+
+/**
+ * Whether an order at `status` is at or past the deduction point. "At or
+ * past", because a quick sale can go straight from PENDING to PAID and never
+ * pass through PREPARING.
+ */
+function hasReachedStatus(status: string | undefined, point: string): boolean {
+  const at = STATUS_ORDER.indexOf(status ?? "");
+  const from = STATUS_ORDER.indexOf(point);
+  return from < 0 ? status === point : at >= from;
+}
+
 interface Deduction {
   stockItemId: string;
   quantity: Prisma.Decimal;
   stockItemName: string;
+}
+
+/** What an order still holds of one stock item. */
+interface HeldStock {
+  stockItemId: string;
+  branchId: string;
+  quantity: Prisma.Decimal;
+  costPerUnit: Prisma.Decimal | null;
+  notes: string | null;
 }
 
 @Injectable()
@@ -43,68 +65,12 @@ export class StockDeductionService {
     if (!settings.enableAutoDeduction) return;
     if (
       settings.deductOnStatus &&
-      (!currentStatus || currentStatus !== settings.deductOnStatus)
+      !hasReachedStatus(currentStatus, settings.deductOnStatus)
     ) {
       return;
     }
 
-    // v3 branch-scope: a product carries one recipe PER BRANCH
-    // (@@unique([productId, branchId])). Prisma can't reference order.branchId
-    // from inside the same query, so pre-read it cheaply and filter the
-    // recipe include — otherwise an N-branch tenant hydrates N full BOM trees
-    // per order item and buildDeductions discards N−1 of them. The tree only
-    // needs stockItem.name here (applyDeduction re-reads rows inside the tx),
-    // so hydrate a slim select, not full StockItem rows.
-    const orderHead = await this.prisma.order.findFirst({
-      where: { id: orderId, tenantId },
-      select: { branchId: true },
-    });
-    if (!orderHead) return;
-    const slimStockItem = { select: { id: true, name: true } };
-    const order = await this.prisma.order.findFirst({
-      where: { id: orderId, tenantId },
-      include: {
-        orderItems: {
-          include: {
-            product: {
-              include: {
-                recipes: {
-                  where: { branchId: orderHead.branchId },
-                  include: {
-                    ingredients: { include: { stockItem: slimStockItem } },
-                    // Nested BOM: one level of sub-recipe (prep) with its own
-                    // stock ingredients, expanded at deduction time.
-                    components: {
-                      include: {
-                        subRecipe: {
-                          include: {
-                            ingredients: {
-                              include: { stockItem: slimStockItem },
-                            },
-                            // Second BOM level (prep → sub-prep → dish).
-                            components: {
-                              include: {
-                                subRecipe: {
-                                  include: {
-                                    ingredients: {
-                                      include: { stockItem: slimStockItem },
-                                    },
-                                  },
-                                },
-                              },
-                            },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+    const order = await this.loadOrderRecipes(this.prisma, orderId, tenantId);
     if (!order) return;
     // Idempotency: flip is done inside the transaction (updateMany with
     // stockDeducted=false as the where), so two concurrent deduction
@@ -152,6 +118,70 @@ export class StockDeductionService {
     );
   }
 
+  private async loadOrderRecipes(
+    db: PrismaService | Tx,
+    orderId: string,
+    tenantId: string,
+  ) {
+    // v3 branch-scope: a product carries one recipe PER BRANCH
+    // (@@unique([productId, branchId])). Prisma can't reference order.branchId
+    // from inside the same query, so pre-read it cheaply and filter the
+    // recipe include — otherwise an N-branch tenant hydrates N full BOM trees
+    // per order item and buildDeductions discards N−1 of them. The tree only
+    // needs stockItem.name here (applyDeduction re-reads rows inside the tx),
+    // so hydrate a slim select, not full StockItem rows.
+    const orderHead = await db.order.findFirst({
+      where: { id: orderId, tenantId },
+      select: { branchId: true },
+    });
+    if (!orderHead) return null;
+    const slimStockItem = { select: { id: true, name: true } };
+    return db.order.findFirst({
+      where: { id: orderId, tenantId },
+      include: {
+        orderItems: {
+          include: {
+            product: {
+              include: {
+                recipes: {
+                  where: { branchId: orderHead.branchId },
+                  include: {
+                    ingredients: { include: { stockItem: slimStockItem } },
+                    // Nested BOM: one level of sub-recipe (prep) with its own
+                    // stock ingredients, expanded at deduction time.
+                    components: {
+                      include: {
+                        subRecipe: {
+                          include: {
+                            ingredients: {
+                              include: { stockItem: slimStockItem },
+                            },
+                            // Second BOM level (prep → sub-prep → dish).
+                            components: {
+                              include: {
+                                subRecipe: {
+                                  include: {
+                                    ingredients: {
+                                      include: { stockItem: slimStockItem },
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
   private buildDeductions(order: any): Deduction[] {
     const acc = new Map<string, Deduction>();
     for (const orderItem of order.orderItems) {
@@ -164,7 +194,13 @@ export class StockDeductionService {
       if (!recipe) continue;
       // Produce orderItem.quantity servings of this recipe; expandRecipe walks
       // the direct ingredients and any nested sub-recipes.
-      this.expandRecipe(recipe, new Prisma.Decimal(orderItem.quantity), acc, 0);
+      // A weighed product's recipe is written per kilo.
+      const servings = new Prisma.Decimal(orderItem.quantity).mul(
+        orderItem.weightGrams
+          ? new Prisma.Decimal(orderItem.weightGrams).div(1000)
+          : 1,
+      );
+      this.expandRecipe(recipe, servings, acc, 0);
     }
     return [...acc.values()];
   }
@@ -367,146 +403,212 @@ export class StockDeductionService {
   }
 
   /**
-   * Reverse a prior deduction (cancellation / refund). Idempotent:
-   * tracks which movements already have a matching ORDER_REVERSAL entry
-   * so repeated calls don't inflate stock.
+   * After an edit: move only the difference between what the bill needs now
+   * and what this order already drew. An order that has not deducted yet goes
+   * through the normal path.
+   */
+  async syncForOrder(orderId: string, tenantId: string, userId?: string) {
+    const head = await this.prisma.order.findFirst({
+      where: { id: orderId, tenantId },
+      select: { status: true, stockDeducted: true },
+    });
+    if (!head) return;
+    if (!head.stockDeducted) {
+      return this.deductForOrder(orderId, tenantId, head.status, userId);
+    }
+    const settings = await this.stockSettings.get(tenantId);
+    return this.settle(orderId, tenantId, async (tx, held) => {
+      const order = await this.loadOrderRecipes(tx, orderId, tenantId);
+      if (!order || !order.stockDeducted) return;
+      const lowStockAlerts: string[] = [];
+      const needed = new Map(
+        this.buildDeductions(order).map((d) => [d.stockItemId, d]),
+      );
+      const ids = [...new Set([...needed.keys(), ...held.keys()])].sort();
+      for (const stockItemId of ids) {
+        const delta = (
+          needed.get(stockItemId)?.quantity ?? new Prisma.Decimal(0)
+        )
+          .toDecimalPlaces(3)
+          .sub(held.get(stockItemId)?.quantity ?? 0);
+        if (delta.gt(0)) {
+          await this.applyDeduction(
+            tx,
+            tenantId,
+            order.branchId,
+            order.orderNumber,
+            orderId,
+            { ...needed.get(stockItemId)!, quantity: delta },
+            settings.allowNegativeStock,
+            userId,
+            lowStockAlerts,
+          );
+        } else if (delta.lt(0)) {
+          await this.creditBack(
+            tx,
+            tenantId,
+            orderId,
+            held.get(stockItemId)!,
+            delta.abs(),
+            `Order ${order.orderNumber} edited`,
+            userId,
+          );
+        }
+      }
+      return { deductions: [], lowStockAlerts };
+    });
+  }
+
+  /**
+   * Reverse a prior deduction (cancellation / refund). Idempotent: works on
+   * what the order still holds (deductions minus credits), so a repeated call,
+   * or an order re-opened and cancelled again, never inflates stock.
    */
   async reverseForOrder(orderId: string, tenantId: string, userId?: string) {
-    const movements = await this.prisma.ingredientMovement.findMany({
-      where: {
-        tenantId,
-        type: IngredientMovementType.ORDER_DEDUCTION,
-        referenceType: "ORDER",
-        referenceId: orderId,
-      },
-    });
-    if (movements.length === 0) return;
-
-    return this.prisma.$transaction(
-      async (tx) => {
-        // CRITICAL: read existingReversals INSIDE the txn, not above.
-        // The Serializable isolation only protects writes-vs-writes —
-        // it can't see an in-memory Set that was computed before the
-        // txn started. Two concurrent reversal calls (cancel + refund
-        // firing together — the documented case this txn-mode was
-        // chosen for) both read an empty Set outside, both enter the
-        // txn, and both re-create the same ORDER_REVERSAL movements →
-        // stock gets double-credited. Reading inside the txn means
-        // both calls see each other's writes (the second aborts with
-        // 40001 and is retried by Prisma against the new snapshot,
-        // which now includes the first call's reversals).
-        const existingReversals = await tx.ingredientMovement.findMany({
-          where: {
-            tenantId,
-            type: IngredientMovementType.ORDER_REVERSAL,
-            referenceType: "ORDER_REVERSAL",
-            referenceId: orderId,
-          },
-          select: { stockItemId: true },
-        });
-        const reversedItems = new Set(
-          existingReversals.map((m) => m.stockItemId),
+    await this.settle(orderId, tenantId, async (tx, held) => {
+      for (const entry of held.values()) {
+        if (entry.quantity.lte(0)) continue;
+        await this.creditBack(
+          tx,
+          tenantId,
+          orderId,
+          entry,
+          entry.quantity,
+          `Reversal: order cancellation (${entry.notes ?? ""})`.trim(),
+          userId,
         );
+      }
+      // Allow a future deduction (a cancelled order can not come back, but a
+      // refunded one can be re-opened).
+      await tx.order.updateMany({
+        where: { id: orderId, tenantId },
+        data: { stockDeducted: false },
+      });
+    });
+  }
 
-        for (const movement of movements) {
-          if (reversedItems.has(movement.stockItemId)) continue;
-
-          const reverseQty = new Prisma.Decimal(movement.quantity).abs();
-
-          const stockItem = await tx.stockItem.findFirst({
-            where: { id: movement.stockItemId, tenantId },
-          });
-          if (!stockItem) continue;
-
-          // Restore the FULL deducted quantity to the authoritative on-hand
-          // total. This is symmetric with deductForOrder, which decrements
-          // currentStock by the full quantity — so a deduct+reverse nets zero
-          // and no phantom stock is minted.
-          // Defence-in-depth: tenantId in the WHERE so a regression of the
-          // pre-check can't expose cross-tenant stock writes.
-          await tx.stockItem.updateMany({
-            where: { id: movement.stockItemId, tenantId },
-            data: { currentStock: { increment: reverseQty as any } },
-          });
-
-          // Restore the FIFO cost layer too, so Σ(batch.qty) stays in sync with
-          // currentStock (a deduct+reverse nets to zero on the batch ledger as
-          // well). The exact consumed batches aren't recorded on the movement,
-          // so re-create a single layer at the movement's recorded cost.
-          // CLAMP to the post-reversal headroom (currentStock − Σ batch.qty):
-          // an allowNegativeStock oversell only drew batches down to 0, so
-          // restoring the FULL reverseQty would mint phantom units and push
-          // Σ(batch) ABOVE currentStock. Never let the restore exceed it.
-          // Known limitation: the restored layer carries no expiryDate (the
-          // movement doesn't record which batches were drawn), so reversed
-          // perishable units re-enter FIFO by receivedAt without expiry
-          // tracking — acceptable for a cost sub-ledger.
-          const newStock = new Prisma.Decimal(stockItem.currentStock).add(
-            reverseQty,
-          );
-          const batchAgg = await tx.stockBatch.aggregate({
-            where: {
-              stockItemId: movement.stockItemId,
-              tenantId,
-              branchId: movement.branchId,
-              quantity: { gt: 0 },
-            },
-            _sum: { quantity: true },
-          });
-          const headroom = newStock.sub(
-            new Prisma.Decimal(batchAgg._sum.quantity ?? 0),
-          );
-          const restoreQty = Prisma.Decimal.min(
-            reverseQty,
-            Prisma.Decimal.max(headroom, new Prisma.Decimal(0)),
-          );
-          if (restoreQty.gt(0)) {
-            await tx.stockBatch.create({
-              data: {
-                quantity: restoreQty as any,
-                costPerUnit: new Prisma.Decimal(
-                  movement.costPerUnit ?? stockItem.costPerUnit ?? 0,
-                ) as any,
-                stockItemId: movement.stockItemId,
+  /**
+   * Run `work` with the net quantity this order holds per stock item, read
+   * inside a serializable transaction so two concurrent runs can not both act
+   * on the same balance. A serialization conflict is retried.
+   */
+  private async settle<T>(
+    orderId: string,
+    tenantId: string,
+    work: (tx: Tx, held: Map<string, HeldStock>) => Promise<T>,
+  ): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.$transaction(
+          async (tx) => {
+            const movements = await tx.ingredientMovement.findMany({
+              where: {
                 tenantId,
-                branchId: movement.branchId,
+                type: {
+                  in: [
+                    IngredientMovementType.ORDER_DEDUCTION,
+                    IngredientMovementType.ORDER_REVERSAL,
+                  ],
+                },
+                referenceId: orderId,
               },
             });
-          }
-
-          await tx.ingredientMovement.create({
-            data: {
-              type: IngredientMovementType.ORDER_REVERSAL,
-              quantity: reverseQty as any,
-              costPerUnit: movement.costPerUnit ?? undefined,
-              notes:
-                `Reversal: order cancellation (${movement.notes ?? ""})`.trim(),
-              referenceType: "ORDER_REVERSAL",
-              referenceId: orderId,
-              stockItemId: movement.stockItemId,
-              tenantId,
-              branchId: movement.branchId,
-              createdById: userId,
-            },
-          });
-        }
-
-        // Flip the deduction flag back so a future re-deduction is
-        // allowed (rare: re-opening a cancelled order).
-        await tx.order.updateMany({
-          where: { id: orderId, tenantId },
-          data: { stockDeducted: false },
-        });
-
-        this.logger.log(
-          `Reversed ingredient deductions for order ${orderId}: ${movements.length - reversedItems.size} items`,
+            const held = new Map<string, HeldStock>();
+            for (const m of movements) {
+              const entry = held.get(m.stockItemId) ?? {
+                stockItemId: m.stockItemId,
+                branchId: m.branchId,
+                quantity: new Prisma.Decimal(0),
+                costPerUnit: null,
+                notes: null,
+              };
+              entry.quantity = entry.quantity.sub(m.quantity);
+              if (m.type === IngredientMovementType.ORDER_DEDUCTION) {
+                entry.costPerUnit = m.costPerUnit ?? entry.costPerUnit;
+                entry.notes = m.notes ?? entry.notes;
+              }
+              held.set(m.stockItemId, entry);
+            }
+            return work(tx, held);
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
+      } catch (error: any) {
+        if (error?.code !== "P2034" || attempt >= 4) throw error;
+      }
+    }
+  }
+
+  /** Give `quantity` of one stock item back to the shelf and its cost layer. */
+  private async creditBack(
+    tx: Tx,
+    tenantId: string,
+    orderId: string,
+    held: HeldStock,
+    quantity: Prisma.Decimal,
+    notes: string,
+    userId?: string,
+  ) {
+    const stockItem = await tx.stockItem.findFirst({
+      where: { id: held.stockItemId, tenantId },
+    });
+    if (!stockItem) return;
+
+    // currentStock is the authoritative on-hand total; deductions take the
+    // full quantity off it, so the full quantity goes back.
+    await tx.stockItem.updateMany({
+      where: { id: held.stockItemId, tenantId },
+      data: { currentStock: { increment: quantity } },
+    });
+
+    // Restore the FIFO cost layer too. The consumed batches are not recorded
+    // on the movement, so one layer is re-created at the recorded cost,
+    // clamped to the headroom (currentStock − Σ batch.qty): an oversell only
+    // drew batches down to 0, and restoring more would mint phantom units.
+    // Known limitation: the restored layer carries no expiry date.
+    const batchAgg = await tx.stockBatch.aggregate({
+      where: {
+        stockItemId: held.stockItemId,
+        tenantId,
+        branchId: held.branchId,
+        quantity: { gt: 0 },
       },
-      // Serializable isolation mirrors `deductForOrder` — concurrent
-      // reversals (rare but possible if cancel + refund fire together)
-      // must not both see the same "not yet reversed" snapshot and
-      // double-credit the stock back.
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      _sum: { quantity: true },
+    });
+    const headroom = new Prisma.Decimal(stockItem.currentStock)
+      .add(quantity)
+      .sub(new Prisma.Decimal(batchAgg._sum.quantity ?? 0));
+    const restoreQty = Prisma.Decimal.min(
+      quantity,
+      Prisma.Decimal.max(headroom, new Prisma.Decimal(0)),
     );
+    if (restoreQty.gt(0)) {
+      await tx.stockBatch.create({
+        data: {
+          quantity: restoreQty,
+          costPerUnit: new Prisma.Decimal(
+            held.costPerUnit ?? stockItem.costPerUnit ?? 0,
+          ),
+          stockItemId: held.stockItemId,
+          tenantId,
+          branchId: held.branchId,
+        },
+      });
+    }
+
+    await tx.ingredientMovement.create({
+      data: {
+        type: IngredientMovementType.ORDER_REVERSAL,
+        quantity,
+        costPerUnit: held.costPerUnit ?? undefined,
+        notes,
+        referenceType: "ORDER_REVERSAL",
+        referenceId: orderId,
+        stockItemId: held.stockItemId,
+        tenantId,
+        branchId: held.branchId,
+        createdById: userId,
+      },
+    });
   }
 }

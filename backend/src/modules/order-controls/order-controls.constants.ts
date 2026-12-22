@@ -19,6 +19,8 @@ export enum OrderAuditType {
   ITEM_VOID = "ITEM_VOID",
   COMP = "COMP",
   ORDER_DELETE = "ORDER_DELETE",
+  /** A taken payment was given back ("Ödemeyi geri al"). */
+  REFUND = "REFUND",
 }
 
 /** Request headers the POS sends when the server asks for them. */

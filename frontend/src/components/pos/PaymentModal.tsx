@@ -324,10 +324,16 @@ const PaymentModal = ({
               onChange={setTenderedRaw}
               ariaLabel={t('payment.amountTendered', 'Alınan Tutar')}
             />
+          </div>
+        )}
 
-            {/* Change due ("Para üstü") */}
+        {/* Pinned, so a cash sale never needs a scroll past the keypad to see
+            the change or confirm. */}
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 space-y-3 border-t border-slate-100 bg-white px-4 py-3 sm:-bottom-5 sm:-mx-6 sm:-mb-5 sm:px-6">
+          {/* Change due ("Para üstü") */}
+          {isCash && (
             <div
-              className={`flex items-center justify-between p-4 rounded-xl border ${
+              className={`flex items-center justify-between px-4 py-2 rounded-xl border ${
                 cashBlocked
                   ? 'bg-red-50 border-red-200'
                   : 'bg-emerald-50 border-emerald-200'
@@ -350,35 +356,34 @@ const PaymentModal = ({
                 {formatPrice(changeDue)}
               </span>
             </div>
+          )}
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              className="flex-1"
+              onClick={onClose}
+            >
+              {t('common:app.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              className="flex-1"
+              isLoading={isLoading}
+              // Belt-and-suspenders: Button's own `isLoading` already
+              // shows a spinner, but Button doesn't disable on its own —
+              // a double-tap on touch screens would fire two submits
+              // and the backend dedupes via idempotency key, but the
+              // second call still consumes a slot in the throttler.
+              // Cash sales are additionally blocked while the tendered amount
+              // is insufficient (tendered < total) so we never confirm a
+              // payment that can't cover the bill.
+              disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId) || (isRoom && !roomGuest)}
+            >
+              {t('payment.confirmPayment')}
+            </Button>
           </div>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <Button
-            type="button"
-            variant="secondary"
-            className="flex-1"
-            onClick={onClose}
-          >
-            {t('common:app.cancel')}
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            className="flex-1"
-            isLoading={isLoading}
-            // Belt-and-suspenders: Button's own `isLoading` already
-            // shows a spinner, but Button doesn't disable on its own —
-            // a double-tap on touch screens would fire two submits
-            // and the backend dedupes via idempotency key, but the
-            // second call still consumes a slot in the throttler.
-            // Cash sales are additionally blocked while the tendered amount
-            // is insufficient (tendered < total) so we never confirm a
-            // payment that can't cover the bill.
-            disabled={isLoading || cashBlocked || (isAccount && !accountCustomerId) || (isRoom && !roomGuest)}
-          >
-            {t('payment.confirmPayment')}
-          </Button>
         </div>
       </form>
     </Modal>

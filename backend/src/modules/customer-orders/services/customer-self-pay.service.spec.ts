@@ -42,7 +42,7 @@ import { SelfPaySweeperService } from "./self-pay-sweeper.service";
  * to invoke its callback with the same mock so the FOR-UPDATE lock loop
  * + intent.create run inline; the SELECT … FOR UPDATE $queryRaw is a
  * no-op resolve. PaytrAdapter.getIframeToken and PaymentsService
- * (payByItems / derivePerUnitNet) are hand-stubbed.
+ * (payByItems) are hand-stubbed.
  */
 describe("CustomerSelfPayService (characterization)", () => {
   const TENANT_ID = "tenant-1";
@@ -51,10 +51,7 @@ describe("CustomerSelfPayService (characterization)", () => {
   const BRANCH_ID = "branch-1";
 
   let prisma: MockPrismaClient;
-  let paymentsService: {
-    payByItems: jest.Mock;
-    derivePerUnitNet: jest.Mock;
-  };
+  let paymentsService: { payByItems: jest.Mock };
   let paytrAdapter: { getIframeToken: jest.Mock };
   let customerSessionService: { requireSession: jest.Mock };
   let config: { get: jest.Mock };
@@ -119,10 +116,6 @@ describe("CustomerSelfPayService (characterization)", () => {
     prisma = mockPrismaClient();
     paymentsService = {
       payByItems: jest.fn().mockResolvedValue({ id: "pay-1" }),
-      // Deterministic stub: per-unit net = subtotal/quantity (no discount).
-      derivePerUnitNet: jest.fn((item: any) =>
-        new Prisma.Decimal(item.subtotal).div(item.quantity),
-      ),
     };
     paytrAdapter = {
       getIframeToken: jest.fn().mockResolvedValue({
@@ -157,13 +150,11 @@ describe("CustomerSelfPayService (characterization)", () => {
     const reservationService = new SelfPayReservationService(prisma as any);
     const queryService = new SelfPayQueryService(
       prisma as any,
-      paymentsService as any,
       customerSessionService as any,
       reservationService,
     );
     intentService = new SelfPayIntentService(
       prisma as any,
-      paymentsService as any,
       paytrAdapter as any,
       customerSessionService as any,
       config as any,
@@ -358,7 +349,7 @@ describe("CustomerSelfPayService (characterization)", () => {
       expect(where).toEqual({
         tableId: TABLE_ID,
         tenantId: TENANT_ID,
-        status: { notIn: ["PAID", "CANCELLED"] },
+        status: { notIn: ["PAID", "CANCELLED", "PENDING_APPROVAL"] },
       });
       expect(where.sessionId).toBeUndefined();
     });
@@ -380,7 +371,7 @@ describe("CustomerSelfPayService (characterization)", () => {
       expect(where).toEqual({
         sessionId: SESSION_ID,
         tenantId: TENANT_ID,
-        status: { notIn: ["PAID", "CANCELLED"] },
+        status: { notIn: ["PAID", "CANCELLED", "PENDING_APPROVAL"] },
       });
       expect(where.tableId).toBeUndefined();
       // selfPayEnabled surfaced from posSettings toggle.
@@ -484,6 +475,19 @@ describe("CustomerSelfPayService (characterization)", () => {
   // createPayIntent — the WRITE path (L420-837)
   // ────────────────────────────────────────────────────────────────
 
+  /** A 2 x 25 line as the pricing query loads it. */
+  const pricedItem = (id: string, name: string, paidUnits = 0) => ({
+    id,
+    productId: `p-${id}`,
+    parentOrderItemId: null,
+    quantity: 2,
+    subtotal: new Prisma.Decimal("50.00"),
+    product: { name },
+    orderItemPayments: paidUnits
+      ? [{ quantity: paidUnits, amount: new Prisma.Decimal(0) }]
+      : [],
+  });
+
   /**
    * Build a self-consistent happy-path createPayIntent fixture set and
    * run it. Returns the result. Used by several characterization tests.
@@ -539,7 +543,7 @@ describe("CustomerSelfPayService (characterization)", () => {
         branchId: BRANCH_ID,
         finalAmount: new Prisma.Decimal("50.00"),
         payments: [],
-        orderItems: [{ orderItemPayments: [] }],
+        orderItems: [pricedItem("oi-1", "Köfte")],
       },
     ]);
     (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
@@ -738,7 +742,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           { items: [{ orderItemId: "ghost", quantity: 1 }] } as any,
           "1.2.3.4",
         ),
-      ).rejects.toThrow(/not payable for this session/);
+      ).rejects.toThrow(/artık ödenebilir değil/);
     });
 
     it("write-guard: rejects ORDER_ALREADY_PAID when the order is fully paid", async () => {
@@ -831,7 +835,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           branchId: BRANCH_ID,
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-1", "x", 1)],
         },
       ]);
       // No reservations from other intents.
@@ -842,10 +846,10 @@ describe("CustomerSelfPayService (characterization)", () => {
           { items: [{ orderItemId: "oi-1", quantity: 2 }] } as any,
           "1.2.3.4",
         ),
-      ).rejects.toThrow(/has 1 units remaining, cannot pay 2/);
+      ).rejects.toThrow(/ödenmemiş 1 adet kaldı/);
     });
 
-    it("reservation subtraction: surfaces the 'reserved by another in-flight payment' suffix", async () => {
+    it("reservation subtraction: says that another guest is paying for the unit", async () => {
       baseStubs();
       (prisma.orderItem.findMany as any).mockResolvedValue([
         {
@@ -864,7 +868,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           branchId: BRANCH_ID,
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-1", "x")],
         },
       ]);
       // Another PENDING intent reserves 2 units of oi-1 → remaining 0.
@@ -884,7 +888,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           { items: [{ orderItemId: "oi-1", quantity: 1 }] } as any,
           "1.2.3.4",
         ),
-      ).rejects.toThrow(/\(2 reserved by another in-flight payment\)/);
+      ).rejects.toThrow(/başka bir misafir ödüyor/);
     });
 
     it("deterministic requestHash dedup → 409 Conflict on a duplicate in-flight intent", async () => {
@@ -906,7 +910,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           branchId: BRANCH_ID,
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-1", "x")],
         },
       ]);
       (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
@@ -964,14 +968,14 @@ describe("CustomerSelfPayService (characterization)", () => {
           branchId: "branch-A",
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-1", "x")],
         },
         {
           id: "order-B",
           branchId: "branch-B",
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-2", "y")],
         },
       ]);
       (prisma.pendingSelfPayment.findMany as any).mockResolvedValue([]);
@@ -1017,7 +1021,7 @@ describe("CustomerSelfPayService (characterization)", () => {
           branchId: BRANCH_ID,
           finalAmount: new Prisma.Decimal("50.00"),
           payments: [],
-          orderItems: [{ orderItemPayments: [] }],
+          orderItems: [pricedItem("oi-1", "x")],
         },
       ]);
       // The race: the OUTER reservation fast-fail (1st findMany) sees nothing,
@@ -1318,13 +1322,11 @@ describe("CustomerSelfPayService (characterization)", () => {
       const reservationService = new SelfPayReservationService(prisma as any);
       const queryService = new SelfPayQueryService(
         prisma as any,
-        paymentsService as any,
         customerSessionService as any,
         reservationService,
       );
       const intentSvc = new SelfPayIntentService(
         prisma as any,
-        paymentsService as any,
         paytrAdapter as any,
         customerSessionService as any,
         config as any,

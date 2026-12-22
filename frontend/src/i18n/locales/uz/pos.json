@@ -307,7 +307,9 @@
     "splitSuccess": "Hisob bo'lindi va to'lovlar qayd etildi",
     "splitFailed": "Hisobni bo'lib bo'lmadi",
     "amountMismatch": "Bo'lingan summalar jamiga teng bo'lishi kerak",
-    "collectAll": "Barcha to'lovlarni qabul qilish"
+    "collectAll": "Barcha to'lovlarni qabul qilish",
+    "unfinished_one": "{{count}} ta hisob to'lovi hali yozilmadi. Qolganini olish uchun qayta urinib ko'ring.",
+    "unfinished_other": "{{count}} ta hisob to'lovi hali yozilmadi. Qolganini olish uchun qayta urinib ko'ring."
   },
   "progressive": {
     "title": "Mijoz bo'yicha to'lov",
@@ -338,7 +340,9 @@
       "CARD": "Karta",
       "DIGITAL": "Raqamli",
       "ROOM": "Xona hisobiga"
-    }
+    },
+    "reserved_one": "{{count}} dona hozir telefondan to'lanmoqda",
+    "reserved_other": "{{count}} dona hozir telefondan to'lanmoqda"
   },
   "awaitingPayment": {
     "title": "To'lov kutilmoqda",
@@ -521,5 +525,41 @@
     "total": "Summa",
     "cancel": "Bekor qilish",
     "add": "Buyurtmaga qo'shish"
+  },
+  "bills": {
+    "onTable": "Stoldagi ochiq hisoblar",
+    "new": "Yangi hisob",
+    "close": "Hisobni yopish",
+    "closed": "Hisob yopildi",
+    "closeFailed": "Hisobni yopib bo'lmadi",
+    "cancel": "Hisobni bekor qilish",
+    "revert": "O'zgarishlarni qaytarish",
+    "discardConfirm": "Saqlanmagan mahsulotlar bor. Saqlamasdan davom etilsinmi?",
+    "closedElsewhere": "Bu hisob boshqa qurilmada yopilgan yoki ko'chirilgan. Saqlanmagan o'zgarishlar qo'shilmadi.",
+    "emptyUseCancel": "Hisobda mahsulot qolmadi. Uni o'chirish uchun o'zgarishlarni qaytaring va \"Hisobni bekor qilish\"ni bosing.",
+    "needsConnection": "Buning uchun internet aloqasi kerak.",
+    "partPaid": "To'lov olindi. Qoldi: {{amount}}",
+    "count_one": "{{count}} ta hisob",
+    "count_other": "{{count}} ta hisob"
+  },
+  "refund": {
+    "open": "To'lovlar va qaytarish",
+    "title": "To'lovlar va qaytarish",
+    "take": "Qaytarish",
+    "asking": "{{orderNumber}} raqamli hisobdagi {{amount}} to'lov ({{method}}) qaytariladi.",
+    "cardNote": "Kartadan olingan pul o'zi qaytmaydi. Qaytarishni POS qurilmasida yoki to'lov xizmati panelida ham bajaring.",
+    "reason": "Qaytarish sababi",
+    "after": "Qaytarilgandan keyin hisob nima bo'lsin?",
+    "reopen": "Qayta ochilsin, to'lov yana olinadi",
+    "cancelBill": "Bekor qilinsin, mijoz to'lamaydi",
+    "confirm": "Qaytarishni yozish",
+    "done": "To'lov qaytarildi",
+    "failed": "Qaytarib bo'lmadi",
+    "none": "Qaytariladigan to'lov yo'q",
+    "closed": "Yopilgan",
+    "stillOpen": "Ochiq"
+  },
+  "kitchen": {
+    "printFailed": "Oshxona cheki chop etilmadi. Uni buyurtmadan qayta chop eting."
   }
 }

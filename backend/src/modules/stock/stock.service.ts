@@ -122,7 +122,7 @@ export class StockService {
       });
 
       // Create stock movement record
-      return tx.stockMovement.create({
+      const movement = await tx.stockMovement.create({
         data: {
           type: createDto.type,
           quantity: createDto.quantity,
@@ -151,6 +151,7 @@ export class StockService {
           },
         },
       });
+      return { ...movement, quantity: Number(movement.quantity) };
     });
 
     // Track 2 — record the committed movement for Prometheus (IN/OUT/
@@ -210,7 +211,7 @@ export class StockService {
       StockService.MOVEMENTS_PAGE_HARD_CAP,
     );
 
-    return this.prisma.stockMovement.findMany({
+    const movements = await this.prisma.stockMovement.findMany({
       where,
       include: {
         product: {
@@ -236,6 +237,7 @@ export class StockService {
       orderBy: { createdAt: "desc" },
       take: safeTake,
     });
+    return movements.map((m) => ({ ...m, quantity: Number(m.quantity) }));
   }
 
   async getLowStockAlerts(tenantId: string, threshold: number = 10) {

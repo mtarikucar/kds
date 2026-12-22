@@ -139,19 +139,23 @@ export function orderRemainingDue(
  * different modifiers stays a separate line. Modifier ids are sorted so order
  * of selection doesn't matter. Pure extraction of the inline `modifierKey`.
  */
-function modifierKeyOf(modifiers: { modifierId: string }[]): string {
+function modifierKeyOf(modifiers: { modifierId: string; quantity?: number }[]): string {
   return modifiers
-    .map((m) => m.modifierId)
+    .map((m) => ((m.quantity ?? 1) > 1 ? `${m.modifierId}x${m.quantity}` : m.modifierId))
     .sort()
     .join('-');
 }
 
-/** Stable key for a combo's slot picks so different combos stay separate lines. */
+/**
+ * Stable key for a combo's picks so different combos stay separate lines. Only
+ * the chosen products count: a combo loaded from a saved bill does not know
+ * its slot ids, and must still match the same combo picked from the menu.
+ */
 function comboKeyOf(
   sel?: { groupId: string; componentProductId: string }[],
 ): string {
   return (sel ?? [])
-    .map((s) => `${s.groupId}:${s.componentProductId}`)
+    .map((s) => s.componentProductId)
     .sort()
     .join('|');
 }
@@ -165,7 +169,7 @@ function comboKeyOf(
  */
 export function computeCartLineId(
   productId: string,
-  modifiers?: { modifierId: string }[],
+  modifiers?: { modifierId: string; quantity?: number }[],
   comboSelections?: { groupId: string; componentProductId: string }[],
 ): string {
   return `${productId}::${modifierKeyOf(modifiers ?? [])}::${comboKeyOf(comboSelections)}`;
@@ -263,6 +267,24 @@ export function updateLineQuantity(
   );
 }
 
+/**
+ * What the kitchen and the bill see of a line: two lines with the same key are
+ * the same thing, however they came into the cart.
+ */
+export function cartLineKey(item: CartItem): string {
+  return [
+    computeCartLineId(item.id, item.modifiers, item.comboSelections),
+    item.complimentary ? 'comp' : '',
+    item.held ? `held${item.course ?? ''}` : '',
+    item.weightGrams ? `w${item.weightGrams}` : '',
+    (item.notes ?? '').trim(),
+  ].join('::');
+}
+
+/** A line that a plain tap on the menu may add to: sold, unheld, no note. */
+const isOpenLine = (item: CartItem) =>
+  !item.complimentary && !item.weightGrams && !item.held && !item.notes;
+
 /** Remove exactly one line by lineId (never every line of the product). */
 export function removeLine(prev: CartItem[], lineId: string): CartItem[] {
   return prev.filter((item) => getCartLineId(item) !== lineId);
@@ -284,12 +306,14 @@ export function stepProductLine(
 ): CartItem[] {
   const matches = prev.filter((item) => item.id === productId);
   const plainKey = computeCartLineId(productId, [], undefined);
+  const plain = matches.filter(
+    (item) =>
+      !item.complimentary &&
+      !item.weightGrams &&
+      computeCartLineId(item.id, item.modifiers, item.comboSelections) === plainKey,
+  );
   const target =
-    matches.find(
-      (item) =>
-        computeCartLineId(item.id, item.modifiers, item.comboSelections) ===
-        plainKey,
-    ) ?? (matches.length === 1 ? matches[0] : undefined);
+    plain.find(isOpenLine) ?? plain[0] ?? (matches.length === 1 ? matches[0] : undefined);
   if (!target) return prev;
   return prev.flatMap((item) => {
     if (item !== target) return [item];
@@ -317,9 +341,11 @@ export function mergeCartItem(
   const ckey = comboKeyOf(comboSelections);
   const existingItem = prev.find(
     (item) =>
-      !item.complimentary &&
-      !item.weightGrams &&
+      isOpenLine(item) &&
       item.id === product.id &&
+      // Sold earlier at another price (campaign, happy hour): new units are
+      // charged at today's price, so they get their own line.
+      Number(item.price) === Number(product.price) &&
       modifierKeyOf(item.modifiers || []) === key &&
       comboKeyOf(item.comboSelections) === ckey,
   );
@@ -331,9 +357,7 @@ export function mergeCartItem(
         : item,
     );
   }
-  // Collision-free: a line sharing this identity would have merged above
-  // (comp lines carry a ::comp suffix, so they never share it).
-  return [
+  return normalizeCartLines([
     ...prev,
     {
       ...product,
@@ -342,7 +366,7 @@ export function mergeCartItem(
       comboSelections,
       lineId: computeCartLineId(product.id, modifiers, comboSelections),
     },
-  ];
+  ]);
 }
 
 /**
@@ -512,37 +536,68 @@ export function mapOrderItemsToCart(
       quantity: m.quantity,
     }));
 
+  // Each "add" is its own row on the server; the cashier sees one line per
+  // thing sold, unless the price or the note differs.
   const result: CartItem[] = [];
+  const push = (line: CartItem) => {
+    const same = line.weightGrams
+      ? undefined
+      : result.find(
+          (r) => Number(r.price) === Number(line.price) && cartLineKey(r) === cartLineKey(line),
+        );
+    if (same) same.quantity += line.quantity;
+    else result.push(line);
+  };
   for (const item of items) {
     if (item.parentOrderItemId) continue; // combo child — folded into its parent
     const kids = childrenByParent.get(item.id) ?? [];
     if (kids.length > 0) {
-      // Combo parent → one line at the combo effective unit price (children sum
-      // / qty). comboSelections reconstructed from the children (best-effort;
-      // the reopened combo is display/whole-pay only — edits are blocked).
+      // Combo parent → one line at the price of one combo. The children cover
+      // every combo on the row; the line carries the picks of ONE combo, which
+      // is what the server expects back.
       const comboTotal = kids.reduce((s, k) => s + Number(k.subtotal ?? 0), 0);
       const qty = item.quantity || 1;
-      result.push({
+      const counts = new Map<string, { n: number; name: string }>();
+      for (const k of kids) {
+        const c = counts.get(k.productId) ?? { n: 0, name: k.product?.name ?? '' };
+        c.n += k.quantity || 1;
+        counts.set(k.productId, c);
+      }
+      const picks = [...counts].flatMap(([componentProductId, c]) =>
+        Array.from({ length: Math.max(1, Math.round(c.n / qty)) }, () => ({
+          groupId: '',
+          componentProductId,
+        })),
+      );
+      push({
         ...(item.product as Product),
-        price: qty > 0 ? comboTotal / qty : comboTotal,
+        price: comboTotal / qty,
         quantity: qty,
         notes: item.notes || undefined,
-        comboSelections: kids.map((k) => ({ groupId: '', componentProductId: k.productId })),
+        comboSelections: picks,
+        comboNames: [...counts.values()].map((c) => c.name).filter(Boolean),
         ...holdOf(item),
       });
     } else {
       // Standalone → use the CHARGED unit price (item.unitPrice), not the
       // catalog price, so a campaign item reopens at what was actually charged.
-      result.push({
+      const modifiers = mapModifiers(item);
+      const modifierTotal = (modifiers ?? []).reduce(
+        (s, m) => s + m.priceAdjustment * m.quantity,
+        0,
+      );
+      push({
         ...(item.product as Product),
         // İkram lines were charged 0; keep their value so un-comping in the
-        // cart previews the real price (the server re-prices anyway).
+        // cart previews the real price. The stored value includes the options.
         price: item.isComplimentary
-          ? Number(item.listUnitPrice ?? item.product?.price ?? 0)
+          ? item.listUnitPrice != null
+            ? Math.max(0, Number(item.listUnitPrice) - modifierTotal)
+            : Number(item.product?.price ?? 0)
           : Number(item.unitPrice ?? item.product?.price ?? 0),
         quantity: item.quantity,
         notes: item.notes || undefined,
-        modifiers: mapModifiers(item),
+        modifiers,
         ...(item.weightGrams ? { weightGrams: item.weightGrams } : {}),
         ...holdOf(item),
       });

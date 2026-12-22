@@ -693,14 +693,19 @@ describe('cart line identity (lineId)', () => {
     expect(JSON.stringify(built)).not.toContain('lineId');
   });
 
-  it('mapOrderItemsToCart stamps unique lineIds even for duplicate-identity order rows', () => {
+  it('mapOrderItemsToCart shows identical rows as one line, and other prices apart', () => {
+    const burger = { id: 'p-1', name: 'Burger', price: 10 } as Product;
     const cart = mapOrderItemsToCart({
       orderItems: [
-        orderItem({ id: 'oi-1', product: { id: 'p-1', name: 'Burger', price: 10 } as Product }),
-        orderItem({ id: 'oi-2', product: { id: 'p-1', name: 'Burger', price: 10 } as Product }),
+        orderItem({ id: 'oi-1', quantity: 1, unitPrice: 10, product: burger }),
+        orderItem({ id: 'oi-2', quantity: 1, unitPrice: 10, product: burger }),
+        orderItem({ id: 'oi-3', quantity: 1, unitPrice: 8, product: burger }),
       ],
     } as Pick<Order, 'orderItems' | 'items'>);
-    expect(cart).toHaveLength(2);
+    expect(cart.map((l) => [l.quantity, l.price])).toEqual([
+      [2, 10],
+      [1, 8],
+    ]);
     expect(cart[0].lineId).toBeDefined();
     expect(cart[0].lineId).not.toBe(cart[1].lineId);
   });

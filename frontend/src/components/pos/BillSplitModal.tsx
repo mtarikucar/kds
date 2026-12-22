@@ -1,9 +1,10 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Split, Plus, Trash2, Banknote, CreditCard, Smartphone, Users, List, DollarSign } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Spinner from '../ui/Spinner';
+import { usePayableBills } from '../../features/orders/ordersApi';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { Order, SplitType, SplitPaymentEntry } from '../../types';
 
@@ -11,7 +12,10 @@ interface BillSplitModalProps {
   isOpen: boolean;
   onClose: () => void;
   orders: Order[];
-  onConfirm: (orderId: string, splitType: SplitType, payments: SplitPaymentEntry[]) => Promise<void> | void;
+  /** Records one bill's part of the split. */
+  onConfirm: (orderId: string, splitType: SplitType, payments: SplitPaymentEntry[]) => Promise<void>;
+  /** Every bill's part went through. */
+  onDone: () => void;
   isLoading?: boolean;
 }
 
@@ -22,48 +26,73 @@ interface SplitEntry {
   selectedItemIds: string[];
 }
 
+interface SplitStep {
+  orderId: string;
+  payments: SplitPaymentEntry[];
+}
+
 const METHODS = [
-  { value: 'CASH', icon: Banknote, label: 'Cash' },
-  { value: 'CARD', icon: CreditCard, label: 'Card' },
-  { value: 'DIGITAL', icon: Smartphone, label: 'Digital' },
+  { value: 'CASH', icon: Banknote, labelKey: 'progressive.method.CASH' },
+  { value: 'CARD', icon: CreditCard, labelKey: 'progressive.method.CARD' },
+  { value: 'DIGITAL', icon: Smartphone, labelKey: 'progressive.method.DIGITAL' },
 ];
+
+const MAX_PEOPLE = 20;
+
+const kurus = (value: number | string) => Math.round(Number(value) * 100);
 
 const BillSplitModal = ({
   isOpen,
   onClose,
   orders,
   onConfirm,
+  onDone,
   isLoading = false,
 }: BillSplitModalProps) => {
-  const { t } = useTranslation('pos');
+  const { t } = useTranslation(['pos', 'common']);
   const formatCurrency = useFormatCurrency();
   const [splitType, setSplitType] = useState<SplitType>('EQUAL');
   const [numberOfPeople, setNumberOfPeople] = useState(2);
   const [equalMethods, setEqualMethods] = useState<string[]>(['CASH', 'CASH']);
-  const [entries, setEntries] = useState<SplitEntry[]>([
-    { label: `${t('billSplit.person')} 1`, amount: 0, method: 'CASH', selectedItemIds: [] },
-    { label: `${t('billSplit.person')} 2`, amount: 0, method: 'CASH', selectedItemIds: [] },
-  ]);
+  const newEntry = (n: number): SplitEntry => ({
+    label: `${t('billSplit.person')} ${n}`,
+    amount: 0,
+    method: 'CASH',
+    selectedItemIds: [],
+  });
+  const [entries, setEntries] = useState<SplitEntry[]>([newEntry(1), newEntry(2)]);
+  // What is left to record after one bill of several was refused. Trying
+  // again carries on from there; the money already taken is not split anew.
+  const [unfinished, setUnfinished] = useState<SplitStep[]>([]);
+  const running = useRef(false);
 
-  // Combine all unpaid order amounts
   const activeOrders = orders.filter(o => o.status !== 'PAID' && o.status !== 'CANCELLED');
-  const totalAmount = activeOrders.reduce((sum, o) => sum + Number(o.finalAmount), 0);
-  const allItems = activeOrders.flatMap(o =>
-    (o.orderItems || []).map(item => ({ ...item, orderId: o.id }))
+  // The server says what is still owed, in total and per line: discounts,
+  // kuver, combos and earlier payments are already worked into it.
+  const { bills, isReady } = usePayableBills(activeOrders.map(o => o.id), isOpen);
+  const totalKurus = bills.reduce((sum, b) => sum + Math.max(0, kurus(b.remainingAmount)), 0);
+  const totalAmount = totalKurus / 100;
+  const allItems = bills.flatMap(b =>
+    b.items
+      .filter(item => item.remainingQuantity > 0 && kurus(item.remainingTotal) > 0)
+      .map(item => ({ ...item, orderId: b.orderId })),
   );
+  const maxPeople = Math.max(2, Math.min(MAX_PEOPLE, totalKurus));
 
-  // Reset state when modal reopens
+  // Start over whenever the window opens or the amount owed changes: shares
+  // worked out for another total are wrong.
   useEffect(() => {
-    if (isOpen) {
-      setSplitType('EQUAL');
-      setNumberOfPeople(2);
-      setEqualMethods(['CASH', 'CASH']);
-      setEntries([
-        { label: `${t('billSplit.person')} 1`, amount: 0, method: 'CASH', selectedItemIds: [] },
-        { label: `${t('billSplit.person')} 2`, amount: 0, method: 'CASH', selectedItemIds: [] },
-      ]);
-    }
-  }, [isOpen, t]);
+    if (!isOpen) return;
+    setEntries([newEntry(1), newEntry(2)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, totalKurus]);
+  useEffect(() => {
+    if (!isOpen) return;
+    setSplitType('EQUAL');
+    setNumberOfPeople(2);
+    setEqualMethods(['CASH', 'CASH']);
+    setUnfinished([]);
+  }, [isOpen]);
 
   // Sync equalMethods array with numberOfPeople
   useEffect(() => {
@@ -76,46 +105,23 @@ const BillSplitModal = ({
     });
   }, [numberOfPeople]);
 
-  // Calculate per-person amounts for equal split (last person absorbs remainder).
-  // We do the entire computation in *integer kuruş* (TL × 100) so floating-point
-  // drift can't sneak in. The previous implementation did `totalAmount/n` in
-  // floats, multiplied by 100, then floored — for totals like 100.03 / 3
-  // people that produced `Math.floor(33.343333... * 100)/100 = 33.34` and
-  // a last-person value of `Math.round(33.349999... * 100)/100 = 33.35`,
-  // which happens to add up correctly today but is fragile and propagated
-  // worse errors when multi-order allocation chained more `Math.round`s.
+  // Equal shares in whole kuruş; the last person takes the odd ones.
   const equalAmounts = useMemo(() => {
     if (splitType !== 'EQUAL' || numberOfPeople < 2) return [];
-    const totalKurus = Math.round(totalAmount * 100);
-    const baseKurus = Math.floor(totalKurus / numberOfPeople);
-    const remainderKurus = totalKurus - baseKurus * (numberOfPeople - 1);
-    const amounts = Array(numberOfPeople).fill(baseKurus / 100);
-    amounts[numberOfPeople - 1] = remainderKurus / 100;
+    const base = Math.floor(totalKurus / numberOfPeople);
+    const amounts: number[] = Array(numberOfPeople).fill(base / 100);
+    amounts[numberOfPeople - 1] = (totalKurus - base * (numberOfPeople - 1)) / 100;
     return amounts;
-  }, [totalAmount, numberOfPeople, splitType]);
+  }, [totalKurus, numberOfPeople, splitType]);
 
-  const totalSplit = useMemo(() => {
-    if (splitType === 'EQUAL') return totalAmount; // Always exact with remainder logic
-    return entries.reduce((sum, e) => sum + e.amount, 0);
-  }, [splitType, entries, totalAmount]);
-
-  const remaining = totalAmount - totalSplit;
-
-  // Block confirm whenever a non-EQUAL split doesn't reconcile to the bill in
-  // EITHER direction. The old gate (`Math.abs(remaining) > 0.01 && remaining > 0`)
-  // only caught UNDER-splits, so a CUSTOM split whose entered amounts summed
-  // ABOVE the bill total (remaining < 0) stayed confirmable — recording payments
-  // in EXCESS of the order (an over-charge). |remaining| <= 0.01 still absorbs
-  // kuruş rounding. EQUAL is always exact; BY_ITEMS assigns each item once so it
-  // can only be under/exact — so this new symmetry only tightens the CUSTOM path.
-  const splitDoesNotReconcile =
-    splitType !== 'EQUAL' && Math.abs(remaining) > 0.01;
+  const splitKurus =
+    splitType === 'EQUAL' ? totalKurus : entries.reduce((sum, e) => sum + kurus(e.amount), 0);
+  const remaining = (totalKurus - splitKurus) / 100;
+  // Short or over: either way the payments would not match the bill.
+  const splitDoesNotReconcile = splitKurus !== totalKurus;
 
   const addEntry = () => {
-    setEntries(prev => [
-      ...prev,
-      { label: `${t('billSplit.person')} ${prev.length + 1}`, amount: 0, method: 'CASH', selectedItemIds: [] },
-    ]);
+    setEntries(prev => [...prev, newEntry(prev.length + 1)]);
   };
 
   const removeEntry = (index: number) => {
@@ -127,76 +133,96 @@ const BillSplitModal = ({
     setEntries(prev => prev.map((e, i) => i === index ? { ...e, [field]: value } : e));
   };
 
+  const itemsKurus = (ids: string[], orderId?: string) =>
+    allItems
+      .filter(it => ids.includes(it.orderItemId) && (!orderId || it.orderId === orderId))
+      .reduce((sum, it) => sum + kurus(it.remainingTotal), 0);
+
   const toggleItemForEntry = (entryIndex: number, itemId: string) => {
     setEntries(prev => prev.map((e, i) => {
       if (i !== entryIndex) return e;
       const ids = e.selectedItemIds.includes(itemId)
         ? e.selectedItemIds.filter(id => id !== itemId)
         : [...e.selectedItemIds, itemId];
-      const amount = ids.reduce((sum, id) => {
-        const item = allItems.find(it => it.id === id);
-        return sum + (item ? Number(item.subtotal) : 0);
-      }, 0);
-      return { ...e, selectedItemIds: ids, amount };
+      return { ...e, selectedItemIds: ids, amount: itemsKurus(ids) / 100 };
     }));
   };
 
+  // Entries keep their amount when they switch between tabs, so each tab
+  // starts from empty ones.
+  const changeSplitType = (type: SplitType) => {
+    if (type === splitType) return;
+    setSplitType(type);
+    setEntries(prev => prev.map(e => ({ ...e, amount: 0, selectedItemIds: [] })));
+  };
+
+  const planSplit = (): SplitStep[] => {
+    const people =
+      splitType === 'EQUAL'
+        ? equalAmounts.map((amount, i) => ({
+            left: kurus(amount),
+            method: equalMethods[i] || 'CASH',
+            label: `${t('billSplit.person')} ${i + 1}`,
+            itemIds: [] as string[],
+          }))
+        : entries.map(e => ({
+            left: kurus(e.amount),
+            method: e.method,
+            label: e.label,
+            itemIds: e.selectedItemIds,
+          }));
+
+    return bills
+      .map(bill => {
+        const payments: SplitPaymentEntry[] = [];
+        let owed = kurus(bill.remainingAmount);
+        for (const person of people) {
+          const share =
+            splitType === 'BY_ITEMS'
+              ? itemsKurus(person.itemIds, bill.orderId)
+              : Math.min(person.left, owed);
+          if (share <= 0) continue;
+          person.left -= share;
+          owed -= share;
+          payments.push({
+            amount: share / 100,
+            method: person.method,
+            label: person.label,
+            ...(splitType === 'BY_ITEMS'
+              ? {
+                  orderItemIds: person.itemIds.filter(id =>
+                    bill.items.some(it => it.orderItemId === id),
+                  ),
+                }
+              : {}),
+          });
+        }
+        return { orderId: bill.orderId, payments };
+      })
+      .filter(step => step.payments.length > 0);
+  };
+
   const handleConfirm = async () => {
-    if (activeOrders.length === 0) return;
-
-    let payments: SplitPaymentEntry[];
-
-    if (splitType === 'EQUAL') {
-      payments = equalAmounts.map((amount, i) => ({
-        amount,
-        method: equalMethods[i] || 'CASH',
-        label: `${t('billSplit.person')} ${i + 1}`,
-      }));
-    } else {
-      payments = entries.map(e => ({
-        amount: e.amount,
-        method: e.method,
-        label: e.label,
-        ...(splitType === 'BY_ITEMS' ? { orderItemIds: e.selectedItemIds } : {}),
-      }));
-    }
-
-    if (activeOrders.length === 1) {
-      await onConfirm(activeOrders[0].id, splitType, payments);
-    } else {
-      // Multi-order: allocate payments proportionally, sequentially to avoid race conditions
-      const sortedOrders = [...activeOrders].sort((a, b) => Number(b.finalAmount) - Number(a.finalAmount));
-
-      let remainingPayments = [...payments];
-      for (const order of sortedOrders) {
-        const orderPayments: SplitPaymentEntry[] = [];
-
-        // Allocation normalised in integer kuruş so the running totals
-        // and `remainingPayments[i].amount` updates can't drift across
-        // iterations.
-        const orderKurus = Math.round(Number(order.finalAmount) * 100);
-        let allocatedKurus = 0;
-        for (let i = 0; i < remainingPayments.length && allocatedKurus < orderKurus; i++) {
-          const p = remainingPayments[i];
-          const paymentKurus = Math.round(p.amount * 100);
-          if (paymentKurus <= 0) continue;
-
-          const canAllocateKurus = Math.min(paymentKurus, orderKurus - allocatedKurus);
-          orderPayments.push({ ...p, amount: canAllocateKurus / 100 });
-          allocatedKurus += canAllocateKurus;
-          remainingPayments[i] = { ...p, amount: (paymentKurus - canAllocateKurus) / 100 };
-        }
-
-        if (orderPayments.length > 0) {
-          await onConfirm(order.id, splitType, orderPayments);
-        }
-
-        remainingPayments = remainingPayments.filter(p => p.amount > 0);
+    if (running.current) return;
+    running.current = true;
+    let steps = unfinished.length > 0 ? unfinished : planSplit();
+    try {
+      // One bill at a time, so a refusal stops before the next one.
+      while (steps.length > 0) {
+        await onConfirm(steps[0].orderId, splitType, steps[0].payments);
+        steps = steps.slice(1);
       }
+      setUnfinished([]);
+      onDone();
+    } catch {
+      // The reason is already on screen (mutation onError).
+      setUnfinished(steps.length < bills.length ? steps : []);
+    } finally {
+      running.current = false;
     }
   };
 
-  if (!isOpen || activeOrders.length === 0) return null;
+  if (!isOpen || (activeOrders.length === 0 && unfinished.length === 0)) return null;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={t('billSplit.title')} size="lg">
@@ -206,7 +232,7 @@ const BillSplitModal = ({
           <div>
             <span className="text-slate-600 font-medium">{t('billSplit.total')}</span>
             {activeOrders.length > 1 && (
-              <span className="text-xs text-slate-400 ml-2">({activeOrders.length} orders)</span>
+              <span className="text-xs text-slate-400 ml-2">({t('bills.count', { count: activeOrders.length })})</span>
             )}
           </div>
           <span className="text-2xl font-bold text-slate-900">{formatCurrency(totalAmount)}</span>
@@ -223,7 +249,7 @@ const BillSplitModal = ({
             ]).map(({ type, icon: Icon, label }) => (
               <button
                 key={type}
-                onClick={() => setSplitType(type)}
+                onClick={() => changeSplitType(type)}
                 className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
                   splitType === type
                     ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
@@ -245,7 +271,7 @@ const BillSplitModal = ({
                 {t('billSplit.numberOfPeople')}
               </label>
               <div className="flex items-center gap-3">
-                {[2, 3, 4, 5, 6].map(n => (
+                {[2, 3, 4, 5, 6].filter(n => n <= maxPeople).map(n => (
                   <button
                     key={n}
                     onClick={() => setNumberOfPeople(n)}
@@ -261,9 +287,9 @@ const BillSplitModal = ({
                 <input
                   type="number"
                   min={2}
-                  max={20}
+                  max={maxPeople}
                   value={numberOfPeople}
-                  onChange={e => setNumberOfPeople(Math.max(2, parseInt(e.target.value) || 2))}
+                  onChange={e => setNumberOfPeople(Math.min(maxPeople, Math.max(2, parseInt(e.target.value) || 2)))}
                   className="w-16 h-12 rounded-xl border border-slate-200 text-center font-bold text-lg"
                 />
               </div>
@@ -277,9 +303,12 @@ const BillSplitModal = ({
                     {t('billSplit.person')} {i + 1}
                   </span>
                   <div className="flex gap-1">
-                    {METHODS.map(({ value, icon: MIcon }) => (
+                    {METHODS.map(({ value, icon: MIcon, labelKey }) => (
                       <button
                         key={value}
+                        type="button"
+                        title={t(labelKey)}
+                        aria-label={t(labelKey)}
                         onClick={() => setEqualMethods(prev => prev.map((m, idx) => idx === i ? value : m))}
                         className={`p-1.5 rounded-lg transition-all ${
                           (equalMethods[i] || 'CASH') === value
@@ -325,9 +354,12 @@ const BillSplitModal = ({
                 </div>
                 {/* Method selector */}
                 <div className="flex gap-1 mb-3">
-                  {METHODS.map(({ value, icon: MIcon, label }) => (
+                  {METHODS.map(({ value, icon: MIcon, labelKey }) => (
                     <button
                       key={value}
+                      type="button"
+                      title={t(labelKey)}
+                      aria-label={t(labelKey)}
                       onClick={() => updateEntry(eIdx, 'method', value)}
                       className={`flex items-center gap-1 px-2 py-1 rounded-lg text-xs transition-all ${
                         entry.method === value
@@ -336,19 +368,19 @@ const BillSplitModal = ({
                       }`}
                     >
                       <MIcon className="h-3 w-3" />
-                      {label}
+                      {t(labelKey)}
                     </button>
                   ))}
                 </div>
                 {/* Items */}
                 <div className="space-y-1">
                   {allItems.map(item => {
-                    const isSelected = entry.selectedItemIds.includes(item.id);
-                    const isUsedByOther = !isSelected && entries.some((e, i) => i !== eIdx && e.selectedItemIds.includes(item.id));
+                    const isSelected = entry.selectedItemIds.includes(item.orderItemId);
+                    const isUsedByOther = !isSelected && entries.some((e, i) => i !== eIdx && e.selectedItemIds.includes(item.orderItemId));
                     return (
                       <button
-                        key={`${eIdx}-${item.id}`}
-                        onClick={() => !isUsedByOther && toggleItemForEntry(eIdx, item.id)}
+                        key={`${eIdx}-${item.orderItemId}`}
+                        onClick={() => !isUsedByOther && toggleItemForEntry(eIdx, item.orderItemId)}
                         disabled={isUsedByOther}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-all ${
                           isSelected
@@ -358,8 +390,10 @@ const BillSplitModal = ({
                               : 'bg-white border border-slate-100 hover:border-slate-200 text-slate-700'
                         }`}
                       >
-                        <span>{item.quantity}x {item.product?.name}</span>
-                        <span className="font-medium">{formatCurrency(Number(item.subtotal))}</span>
+                        <span>
+                          {item.remainingQuantity}x {item.productName}
+                        </span>
+                        <span className="font-medium">{formatCurrency(Number(item.remainingTotal))}</span>
                       </button>
                     );
                   })}
@@ -392,9 +426,12 @@ const BillSplitModal = ({
                   className="w-28 text-sm font-bold bg-white rounded-lg px-3 py-2 border border-slate-200 text-right"
                 />
                 <div className="flex gap-1">
-                  {METHODS.map(({ value, icon: MIcon }) => (
+                  {METHODS.map(({ value, icon: MIcon, labelKey }) => (
                     <button
                       key={value}
+                      type="button"
+                      title={t(labelKey)}
+                      aria-label={t(labelKey)}
                       onClick={() => updateEntry(eIdx, 'method', value)}
                       className={`p-2 rounded-lg transition-all ${
                         entry.method === value
@@ -425,7 +462,7 @@ const BillSplitModal = ({
         {/* Remaining indicator */}
         {splitType !== 'EQUAL' && (
           <div className={`flex items-center justify-between px-4 py-3 rounded-xl ${
-            Math.abs(remaining) < 0.01 ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
+            remaining === 0 ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'
           }`}>
             <span className="text-sm font-medium">{t('billSplit.remaining')}</span>
             {/* Signed, NOT Math.max(0,…): an over-split (entries sum ABOVE the
@@ -436,15 +473,24 @@ const BillSplitModal = ({
           </div>
         )}
 
+        {unfinished.length > 0 && (
+          <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {t('billSplit.unfinished', { count: unfinished.length })}
+          </p>
+        )}
+
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-2 border-t">
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            {t('common:cancel', 'Cancel')}
+            {t('common:app.cancel')}
           </Button>
           <Button
             variant="primary"
             onClick={handleConfirm}
-            disabled={isLoading || splitDoesNotReconcile}
+            disabled={
+              isLoading ||
+              (unfinished.length === 0 && (!isReady || totalKurus === 0 || splitDoesNotReconcile))
+            }
           >
             {isLoading ? (
               <Spinner size="sm" color="white" />
