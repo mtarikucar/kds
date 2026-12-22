@@ -2,7 +2,8 @@ import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Banknote, Printer, CreditCard, TrendingUp } from 'lucide-react';
-import { format, addDays, startOfDay } from 'date-fns';
+import { startOfDay } from 'date-fns';
+import { todayRange } from '../../../features/dashboard/lib';
 import StatCard from '../../../components/ui/StatCard';
 import { useSubscription } from '../../../contexts/SubscriptionContext';
 import { useFormatCurrency } from '../../../hooks/useFormatCurrency';
@@ -95,9 +96,7 @@ export default function FinanceOverview({ onNavigate }: { onNavigate: NavigateFn
 function TodaySalesCard() {
   const { t } = useTranslation('common');
   const fmt = useFormatCurrency();
-  const now = new Date();
-  const range = { startDate: format(now, 'yyyy-MM-dd'), endDate: format(addDays(now, 1), 'yyyy-MM-dd') };
-  const { data, isLoading } = useSalesReport(range);
+  const { data, isLoading } = useSalesReport(todayRange());
   return (
     <StatCard
       title={t('finance.overview.todaysSales', "Bugünkü satış")}

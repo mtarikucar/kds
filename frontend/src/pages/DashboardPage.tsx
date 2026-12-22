@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { format, addDays } from 'date-fns';
+import { todayRange } from '../features/dashboard/lib';
 import { useAuthStore } from '../store/authStore';
 import {
   ShoppingCart,
@@ -280,14 +280,7 @@ function TodayKpiStripInner({ compact, branchId }: { compact: boolean; branchId?
   const { t } = useTranslation('common');
   const formatCurrency = useFormatCurrency();
   const { formatPercent } = useFormatNumber();
-  // Window = [today 00:00, tomorrow 00:00]; the comparison endpoint mirrors
-  // the same span backwards, so "previous" is exactly yesterday.
-  const now = new Date();
-  const range = {
-    startDate: format(now, 'yyyy-MM-dd'),
-    endDate: format(addDays(now, 1), 'yyyy-MM-dd'),
-    branchId,
-  };
+  const range = { ...todayRange(), branchId };
   const { data: sales, isLoading, isError } = useSalesReport(range);
   const { data: comparison } = useSalesComparison(range);
 

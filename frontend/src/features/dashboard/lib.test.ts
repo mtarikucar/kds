@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { todayRange, greetingKey, QUICK_ACTIONS } from './lib';
 
 describe('todayRange', () => {
-  it('returns [today, tomorrow) as yyyy-MM-dd', () => {
+  it('returns today on both ends as yyyy-MM-dd', () => {
     const r = todayRange(new Date(2026, 6, 21, 15, 30)); // 21 Jul 2026
-    expect(r).toEqual({ startDate: '2026-07-21', endDate: '2026-07-22' });
+    expect(r).toEqual({ startDate: '2026-07-21', endDate: '2026-07-21' });
   });
 
-  it('crosses month boundaries correctly', () => {
+  it('does not spill into the next month', () => {
     const r = todayRange(new Date(2026, 6, 31));
-    expect(r.endDate).toBe('2026-08-01');
+    expect(r.endDate).toBe('2026-07-31');
   });
 });
 

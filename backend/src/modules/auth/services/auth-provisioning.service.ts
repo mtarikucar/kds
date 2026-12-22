@@ -386,6 +386,9 @@ export class AuthProvisioningService {
         // with no way to leave it.
         countryCode: countryProfile.code,
         currency: countryProfile.currency,
+        // The schema default is UTC; a restaurant's day (reports, Z report)
+        // starts at midnight where it is.
+        timezone: countryProfile.defaultTimezone,
       },
     });
     // v3.0.0 — every new tenant ships with a Main branch.
@@ -399,7 +402,7 @@ export class AuthProvisioningService {
         tenantId: created.id,
         name: "Main",
         status: "active",
-        timezone: "UTC",
+        timezone: countryProfile.defaultTimezone,
         // The first branch is the tenant's Merkez/HQ (central-device home).
         isHeadquarters: true,
       },
@@ -473,6 +476,7 @@ export class AuthProvisioningService {
             subdomain,
             countryCode: socialCountryProfile.code,
             currency: socialCountryProfile.currency,
+            timezone: socialCountryProfile.defaultTimezone,
           },
         });
         // Every new tenant ships with a Main branch (matches register()), so
@@ -483,7 +487,7 @@ export class AuthProvisioningService {
             tenantId: tenant.id,
             name: "Main",
             status: "active",
-            timezone: "UTC",
+            timezone: socialCountryProfile.defaultTimezone,
             // The first branch is the tenant's Merkez/HQ (central-device home).
             isHeadquarters: true,
           },

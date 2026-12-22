@@ -1,4 +1,4 @@
-import { format, addDays } from 'date-fns';
+import { format } from 'date-fns';
 import {
   ShoppingCart,
   Table as TableIcon,
@@ -13,11 +13,11 @@ import {
 } from 'lucide-react';
 import { UserRole } from '../../types';
 
-// Window = [today 00:00, tomorrow 00:00]; the sales-comparison endpoint
-// mirrors the same span backwards, so "previous" is exactly yesterday.
+// The reports API counts both dates as whole restaurant-local days, so one day
+// is start = end; sales-comparison then uses exactly yesterday as "previous".
 export const todayRange = (now: Date = new Date()) => ({
   startDate: format(now, 'yyyy-MM-dd'),
-  endDate: format(addDays(now, 1), 'yyyy-MM-dd'),
+  endDate: format(now, 'yyyy-MM-dd'),
 });
 
 export const greetingKey = (now: Date = new Date()) => {

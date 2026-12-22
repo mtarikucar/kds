@@ -139,6 +139,7 @@ describe("AuthProvisioningService.provisionNewTenantWithAdmin — countryCode/cu
     const data = tx.tenant.create.mock.calls[0][0].data;
     expect(data.countryCode).toBe("UZ");
     expect(data.currency).toBe("UZS");
+    expect(data.timezone).toBe("Asia/Tashkent");
   });
 
   it("writes countryCode=TR and currency=TRY for a Turkish operator", async () => {
@@ -163,6 +164,8 @@ describe("AuthProvisioningService.provisionNewTenantWithAdmin — countryCode/cu
     const data = tx.tenant.create.mock.calls[0][0].data;
     expect(data.countryCode).toBe("TR");
     expect(data.currency).toBe("TRY");
+    // Not the schema default "UTC": reports and Z reports cut the day by it.
+    expect(data.timezone).toBe("Europe/Istanbul");
   });
 
   it("never silently derives currency from user input — it always comes from the profile", async () => {
@@ -218,6 +221,8 @@ describe("AuthProvisioningService.createSocialAuthUser — explicit country", ()
     const data = tx.tenant.create.mock.calls[0][0].data;
     expect(data.countryCode).toBe("TR");
     expect(data.currency).toBe("TRY");
+    // Not the schema default "UTC": reports and Z reports cut the day by it.
+    expect(data.timezone).toBe("Europe/Istanbul");
   });
 });
 

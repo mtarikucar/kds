@@ -31,6 +31,11 @@ import { TenantGuard } from "../auth/guards/tenant.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { UserRole } from "../../common/constants/roles.enum";
 import { OrderStatus } from "../../common/constants/order-status.enum";
+import {
+  getTenantTimezone,
+  rangeEnd,
+  rangeStart,
+} from "../../common/helpers/timezone.helper";
 
 export class CreateVirtualBrandDto {
   @IsString()
@@ -159,9 +164,10 @@ export class VirtualBrandsController {
     @Query("endDate") endDate?: string,
     @Query("branchId") branchId?: string,
   ): Promise<BrandSalesRow[]> {
-    const end = endDate ? new Date(endDate) : new Date();
+    const tz = await getTenantTimezone(this.prisma, req.tenantId);
+    const end = endDate ? rangeEnd(endDate, tz) : new Date();
     const start = startDate
-      ? new Date(startDate)
+      ? rangeStart(startDate, tz)
       : new Date(end.getTime() - 30 * 86_400_000);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       throw new BadRequestException("startDate/endDate must be ISO dates");
