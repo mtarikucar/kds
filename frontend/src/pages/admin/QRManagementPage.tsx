@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQrSettings, useUpdateQrSettings, useQrCodes } from '../../features/qr/qrApi';
 import Button from '../../components/ui/Button';
 import Spinner from '../../components/ui/Spinner';
-import { QrCode, Download, Palette, Printer, LayoutGrid, Store, Search, X } from 'lucide-react';
+import { QrCode, Download, Palette, Printer, Tv, LayoutGrid, Store, Search, X } from 'lucide-react';
 import DesignEditor from '../../components/qr/DesignEditor';
 import QrCodeDisplay from '../../components/qr/QrCodeDisplay';
 import MenuBoardLinkCard from '../../components/qr/MenuBoardLinkCard';
@@ -26,7 +26,7 @@ const TABLE_PNG_PX = 1000;
 const QRManagementPage = () => {
   const { t } = useTranslation('common');
   const boardTenantId = useAuthStore((s) => s.user?.tenantId ?? null);
-  const [activeTab, setActiveTab] = useState<'codes' | 'design'>('codes');
+  const [activeTab, setActiveTab] = useState<'codes' | 'design' | 'tv'>('codes');
   const [tableSearch, setTableSearch] = useState('');
   const { data: settingsData, isLoading: settingsLoading } = useQrSettings();
   const { data: qrCodesData, isLoading: codesLoading } = useQrCodes();
@@ -254,37 +254,30 @@ const QRManagementPage = () => {
         </div>
       </div>
 
-      {boardTenantId && <MenuBoardLinkCard tenantId={boardTenantId} />}
-
       {/* Tabs */}
       <div className="border-b border-slate-200/60">
-        <nav className="-mb-px flex space-x-8">
-          <button
-            onClick={() => setActiveTab('codes')}
-            className={`
-              py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2
-              ${activeTab === 'codes'
-                ? 'border-primary-500 text-primary-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-              }
-            `}
-          >
-            <QrCode className="h-5 w-5" />
-            {t('admin.qrCodes')}
-          </button>
-          <button
-            onClick={() => setActiveTab('design')}
-            className={`
-              py-4 px-1 border-b-2 font-medium text-sm flex items-center gap-2
-              ${activeTab === 'design'
-                ? 'border-primary-500 text-primary-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-              }
-            `}
-          >
-            <Palette className="h-5 w-5" />
-            {t('admin.designSettings')}
-          </button>
+        <nav className="-mb-px flex gap-6 overflow-x-auto sm:gap-8">
+          {(
+            [
+              ['codes', QrCode, t('admin.qrCodes')],
+              ['design', Palette, t('admin.designSettings')],
+              ['tv', Tv, t('menuBoard.tab')],
+            ] as const
+          ).map(([id, Icon, label]) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              aria-current={activeTab === id ? 'page' : undefined}
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium ${
+                activeTab === id
+                  ? 'border-primary-500 text-primary-600'
+                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+              }`}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+            </button>
+          ))}
         </nav>
       </div>
 
@@ -293,7 +286,7 @@ const QRManagementPage = () => {
         <div
           className={
             showTablePane
-              ? 'grid gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start'
+              ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start'
               : ''
           }
           data-tour="qr-codes-list"
@@ -438,6 +431,8 @@ const QRManagementPage = () => {
           )}
         </div>
       )}
+
+      {activeTab === 'tv' && boardTenantId && <MenuBoardLinkCard tenantId={boardTenantId} />}
 
       {activeTab === 'design' && settings && (
         <DesignEditor
