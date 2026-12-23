@@ -53,6 +53,7 @@ import { CreditsModule } from "./modules/credits/credits.module";
 import { OutboxModule } from "./modules/outbox/outbox.module";
 import { MarketplaceModule } from "./modules/marketplace/marketplace.module";
 import { DeviceMeshModule } from "./modules/device-mesh/device-mesh.module";
+import { TownMapsModule } from "./modules/town-maps/town-maps.module";
 import { LocalBridgeModule } from "./modules/local-bridge/local-bridge.module";
 import { KdsRoutingModule } from "./modules/kds-routing/kds-routing.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
@@ -157,6 +158,7 @@ import { validate } from "./config/env.validation";
     // HummyTummy Phase 3: branches + device mesh + local bridge.
     LocalBridgeModule,
     DeviceMeshModule,
+    TownMapsModule,
     // HummyTummy Phase 4: bridge Order events → KDS mesh commands.
     KdsRoutingModule,
     // HummyTummy Phase 5: hardware catalog + checkout (mixed cart).

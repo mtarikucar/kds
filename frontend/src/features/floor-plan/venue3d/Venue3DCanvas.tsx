@@ -50,7 +50,7 @@ const AGAIN_MS = 60_000;
 export default function Venue3DCanvas({ alive = false, inPlace = false, focusLevel = null, dayTime = 'auto', inset, onFail, onSlow, ...props }: Venue3DProps) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
-  const covered = useArrivalStore((s) => !!s.flight);
+  const covered = useArrivalStore((s) => !!s.flight && !s.landed);
   const [ready, setReady] = useState(false);
   const [evening, setEvening] = useState(0);
   const [turn, setTurn] = useState(0);

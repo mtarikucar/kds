@@ -1,24 +1,10 @@
 import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { graphics } from './graphics';
 import type { Venue3DProps } from './Venue3DCanvas';
 
 const Venue3DCanvas = lazy(() => import('./Venue3DCanvas'));
-
-let supported: boolean | null = null;
-/** Can this device draw WebGL 2 at all? Asked once; the probe is released. */
-export function webglAvailable(): boolean {
-  if (supported === null) {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      supported = !!gl;
-      gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {
-      supported = false;
-    }
-  }
-  return supported;
-}
 
 class Boundary extends Component<{ fallback: ReactNode; onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -51,7 +37,7 @@ interface Props extends Omit<Venue3DProps, 'onFail' | 'onSlow'> {
 export default function Venue3D({ fallback, onUnavailable, insist, ...props }: Props) {
   const { t } = useTranslation(['floorPlan']);
   const [failed, setFailed] = useState(false);
-  const supported = webglAvailable();
+  const supported = graphics() !== 'none';
   useEffect(() => {
     if (!supported) onUnavailable?.('unsupported');
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -6701,3 +6701,29 @@ model PushCampaign {
   @@index([tenantId, createdAt])
   @@map("push_campaigns")
 }
+
+// ========================================
+// NEIGHBOURHOOD MAPS (flight onto the venue)
+// ========================================
+
+/// The real neighbourhood around a venue, made from open map data. Belongs to
+/// a place on earth and not to a tenant; nobody may ask for one where they
+/// have no venue (town-maps.service.ts).
+model TownMap {
+  /// "latitude,longitude" with five decimals each: about a metre.
+  place     String    @id @db.VarChar(24)
+  /// gzipped JSON, see town-maps/compose.ts. Null: not made yet, or hardly a house around.
+  file      Bytes?
+  houses    Int       @default(0)
+  /// Release of the open map it was made from.
+  release   String?   @db.VarChar(24)
+  /// Version of the maker, and when it did its work.
+  madeBy    Int       @default(0)
+  madeAt    DateTime?
+  /// Failures in a row, and when the next attempt may start.
+  tries     Int       @default(0)
+  nextTry   DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("town_maps")
+}

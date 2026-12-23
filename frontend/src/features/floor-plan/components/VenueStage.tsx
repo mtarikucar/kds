@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useTranslation } from 'react-i18next';
 import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucide-react';
 import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
-import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
 import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
 import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
@@ -33,7 +32,7 @@ interface Props {
   onTableClick: (table: FloorPlanTable) => void;
   /** Somebody goes to another storey or area: time to put the card of the table away. */
   onLeaveTable?: () => void;
-  /** The picture itself has to wait: an arrival is still in the air. */
+  /** The picture itself has to wait: it may come from the sky. */
   waiting?: boolean;
   /** Top left: name, numbers, calls. */
   hud: ReactNode;
@@ -173,7 +172,6 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
     <section
       aria-label={t('floorPlan:panel.title')}
       data-tour="dashboard-container"
-      {...{ [LANDING_ATTRIBUTE]: '' }}
       data-tight={!narrow && size.width > 0 && size.width < TIGHT ? '' : undefined}
       className={`group/stage ${full ? 'fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden text-[#2c1226]`}
       // The card of a table stands on top of the bar.

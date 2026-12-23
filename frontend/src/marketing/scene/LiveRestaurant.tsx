@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
-import { webglAvailable } from '../../features/floor-plan/venue3d/Venue3D';
+import { graphics } from '../../features/floor-plan/venue3d/graphics';
 import type { Engine } from './engine';
 import { waiting, type Restaurant, type SceneTable } from './model';
 import type { Shot } from './shots';
@@ -77,7 +77,7 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
   }));
 
   useEffect(() => {
-    if (!canvas.current || !roomy() || !webglAvailable()) return;
+    if (!canvas.current || !roomy() || graphics() === 'none') return;
     let gone = false;
     const load = () =>
       import('./engine')

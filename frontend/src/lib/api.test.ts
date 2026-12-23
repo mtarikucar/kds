@@ -42,6 +42,9 @@ describe('isTenantWidePath', () => {
       '/v1/payments/paytr/sessions/abc/submit',
       // Public price list, fetched logged out.
       '/v1/catalog/pricing',
+      // Asked for on the branch selection page, before any branch is chosen,
+      // and for the branch one is leaving.
+      '/v1/town-maps',
     ]) {
       expect(isTenantWidePath(url), url).toBe(true);
     }

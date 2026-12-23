@@ -18,7 +18,7 @@ interface Props {
   branch: { id: string; name: string };
   current: Place | null;
   onClose: () => void;
-  onSaved: (place: Place) => void;
+  onSaved: (at: { lat: number; lng: number }) => void;
 }
 
 /** Puts a branch on the map: slide the map until the pin stands on the building. */
@@ -41,7 +41,7 @@ export default function VenueLocationModal({ branch, current, onClose, onSaved }
     const { lat, lng } = map.current.getCenter().wrap();
     try {
       await update.mutateAsync({ id: branch.id, input: { latitude: lat, longitude: lng } });
-      onSaved({ name: branch.name, lat, lng });
+      onSaved({ lat, lng });
     } catch (e) {
       toast.error(getApiErrorMessage(e, t('common:notifications.operationFailed')));
     }

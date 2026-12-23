@@ -55,7 +55,7 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
   const { data: plan, isError } = useFloorPlan();
   const { data: pos } = useGetPosSettings();
   useFloorPlanSocket();
-  useLandOnEntry();
+  const deciding = useLandOnEntry();
   const [later, setLater] = useState(() => {
     try {
       return localStorage.getItem(LATER_KEY) === '1';
@@ -65,11 +65,12 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
   });
   if (isError) return <>{fallback}</>;
   if (!plan) return <StageLoading />;
-  if (plan.zones.length > 0) return <LiveVenue plan={plan} canEdit={canEdit} dock={dock} numbers={numbers} steps={steps} />;
+  if (plan.zones.length > 0) return <LiveVenue plan={plan} waiting={deciding} canEdit={canEdit} dock={dock} numbers={numbers} steps={steps} />;
   if (!canEdit || later || pos?.enableTablelessMode) return <>{fallback}</>;
   return (
     <SampleVenue
       plan={plan}
+      waiting={deciding}
       dock={dock}
       steps={steps}
       onLater={() => {
@@ -101,14 +102,12 @@ const ALERT_TONE: Record<AlertKind, string> = {
 };
 const ALERTS_SHOWN = 4;
 
-function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } & Omit<Props, 'fallback'>) {
+function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: FloorPlan; waiting: boolean } & Omit<Props, 'fallback'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const alerts = useVenueAlerts();
   const byTable = useMemo(() => firstAlertByTable(alerts), [alerts]);
   const now = useNow();
   const { name, branch } = useVenueName();
-  // While the camera is in the air the graphics chip belongs to the city.
-  const inTheAir = useArrivalStore((s) => !!s.flight && !s.landed);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const zones = useMemo(() => plan.zones.map(withShell), [plan.zones]);
 
@@ -128,7 +127,7 @@ function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } 
       name={name}
       selectedId={selectedId}
       alerts={byTable}
-      waiting={inTheAir}
+      waiting={waiting}
       onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
       onLeaveTable={() => setSelectedId(null)}
       dock={dock}
@@ -241,10 +240,10 @@ function LocationButton() {
               branch={branch}
               current={place}
               onClose={() => setOpen(false)}
-              onSaved={(spot) => {
+              onSaved={(at) => {
                 setOpen(false);
-                const to = { ...spot, name: place?.name ?? spot.name };
-                if (canFly()) start({ from: null, to });
+                const to = find(branch.id, at);
+                if (to && canFly()) start({ from: null, to, fresh: true });
                 else toast.success(t('floorPlan:arrival.saved'));
               }}
             />
@@ -256,7 +255,7 @@ function LocationButton() {
 }
 
 /** No venue yet: a living example, and the setup one tap away. */
-function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater: () => void } & Pick<Props, 'dock' | 'steps'>) {
+function SampleVenue({ plan, waiting, dock, steps, onLater }: { plan: FloorPlan; waiting: boolean; onLater: () => void } & Pick<Props, 'dock' | 'steps'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const queryClient = useQueryClient();
   const { name } = useVenueName();
@@ -283,7 +282,7 @@ function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater:
 
   return (
     <section className="absolute inset-0 overflow-hidden text-[#2c1226]" style={{ background: BACKDROP }} aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
-      {!noPicture && !setup && (
+      {!noPicture && !setup && !waiting && (
         <div className="absolute inset-0" aria-hidden>
           <Venue3D alive inPlace zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
         </div>

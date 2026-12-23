@@ -193,8 +193,8 @@
   },
   "arrival": {
     "title": "الهبوط عند {{name}}",
-    "landing": "جارٍ الهبوط عند مطعمك",
-    "switching": "جارٍ الانتقال إلى الفرع",
+    "preparing": "جارٍ تجهيز الحي",
+    "apart": "{{km}} كم من {{from}}",
     "skip": "تخطٍّ",
     "addLocation": "إضافة الموقع",
     "editLocation": "الموقع",

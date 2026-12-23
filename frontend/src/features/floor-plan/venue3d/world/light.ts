@@ -36,6 +36,8 @@ export interface Flats {
   matrix: THREE.Matrix4;
   light: LightPicture;
   open: number[];
+  /** It is land rather than a floor: its patches lean a little further from corner to corner. */
+  bent?: boolean;
 }
 
 /** Something that only throws shade: another storey, people on their chairs. */
@@ -67,6 +69,8 @@ export interface LightJob {
   bounds: THREE.Box3;
   /** What floors and walls are made of: the light they throw back has its colour. */
   surfaces: THREE.Texture;
+  /** Metres around a spot over which it looks for the big lamp; a room does with the usual few centimetres. */
+  spread?: number;
 }
 
 /** Corners per row of a light picture. */
@@ -123,7 +127,7 @@ const ARRIVING = /* glsl */ `
   uniform sampler2DShadow uDepth;
   uniform sampler2D uNearDay, uNearDusk, uFarDay, uFarDusk;
   uniform vec3 uDir, uVoidDay, uVoidDusk, uAside, uAloft;
-  uniform float uBias, uWeight;
+  uniform float uBias, uWeight, uSpread;
   uniform bool uLampLooks, uBare;
   void arriving(vec3 p, vec3 n, bool wide, out vec4 day, out vec4 dusk) {
     day = dusk = vec4(0.0);
@@ -264,6 +268,15 @@ export interface LightCare {
   /** Too few of them for furniture to stand in the way: each would leave its outline on the floor. */
   bare?: boolean;
 }
+
+/** Light for something that is no part of a venue. */
+export interface LightOrder {
+  job: (surfaces: THREE.Texture) => LightJob;
+  care: LightCare;
+  /** Does anybody still want it? */
+  holds: () => boolean;
+  done: () => void;
+}
 export const FINE: LightCare = { suns: 56, rounds: 20, all: 96 };
 /** For weak devices. */
 export const PLAIN: LightCare = { suns: 28, rounds: 12, all: 48 };
@@ -311,6 +324,8 @@ export class LightMaker {
     uVoidDay: { value: new THREE.Vector3() },
     uVoidDusk: { value: new THREE.Vector3() },
     uBias: { value: 0.02 },
+    uSpread: { value: SPREAD },
+    uBent: { value: false },
     uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
     uLampEnds: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
     uLampFaces: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) },
@@ -389,17 +404,18 @@ export class LightMaker {
     uniforms: { ...this.shared },
     ...ADD,
     side: THREE.DoubleSide,
-    vertexShader: `in vec3 position; in vec3 normal; in vec2 spot; uniform mat4 modelMatrix; uniform vec3 uDir; out vec3 vAt; flat out vec3 vNormal;
+    vertexShader: `in vec3 position; in vec3 normal; in vec2 spot; uniform mat4 modelMatrix; uniform vec3 uDir; uniform bool uBent; out vec3 vAt; out vec3 vNormal;
       void main() {
         vAt = (modelMatrix * vec4(position, 1.0)).xyz;
         vec3 n = normalize(mat3(modelMatrix) * normal);
         vNormal = n;
         gl_Position = vec4(spot, 0.0, 1.0);
-        ${lamps ? '' : TURNED_AWAY}
+        // Of a bent patch one corner may face the light and the next one not.
+        ${lamps ? '' : `if (!uBent) ${TURNED_AWAY}`}
       }`,
     fragmentShader: `${lamps ? LAMPLIGHT : ARRIVING}
-      in vec3 vAt; flat in vec3 vNormal; ${OUT}
-      void main() { ${lamps ? 'lamplight(vAt, vNormal' : 'arriving(vAt, vNormal, length(dFdx(vAt)) < 0.06'}, day, dusk); }`,
+      in vec3 vAt; in vec3 vNormal; ${OUT}
+      void main() { ${lamps ? 'lamplight(vAt, normalize(vNormal)' : 'arriving(vAt, normalize(vNormal), length(dFdx(vAt)) < 2.0 * uSpread'}, day, dusk); }`,
   }));
 
   /** `size`: side of the depth picture. */
@@ -440,6 +456,7 @@ export class LightMaker {
     this.plan = looks(care);
     this.at = 0;
     this.shared.uBare.value = !!care.bare;
+    this.shared.uSpread.value = job.spread ?? SPREAD;
     for (const m of this.seen) m.uniforms.uSurfaces.value = job.surfaces;
     const lamps = job.lamps.slice(0, LAMPS);
     lamps.forEach((l, i) => {
@@ -522,7 +539,7 @@ export class LightMaker {
     // A cross in the plane of the picture, turned a little further each time.
     shared.uAside.value.setFromMatrixColumn(eye.matrixWorld, 0);
     shared.uAloft.value.setFromMatrixColumn(eye.matrixWorld, 1);
-    for (const v of [shared.uAside.value, shared.uAloft.value]) v.applyAxisAngle(d.dir, this.at * 0.67).multiplyScalar(SPREAD);
+    for (const v of [shared.uAside.value, shared.uAloft.value]) v.applyAxisAngle(d.dir, this.at * 0.67).multiplyScalar(shared.uSpread.value);
     shared.uWeight.value = d.weight;
     const lamp = d.kind === 'lamp';
     shared.uLampLooks.value = lamp;
@@ -606,6 +623,7 @@ export class LightMaker {
       sheet.geometry = f.spots;
       sheet.material = patch;
       sheet.matrixWorld.copy(f.matrix);
+      this.shared.uBent.value = !!f.bent;
       patch.uniformsNeedUpdate = true;
       gl.setRenderTarget(flats[i]);
       stage.children = [sheet];

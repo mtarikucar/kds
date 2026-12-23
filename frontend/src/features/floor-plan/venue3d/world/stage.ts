@@ -7,13 +7,15 @@ import { eveningAt } from '../daylight';
 import { WORDS_BELOW, frameVenue, type Edges, type Panels } from '../framing';
 import { streetRule, type Run } from '../streetRule';
 import { Device } from './device';
+import type { LightOrder } from './light';
 import { loadSurfaces } from './material';
 import { VENUE_VIEW } from './model';
+import { setMood } from './mood';
 import { Outside } from './outside';
 import { Pace } from './pace';
 import { peopleShapes } from './people';
 import { openRenderer } from './renderer';
-import { FOV, Rig } from './rig';
+import { FOV, Rig, type Post } from './rig';
 import { VenueScene } from './scene';
 import type { Cover } from './spread';
 import surfacesUrl from './assets/surfaces.webp?url';
@@ -41,7 +43,7 @@ export interface StageProps {
   callText?: Partial<Record<AlertKind, string>>;
   money?: (amount: number) => string;
   onTableClick?: (table: FloorPlanTable) => void;
-  /** Something else keeps the graphics chip busy and covers this view. */
+  /** A flight to it is about to begin, or on its way: until then the venue before stays as it is. */
   covered: boolean;
 }
 
@@ -56,6 +58,45 @@ export interface StageEvents {
   lost: () => void;
 }
 
+/** Where the camera of the venue stands, and the box on the screen it draws into. */
+export interface Goal extends Post {
+  /** Of the box, in pixels from the corner of the screen. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Brings the camera to the venue through a bigger world, across the whole page. The stage draws both into one picture. */
+export interface Approach {
+  /** The canvas hangs in here meanwhile. */
+  readonly screen: HTMLElement;
+  readonly camera: THREE.PerspectiveCamera;
+  /** From the venue towards the camera. */
+  readonly back: THREE.Vector3;
+  /** Metres one pixel covers at a distance of one metre. */
+  readonly pixel: number;
+  /** The most picture points for one CSS pixel. */
+  readonly dots: number;
+  /** How much of its height the venue has reached; 0: nobody can see it. */
+  readonly risen: number;
+  /** The venue on the stage is the one it comes from, and still to be seen: the next one has to wait. */
+  readonly holds: boolean;
+  /** The camera has arrived, or there is no flight any more. */
+  readonly over: boolean;
+  /** At the beginning: the venue it comes from is on show, and there the camera stands. */
+  leave(goal: Goal): void;
+  /** Light for its world, a piece at a time: it comes before that of the venue. */
+  light(): LightOrder | null;
+  /** One step in time. `goal`: as soon as there is a venue to show; `soon`: there is going to be one. */
+  step(gl: THREE.WebGLRenderer, dt: number, evening: number, goal: Goal | 'soon' | null): void;
+  /** Draws its world, and nothing of the venue. */
+  draw(gl: THREE.WebGLRenderer): void;
+  /** The whole picture is there. */
+  drawn(canvas: HTMLCanvasElement): void;
+}
+export type { LightOrder };
+
 /** Storeys that hang apart are looked into from further above. */
 const STACK_VIEW = new THREE.Vector3(0.58, 0.6, 0.58);
 
@@ -63,6 +104,10 @@ const STACK_VIEW = new THREE.Vector3(0.58, 0.6, 0.58);
 const REST_MS = 60_000;
 /** So many frames tell what the page has to do for one. */
 const FRAMES = 12;
+/** The words over the tables take this long to come up once the camera is there. */
+const CAPTIONS_S = 0.45;
+/** A flight across the whole page has no more picture points than this, however fine the screen is. */
+const MOST_DOTS = 4.6e6;
 
 const wantsCalm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -124,6 +169,20 @@ export class Stage {
   private press: { id: number; x: number; y: number; far: boolean } | null = null;
   private observers: { disconnect: () => void }[] = [];
   private clock = 0;
+  private approach: Approach | null = null;
+  private landed: (() => void) | null = null;
+  /** Somebody else looks at it now: what is on show is still that of the one before. */
+  private fresh = true;
+  /** Where the venue was on the screen when it was last there. */
+  private box = { left: 0, top: 0 };
+  /** Picture points for one CSS pixel in the air. */
+  private dots = 0;
+  /** The graphics chip knows all of the venue. */
+  private warm = false;
+  /** Sees the venue while it comes up out of the ground. */
+  private eye = new THREE.PerspectiveCamera();
+  /** What is written over the venue: how far it has come. */
+  private captions = 1;
 
   constructor() {
     this.gl = openRenderer(() => this.lose());
@@ -150,13 +209,13 @@ export class Stage {
   attach(host: HTMLElement, events: StageEvents) {
     this.host = host;
     this.events = events;
-    this.rig.reset();
+    this.fresh = true;
     this.shown = false;
-    this.evening.first = true;
+    this.evening.first = !this.approach;
     this.evening.told = -1;
     this.resized = this.pending = true;
     this.active = performance.now();
-    host.append(this.canvas);
+    if (!this.approach) host.append(this.canvas);
     const size = new ResizeObserver(() => {
       this.resized = true;
       this.wake();
@@ -173,18 +232,23 @@ export class Stage {
   }
 
   detach() {
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
     for (const o of this.observers) o.disconnect();
     this.observers = [];
-    document.removeEventListener('visibilitychange', this.wake);
     window.clearInterval(this.clock);
-    this.canvas.remove();
+    if (!this.approach) this.rest();
     this.canvas.style.cursor = '';
     this.scene.hover(null);
     this.host = this.events = this.props = null;
     this.pointer = this.press = null;
     this.pace.pause();
+  }
+
+  /** Nobody looks at it any more. */
+  private rest() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    document.removeEventListener('visibilitychange', this.wake);
+    this.canvas.remove();
   }
 
   show(props: StageProps) {
@@ -212,7 +276,7 @@ export class Stage {
 
   /** There is something new to draw. */
   wake = () => {
-    if (!this.frame && this.host) this.frame = requestAnimationFrame(this.tick);
+    if (!this.frame && (this.host || this.approach)) this.frame = requestAnimationFrame(this.tick);
   };
   private redraw = () => {
     this.dirty = true;
@@ -227,13 +291,9 @@ export class Stage {
 
   private tick = (now: number) => {
     this.frame = 0;
+    if (this.approach) return this.come(now, this.approach);
     const { props, events } = this;
-    if (!props || !events || !this.loaded || this.dead || document.hidden || !this.onScreen) {
-      this.last = 0;
-      return;
-    }
-    // Under something else one picture is enough, ready for when it goes away.
-    if (props.covered && this.shown && !this.pending) {
+    if (!props || !events || props.covered || !this.loaded || this.dead || document.hidden || !this.onScreen) {
       this.last = 0;
       return;
     }
@@ -256,18 +316,16 @@ export class Stage {
     if (this.resized) this.resize();
     if (!this.width || !this.height) return;
 
+    this.darken(lively ? dt : Infinity);
     const e = this.evening;
-    if (e.now !== e.to || e.first) {
-      e.now = e.first || !lively ? e.to : Math.abs(e.to - e.now) < 0.004 ? e.to : e.now + (e.to - e.now) * (1 - Math.exp(-1.6 * dt));
-      e.first = false;
-      const told = Math.round(e.now * 50) / 50;
-      if (told !== e.told) events.evening((e.told = told));
-      this.dirty = true;
-    }
-
     const moving = this.rig.step(dt, lively);
     const dir = this.rig.camera.position.clone().sub(this.rig.orbit.target);
     let busy = this.scene.step(dt, dir, e.now, this.shown && this.pace.measured);
+    if (this.captions < 1) {
+      this.captions = Math.min(1, this.captions + dt / CAPTIONS_S);
+      this.scene.captions = 1 - (1 - this.captions) ** 3;
+      busy = true;
+    }
     if (this.look(this.shown ? dt : Infinity)) busy = true;
     if (this.pointer) this.point();
     if (lively || moving || busy || this.dirty) {
@@ -278,10 +336,151 @@ export class Stage {
       this.shown = true;
       events.ready();
     }
-    if (this.shown) this.watch(now, rest || props.covered, busy, performance.now() - began);
-    if (lively || moving || busy || this.pending || this.pace.watching || (!this.pace.measured && this.shown && !props.covered)) this.wake();
+    if (this.shown) this.watch(now, rest, busy, performance.now() - began);
+    if (lively || moving || busy || this.pending || this.pace.watching || (!this.pace.measured && this.shown)) this.wake();
     else this.last = 0;
   };
+
+  /** The evening comes, or goes. */
+  private darken(dt: number) {
+    const e = this.evening;
+    if (e.now === e.to && !e.first && e.told >= 0) return;
+    e.now = e.first || Math.abs(e.to - e.now) < 0.004 ? e.to : e.to - (e.to - e.now) * Math.exp(-1.6 * dt);
+    e.first = false;
+    const told = Math.round(e.now * 50) / 50;
+    if (told !== e.told) this.events?.evening((e.told = told));
+    this.dirty = true;
+  }
+
+  // ---- arrival ------------------------------------------------------------
+
+  /**
+   * Lets `approach` bring the camera; meanwhile the canvas hangs in its screen
+   * and the venue gets ready. `leaves`: what is on show now is the venue it
+   * comes from. `landed`: it is back where the venue is on the page.
+   */
+  depart(approach: Approach, leaves: boolean, landed: () => void) {
+    const from = leaves && this.scene.lit ? this.goal(approach) : null;
+    this.approach = approach;
+    this.last = this.dots = 0;
+    this.warm = false;
+    this.captions = this.scene.captions = 0;
+    this.scene.unseen = true;
+    this.rig.orbit.enabled = false;
+    if (!this.props) Object.assign(this.evening, { to: eveningAt(new Date()), first: !from, told: -1 });
+    if (from) approach.leave(from);
+    approach.screen.append(this.canvas);
+    const size = new ResizeObserver(() => {
+      this.resized = true;
+    });
+    size.observe(approach.screen);
+    this.landed = () => {
+      size.disconnect();
+      landed();
+    };
+    document.addEventListener('visibilitychange', this.wake);
+    this.resized = true;
+    this.wake();
+  }
+
+  /** Ends the flight it is on, wherever it is. */
+  land() {
+    if (this.approach) this.arrive();
+  }
+
+  /** One frame of the way to the venue. */
+  private come(now: number, a: Approach) {
+    if (this.dead || document.hidden) {
+      this.last = 0;
+      return;
+    }
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
+    this.last = now;
+    const { props, scene, gl, evening: e } = this;
+    if (props && this.loaded && this.pending && !a.holds) {
+      this.take(props);
+      this.pending = false;
+      this.resized = true;
+    }
+    if (this.resized || a.dots < this.dots) this.resize();
+    this.darken(dt);
+    if (this.loaded) {
+      const order = a.light();
+      if (order) scene.favour(order);
+      // Its walls stand from the start as one will see them in the end, and its light is right for that.
+      scene.step(a.risen ? dt : 0, this.rig.stands?.direction ?? a.back, e.now, true);
+    }
+    const ready = !!this.host && !this.fresh && scene.lit && this.width > 0;
+    if (ready && !this.shown) {
+      this.shown = true;
+      this.events?.ready();
+    }
+    a.step(gl, dt, e.now, ready && this.prepare(a) ? this.goal(a) : this.host ? 'soon' : null);
+    if (a.over) return this.arrive();
+    setMood(e.now);
+    gl.setRenderTarget(null);
+    a.draw(gl);
+    if (a.risen) this.raise(a);
+    a.drawn(this.canvas);
+    if (a.over) return this.arrive();
+    this.wake();
+  }
+
+  /** The venue `risen` times as high as it is, into the picture that is there. */
+  private raise(a: Approach) {
+    const { gl, scene, eye } = this;
+    const metre = a.back.length() * a.pixel;
+    scene.look(a.pixel, metre > WORDS_BELOW, (1.35 / metre) * gl.getPixelRatio());
+    eye.copy(a.camera, false);
+    eye.matrixWorldAutoUpdate = false;
+    eye.matrixWorldInverse.copy(a.camera.matrixWorldInverse).multiply(new THREE.Matrix4().makeScale(1, a.risen, 1));
+    gl.autoClear = false;
+    scene.draw(gl, eye);
+    gl.autoClear = true;
+  }
+
+  /** Draws the venue once where nobody sees it: whatever the graphics chip needs for that would hold up the flight. */
+  private prepare(a: Approach): boolean {
+    if (this.warm) return true;
+    const { gl, scene } = this;
+    const small = new THREE.WebGLRenderTarget(8, 8);
+    gl.setRenderTarget(small);
+    scene.draw(gl, a.camera);
+    gl.setRenderTarget(null);
+    small.dispose();
+    return (this.warm = true);
+  }
+
+  /** Where the camera stands for the venue on show. */
+  private goal(a: Approach): Goal | null {
+    const { host, rig, width, height } = this;
+    if (!rig.stands || !width || !height) return null;
+    if (host) this.box = host.getBoundingClientRect();
+    const screen = a.screen.getBoundingClientRect();
+    return { ...rig.stands, left: this.box.left - screen.left, top: this.box.top - screen.top, width, height };
+  }
+
+  /** The canvas goes back to where the venue is on the page, and in the same moment there is a picture in it. */
+  private arrive() {
+    const { landed, host, props, rig, gl, scene } = this;
+    this.approach = this.landed = null;
+    scene.unseen = false;
+    rig.orbit.enabled = true;
+    this.last = 0;
+    this.active = performance.now();
+    if (host && props && !this.dead) {
+      host.append(this.canvas);
+      this.dirty = true;
+      this.resize();
+      if (this.shown) {
+        rig.settle();
+        this.look();
+        scene.draw(gl, rig.camera);
+      }
+      this.wake();
+    } else this.rest();
+    landed?.();
+  }
 
   /** How big things are on the screen decides on words and on the cut of the clothes. True while labels are still making way for each other. */
   private look(dt = Infinity): boolean {
@@ -329,22 +528,35 @@ export class Stage {
   }
 
   private resize() {
-    const { host } = this;
-    if (!host) return;
+    const { host, approach, pace } = this;
     this.resized = false;
+    if (approach) {
+      const { clientWidth: w, clientHeight: h } = approach.screen;
+      this.dots = Math.min(pace.sharpness, approach.dots, Math.sqrt(MOST_DOTS / Math.max(1, w * h)));
+      this.gl.setPixelRatio(this.dots);
+      this.gl.setSize(w, h, false);
+    }
+    if (!host) return;
+    // What is on show still belongs to the place it comes from.
+    if (approach?.holds) return;
     this.width = host.clientWidth;
     this.height = host.clientHeight;
     if (!this.width || !this.height) return;
-    this.gl.setPixelRatio(this.pace.sharpness);
-    this.gl.setSize(this.width, this.height, false);
+    this.box = host.getBoundingClientRect();
+    if (!approach) {
+      this.gl.setPixelRatio(pace.sharpness);
+      this.gl.setSize(this.width, this.height, false);
+    }
     this.rig.resize(this.width, this.height);
     this.dirty = true;
-    if (this.props) this.aim(this.props);
+    if (this.props && !this.fresh) this.aim(this.props);
   }
 
   // ---- what there is to see ---------------------------------------------
 
   private take(p: StageProps) {
+    if (this.fresh) this.rig.reset();
+    this.fresh = false;
     const by = `${p.inPlace}|${p.focusZoneId}|${p.focusLevel}`;
     if (this.zones !== p.zones || this.arrangedBy !== by) {
       if (this.zones !== p.zones) this.placed = placeZones(p.zones);
@@ -376,7 +588,7 @@ export class Stage {
       p.focusZoneId ?? `level ${p.focusLevel}`, stacked, ...center.toArray().map((n) => n.toFixed(1)), ...size.toArray().map((n) => n.toFixed(1)),
       (this.width / this.height).toFixed(2), ...[inset.top / this.height, inset.bottom / this.height, inset.left / this.width, inset.right / this.width].map((n) => n.toFixed(2)),
     ].join();
-    this.rig.stand({ center, direction, ...framing }, key, p.inPlace && !p.covered);
+    this.rig.stand({ center, direction, ...framing }, key, p.inPlace && !this.approach);
     // The one selected table, for the camera to step up to.
     const picked = p.inPlace && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null;
     let close: { key: string; at: THREE.Vector3 } | null = null;
@@ -440,6 +652,7 @@ export class Stage {
     this.dead = true;
     // What broke down in the background was taken away by the system, whatever was in the picture.
     if (this.scene?.street && !document.hidden) this.street.fail(Date.now(), true);
+    this.land();
     this.events?.lost();
   };
 
@@ -464,23 +677,26 @@ export class Stage {
   }
 }
 
+/** The stage somebody looks at. */
+let busy: Stage | null = null;
 /** A stage that was just left: going back to the venue shows it at once. */
 let idle: { stage: Stage; timer: number } | null = null;
+/** A stage in the air: the next venue on the page is the one it flies to. */
+let flying: Stage | null = null;
 const KEEP_MS = 120_000;
 
-export function borrowStage(): Stage {
-  if (idle) {
-    const { stage, timer } = idle;
-    window.clearTimeout(timer);
-    idle = null;
-    if (!stage.dead) return stage;
-    stage.dispose();
-  }
-  return new Stage();
+/** The one that was left last, if it still works. */
+function spare(): Stage | null {
+  if (!idle) return null;
+  const { stage, timer } = idle;
+  window.clearTimeout(timer);
+  idle = null;
+  if (!stage.dead) return stage;
+  stage.dispose();
+  return null;
 }
 
-export function returnStage(stage: Stage) {
-  stage.detach();
+function keep(stage: Stage) {
   if (stage.dead || idle) return stage.dispose();
   idle = {
     stage,
@@ -489,4 +705,30 @@ export function returnStage(stage: Stage) {
       idle = null;
     }, KEEP_MS),
   };
+}
+
+export function borrowStage(): Stage {
+  return (busy = (flying !== busy && flying) || spare() || new Stage());
+}
+
+export function returnStage(stage: Stage) {
+  stage.detach();
+  if (busy === stage) busy = null;
+  if (flying !== stage) keep(stage);
+}
+
+/**
+ * Flies to the venue on the page, or to the one that is going to be there.
+ * `leaves`: from the venue that was on show last. `landed`: it is there, or
+ * the flight has ended without one.
+ */
+export function flyStage(approach: Approach, leaves: boolean, landed: () => void) {
+  flying?.land();
+  const stage = busy ?? spare() ?? new Stage();
+  stage.depart(approach, leaves, () => {
+    flying = null;
+    if (busy !== stage) keep(stage);
+    landed();
+  });
+  flying = stage;
 }

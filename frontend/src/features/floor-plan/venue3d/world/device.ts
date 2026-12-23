@@ -1,3 +1,4 @@
+import { drawnBySoftware } from '../graphics';
 import type { Hints } from '../streetRule';
 
 /** What the browser tells about the device and how it is doing; every bit of it may be missing. */
@@ -20,16 +21,6 @@ const EMPTY = 0.2;
 /** This long the processor has to be short of time before it counts. */
 const PATIENCE_MS = 5000;
 
-/** The processor plays the graphics chip: no device with this has time to spare. */
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
-
-function chipName(gl: WebGL2RenderingContext): string {
-  const plain = String(gl.getParameter(gl.RENDERER));
-  // Some browsers only say who they are and keep the chip for those who ask.
-  const more = /^(webkit|mozilla)/i.test(plain) && gl.getExtension('WEBGL_debug_renderer_info');
-  return more ? String(gl.getParameter(more.UNMASKED_RENDERER_WEBGL)) : plain;
-}
-
 export class Device {
   private software: boolean;
   private memory = (navigator as Extras).deviceMemory;
@@ -40,7 +31,7 @@ export class Device {
   private gone = false;
 
   constructor(gl: WebGL2RenderingContext) {
-    this.software = SOFTWARE.test(chipName(gl));
+    this.software = drawnBySoftware(gl);
     this.watchBattery();
     this.watchProcessor();
   }

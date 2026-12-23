@@ -6,7 +6,9 @@
   "transform": {
     "^.+\\.(t|j)s$": ["ts-jest", { "isolatedModules": true }]
   },
-  "transformIgnorePatterns": ["node_modules/(?!(uuid)/)"],
+  "transformIgnorePatterns": [
+    "node_modules/(?!(uuid|pbf|@mapbox/vector-tile|@mapbox/point-geometry)/)"
+  ],
   "collectCoverageFrom": [
     "../src/**/*.(t|j)s",
     "!../src/main.ts",

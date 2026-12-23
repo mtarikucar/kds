@@ -193,8 +193,8 @@
   },
   "arrival": {
     "title": "{{name}} manziliga qo‘nish",
-    "landing": "Maskaningizga qo‘nilmoqda",
-    "switching": "Filialga o‘tilmoqda",
+    "preparing": "Mahalla tayyorlanmoqda",
+    "apart": "{{from}} bilan orasi {{km}} km",
     "skip": "O‘tkazib yuborish",
     "addLocation": "Joylashuv qo‘shish",
     "editLocation": "Joylashuv",

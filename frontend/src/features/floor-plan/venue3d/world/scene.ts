@@ -5,7 +5,7 @@ import type { Arrangement, ShownZone, ZoneMode } from '../arrange';
 import { elementCenter, upm, type PlacedZone } from '../building';
 import { CALL_COLOR, CHIP, PIN, SELECTED, drawChip, drawName, drawPin, drawSign, typefaceReady, type Chip } from '../labels';
 import { StoreyLife, type Figure } from '../life';
-import { FINE, LAMPS, LightMaker, PIECE, PLAIN, ROUGH, WALLS, type Lamp, type LightCare, type LightJob, type Shade } from './light';
+import { FINE, LAMPS, LightMaker, PIECE, PLAIN, ROUGH, WALLS, type Lamp, type LightCare, type LightJob, type LightOrder, type Shade } from './light';
 import { Glows, Labels, Rings, lettering, type Ring, type Written } from './marks';
 import type { LightSet, LitModel } from './model';
 import { mood, setMood } from './mood';
@@ -145,6 +145,7 @@ export class VenueScene {
   private outside: { key: string; is: Outside } | null = null;
   private hovered: string | null = null;
   private written: Written[] = [];
+  private captioned = 1;
   private stale = true;
   /** From the venue towards the viewer. */
   private dir = new THREE.Vector3(0.624, 0.469, 0.624);
@@ -471,7 +472,7 @@ export class VenueScene {
     // What is nearer covers what is further away.
     const near = (l: Written) => l.at[0] * this.dir.x + l.at[1] * this.dir.y + l.at[2] * this.dir.z;
     list.sort((a, b) => near(a) - near(b));
-    this.rings.set(rings);
+    this.rings.set(this.captioned ? rings : []);
     this.written = [...signs, ...list];
     this.labels.set(this.written, this.stacked);
   }
@@ -521,6 +522,13 @@ export class VenueScene {
     if (id === this.hovered) return false;
     this.hovered = id;
     return (this.stale = true);
+  }
+
+  /** What is written and marked over the venue, 0: nothing yet … 1. */
+  set captions(k: number) {
+    if (!k !== !this.captioned) this.stale = true;
+    this.captioned = k;
+    this.labels.shown = k;
   }
 
   /** A plainer light on weak devices. */
@@ -575,6 +583,14 @@ export class VenueScene {
     this.bake = null;
     this.maker.drop();
     bake?.drop();
+  }
+
+  /** Works out light that has been ordered from outside, before anything else. */
+  favour({ job, care, holds, done }: LightOrder) {
+    if (!this.surfaces) return;
+    this.cancel();
+    this.maker.begin(job(this.surfaces), care);
+    this.bake = { holds, done, drop: () => undefined };
   }
 
   /** Work for something that is about to go. */
@@ -765,7 +781,7 @@ export class VenueScene {
    */
   step(dt: number, dir: THREE.Vector3, evening: number, time: boolean): boolean {
     const s = this.state;
-    if (!s) return false;
+    if (!s) return this.shine(time);
     this.dir.copy(dir).normalize();
     const sector = Math.round(Math.atan2(dir.x, dir.z) / 0.5);
     if (sector !== this.sector) {
@@ -836,7 +852,7 @@ export class VenueScene {
 
   /** Is there a picture worth showing? */
   get lit() {
-    return this.storeys.every((v) => v.storey.light);
+    return this.storeys.length > 0 && this.storeys.every((v) => v.storey.light);
   }
 
   dispose() {

@@ -41,6 +41,8 @@ vi.mock('../demo/useDemo', () => ({
   useEnterDemo: () => ({ enterDemo, isPending: false }),
 }));
 
+vi.mock('../floor-plan/venue3d/graphics', () => ({ graphics: () => 'chip' }));
+
 import { useArrivalStore } from '../arrival/arrivalStore';
 import { OnboardingProvider, useOnboardingContext } from './OnboardingProvider';
 

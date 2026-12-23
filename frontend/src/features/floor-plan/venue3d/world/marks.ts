@@ -166,11 +166,11 @@ export class Labels {
   /** From far away the numbers of a large venue are smaller, so that they stand side by side: now, and where that is going. */
   private crowd = { now: 1, to: 1 };
   private flock = new Flock(glsl(
-    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; in vec2 iMove; uniform float uPixel, uTime, uFar, uCrowd; out vec2 vUv;
+    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; in vec2 iMove; uniform float uPixel, uTime, uFar, uCrowd, uShown; out vec2 vUv;
     void main() {
       vec4 c = viewMatrix * vec4(iAt.xyz, 1.0);
       float px = -c.z * uPixel;
-      float h = clamp(iSize.x * px, iSize.y, iSize.z);
+      float h = clamp(iSize.x * px, iSize.y, iSize.z) * uShown;
       float kind = mod(iAt.w, 4.0);
       if (kind > 0.5 && (kind > 1.5) != (uFar > 0.5)) h = 0.0;
       if (iAt.w > 3.5) c.y += abs(sin(uTime * 3.0)) * h * 0.13;
@@ -183,7 +183,7 @@ export class Labels {
       gl_Position.z = (iAt.w > 3.5 ? -1.0 : near.z / near.w) * gl_Position.w;
     }`,
     'uniform sampler2D uMap; in vec2 vUv; void main() { color = texture(uMap, vUv); }',
-    { uMap: { value: this.texture }, uPixel: { value: 1e-3 }, uTime: mood.uTime, uFar: { value: 0 }, uCrowd: { value: 1 } },
+    { uMap: { value: this.texture }, uPixel: { value: 1e-3 }, uTime: mood.uTime, uFar: { value: 0 }, uCrowd: { value: 1 }, uShown: { value: 1 } },
     { depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
   ), { iAt: 4, iRect: 4, iSize: 4, iMove: 2 }, 10, [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1]);
   readonly mesh = this.flock.mesh;
@@ -195,6 +195,11 @@ export class Labels {
     t.flipY = false;
     t.anisotropy = 4;
     this.canvas.width = this.canvas.height = 4;
+  }
+
+  /** How big they are, 0: not there … 1. */
+  set shown(k: number) {
+    this.mesh.material.uniforms.uShown.value = k;
   }
 
   /** `behind`: storeys that hang above hide the labels under them. */
