@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { frameVenue, type Panels } from './framing';
+import { WORDS_BELOW, frameVenue, type Panels } from './framing';
 
 const FOV = 34;
 const direction = new THREE.Vector3(0.52, 0.82, 1);
@@ -30,8 +30,8 @@ const stages = {
   'tablet across': [960, 628],
 } as const;
 
-/** Where the tables come to lie, through a real camera. */
-function seen(of: ReturnType<typeof venue>, width: number, height: number) {
+/** Where the tables come to lie, through a real camera; or what is `lift` metres above them. */
+function seen(of: ReturnType<typeof venue>, width: number, height: number, lift = 0) {
   const { distance, x, y } = frameVenue(of, { width, height, fov: FOV }, inset, 0.98, panels);
   const camera = new THREE.PerspectiveCamera(FOV, width / height, 0.5, 500);
   camera.position.copy(direction).setLength(distance);
@@ -39,7 +39,7 @@ function seen(of: ReturnType<typeof venue>, width: number, height: number) {
   camera.setViewOffset(width, height, -x, -y, width, height);
   camera.updateMatrixWorld();
   return of.tables.map((t) => {
-    const v = t.clone().project(camera);
+    const v = t.clone().setY(t.y + lift).project(camera);
     return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
   });
 }
@@ -59,6 +59,24 @@ describe('frameVenue', () => {
       });
     }
   }
+
+  it('keeps words over the tables clear of the panels as well, wherever tables carry any', () => {
+    let read = 0;
+    for (const [stage, [width, height]] of Object.entries(stages)) {
+      for (const [name, of] of Object.entries(venues)) {
+        const { distance } = frameVenue(of, { width, height, fov: FOV }, inset, 0.98, panels);
+        if ((distance * 2 * Math.tan((FOV * Math.PI) / 360)) / height >= WORDS_BELOW) continue;
+        read++;
+        const hidden = seen(of, width, height, 0.7).filter(
+          ([x, y]) =>
+            panels.left.some((p) => x < p.across + 40 && y < p.down + 34) ||
+            panels.right.some((p) => x > width - p.across - 40 && y < p.down + 34),
+        );
+        expect(hidden, `${name}, ${stage}`).toEqual([]);
+      }
+    }
+    expect(read).toBeGreaterThan(4);
+  });
 
   it('leaves the venue in the middle, as large as it gets, when nothing is in its way', () => {
     const big = { width: 1900, height: 1000, fov: FOV };

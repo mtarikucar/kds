@@ -37,6 +37,10 @@ export interface Figure {
   x: number;
   y: number;
   z: number;
+  /** Height of what is under the feet. */
+  floor: number;
+  /** On something that has a shade of its own. */
+  rides: boolean;
   /** Turn about the vertical; 0 looks towards +z (the front of the plan). */
   heading: number;
   hidden: boolean;
@@ -144,7 +148,7 @@ const WAITING = { armL: 0.35, armR: 0.35, spreadL: -0.39, spreadR: -0.39, elbowL
 const CARRYING = { armR: 0.86, spreadR: 0.47, elbowR: 1.06 };
 const BUSY = { arm: 0.6, spread: 0.1, elbow: 1.15 };
 
-export const figure = (look: Look): Figure => ({ look, x: 0, z: 0, heading: 0, hidden: false, grown: 1, tray: false, blink: 0, ...REST });
+export const figure = (look: Look): Figure => ({ look, x: 0, z: 0, floor: 0, rides: false, heading: 0, hidden: false, grown: 1, tray: false, blink: 0, ...REST });
 
 /** Eases every joint towards a pose. */
 export function settle(f: Figure, pose: Pose, k: number) {
@@ -154,8 +158,8 @@ export function settle(f: Figure, pose: Pose, k: number) {
 /** Turns of a full step per metre: short legs take many. */
 const PACE = 6.2;
 
-/** Legs and arms of someone walking; `phase` grows with the distance covered, `up` is the height of what they walk on. */
-export function stride(f: Figure, phase: number, k: number, up = 0) {
+/** Legs and arms of someone walking; `phase` grows with the distance covered. */
+export function stride(f: Figure, phase: number, k: number) {
   const s = Math.sin(phase);
   const c = Math.cos(phase);
   settle(f, {
@@ -170,7 +174,7 @@ export function stride(f: Figure, phase: number, k: number, up = 0) {
     lean: 0.05,
     twist: f.tray ? 0 : s * 0.14,
     tilt: c * 0.03,
-    y: up + Math.abs(c) * 0.025 - 0.015,
+    y: Math.abs(c) * 0.025 - 0.015,
     ...(f.tray && CARRYING),
   }, k);
 }
@@ -248,8 +252,6 @@ interface Worker {
   goal: number;
   wait: number;
   mood: number;
-  /** Height of what they stand on. */
-  up: number;
 }
 
 /** Which side of a counter faces the room: +1 along its own z axis, or -1. */
@@ -292,9 +294,19 @@ export interface LifeRoom {
   tables: LifeTable[];
 }
 
+/** Height of the pavement around the building; the floors of the ground storey are at 0. */
+export const PAVEMENT = -0.06;
+/** How far from a door guests of the ground storey come in sight: in front of the building, and on its other sides. */
+const [AHEAD, BESIDE] = [2, 1.1];
+/** Metres outside the door within which one steps down to it. */
+const STEP = 0.25;
+
 /** A way in from outside the storey. */
 interface Entrance {
-  outside: Spot;
+  /** The door itself. */
+  sill: Spot;
+  /** From there to where guests come from when there is a pavement. */
+  out: Spot;
   /** One step past the door. */
   inside: Spot;
   /** From when on somebody else may pass: nobody walks through somebody else. */
@@ -327,6 +339,8 @@ export class StoreyLife {
   tell: ((what: 'seated' | 'served', table: string) => void) | null = null;
   /** `false`: before opening time, when only the furniture is there. */
   staffed = true;
+  /** Is there a pavement in front of the doors? Otherwise the model ends there, and so do ways in and out. */
+  pavement = false;
   /** Where the viewer stands, as a direction in the plan: people like to look up to them. */
   viewer = Math.PI / 4;
   private tables: LifeTable[];
@@ -347,8 +361,7 @@ export class StoreyLife {
   private clock = 0;
 
   /** A `still` storey only shows seated guests: no staff, nobody walking. */
-  /** `ground`: there is a pavement to walk on in front of the doors, not just the edge of the model. */
-  constructor(private rooms: LifeRoom[], private still = false, private ground = true) {
+  constructor(private rooms: LifeRoom[], private still = false) {
     this.random = randomFrom(hashOf(rooms.map((r) => r.zone.id).join()));
     this.tables = rooms.flatMap((r) => r.tables);
     const areas = rooms.map(({ zone, x, z }) => ({ x0: x, z0: z, x1: x + sizeOf(zone).width, z1: z + sizeOf(zone).depth }));
@@ -392,10 +405,22 @@ export class StoreyLife {
     return { ...f, x: r.x + f.x, z: r.z + f.z };
   }
 
-  /** Opens a way through a wall; `nx`, `nz` point into the room. */
-  private open(x: number, z: number, nx: number, nz: number, out: number): Entrance {
+  /** Opens a way through a wall; `nx`, `nz` point into the room. Upstairs there is only air behind such a door. */
+  private open(x: number, z: number, nx: number, nz: number, level: number): Entrance {
     this.grid.clear(x + nx * 0.35, z + nz * 0.35, 0.45);
-    return { inside: [x + nx * 0.7, z + nz * 0.7], outside: [x - nx * out, z - nz * out], free: 0 };
+    const far = level ? 0 : nz < -0.5 ? AHEAD : BESIDE;
+    return { sill: [x, z], out: [-nx * far, -nz * far], inside: [x + nx * 0.7, z + nz * 0.7], free: 0 };
+  }
+  private outside({ sill: [x, z], out: [dx, dz] }: Entrance): Spot {
+    return this.pavement ? [x + dx, z + dz] : [x, z];
+  }
+  /** The nearest spot in a room, and how many metres it is to there; 0 inside one. */
+  private indoors({ x, z }: Figure): { at: Spot; off: number } {
+    return this.rooms.map((r) => {
+      const { width, depth } = sizeOf(r.zone);
+      const at: Spot = [Math.min(r.x + width, Math.max(r.x, x)), Math.min(r.z + depth, Math.max(r.z, z))];
+      return { at, off: Math.hypot(at[0] - x, at[1] - z) };
+    }).sort((a, b) => a.off - b.off)[0];
   }
 
   /** How one gets into a room without crossing another one, the best way first. */
@@ -422,10 +447,9 @@ export class StoreyLife {
       const az = Math.sin(f.angle);
       const ends = [1, -1].map((k): Spot => [f.x + ax * k * (f.length / 2 + 0.3), f.z + az * k * (f.length / 2 + 0.3)]);
       const room = (p: Spot) => Math.min(p[0] - r.x, r.x + width - p[0], p[1] - r.z, r.z + depth - p[1]);
-      return [{ inside: ends.sort((a, b) => room(b) - room(a))[0], outside: [f.x, f.z], free: 0 }];
+      return [{ sill: [f.x, f.z], out: [0, 0], inside: ends.sort((a, b) => room(b) - room(a))[0], free: 0 }];
     }
-    // Upstairs, and round a model without its street, there is only air behind such a door.
-    return doors.slice(0, 1).map((d) => this.open(d.x, d.z, d.nx, d.nz, this.ground && zone.level === 0 ? 2.4 : 0));
+    return doors.slice(0, 1).map((d) => this.open(d.x, d.z, d.nx, d.nz, zone.level));
   }
 
   /** Where the guests of a table come in; null when nobody knows how one gets there. */
@@ -440,7 +464,7 @@ export class StoreyLife {
       // Straight from the street.
       const { width, depth } = sizeOf(own.zone);
       const [x, z] = [own.x + width / 2, own.z + depth];
-      if (!this.roomAt(x, z + 0.6)) found = this.open(x, z, 0, -1, 2.4);
+      if (!this.roomAt(x, z + 0.6)) found = this.open(x, z, 0, -1, 0);
     }
     this.entrances.set(t.id, found);
     return found;
@@ -508,7 +532,7 @@ export class StoreyLife {
     // One more next to the door, to say hello.
     const [door] = (main && this.ways.get(main)) ?? [];
     if (homes.length && door) {
-      const [dx, dz] = [door.inside[0] - door.outside[0], door.inside[1] - door.outside[1]];
+      const [dx, dz] = [door.inside[0] - door.sill[0], door.inside[1] - door.sill[1]];
       const d = Math.hypot(dx, dz) || 1;
       const beside = this.grid.nearest(door.inside[0] - (dz / d) * 0.9, door.inside[1] + (dx / d) * 0.9);
       if (beside) homes.push({ at: beside, heading: Math.atan2(dx, dz) });
@@ -530,9 +554,9 @@ export class StoreyLife {
     f.x = (from[0] + to[0]) / 2;
     f.z = (from[1] + to[1]) / 2;
     f.heading = heading;
-    f.y = role === 'barman' ? BAR_BOARD : 0;
+    f.floor = role === 'barman' ? BAR_BOARD : 0;
     this.figures.push(f);
-    return { f, from, to, heading, goal: 0.5, wait: this.random() * 4, mood: this.random() * 9, up: f.y };
+    return { f, from, to, heading, goal: 0.5, wait: this.random() * 4, mood: this.random() * 9 };
   }
 
   /** Takes over the latest state of the tables. */
@@ -594,12 +618,13 @@ export class StoreyLife {
       const f = figure({ ...look, top: unlike(look.top, worn) });
       const g: Guest = { f, seat, table: t.id, state: 'sitting', walk: null, delay: wait + k * GAP, mood: random() * 20 };
       if (entrance && way) {
-        [f.x, f.z] = entrance.outside;
+        const outside = this.outside(entrance);
+        [f.x, f.z] = outside;
         f.x += (random() - 0.5) * 0.5;
         f.hidden = true;
         f.grown = 0;
         g.state = 'coming';
-        g.walk = new Walk([entrance.outside, ...this.aside(way, random), ...this.lastSteps(way, seat)], GUEST_SPEED);
+        g.walk = new Walk([outside, ...this.aside(way, random), ...this.lastSteps(way, seat)], GUEST_SPEED);
       } else {
         f.x = seat.x;
         f.z = seat.z;
@@ -649,7 +674,7 @@ export class StoreyLife {
       else {
         g.state = 'leaving';
         g.delay = wait + i * 0.5;
-        g.walk = entrance && out ? new Walk([[g.f.x, g.f.z], ...this.aside(out, this.random), entrance.outside], GUEST_SPEED) : null;
+        g.walk = entrance && out ? new Walk([[g.f.x, g.f.z], ...this.aside(out, this.random), this.outside(entrance)], GUEST_SPEED) : null;
       }
       this.leaving.push(g);
     });
@@ -691,7 +716,16 @@ export class StoreyLife {
       }
       f.hidden = false;
       if (g.state === 'coming') f.grown = Math.min(1, f.grown + dt * 3);
-      if (g.walk && !g.walk.step(f, dt)) return;
+      const walking = !!g.walk && !g.walk.step(f, dt);
+      const { at, off } = this.indoors(f);
+      f.floor = this.pavement ? PAVEMENT * Math.min(1, off / STEP) : 0;
+      // When the pavement is taken away, who was leaving goes no further than the door, and who was coming appears there.
+      const lost = !this.pavement && off > 0;
+      if (lost && g.state === 'coming' && off > STEP) {
+        [f.x, f.z] = at;
+        f.grown = 0;
+      }
+      if (walking && !(lost && g.state === 'leaving')) return;
       g.walk = null;
       if (g.state === 'coming') {
         g.state = 'sitting';
@@ -793,13 +827,12 @@ export class StoreyLife {
       const side = wrapped(Math.atan2(dx, dz) - w.heading);
       turnTo(f, w.heading + within(side, 0.5), ease(8, dt));
       w.mood += step * PACE;
-      stride(f, w.mood, ease(14, dt), w.up);
+      stride(f, w.mood, ease(14, dt));
       return;
     }
     turnTo(f, this.facing(w.heading), ease(6, dt));
     const t = this.clock * 5 + w.mood;
     settle(f, {
-      y: w.up,
       armL: BUSY.arm + Math.sin(t) * 0.1, armR: BUSY.arm - Math.sin(t * 1.1) * 0.14, spreadL: BUSY.spread, spreadR: BUSY.spread,
       elbowL: BUSY.elbow, elbowR: BUSY.elbow + Math.cos(t * 1.1) * 0.16, lean: 0.06, nod: 0.08, turn: this.glance(f, 0.5) * 0.6 + Math.sin(t * 0.11) * 0.35, twist: Math.sin(t * 0.55) * 0.06,
     }, ease(8, dt));

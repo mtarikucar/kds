@@ -4,14 +4,18 @@ import type { AlertKind } from '../../venueAlerts';
 import { arrangeStudio, arrangeVenue, type Arrangement, type ShownZone } from '../arrange';
 import { placeZones, type PlacedZone } from '../building';
 import { eveningAt } from '../daylight';
-import { frameVenue, type Edges, type Panels } from '../framing';
+import { WORDS_BELOW, frameVenue, type Edges, type Panels } from '../framing';
+import { streetRule, type Run } from '../streetRule';
+import { Device } from './device';
 import { loadSurfaces } from './material';
+import { VENUE_VIEW } from './model';
+import { Outside } from './outside';
 import { Pace } from './pace';
 import { peopleShapes } from './people';
 import { openRenderer } from './renderer';
 import { FOV, Rig } from './rig';
 import { VenueScene } from './scene';
-import { VENUE_VIEW } from './storey';
+import type { Cover } from './spread';
 import surfacesUrl from './assets/surfaces.webp?url';
 
 /**
@@ -57,6 +61,8 @@ const STACK_VIEW = new THREE.Vector3(0.58, 0.6, 0.58);
 
 /** After this long without a touch half the frames are enough. */
 const REST_MS = 60_000;
+/** So many frames tell what the page has to do for one. */
+const FRAMES = 12;
 
 const wantsCalm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -108,6 +114,10 @@ export class Stage {
   private evening = { now: 0, to: 0, told: -1, first: true };
   private far = false;
   private pace = new Pace();
+  private device: Device;
+  private street = streetRule();
+  /** Milliseconds the page worked for each of the latest frames. */
+  private work: number[] = [];
   private builtAt = 0;
   private buildTook = 0;
   private pointer: { x: number; y: number } | null = null;
@@ -118,6 +128,7 @@ export class Stage {
   constructor() {
     this.gl = openRenderer(() => this.lose());
     this.canvas = this.gl.domElement;
+    this.device = new Device(this.gl.getContext() as WebGL2RenderingContext);
     Object.assign(this.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'none', outline: 'none' });
     this.scene = new VenueScene(this.gl, !this.pace.quality.rich);
     this.rig = new Rig(this.canvas, this.calm, this.touch, this.redraw);
@@ -231,6 +242,7 @@ export class Stage {
     if (this.last && now - this.last < (rest ? 30 : 12.5)) return this.wake();
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 1 / 60;
     this.last = now;
+    const began = performance.now();
 
     if (this.pending && now - this.builtAt >= this.buildTook * 3) {
       const start = performance.now();
@@ -266,7 +278,7 @@ export class Stage {
       this.shown = true;
       events.ready();
     }
-    this.watch(now, rest || props.covered, busy);
+    if (this.shown) this.watch(now, rest || props.covered, busy, performance.now() - began);
     if (lively || moving || busy || this.pending || this.pace.watching || (!this.pace.measured && this.shown && !props.covered)) this.wake();
     else this.last = 0;
   };
@@ -275,21 +287,45 @@ export class Stage {
   private look(dt = Infinity): boolean {
     const { rig, gl } = this;
     const metre = rig.distance * rig.pixel;
-    this.far = metre > (this.far ? 0.024 : 0.026);
+    this.far = metre > WORDS_BELOW + (this.far ? -0.001 : 0.001);
     this.scene.look(rig.pixel, this.far, (1.35 / metre) * gl.getPixelRatio());
-    return this.scene.spread(rig.camera, dt);
+    return this.scene.spread(rig.camera, dt, this.covers());
   }
 
-  /** A simpler picture when the device cannot keep up. */
-  private watch(now: number, idle: boolean, busy: boolean) {
-    if (!this.shown || idle) return this.pace.pause();
-    const verdict = this.pace.tick(now, busy);
-    // Without anybody moving there are frames only while somebody asks for them.
-    if (this.pace.watching) this.dirty = true;
-    if (verdict === 'change') {
-      this.scene.simplify(!this.pace.quality.rich);
-      this.resized = this.dirty = true;
-    } else if (verdict === 'give-up') this.events?.slow();
+  /** The panels over the picture, in pixels from the middle of the view. */
+  private covers(): Cover[] {
+    const { left = [], right = [] } = this.props?.panels ?? {};
+    const { x, y } = this.rig.middle;
+    const [w, h] = [this.width / 2, this.height / 2];
+    return [
+      ...left.map(({ across, down }): Cover => ({ edge: across - w - x, foot: down - h - y, way: 1 })),
+      ...right.map(({ across, down }): Cover => ({ edge: w - across - x, foot: down - h - y, way: -1 })),
+    ];
+  }
+
+  /** A simpler picture when the device cannot keep up, a street around the venue while it has time to spare. `took`: milliseconds the page worked for this frame. */
+  private watch(now: number, idle: boolean, busy: boolean, took: number) {
+    const { pace, scene } = this;
+    if (idle) pace.pause();
+    else {
+      if (!busy || !pace.measured) this.work = [...this.work.slice(1 - FRAMES), took];
+      const verdict = pace.tick(now, busy, !!scene.street?.there);
+      // Without anybody moving there are frames only while somebody asks for them.
+      if (pace.watching) this.dirty = true;
+      if (verdict === 'change') {
+        scene.simplify(!pace.quality.rich);
+        this.resized = this.dirty = true;
+      } else if (verdict === 'give-up') this.events?.slow();
+      else if (verdict === 'no-street') this.street.fail(Date.now());
+    }
+    scene.outdoors(pace.measured && this.street.may(Date.now(), this.device.hints(now), this.run()) ? Outside.build : null);
+  }
+
+  /** How the device gets on with the venue alone, once that is known. */
+  private run(): Run | null {
+    const { pace, scene, work } = this;
+    if (work.length < FRAMES || !scene.speed) return null;
+    return { ms: pace.usual, full: pace.full, looks: scene.speed, work: [...work].sort((a, b) => a - b)[FRAMES / 2] };
   }
 
   private resize() {
@@ -402,6 +438,8 @@ export class Stage {
   private lose = () => {
     if (this.dead) return;
     this.dead = true;
+    // What broke down in the background was taken away by the system, whatever was in the picture.
+    if (this.scene?.street && !document.hidden) this.street.fail(Date.now(), true);
     this.events?.lost();
   };
 
@@ -418,6 +456,7 @@ export class Stage {
   dispose() {
     if (this.host) this.detach();
     this.dead = true;
+    this.device.dispose();
     this.rig.dispose();
     this.scene.dispose();
     this.gl.dispose();

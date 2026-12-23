@@ -73,7 +73,7 @@ const SURFACES = /* glsl */ `
 `;
 
 export interface BodyMaterial extends THREE.RawShaderMaterial {
-  uniforms: typeof mood & Lit & { uOpen: { value: number[] } };
+  uniforms: typeof mood & Lit & { uOpen: { value: number[] }; uStands: { value: number } };
 }
 
 /**
@@ -167,11 +167,11 @@ export function flatMaterial(open: { value: number[] }): BodyMaterial {
   }) as unknown as BodyMaterial;
 }
 
-/** The table the building stands on: only its shade is drawn, the page behind it gives the colour. */
-export function tableMaterial(): BodyMaterial {
+/** The table a model stands on: only its shade is drawn, the page behind it gives the colour. `uStands`: how much of the shade there is; `tint`: another ground. */
+export function tableMaterial(tint = TABLE): BodyMaterial {
   return new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...mood, ...lit(), uTable: { value: TABLE } },
+    uniforms: { ...mood, ...lit(), uTable: { value: tint }, uStands: { value: 1 } },
     transparent: true,
     depthWrite: false,
     premultipliedAlpha: true,
@@ -191,7 +191,7 @@ export function tableMaterial(): BodyMaterial {
     fragmentShader: /* glsl */ `
       precision highp float; precision highp sampler2D;
       ${LIT}${TONES}
-      uniform vec3 uTable, uSun;
+      uniform vec3 uTable, uSun; uniform float uStands;
       in vec2 vSpot; in vec2 vEdge; flat in vec3 vOpen; out vec4 color;
       void main() {
         ${light((picture) => `texture(${picture}, vSpot)`)}
@@ -203,7 +203,7 @@ export function tableMaterial(): BodyMaterial {
         float shade = clamp((1.0 - most) * rim.x * rim.y, 0.0, 1.0);
         // In the evening the light of the rooms falls out onto the table.
         vec3 spill = vec3(0.46, 0.4, 0.34) * max(here - vOpen, 0.0) * rim.x * rim.y * uDusk;
-        color = vec4(vec3(0.055, 0.03, 0.02) * shade + spill, shade);
+        color = vec4(vec3(0.055, 0.03, 0.02) * shade + spill, shade) * uStands;
       }`,
   }) as unknown as BodyMaterial;
 }

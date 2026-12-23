@@ -1,16 +1,20 @@
 import * as THREE from 'three';
-import { FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../../types';
+import { FloorElementType, FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../../types';
 import type { AlertKind } from '../../venueAlerts';
 import type { Arrangement, ShownZone, ZoneMode } from '../arrange';
-import type { PlacedZone } from '../building';
+import { elementCenter, upm, type PlacedZone } from '../building';
 import { CALL_COLOR, CHIP, PIN, SELECTED, drawChip, drawName, drawPin, drawSign, typefaceReady, type Chip } from '../labels';
 import { StoreyLife, type Figure } from '../life';
-import { FINE, LightMaker, PIECE, PLAIN, ROUGH, WALLS, type LightCare, type LightJob } from './light';
+import { FINE, LAMPS, LightMaker, PIECE, PLAIN, ROUGH, WALLS, type Lamp, type LightCare, type LightJob, type Shade } from './light';
 import { Glows, Labels, Rings, lettering, type Ring, type Written } from './marks';
+import type { LightSet, LitModel } from './model';
 import { mood, setMood } from './mood';
+import type { Outside } from './outside';
 import { Crowd, type PeopleShapes, type Place } from './people';
-import { buildRoom, type RoomModel, type RoomOptions, type TableModel } from './room';
-import { Storey, joinsOf, type LightSet, type RoomIn } from './storey';
+import { buildRoom, styleOf, type RoomModel, type RoomOptions, type TableModel } from './room';
+import type { Cover } from './spread';
+import { Storey, areaOf, joinsOf, type RoomIn } from './storey';
+import type { Site } from './street';
 import { Wares, waresKey } from './wares';
 
 /** Everything there is to see of one venue, and what moves in it. */
@@ -74,11 +78,41 @@ interface StoreyView {
   rises: boolean;
 }
 
+/** Light that is being worked out. */
+interface Bake {
+  /** Whatever it is for still stands as it did when the work began. */
+  holds: () => boolean;
+  /** Puts it on show. */
+  done: () => void;
+  /** Throws it away. */
+  drop: () => void;
+}
+
+/** Builds a street around a ground storey, a piece at a time. */
+export type StreetBuilder = (site: Site) => Generator<undefined, Outside>;
+
 /** The name on top of the wall, from the feet of its rail to the air above the letters. */
 const NAME_HEIGHT = 0.8;
 /** Around a table: what still counts as touching it. */
 const REACH = 0.46;
 const SPARE = 4;
+/** Metres from the edge of a rectangle within which a door leads out of it. */
+const AT_EDGE = 0.8;
+/** How far the halo of a street lamp reaches, metres. */
+const HALO = 0.8;
+
+/** What a street has to know of the storey it runs past. */
+function siteOf(zones: PlacedZone[]): Site {
+  const foot = areaOf(zones);
+  const doors = zones.flatMap((p) => p.zone.elements.filter((e) => e.type === FloorElementType.DOOR).flatMap((e) => {
+    const c = elementCenter(e);
+    const k = upm(p.zone);
+    return foot.z1 - (p.y + c.y / k) < AT_EDGE ? [p.x + c.x / k] : [];
+  }));
+  const main = [...zones].sort((a, b) => b.width * b.depth - a.width * a.depth)[0];
+  const { wood, dark, leg, chair, bench, front } = styleOf(main.zone);
+  return { foot, doors, finish: { wood, dark, leg, chair, bench, front } };
+}
 
 const shapeOf = (z: FloorZone) => JSON.stringify([
   z.canvasWidth, z.canvasHeight, z.unitsPerMeter, z.wallHeight, z.theme, z.level, z.kind,
@@ -101,8 +135,14 @@ export class VenueScene {
   private crowd: Crowd | null = null;
   private surfaces: THREE.DataArrayTexture | null = null;
   private maker: LightMaker;
-  private bake: { what: StoreyView; set: LightSet; key: string; fine: boolean } | null = null;
-  private waiting: { look: ReturnType<LightMaker['read']>; storey: Storey }[] = [];
+  private bake: Bake | null = null;
+  /** Light for people, on its way back from the graphics chip. */
+  private waiting: { look: ReturnType<LightMaker['read']>; model: LitModel }[] = [];
+  private builder: StreetBuilder | null = null;
+  /** What runs past the storey on the ground; null where no street belongs. */
+  private site: { key: string; is: Site } | null = null;
+  private building: { key: string; steps: Generator<undefined, Outside> } | null = null;
+  private outside: { key: string; is: Outside } | null = null;
   private hovered: string | null = null;
   private written: Written[] = [];
   private stale = true;
@@ -156,7 +196,9 @@ export class VenueScene {
   // ---- plan ---------------------------------------------------------------
 
   private build(s: VenueState) {
-    const { shown } = s.arrangement;
+    const { shown, street } = s.arrangement;
+    const ground = street && siteOf(shown.map((z) => z.placed).filter((p) => p.zone.level === 0));
+    this.site = ground ? { key: JSON.stringify(ground), is: ground } : null;
     const levels = [...new Set(shown.map((z) => z.placed.zone.level))].sort((a, b) => a - b);
     const top = Math.max(...s.placed.map((p) => p.zone.level));
     const used = new Set<string>();
@@ -209,8 +251,7 @@ export class VenueScene {
       }
     }
     for (const [key, spare] of [...this.spare].slice(0, Math.max(0, this.spare.size - SPARE))) {
-      if (this.bake?.what.storey === spare) this.cancel();
-      this.waiting = this.waiting.filter((w) => w.storey !== spare);
+      this.forget(spare);
       spare.dispose();
       this.spare.delete(key);
     }
@@ -257,15 +298,25 @@ export class VenueScene {
     v.life = kept?.key === key ? kept.life : new StoreyLife(rooms.map(({ zone, model, shown: { placed: p } }) => {
       const [x, z] = [p.x - x0, p.y - z0];
       return { zone, x, z, tables: model.tables.map((t) => ({ id: t.table.id, x: x + t.x, z: z + t.z, seats: t.seats.map((q) => ({ ...q, x: x + q.x, z: z + q.z })) })) };
-    }), !alive, false);
+    }), !alive);
     v.life.tell = (what, table) => {
       if (what === 'served') this.lay(v);
       this.state?.onNews?.(what, table);
     };
     this.lives.set(v.level, { key, life: v.life });
     const { field } = v.storey;
-    v.place = { x: x0, y: v.y, z: z0, light: (x, z, out, at) => field.at(x, z, out, at) };
+    v.place = {
+      x: x0, y: v.y, z: z0,
+      // Who comes in from the pavement is in its light until the door.
+      light: (x, z, out, at) => {
+        const street = v.life?.pavement ? this.outside?.is : null;
+        (street?.covers(x, z) ? street.street.field : field).at(x, z, out, at);
+      },
+    };
   }
+
+  /** Where those are who only pass by. */
+  private pavement: Place = { x: 0, y: 0, z: 0, light: (x, z, out, at) => this.outside?.is.street.field.at(x, z, out, at) };
 
   /** Everybody where they belong at once, as on the first day: nobody is still on the way. */
   settle() {
@@ -324,6 +375,8 @@ export class VenueScene {
         }
       }
     }
+    const street = this.outside?.is;
+    if (street?.lively) for (const l of street.plan.lamps) if (!l.unseen) lamps.push([...l.at, HALO * street.lively]);
     this.glows.set(steam, lamps);
   }
 
@@ -423,9 +476,9 @@ export class VenueScene {
     this.labels.set(this.written, this.stacked);
   }
 
-  /** Keeps the labels apart as `camera` sees them; true while they are still moving. */
-  spread(camera: THREE.Camera, dt: number): boolean {
-    return this.labels.spread(camera, dt);
+  /** Keeps the labels apart as `camera` sees them, and out from under `covers`; true while they are still moving. */
+  spread(camera: THREE.Camera, dt: number, covers: Cover[]): boolean {
+    return this.labels.spread(camera, dt, covers);
   }
 
   /** The table whose label is at this point, in pixels from the middle of the view. */
@@ -521,24 +574,34 @@ export class VenueScene {
     const { bake } = this;
     this.bake = null;
     this.maker.drop();
-    bake?.set.body.dispose();
-    bake?.set.flats.dispose();
+    bake?.drop();
   }
 
-  private job(v: StoreyView, set: LightSet, surfaces: THREE.Texture): LightJob {
-    const at = (w: StoreyView) => new THREE.Matrix4().makeTranslation(0, w.to, 0);
-    const above = this.stacked ? [] : this.storeys.filter((w) => w.level > v.level);
-    const bounds = v.storey.bounds.clone().translate(new THREE.Vector3(0, v.to, 0));
-    for (const w of above) bounds.union(w.storey.bounds.clone().translate(new THREE.Vector3(0, w.to, 0)));
-    const { geometry, sheets, lamps } = v.storey;
-    const up = ([x, y, z]: readonly number[]): [number, number, number] => [x, y + v.to, z];
+  /** Work for something that is about to go. */
+  private forget(model: LitModel) {
+    this.waiting = this.waiting.filter((w) => w.model !== model);
+  }
+
+  /** Light for all of `model`, which stands at `y`; `others` only throw shade on it. */
+  private job(model: LitModel, set: LightSet, surfaces: THREE.Texture, y: number, open: number[], lamps: Lamp[], others: StoreyView[]): LightJob {
+    const matrix = new THREE.Matrix4().makeTranslation(0, y, 0);
+    const bounds = model.bounds.clone().translate(new THREE.Vector3(0, y, 0));
+    const shades = others.flatMap(({ storey, to, want }): Shade[] => {
+      bounds.union(storey.bounds.clone().translate(new THREE.Vector3(0, to, 0)));
+      return [storey.geometry, storey.flats].map((geometry) => ({ geometry, matrix: new THREE.Matrix4().makeTranslation(0, to, 0), open: want }));
+    });
+    const { geometry, sheets } = model;
     return {
-      bodies: [{ geometry, matrix: at(v), light: set.body, open: v.want }],
-      flats: [{ geometry: sheets.geometry, spots: sheets.spots, matrix: at(v), light: set.flats, open: v.want }],
-      shades: above.flatMap((w) => [w.storey.geometry, w.storey.sheets.geometry].map((g) => ({ geometry: g, matrix: at(w), open: w.want }))),
-      bounds, surfaces,
-      lamps: lamps.map((l) => ({ ...l, at: up(l.at), to: l.to && up(l.to) })),
+      bodies: [{ geometry, matrix, light: set.body, open }],
+      flats: [{ geometry: sheets.geometry, spots: sheets.spots, matrix, light: set.flats, open }],
+      shades, bounds, surfaces, lamps,
     };
+  }
+
+  /** The lamps of a storey where it stands. */
+  private lampsOf(v: StoreyView): Lamp[] {
+    const up = ([x, y, z]: readonly number[]): [number, number, number] => [x, y + v.to, z];
+    return v.storey.lamps.map((l) => ({ ...l, at: up(l.at), to: l.to && up(l.to) }));
   }
 
   /** What the light of a storey depends on. */
@@ -549,48 +612,96 @@ export class VenueScene {
 
   /** Works on the light if there is `time` for it, or to its end. True while there is something left to do. */
   private shine(time: boolean | 'all'): boolean {
-    this.waiting = this.waiting.filter(({ look, storey }) => {
+    this.waiting = this.waiting.filter(({ look, model }) => {
       const values = look(time === 'all');
       if (!values) return true;
-      storey.field.fill([values[0].slice(), values[1].slice()]);
-      for (const v of this.storeys) if (v.storey === storey) v.wares.shine(storey.field);
+      model.field.fill([values[0].slice(), values[1].slice()]);
+      for (const v of this.storeys) if (v.storey === model) v.wares.shine(model.field);
       return false;
     });
     const { bake } = this;
     if (bake) {
-      const v = bake.what;
-      if (!this.storeys.some((w) => w.storey === v.storey) || this.litBy(v) !== bake.key) this.cancel();
-      else {
-        if (time === 'all' ? this.maker.step(Infinity) : time && this.maker.advance()) this.finish();
-        return true;
-      }
-    }
-    // First something for every storey, then the good light.
-    const next = this.storeys.find((v) => !v.storey.light) ?? this.storeys.find((v) => v.storey.lit !== `${this.litBy(v)}!`);
-    if (next && this.surfaces) {
-      const fine = this.unseen || !!next.storey.light;
-      const set = next.storey.blank(!this.plain);
-      this.bake = { what: next, set, key: this.litBy(next), fine };
-      this.maker.begin(this.job(next, set, this.surfaces), this.care(fine));
-      if (!fine) {
-        this.maker.step(Infinity);
-        this.finish();
-      }
+      if (!bake.holds()) this.cancel();
+      else if (time === 'all' ? this.maker.step(Infinity) : time && this.maker.advance()) this.finish();
       return true;
     }
-    return this.waiting.length > 0;
+    if (!this.surfaces) return this.waiting.length > 0;
+    // First something for every storey, then the good light, and the street last of all.
+    const next = this.storeys.find((v) => !v.storey.light) ?? this.storeys.find((v) => v.storey.lit !== `${this.litBy(v)}!`);
+    if (next) this.begin(next, this.surfaces);
+    else if (!this.pave(this.surfaces)) return this.waiting.length > 0;
+    return true;
   }
   private care = (fine: boolean): LightCare => (!fine ? ROUGH : this.plain ? PLAIN : FINE);
 
+  private begin(v: StoreyView, surfaces: THREE.Texture) {
+    const { storey } = v;
+    const fine = this.unseen || !!storey.light;
+    const key = this.litBy(v);
+    const above = this.stacked ? [] : this.storeys.filter((w) => w.level > v.level);
+    this.work(storey, fine ? `${key}!` : key, () => this.storeys.some((w) => w.storey === storey) && this.litBy(v) === key,
+      (set) => this.maker.begin(this.job(storey, set, surfaces, v.to, v.want, this.lampsOf(v), above), this.care(fine)));
+    if (fine) return;
+    this.maker.step(Infinity);
+    this.finish();
+  }
+
+  /** Begins to work out a new light for `model`. */
+  private work(model: LitModel, lit: string, holds: () => boolean, begin: (set: LightSet) => void) {
+    const set = model.blank(!this.plain);
+    begin(set);
+    this.bake = {
+      holds,
+      done: () => {
+        model.shine(set);
+        model.lit = lit;
+        this.forget(model);
+        this.waiting.push({ look: this.maker.read(set.body, model.spots, model.field.spots.length), model });
+      },
+      drop: () => [set.body, set.flats].forEach((t) => t.dispose()),
+    };
+  }
+
   private finish() {
     const { bake } = this;
-    if (!bake) return;
     this.bake = null;
-    const { storey } = bake.what;
-    storey.shine(bake.set);
-    storey.lit = bake.fine ? `${bake.key}!` : bake.key;
-    this.waiting = this.waiting.filter((w) => w.storey !== storey);
-    this.waiting.push({ look: this.maker.read(bake.set.body, storey.spots, storey.field.spots.length), storey });
+    bake?.done();
+  }
+
+  /** What there is to do next for the street: build it, light the vehicles, light all of it. False when there is nothing. */
+  private pave(surfaces: THREE.Texture): boolean {
+    const { site, builder, building, outside } = this;
+    if (!site || !builder) return false;
+    if (!outside) {
+      if (building?.key !== site.key) this.building = { key: site.key, steps: builder(site.is) };
+      const { done, value } = this.building!.steps.next();
+      if (done && value) {
+        this.building = null;
+        this.outside = { key: site.key, is: value };
+        value.group.visible = false;
+        this.root.add(value.group);
+      }
+      return true;
+    }
+    const { is } = outside;
+    const holds = () => this.outside === outside;
+    if (!is.fleet.ready) {
+      this.maker.begin(is.fleet.job(surfaces), this.care(true));
+      this.bake = { holds, done: () => (is.fleet.ready = true), drop: () => undefined };
+      return true;
+    }
+    // The storeys above the first one throw shade as well, unless they hang apart.
+    const near = this.stacked ? this.storeys.slice(0, 1) : this.storeys;
+    const by = () => near.map((v) => `${v.storey.geometry.id}:${this.litBy(v)}`).join();
+    const key = by();
+    if (is.street.lit === key) return false;
+    // In the evening the rooms shine out onto the pavement: the lamps close to their edge do.
+    const { foot } = site.is;
+    const far = ({ at: [x, , z] }: Lamp) => Math.min(x - foot.x0, foot.x1 - x, z - foot.z0, foot.z1 - z);
+    const lamps = near.filter((v) => v.level === 0 && v.mode !== 'closed').flatMap((v) => this.lampsOf(v)).sort((a, b) => far(a) - far(b));
+    this.work(is.street, key, () => holds() && by() === key,
+      (set) => this.maker.begin(this.job(is.street, set, surfaces, 0, [], [...is.plan.lamps, ...lamps].slice(0, LAMPS), near), this.care(true)));
+    return true;
   }
 
   /** Everything finished before the picture is looked at: for stills and tests. */
@@ -599,7 +710,50 @@ export class VenueScene {
     this.unseen = true;
     for (let i = 0; i < 1e4 && this.shine('all'); i++);
     this.unseen = false;
-    for (const v of this.storeys) v.storey.fade(1);
+    for (const m of [...this.storeys.map((v) => v.storey), ...(this.outside ? [this.outside.is.street] : [])]) m.fade(1);
+    this.stroll(1e3);
+  }
+
+  // ---- street -------------------------------------------------------------
+
+  /** Lets a street run past the storey on the ground, built by `builder`; `null` takes it away. */
+  outdoors(builder: StreetBuilder | null) {
+    this.builder = builder;
+  }
+  /** The street, as soon as it is built. */
+  get street(): Outside | null {
+    return this.outside?.is ?? null;
+  }
+  /** Directions of light the graphics chip gets done in a sixtieth of a second, 0 until that is known. */
+  get speed() {
+    return this.maker.speed;
+  }
+
+  /** The street comes and goes. True while it does. */
+  private stroll(dt: number): boolean {
+    const { site, builder, outside } = this;
+    let moving = false;
+    if (outside) {
+      const { is } = outside;
+      const fits = site?.key === outside.key;
+      is.wanted = fits && !!builder && !!is.street.light;
+      moving = is.step(dt, !!this.state?.alive);
+      if (moving) this.glow();
+      // Without a view for it, it waits; without strength for it, or with another building, it has to go.
+      if ((is.gone && !builder) || (site && !fits)) {
+        this.forget(is.street);
+        if (this.bake && !this.bake.holds()) this.cancel();
+        is.dispose();
+        this.outside = null;
+      }
+    }
+    if (!builder) this.building = null;
+    const laid = this.outside?.is.laid ?? 0;
+    this.storeys.forEach(({ storey, level, life }, i) => {
+      if (!i) storey.stands = 1 - laid;
+      if (life) life.pavement = level === 0 && laid === 1;
+    });
+    return moving;
   }
 
   // ---- time ---------------------------------------------------------------
@@ -630,7 +784,9 @@ export class VenueScene {
       }
       if (v.storey.fade(dt * 2.2)) busy = true;
     }
+    if (this.outside?.is.street.fade(dt * 2.2)) busy = true;
     if (this.shine(time)) busy = true;
+    if (this.stroll(dt)) busy = true;
     if (this.stale) {
       this.mark();
       this.stale = false;
@@ -649,6 +805,10 @@ export class VenueScene {
           figures.push(f);
           places.push(place);
         }
+      }
+      for (const f of this.outside?.is.passers ?? []) {
+        figures.push(f);
+        places.push(this.pavement);
       }
       this.crowd.draw(figures, places);
     }
@@ -688,6 +848,7 @@ export class VenueScene {
       v.storey.dispose();
     }
     for (const s of this.spare.values()) s.dispose();
+    this.outside?.is.dispose();
     this.crowd?.dispose();
     this.surfaces?.dispose();
     if (mood.uSurfaces.value === this.surfaces) mood.uSurfaces.value = null;

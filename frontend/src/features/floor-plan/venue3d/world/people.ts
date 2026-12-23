@@ -508,15 +508,15 @@ export class Crowd {
     figures.forEach((f, i) => {
       const { x, y, z, light } = places[i];
       const o = i * ROW * 4;
-      rows.set(poseOf(f, x + f.x, y + f.y, z + f.z), o);
+      rows.set(poseOf(f, x + f.x, y + f.floor + f.y, z + f.z), o);
       light(x + f.x, z + f.z, rows, o + LIGHT);
       const spot = o + LIGHT + 24;
       // Somebody on a chair has the shade of the chair below, and gives some to the table.
       const down = sits(f);
       rows[spot] = x + f.x;
-      rows[spot + 1] = y + (down ? TABLE_TOP : 0);
+      rows[spot + 1] = y + f.floor + (down ? TABLE_TOP : 0);
       rows[spot + 2] = z + f.z;
-      rows[spot + 3] = down ? -0.7 * f.grown : f.grown;
+      rows[spot + 3] = f.rides ? 0 : down ? -0.7 * f.grown : f.grown;
     });
     if (figures.length) this.people!.needsUpdate = true;
   }

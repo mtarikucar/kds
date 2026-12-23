@@ -2,7 +2,7 @@
 export interface Quality {
   /** Picture points per CSS pixel, at most. */
   dpr: number;
-  /** Street life, fine light. */
+  /** Fine light, good clothes. */
   rich: boolean;
 }
 
@@ -21,6 +21,8 @@ export function qualitiesFor(device: number): Quality[] {
 
 /** Slower than this (40 frames a second) and the picture gets a little less sharp. */
 export const SMOOTH_MS = 25;
+/** No frame is missing: at most this long lies between two, also where every second one of a quicker screen is drawn. */
+export const ON_TIME_MS = 23;
 /** Slower than this with everything given up, and 3D is no use on the device. */
 export const GIVE_UP_MS = 100;
 
@@ -31,6 +33,8 @@ const MAX_MS = 2500;
 
 /** Collects the time between consecutive frames; `tick` returns the median once it is sure. */
 export class FrameMeter {
+  /** Four out of five frames took no longer than this; known once `tick` is sure. */
+  most = 0;
   private last: number | null = null;
   private seen = 0;
   private total = 0;
@@ -47,6 +51,7 @@ export class FrameMeter {
     this.total += step;
     if (this.times.length < SAMPLES && !(this.times.length >= ENOUGH && this.total > MAX_MS)) return null;
     const sorted = [...this.times].sort((a, b) => a - b);
+    this.most = sorted[Math.floor(sorted.length * 0.8)];
     return sorted[Math.floor(sorted.length / 2)];
   }
 }

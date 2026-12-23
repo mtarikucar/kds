@@ -169,7 +169,7 @@ const ARRIVING = /* glsl */ `
 /** Nothing arrives from behind: about half of all corners and patches need not be drawn at all. */
 const TURNED_AWAY = 'if (dot(n, uDir) <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);';
 
-const LAMPS = 48;
+export const LAMPS = 48;
 const LAMPLIGHT = /* glsl */ `
   uniform vec4 uLamps[${LAMPS}], uLampEnds[${LAMPS}];
   uniform vec3 uLampFaces[${LAMPS}];
@@ -280,6 +280,8 @@ export class LightMaker {
   /** Stands while the chip is at its last share, given to it at `since`. */
   private fence: WebGLSync | null = null;
   private since = 0;
+  /** What it got done for this job so far, and how long it had for that. */
+  private tally = { looks: 0, ms: 0 };
   private depth: THREE.WebGLRenderTarget;
   /** Floors and walls as seen from one direction: the nearest and the furthest that turn their back. */
   private near: THREE.WebGLRenderTarget;
@@ -425,9 +427,16 @@ export class LightMaker {
     return this.plan.length ? this.at / this.plan.length : 1;
   }
 
+  /** Directions the chip gets done in a sixtieth of a second, 0 as long as nobody knows. */
+  get speed() {
+    const { looks: n, ms } = this.tally;
+    return ms > 60 ? (n / ms) * (1000 / 60) : 0;
+  }
+
   begin(job: LightJob, care: LightCare = FINE) {
     this.drop();
     this.job = job;
+    this.tally = { looks: 0, ms: 0 };
     this.plan = looks(care);
     this.at = 0;
     this.shared.uBare.value = !!care.bare;
@@ -475,7 +484,13 @@ export class LightMaker {
       if (c.clientWaitSync(this.fence, 0, 0) === c.TIMEOUT_EXPIRED) return false;
       c.deleteSync(this.fence);
       this.fence = null;
-      this.share = shareAfter(this.share, now - this.since);
+      const ms = now - this.since;
+      // Longer than this and nobody has asked in the meantime.
+      if (ms < 250) {
+        this.tally.looks += this.share;
+        this.tally.ms += ms;
+      }
+      this.share = shareAfter(this.share, ms);
     }
     if (this.step(this.share)) return true;
     this.fence = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);

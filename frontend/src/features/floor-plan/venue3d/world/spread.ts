@@ -33,6 +33,25 @@ export function riseApart(spots: Spot[]): number[] {
   return rises;
 }
 
+/** A panel in an upper corner of the picture: it hides everything above `foot` that lies beyond `edge`; to the right of it there is room (`way` 1), or to the left (-1). */
+export interface Cover {
+  edge: number;
+  foot: number;
+  way: 1 | -1;
+}
+/** Pixels between a label and a panel. */
+const GAP = 6;
+
+/** How far to the side a label has to go so that no panel lies over it: half its width at most, or it would not belong to its table any more. */
+export function stepAside({ left, right, top }: Spot, covers: Cover[]): number {
+  let by = 0;
+  for (const { edge, foot, way } of covers) {
+    const under = way > 0 ? edge + GAP - left : right + GAP - edge;
+    if (top < foot + GAP && under > Math.abs(by)) by = way * Math.min(under, (right - left) / 2);
+  }
+  return by;
+}
+
 /** As small as this they are no more than a colour. */
 const LEAST = 0.3;
 

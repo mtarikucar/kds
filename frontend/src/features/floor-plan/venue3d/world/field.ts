@@ -8,7 +8,8 @@ export const SIDES: Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 
 /** Lamps hang over the tables, and there is no ceiling that would send their light back: in the evening faces get this much of what falls on heads. */
 const FILL = 0.4;
 
-interface Rect {
+/** Metres on the plan of the building: x to the right, z to the front. */
+export interface Rect {
   x0: number;
   z0: number;
   x1: number;

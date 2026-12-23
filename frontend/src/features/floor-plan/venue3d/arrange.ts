@@ -24,6 +24,8 @@ export interface Arrangement {
   shown: ShownZone[];
   /** The zones the camera frames. */
   framed: ShownZone[];
+  /** The lowest storey on show is the one on the ground: a street may run past it. */
+  street: boolean;
 }
 
 /** One zone by itself, or the whole building: editor, previews, till. */
@@ -43,17 +45,17 @@ export function arrangeVenue(placed: PlacedZone[], focus: Focus): Arrangement {
   const level = one?.zone.level ?? focus.level ?? (levels.length === 1 ? levels[0] : null);
   if (level === null || !levels.includes(level)) {
     const shown = apart(placed);
-    return only(shown);
+    return { shown, framed: shown, street: levels[0] === 0 };
   }
   const shown = placed
     // From a cellar one sees the cellar; the ground is in the way of the rest.
     .filter((p) => p.zone.level === level || (level > 0 && p.zone.level >= 0 && p.zone.level < level))
     .map((p): ShownZone => ({ placed: p, y: level < 0 ? 0 : p.elevation, mode: p.zone.level === level ? 'open' : 'closed' }));
   const open = shown.filter((s) => s.mode === 'open');
-  return { shown, framed: one ? open.filter((s) => s.placed === one) : open };
+  return { shown, framed: one ? open.filter((s) => s.placed === one) : open, street: levelsOf(shown.map((s) => s.placed))[0] === 0 };
 }
 
-const only = (shown: ShownZone[]): Arrangement => ({ shown, framed: shown });
+const only = (shown: ShownZone[]): Arrangement => ({ shown, framed: shown, street: false });
 const levelsOf = (placed: PlacedZone[]) => [...new Set(placed.map((p) => p.zone.level))].sort((a, b) => a - b);
 
 /** Storeys pulled far enough apart to look into each one from the camera. */

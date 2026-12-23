@@ -202,6 +202,92 @@ export function bush(kind = 0): Prefab {
   return b.take();
 }
 
+interface Cloud {
+  at: Vec3;
+  r: number;
+}
+/**
+ * Foliage of a tree or a shrub: round clouds, covered with leaves that lie on
+ * them like shingles, their tips lifted. The leaves catch the light like the
+ * cloud they belong to, not each for itself. `leaf`: metres a leaf is long.
+ */
+function foliage(b: MeshBuilder, clouds: Cloud[], leaf: number, greens: string[], random: () => number): Prefab {
+  const [deep, ...light] = greens.map(linear);
+  const parts: { from: number; to: number; at: Vec3 }[] = [];
+  b.sway = 0.08;
+  b.paint({ tint: greens[0] });
+  for (const { at, r } of clouds) b.ball(r * 0.9, r > 0.3 ? 9 : 7, { at, scale: [1, 0.88, 1] });
+  b.sway = 0.4;
+  b.paint({ tint: greens[1], gloss: 0.15 });
+  const [n, t, x] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (const { at, r } of clouds) {
+    const from = b.corners;
+    const count = floor((r / leaf) ** 2 * 27);
+    for (let i = 0; i < count; i++) {
+      // Spread evenly from the top down; nobody sees a tree from below.
+      n.y = 1 - (1.62 * (i + 0.5)) / count;
+      const flat = sqrt(1 - n.y * n.y);
+      const a = i * 2.39996 + random() * 0.4;
+      n.set(cos(a) * flat, n.y, sin(a) * flat);
+      const p: Vec3 = [at[0] + n.x * r * 0.9, at[1] + n.y * r * 0.8, at[2] + n.z * r * 0.9];
+      if (clouds.some((o) => o.at !== at && Math.hypot(p[0] - o.at[0], (p[1] - o.at[1]) / 0.88, p[2] - o.at[2]) < o.r * 0.86)) continue;
+      // It grows down and to one side, and stands off a little.
+      t.set(random() - 0.5, -0.45 - random() * 0.5, random() - 0.5);
+      t.addScaledVector(n, -t.dot(n)).normalize();
+      const lift = 0.2 + random() * 0.4;
+      t.multiplyScalar(cos(lift)).addScaledVector(n, sin(lift));
+      n.addScaledVector(t, -n.dot(t)).normalize();
+      x.crossVectors(t, n);
+      b.frame.makeBasis(x, t, n).setPosition(...p);
+      const [s, tone] = [leaf * (0.82 + random() * 0.4), 0.86 + random() * 0.22];
+      const c = mix(deep, light[floor(random() * light.length)], 0.55 + 0.45 * random()).map((k) => k * tone) as Vec3;
+      // Four corners, folded along the middle.
+      b.sheet(1, 1, (u, v) => [(u - v) * s * 0.4, ((u + v) / 2 - 0.25) * s, abs(u - v) * s * 0.13], {}, 'leaf', (u, v) => (u + v < 0.5 ? mix(c, deep, 0.35) : c));
+    }
+    parts.push({ from, to: b.corners, at });
+  }
+  b.sway = 0;
+  b.frame.identity();
+  const all = b.take();
+  for (const { from, to, at } of parts) {
+    for (let i = from; i < to; i++) {
+      const out = [0, 1, 2].map((j) => all.position[i * 3 + j] - at[j]);
+      const l = Math.hypot(...out) || 1;
+      const own = out.map((v, j) => (v / l) * 0.75 + (all.normal[i * 4 + j] / 127) * 0.25);
+      const m = 127 / (Math.hypot(...own) || 1);
+      for (let j = 0; j < 3; j++) all.normal[i * 4 + j] = Math.round(own[j] * m);
+    }
+  }
+  return all;
+}
+
+const TREE_GREENS = [['#45672f', '#5f8a41', '#719a4b', '#82a856'], ['#4b6a30', '#6a9243', '#7da24d', '#8fb05c'], ['#3f6233', '#577f42', '#69914c', '#7a9f57']];
+/** A young tree on a pavement, about two and a half metres. */
+export const streetTree = (kind: number) => once(`street tree ${kind}`, () => {
+  const b = new MeshBuilder();
+  const random = randomFrom(83 + kind * 7);
+  const fork = 1.02 + 0.08 * kind;
+  const lean = (random() - 0.5) * 0.08;
+  const top: Vec3 = [lean, fork, -lean];
+  b.paint({ tint: '#8a705a', gloss: 0.08 });
+  b.tube(curve([[0, -0.04, 0], [lean * 0.2, 0.32, 0.012], [lean * 0.7, fork * 0.7, -0.012], top], 6), (k) => 0.062 - 0.021 * min(1, k * 1.2), 7);
+  const clouds: Cloud[] = [{ at: [lean, fork + 0.96, -lean], r: 0.45 }];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.2566 + kind + (random() - 0.5) * 0.4;
+    const out = 0.36 + random() * 0.08;
+    clouds.push({ at: [lean + cos(a) * out, fork + 0.5 + (i % 2) * 0.16 + random() * 0.08, sin(a) * out - lean], r: 0.36 + random() * 0.06 });
+  }
+  for (const { at } of clouds) b.tube(curve([top, [(top[0] * 2 + at[0]) / 3, top[1] + (at[1] - top[1]) * 0.45, (top[2] * 2 + at[2]) / 3], at], 3), (k) => 0.03 - 0.016 * k, 5);
+  return foliage(b, clouds, 0.18, TREE_GREENS[kind % 3], random);
+});
+
+/** Low and round, for a strip of green or a big pot; stands on its earth. */
+export const shrub = (kind: number) => once(`shrub ${kind}`, () => foliage(
+  new MeshBuilder(),
+  [{ at: [0, 0.2, 0], r: 0.23 }, { at: [0.17, 0.15, 0.07], r: 0.17 }, { at: [-0.16, 0.14, 0.09], r: 0.16 }, { at: [0.02, 0.13, -0.17], r: 0.16 }],
+  0.115, TREE_GREENS[(kind + 1) % 3], randomFrom(191 + kind * 5),
+));
+
 /** A rosette of thick leaves in a small clay pot. */
 export const succulent = () => once('succulent', () => {
   const b = new MeshBuilder();

@@ -3,7 +3,7 @@ import { heightOf, type Frame, type Label } from '../labels';
 import { STANDING } from './light';
 import { mood } from './mood';
 import type { Vec3 } from './mesh';
-import { riseApart, shrinkToFit, type Spot } from './spread';
+import { riseApart, shrinkToFit, stepAside, type Cover, type Spot } from './spread';
 
 /**
  * What is drawn over the finished picture: status light round the tables,
@@ -160,13 +160,13 @@ export class Labels {
   private places = new Map<string, [x: number, y: number, w: number, h: number]>();
   /** As they are drawn, the nearest last. */
   private list: Written[] = [];
-  /** How far each is lifted at the moment, and where one sees them: from the middle of the view, the nearest first. */
-  private lifts = new Map<string, number>();
+  /** How far each has moved to the right and up at the moment, and where one sees them: from the middle of the view, the nearest first. */
+  private moves = new Map<string, [x: number, up: number]>();
   private spots: (Spot & { table: string })[] = [];
   /** From far away the numbers of a large venue are smaller, so that they stand side by side: now, and where that is going. */
   private crowd = { now: 1, to: 1 };
   private flock = new Flock(glsl(
-    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; in float iLift; uniform float uPixel, uTime, uFar, uCrowd; out vec2 vUv;
+    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; in vec2 iMove; uniform float uPixel, uTime, uFar, uCrowd; out vec2 vUv;
     void main() {
       vec4 c = viewMatrix * vec4(iAt.xyz, 1.0);
       float px = -c.z * uPixel;
@@ -175,7 +175,7 @@ export class Labels {
       if (kind > 0.5 && (kind > 1.5) != (uFar > 0.5)) h = 0.0;
       if (iAt.w > 3.5) c.y += abs(sin(uTime * 3.0)) * h * 0.13;
       else if (kind > 1.5) h *= uCrowd;
-      c.xy += vec2(position.x * iSize.w * h, position.y * h + iLift * px);
+      c.xy += vec2(position.x * iSize.w * h, position.y * h) + iMove * px;
       vUv = mix(iRect.xy, iRect.zw, vec2(position.x + 0.5, 1.0 - position.y));
       gl_Position = projectionMatrix * c;
       // Hidden by the storey above, but not by a lamp right in front of it. Nothing hides who calls.
@@ -185,7 +185,7 @@ export class Labels {
     'uniform sampler2D uMap; in vec2 vUv; void main() { color = texture(uMap, vUv); }',
     { uMap: { value: this.texture }, uPixel: { value: 1e-3 }, uTime: mood.uTime, uFar: { value: 0 }, uCrowd: { value: 1 } },
     { depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
-  ), { iAt: 4, iRect: 4, iSize: 4, iLift: 1 }, 10, [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1]);
+  ), { iAt: 4, iRect: 4, iSize: 4, iMove: 2 }, 10, [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1]);
   readonly mesh = this.flock.mesh;
 
   constructor() {
@@ -206,21 +206,22 @@ export class Labels {
     const kinds: Record<LabelKind, number> = { always: 0, words: 1, short: 2 };
     // Who calls is in front.
     this.list = [...list].sort((a, b) => (a.calls ? 1 : 0) - (b.calls ? 1 : 0));
-    this.flock.fill(this.list.length, ({ iAt, iRect, iSize, iLift }) => this.list.forEach((l, i) => {
+    this.flock.fill(this.list.length, ({ iAt, iRect, iSize, iMove }) => this.list.forEach((l, i) => {
       const [x, y, w, h] = this.places.get(l.key)!;
       iAt.set([...l.at, kinds[l.kind] + (l.calls ? 4 : 0)], i * 4);
       iRect.set([x / W, y / H, (x + w) / W, (y + h) / H], i * 4);
       const all = l.frame ? heightOf(l.frame) / l.frame.tall : 1;
       iSize.set([l.pixels * all, l.least * all, l.most * all, w / h], i * 4);
-      iLift[i] = this.lifts.get(l.kind + l.table) ?? 0;
+      iMove.set(this.moves.get(l.kind + l.table) ?? [0, 0], i * 2);
     }));
   }
 
   /**
-   * Labels that would hide behind a nearer one rise until they can be read.
-   * True while one of them is still on its way.
+   * Labels that would hide behind a nearer one rise until they can be read,
+   * those a panel lies over (`covers`) step aside. True while one of them is
+   * still on its way.
    */
-  spread(camera: THREE.Camera, dt: number): boolean {
+  spread(camera: THREE.Camera, dt: number, covers: Cover[]): boolean {
     const { uPixel, uFar, uCrowd } = this.mesh.material.uniforms;
     const m = camera.matrixWorldInverse.elements;
     const seen: { i: number; name: string }[] = [];
@@ -237,7 +238,7 @@ export class Labels {
       const ground = -(m[1] * x + m[5] * y + m[9] * z + m[13]) / px;
       const name = kind + table;
       seen.push({ i, name });
-      const spot = { table, left: middle - half, right: middle + half, top: ground - (frame.tall + frame.below) * h, foot: ground - frame.below * h, up: !!this.lifts.get(name), ground };
+      const spot = { table, left: middle - half, right: middle + half, top: ground - (frame.tall + frame.below) * h, foot: ground - frame.below * h, up: !!this.moves.get(name)?.[1], ground };
       this.spots.push(spot);
       if (kind === 'short' && !calls) pins.push(spot);
     }
@@ -261,22 +262,31 @@ export class Labels {
         p.most = 1;
       }
     }
-    const lift = this.mesh.geometry.getAttribute('iLift') as THREE.InstancedBufferAttribute | undefined;
-    const lifts = new Map<string, number>();
+    const sides = this.spots.map((s) => stepAside(s, covers));
+    sides.forEach((x, k) => {
+      this.spots[k].left += x;
+      this.spots[k].right += x;
+    });
+    const move = this.mesh.geometry.getAttribute('iMove') as THREE.InstancedBufferAttribute | undefined;
+    const moves = new Map<string, [number, number]>();
     riseApart(this.spots).forEach((up, k) => {
       const { i, name } = seen[k];
-      const rest = up - (this.lifts.get(name) ?? up);
-      const now = Math.abs(rest) < 0.4 ? up : up - rest * Math.exp(-9 * dt);
-      if (now !== up) moving = true;
-      if (now) lifts.set(name, now);
-      this.spots[k].top -= now;
-      this.spots[k].foot -= now;
-      if (lift && lift.array[i] !== now) {
-        lift.array[i] = now;
-        lift.needsUpdate = true;
+      const to = [sides[k], up];
+      const was = this.moves.get(name) ?? to;
+      const now = to.map((goal, j) => (Math.abs(goal - was[j]) < 0.4 ? goal : goal - (goal - was[j]) * Math.exp(-9 * dt))) as [number, number];
+      if (now[0] !== to[0] || now[1] !== up) moving = true;
+      if (now[0] || now[1]) moves.set(name, now);
+      const spot = this.spots[k];
+      spot.left += now[0] - sides[k];
+      spot.right += now[0] - sides[k];
+      spot.top -= now[1];
+      spot.foot -= now[1];
+      if (move && (move.array[i * 2] !== now[0] || move.array[i * 2 + 1] !== now[1])) {
+        move.array.set(now, i * 2);
+        move.needsUpdate = true;
       }
     });
-    this.lifts = lifts;
+    this.moves = moves;
     return moving;
   }
 

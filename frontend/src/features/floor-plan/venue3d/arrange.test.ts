@@ -19,6 +19,7 @@ describe('arrangeVenue', () => {
     const a = arrangeVenue(placed, { zoneId: null, level: 0 });
     expect(modes(a)).toEqual({ salon: 'open', bahce: 'open' });
     expect(framed(a)).toEqual(['salon', 'bahce']);
+    expect(a.street).toBe(true);
   });
 
   it('frames one area but leaves its neighbour in sight', () => {
@@ -32,12 +33,14 @@ describe('arrangeVenue', () => {
     expect(modes(a)).toEqual({ salon: 'closed', bahce: 'closed', ust: 'open' });
     expect(a.shown.find((s) => s.placed.zone.id === 'ust')!.y).toBeCloseTo(3.3);
     expect(framed(a)).toEqual(['ust']);
+    expect(a.street).toBe(true);
   });
 
-  it('looks into a cellar without the storeys over it', () => {
+  it('looks into a cellar without the storeys over it, nor a street', () => {
     const a = arrangeVenue(placed, { zoneId: null, level: -1 });
     expect(modes(a)).toEqual({ bodrum: 'open' });
     expect(a.shown[0].y).toBe(0);
+    expect(a.street).toBe(false);
   });
 
   it('pulls the storeys of the whole building apart, in order', () => {
@@ -50,6 +53,13 @@ describe('arrangeVenue', () => {
     expect(y.teras - y.ust).toBeGreaterThan(5);
     expect(y.salon).toBeGreaterThan(y.bodrum);
     expect(a.framed).toHaveLength(5);
+  });
+
+  it('lets a street run past the whole building unless something is under it, or there is no ground storey', () => {
+    const street = (...zones: FloorZone[]) => arrangeVenue(placeZones(zones), { zoneId: null, level: null }).street;
+    expect(street(zone('salon', 0), zone('ust', 1))).toBe(true);
+    expect(street(zone('salon', 0), zone('bodrum', -1))).toBe(false);
+    expect(street(zone('ust', 1), zone('teras', 2))).toBe(false);
   });
 
   it('opens the only storey there is, and falls back when an area is gone', () => {
@@ -66,6 +76,7 @@ describe('arrangeStudio', () => {
     expect(one.shown[0]).toMatchObject({ y: 0, mode: 'open', placed: { x: 0, y: 0 } });
     const all = arrangeStudio(placed, null);
     expect(all.shown).toHaveLength(5);
+    expect([one.street, all.street]).toEqual([false, false]);
   });
 
   it('leaves the back walls standing while all areas are on one floor', () => {

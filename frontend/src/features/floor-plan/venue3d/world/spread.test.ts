@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { riseApart, shrinkToFit, type Spot } from './spread';
+import { riseApart, shrinkToFit, stepAside, type Cover, type Spot } from './spread';
 
 const at = (x: number, y: number, up = false): Spot => ({ left: x - 40, right: x + 40, top: y - 15, foot: y + 15, up });
 /** The spots where they end up. */
@@ -37,6 +37,27 @@ describe('riseApart', () => {
   it('lets a label hide a little rather than rise further than it may', () => {
     const pile = Array.from({ length: 6 }, (_, i) => ({ ...at(0, -i * 4), most: 1 }));
     expect(Math.max(...riseApart(pile))).toBeLessThanOrEqual(2 * 31);
+  });
+});
+
+describe('stepAside', () => {
+  const card: Cover = { edge: -100, foot: -50, way: 1 };
+  const rail: Cover = { edge: 200, foot: 20, way: -1 };
+
+  it('takes a label out from under a panel, to the side where there is room', () => {
+    // Its left end lies 20 pixels under the card, its right end 10 under the rail.
+    expect(stepAside(at(-80, -60), [card, rail])).toBe(26);
+    expect(stepAside(at(170, 0), [card, rail])).toBe(-16);
+  });
+
+  it('leaves it where it is beside and below them', () => {
+    expect(stepAside(at(-50, -60), [card, rail])).toBe(0);
+    expect(stepAside(at(-80, -20), [card, rail])).toBe(0);
+    expect(stepAside(at(170, 60), [card, rail])).toBe(0);
+  });
+
+  it('keeps it over its table', () => {
+    expect(stepAside(at(-190, -60), [card, rail])).toBe(40);
   });
 });
 
