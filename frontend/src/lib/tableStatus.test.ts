@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CheckCircle, XCircle, Clock } from 'lucide-react';
+import i18next from '../i18n/config';
 import { TableStatus } from '../types';
 import {
   tableStatusConfig,
@@ -58,8 +59,16 @@ describe('getTableStatusLabel', () => {
 
   it('uses the config label key by default', () => {
     expect(getTableStatusLabel(TableStatus.OCCUPIED, t)).toBe(
-      'admin.occupied|Dolu',
+      'common:admin.occupied|Dolu',
     );
+  });
+
+  it('speaks the language of the screen, whichever namespace its t is bound to', () => {
+    const { AVAILABLE, OCCUPIED, RESERVED } = TableStatus;
+    for (const ns of ['common', 'floorPlan']) {
+      const en = i18next.getFixedT('en', ns);
+      expect([OCCUPIED, AVAILABLE, RESERVED].map((s) => getTableStatusLabel(s, en))).toEqual(['Occupied', 'Available', 'Reserved']);
+    }
   });
 
   it('honours a key override (e.g. POS grid namespace)', () => {

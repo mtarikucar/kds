@@ -33,7 +33,7 @@ export interface TableStatusConfigEntry {
   barGradient: string;
   /** Soft chip: bg + text + border, for the customer picker tiles. */
   chip: string;
-  /** Preferred i18n key (common namespace) for the label. */
+  /** Preferred i18n key for the label, with its namespace: screens ask with a `t` of their own. */
   labelKey: string;
 }
 
@@ -50,7 +50,7 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     lightBg: 'bg-emerald-50 text-emerald-700',
     barGradient: 'bg-gradient-to-r from-emerald-400 to-emerald-500',
     chip: 'bg-emerald-50 text-emerald-700 border-emerald-300',
-    labelKey: 'admin.available',
+    labelKey: 'common:admin.available',
   },
   [TableStatus.OCCUPIED]: {
     variant: 'danger',
@@ -60,7 +60,7 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     lightBg: 'bg-red-50 text-red-700',
     barGradient: 'bg-gradient-to-r from-red-400 to-red-500',
     chip: 'bg-red-50 text-red-700 border-red-300',
-    labelKey: 'admin.occupied',
+    labelKey: 'common:admin.occupied',
   },
   [TableStatus.RESERVED]: {
     variant: 'warning',
@@ -70,7 +70,7 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     lightBg: 'bg-amber-50 text-amber-700',
     barGradient: 'bg-gradient-to-r from-amber-400 to-amber-500',
     chip: 'bg-amber-50 text-amber-700 border-amber-300',
-    labelKey: 'admin.reserved',
+    labelKey: 'common:admin.reserved',
   },
 };
 
