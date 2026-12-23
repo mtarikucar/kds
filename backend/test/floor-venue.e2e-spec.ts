@@ -1,4 +1,5 @@
 import { INestApplication } from "@nestjs/common";
+import { ThrottlerStorage } from "@nestjs/throttler";
 import request from "supertest";
 import { PrismaService } from "../src/prisma/prisma.service";
 import {
@@ -20,7 +21,17 @@ describe("Floor plan venue setup (HTTP, real DB)", () => {
   let token: string;
 
   beforeAll(async () => {
-    ({ app, prisma } = await bootHttpApp());
+    // Every test signs in anew, which is more than a minute allows.
+    ({ app, prisma } = await bootHttpApp((b) =>
+      b.overrideProvider(ThrottlerStorage).useValue({
+        increment: async () => ({
+          totalHits: 1,
+          timeToExpire: 60,
+          isBlocked: false,
+          timeToBlockExpire: 0,
+        }),
+      }),
+    ));
   });
   afterAll(async () => {
     await app.close();
@@ -140,6 +151,50 @@ describe("Floor plan venue setup (HTTP, real DB)", () => {
     await call("post", "/venue")
       .send({ floors: [floor("Zemin", 0, [geo])] })
       .expect(400);
+  });
+
+  it("tells the floor what a table still has to pay, and the kitchen nothing about money", async () => {
+    const at = { tenantId: t1.tenantId, branchId: t1.branchId };
+    const table = await prisma.table.create({
+      data: { number: "3", capacity: 4, ...at },
+    });
+    const order = (n: number, finalAmount: number, status = "SERVED") =>
+      prisma.order.create({
+        data: {
+          orderNumber: `E2E-${n}`,
+          type: "DINE_IN",
+          status,
+          totalAmount: finalAmount,
+          finalAmount,
+          tableId: table.id,
+          ...at,
+        },
+      });
+    const first = await order(1, 1180);
+    await order(2, 60);
+    await order(3, 999, "PAID");
+    const pay = (amount: number, status: string) =>
+      prisma.payment.create({
+        data: { amount, status, method: "CASH", orderId: first.id, ...at },
+      });
+    await pay(500, "COMPLETED");
+    await pay(300, "REFUNDED");
+
+    // The role is read afresh with every request; no second login needed.
+    const seen = async (role: string) => {
+      await prisma.user.update({ where: { id: t1.userId }, data: { role } });
+      const { body } = await call("get", "").expect(200);
+      return body.unplacedTables[0];
+    };
+    for (const role of ["ADMIN", "WAITER"]) {
+      expect(await seen(role)).toMatchObject({
+        activeOrderCount: 2,
+        openAmount: 740,
+      });
+    }
+    const kitchen = await seen("KITCHEN");
+    expect(kitchen.activeOrderCount).toBe(2);
+    expect(kitchen).not.toHaveProperty("openAmount");
   });
 
   it("keeps a plan drawn before the scale existed at 100 units per metre", async () => {

@@ -1,27 +1,28 @@
 import { FloorZoneKind, type FloorMaterial, type FloorZone, type FurnitureStyle } from '../../types';
 
-/** Colours of a venue, the same in 2D and in 3D: white walls, natural wood, quiet cloth. */
+/** Colours of a venue, the same in 2D and in 3D: white walls, natural wood, leather. */
 export interface FurniturePalette {
-  /** Table tops. */
-  top: string;
-  /** Shelves, frames, doors and everything else made of wood. */
+  /** Table tops, shelves, the top of the bar. */
   wood: string;
+  /** Chair backs, benches, planters. */
+  dark: string;
   leg: string;
+  /** Seats of chairs and stools. */
   chair: string;
-  bar: string;
-  barTop: string;
+  /** The long seat along a wall. */
+  bench: string;
+  /** Fronts of the bar and of cupboards. */
+  front: string;
   /** The wall at the back, the one made to be looked at. */
   accent: string;
-  /** Lamp shades. */
-  shade: string;
   rug: string;
 }
 
 const FURNITURE: Record<FurnitureStyle, FurniturePalette> = {
-  WARM: { top: '#cda679', wood: '#cda679', leg: '#2f2d2c', chair: '#b7705a', bar: '#cda679', barTop: '#f1ece3', accent: '#b8846f', shade: '#fffaf0', rug: '#b5654a' },
-  DARK: { top: '#7d5439', wood: '#7d5439', leg: '#2f2d2c', chair: '#55685d', bar: '#7d5439', barTop: '#3a3837', accent: '#56665e', shade: '#c79a52', rug: '#55685d' },
-  LIGHT: { top: '#e2c9a2', wood: '#e2c9a2', leg: '#e9e6df', chair: '#a9b8a4', bar: '#e2c9a2', barTop: '#f6f3ec', accent: '#f1ece4', shade: '#f4f0e8', rug: '#c9b79c' },
-  COLORFUL: { top: '#f4efe6', wood: '#cda679', leg: '#2f2d2c', chair: '#dba03c', bar: '#3f8a8c', barTop: '#f1ece3', accent: '#5aa3a0', shade: '#dba03c', rug: '#3f8a8c' },
+  WARM: { wood: '#cfa97f', dark: '#a97b51', leg: '#2f2b2a', chair: '#8a5a42', bench: '#a4573c', front: '#e6dacb', accent: '#996d5b', rug: '#a4573c' },
+  DARK: { wood: '#a27753', dark: '#6b4a34', leg: '#262322', chair: '#4d6055', bench: '#465a4e', front: '#4a5a52', accent: '#66756c', rug: '#4d6055' },
+  LIGHT: { wood: '#e0c8a4', dark: '#cdb088', leg: '#3a3634', chair: '#aab49c', bench: '#b3bca6', front: '#eee7dc', accent: '#e4ddd2', rug: '#b9a98f' },
+  COLORFUL: { wood: '#d2ac81', dark: '#a97b51', leg: '#2f2b2a', chair: '#cf9a3f', bench: '#2f7a7a', front: '#3d8685', accent: '#6fa39d', rug: '#2f7a7a' },
 };
 
 /** The style somebody chose, or the one a venue starts with. */
@@ -31,18 +32,18 @@ export function furnitureOf(zone: Pick<FloorZone, 'theme'>): FurnitureStyle {
 }
 export const paletteOf = (zone: Pick<FloorZone, 'theme'>): FurniturePalette => FURNITURE[furnitureOf(zone)];
 
-export const FLOOR_TINT: Record<FloorMaterial, string> = { WOOD: '#d5c4ad', TILE: '#ded8cd', CONCRETE: '#c4beb4', STONE: '#d3c9ba', GRASS: '#8eb062' };
+export const FLOOR_TINT: Record<FloorMaterial, string> = { WOOD: '#c9b6a6', TILE: '#d3c5b4', CONCRETE: '#c4bcb4', STONE: '#c8bdaf', GRASS: '#849e5a' };
 export function floorOf(zone: Pick<FloorZone, 'theme' | 'kind'>): FloorMaterial {
   const floor = zone.theme?.floor;
   return floor && FLOOR_TINT[floor] ? floor : zone.kind === FloorZoneKind.OUTDOOR ? 'STONE' : 'WOOD';
 }
 
-export const DEFAULT_WALL = '#f4f0ea';
+export const DEFAULT_WALL = '#e9e4e0';
 /** Offered to choose from: chalk, sand, honey, sage, mist, clay, brick, slate. */
-export const WALL_COLORS = [DEFAULT_WALL, '#e6d8c3', '#e3c587', '#b9c4ac', '#aebfcb', '#d9a68b', '#b56a50', '#8f9296'];
+export const WALL_COLORS = [DEFAULT_WALL, '#e0d0ba', '#d9ba7e', '#b3bda6', '#a9b8c2', '#cf9d84', '#a8644c', '#8b8d8e'];
 
-export const GREENS = ['#3f7d3c', '#4f9148', '#5da352', '#357036'];
+export const GREENS = ['#4b7d38', '#5f8f3c', '#6a9a45', '#3c6a30'];
 
 /** What a venue stands in front of: a photographer's plain backdrop, by day and in the evening. */
-export const BACKDROP = 'radial-gradient(ellipse 85% 80% at 50% 42%, #e3ddd5, #d3cbc1 62%, #c5bcb1)';
-export const EVENING_BACKDROP = 'radial-gradient(ellipse 85% 80% at 50% 42%, #575061, #3d3746 62%, #2b2733)';
+export const BACKDROP = 'linear-gradient(180deg, #bfb4ae, #ccc0ba 52%, #d9ceca)';
+export const EVENING_BACKDROP = 'linear-gradient(180deg, #40373f, #4e434b 52%, #5f5157)';

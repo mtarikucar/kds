@@ -3,7 +3,9 @@ import { figure, guestLook, type Hair, type Look } from '../life';
 import { peopleShapes, poseOf, wornBy } from './people';
 
 const plain: Look = { ...guestLook(() => 0.5), glasses: false, beard: false, size: 1 };
-const dressed = (look: Partial<Look>, tray = false) => wornBy({ look: { ...plain, ...look }, tray });
+const UPRIGHT = 0;
+const SEATED = 1.5;
+const dressed = (look: Partial<Look>, { tray = false, hipL = UPRIGHT } = {}) => wornBy({ look: { ...plain, ...look }, tray, hipL });
 
 describe('the packed people', () => {
   const shapes = peopleShapes();
@@ -25,25 +27,46 @@ describe('the packed people', () => {
       const corners = s.position.count;
       expect([s.normal.count, s.joints.count], name).toEqual([corners, corners]);
       expect(Math.max(...(s.index.array as Uint16Array)), name).toBe(corners - 1);
+      const { array } = s.normal;
+      for (let i = 0; i < corners; i += 7) expect(Math.hypot(array[i * 4], array[i * 4 + 1], array[i * 4 + 2]) / 127, name).toBeCloseTo(1, 1);
     }
+  });
+
+  it('are as big as people, with a head on their shoulders', () => {
+    const height = (name: string) => {
+      const { array } = shapes.get(name)!.position;
+      let [low, high] = [9, -9];
+      for (let i = 1; i < array.length; i += 4) [low, high] = [Math.min(low, array[i]), Math.max(high, array[i])];
+      return [low, high].map((v) => (v / 32767) * 1.6);
+    };
+    expect(height('body')[0]).toBeCloseTo(0, 1);
+    expect(height('head')[1]).toBeGreaterThan(1.1);
+    expect(height('head')[1]).toBeLessThan(1.6);
   });
 
   it('know everything somebody can wear', () => {
     const worn = [
       ...(['quiff', 'crop', 'long', 'bob', 'bun', 'curls'] satisfies Hair[]).map((hairStyle) => dressed({ hairStyle })),
-      ...(['tee', 'shirt', 'hoodie'] as const).map((wear) => dressed({ wear })),
+      ...(['tee', 'shirt', 'hoodie'] as const).flatMap((wear) => [dressed({ wear }), dressed({ wear }, { hipL: SEATED })]),
       dressed({ hat: 'toque', apron: true }), dressed({ hat: 'helmet' }),
-      dressed({ glasses: true, beard: true }, true),
+      dressed({ glasses: true, beard: true }, { tray: true }),
     ].flat();
     for (const name of worn) expect(shapes.has(name), name).toBe(true);
   });
 });
 
 describe('wornBy', () => {
-  it('puts the hair under the hat', () => {
-    expect(dressed({ hat: 'helmet', hairStyle: 'long' })).not.toContain('long');
-    expect(dressed({ hat: 'toque', hairStyle: 'curls' })).toEqual(expect.arrayContaining(['crop', 'toque']));
-    expect(dressed({ hat: 'toque', hairStyle: 'bob' })).toEqual(expect.arrayContaining(['bob', 'toque']));
+  it('gives a hat hair of its own', () => {
+    for (const hat of ['toque', 'helmet'] as const) {
+      const worn = dressed({ hat, hairStyle: 'long' });
+      expect(worn).toContain(hat);
+      expect(worn).not.toContain('long');
+    }
+  });
+
+  it('has clothes that fall over a seat for those who sit', () => {
+    expect(dressed({ wear: 'shirt' }, { hipL: SEATED })).toEqual(expect.arrayContaining(['body_', 'shirt_']));
+    expect(dressed({ wear: 'shirt' })).toEqual(expect.arrayContaining(['body', 'shirt']));
   });
 });
 

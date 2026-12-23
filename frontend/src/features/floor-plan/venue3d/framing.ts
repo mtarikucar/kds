@@ -17,7 +17,7 @@ export interface Panels {
 interface Subject {
   /** Bounds of the rooms in view. */
   size: THREE.Vector3;
-  /** Their tables, from the middle of the bounds. */
+  /** Their tables, at the height where their numbers hang, from the middle of the bounds. */
   tables: THREE.Vector3[];
   /** From the middle towards the camera. */
   direction: THREE.Vector3;
@@ -62,25 +62,29 @@ export function fitDistance(size: THREE.Vector3, dir: THREE.Vector3, fovDeg: num
   return distance;
 }
 
-/** Pixels a table needs around it: its number and the people at it. */
-const ROOM = 30;
+/** Tables carry words where a pixel covers fewer metres than this, and only their number from further away. */
+export const WORDS_BELOW = 0.025;
+/** Pixels a table needs to each side and above it, with what hangs over it and the people at it. Words hang higher, that many metres. */
+const NUMBER = { beside: 30, above: 30, lift: 0 };
+const WORDS = { beside: 44, above: 38, lift: 0.7 };
 
-/** How far to the right the venue has to go, and may go, so that no table lies under a panel. */
+/** How far to the right the venue has to go, and may go, so that no table and nothing written over it lies under a panel. */
 function leeway({ tables, direction }: Subject, view: View, distance: number, y: number, panels: Panels): { least: number; most: number } {
   const forward = direction.clone().normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
   const up = forward.clone().cross(right);
   const focal = view.height / 2 / Math.tan((view.fov * Math.PI) / 360);
+  const { beside, above, lift } = distance / focal < WORDS_BELOW ? WORDS : NUMBER;
   let least = -Infinity;
   let most = Infinity;
   for (const t of tables) {
     const scale = focal / (distance - t.dot(forward));
     const at = view.width / 2 + t.dot(right) * scale;
-    const down = view.height / 2 + y - t.dot(up) * scale;
-    least = Math.max(least, ROOM - at);
-    most = Math.min(most, view.width - ROOM - at);
-    for (const p of panels.left) if (down < p.down + ROOM) least = Math.max(least, p.across + ROOM - at);
-    for (const p of panels.right) if (down < p.down + ROOM) most = Math.min(most, view.width - p.across - ROOM - at);
+    const down = view.height / 2 + y - (t.dot(up) + lift * up.y) * scale;
+    least = Math.max(least, beside - at);
+    most = Math.min(most, view.width - beside - at);
+    for (const p of panels.left) if (down < p.down + above) least = Math.max(least, p.across + beside - at);
+    for (const p of panels.right) if (down < p.down + above) most = Math.min(most, view.width - p.across - beside - at);
   }
   return { least, most };
 }

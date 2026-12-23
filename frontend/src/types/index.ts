@@ -458,6 +458,10 @@ export interface FloorPlanTable {
   rotation: number;
   tableShape: TableShape;
   activeOrderCount: number;
+  /** What its open orders come to. */
+  openAmount?: number;
+  /** The next booking that this table is kept for. */
+  upcomingReservation?: UpcomingReservationOnTable | null;
 }
 
 export interface FloorZone {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FloorElementType, FloorZoneKind, TableShape, TableStatus, type FloorElement, type FloorPlanTable, type FloorZone } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
-import { StoreyLife, counterFrame, takenSeats, type Figure, type LifeRoom, type LifeTable, type Seat } from './life';
+import { PAVEMENT, StoreyLife, counterFrame, takenSeats, type Figure, type LifeRoom, type LifeTable, type Seat } from './life';
 
 let seq = 0;
 const el = (type: FloorElementType, x: number, y: number, width: number, height: number, rotation = 0): FloorElement => ({
@@ -94,10 +94,18 @@ describe('StoreyLife', () => {
     }
   });
 
+  it('dresses nobody like somebody else at the same table', () => {
+    for (let id = 1; id <= 40; id++) {
+      const tops = guests(start(zone([taken(table(`${id}`, 3, 3))]))).map((f) => f.look.top);
+      expect(new Set(tops).size).toBe(tops.length);
+    }
+  });
+
   it('lets new guests in through the door, round a wall and the furniture to their chairs', () => {
     // A partition of six metres stands between the door and the table.
     const z = zone([table('1', 3, 1.6), table('2', 5.7, 5)], { elements: [...room, el(WALL, 15, 300, 600, 15)] });
     const life = start(z);
+    life.pavement = true;
     expect(guests(life)).toHaveLength(0);
     life.sync([taken(z.tables[0]), z.tables[1]]);
     const party = guests(life);
@@ -109,6 +117,7 @@ describe('StoreyLife', () => {
     run(life, 18, () => {
       for (const f of party) {
         if (f.hidden) continue;
+        if (f.z < 8 || f.z > 8.3) expect(f.floor).toBeCloseTo(f.z < 8 ? 0 : PAVEMENT);
         if (Math.abs(f.z - 7.92) < 0.1 && Math.abs(f.x - 5) > 0.7) crossed++;
         if (Math.abs(f.z - 3.07) < 0.1 && f.x < 6.15) crossed++;
         if (Math.abs(f.x - 5.7) < 0.45 && Math.abs(f.z - 5) < 0.45) crossed++;
@@ -122,18 +131,41 @@ describe('StoreyLife', () => {
     }
   });
 
-  it('lets nobody step off a model that stands without its street', () => {
+  it('lets nobody step off a model that stands without a street, not even when it goes while somebody is on it', () => {
     const z = zone([table('1', 3, 5)]);
-    const life = new StoreyLife(row(z), true, false);
-    life.sync(z.tables);
+    const life = start(z);
     const watch = () => {
-      for (const f of guests(life)) if (!f.hidden) expect(f.z).toBeLessThan(8);
+      for (const f of guests(life)) if (!f.hidden) expect(f.z).toBeLessThan(8.26);
+    };
+    /** Until somebody is on the pavement, which is then taken away. */
+    const surprise = () => {
+      let outside = 0;
+      for (let i = 0; i < 12 * 30 && !outside; i++) {
+        life.update(1 / 30);
+        outside = guests(life).filter((f) => !f.hidden && f.z > 8.4).length;
+      }
+      expect(outside).toBeGreaterThan(0);
+      life.pavement = false;
     };
     life.sync([taken(z.tables[0])]);
     run(life, 12, watch);
     expect(guests(life).length).toBeGreaterThanOrEqual(2);
     for (const f of guests(life)) expect(sits(f)).toBe(true);
     life.sync(z.tables);
+    run(life, 12, watch);
+    expect(guests(life)).toHaveLength(0);
+
+    life.pavement = true;
+    life.sync([taken(z.tables[0])]);
+    surprise();
+    run(life, 12, watch);
+    expect(guests(life).length).toBeGreaterThanOrEqual(2);
+    for (const f of guests(life)) expect(sits(f)).toBe(true);
+    life.pavement = true;
+    life.sync(z.tables);
+    surprise();
+    run(life, 0.5);
+    expect(guests(life).filter((f) => f.z > 8.26)).toHaveLength(0);
     run(life, 12, watch);
     expect(guests(life)).toHaveLength(0);
   });

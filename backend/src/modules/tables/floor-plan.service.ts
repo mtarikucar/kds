@@ -8,7 +8,11 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { KdsGateway } from "../kds/kds.gateway";
 import { TablesService } from "./tables.service";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
-import { OrderStatus } from "../../common/constants/order-status.enum";
+import {
+  OrderStatus,
+  PaymentStatus,
+} from "../../common/constants/order-status.enum";
+import { UserRole } from "../../common/constants/roles.enum";
 import {
   CreateFloorZoneDto,
   UpdateFloorZoneDto,
@@ -27,6 +31,13 @@ import { CreateVenueDto } from "./dto/create-venue.dto";
 // whole plan, so these keep that payload sane.
 const MAX_ZONES_PER_BRANCH = 100;
 const MAX_ELEMENTS_PER_ZONE = 2_000;
+
+/** Whoever may read orders also sees on the map what a table has to pay. */
+const SEES_BILLS: readonly string[] = [
+  UserRole.ADMIN,
+  UserRole.MANAGER,
+  UserRole.WAITER,
+];
 
 /**
  * Owns the 2D floor-plan model: zones (kat/bahçe/teras), the decorative /
@@ -57,10 +68,11 @@ export class FloorPlanService {
    * The whole plan for the current branch: every zone (sorted) with its
    * elements and placed tables, plus the tables not yet placed on any zone
    * (the editor's "unplaced" tray). Tables carry an `activeOrderCount` so the
-   * live map can badge busy tables without a second request.
+   * live map can badge busy tables without a second request, and for the roles
+   * that work with bills an `openAmount`: what is still to be paid there.
    */
   async getPlan(scope: BranchScope) {
-    const [zones, tables] = await Promise.all([
+    const [zones, tables, amounts] = await Promise.all([
       this.prisma.floorZone.findMany({
         where: { ...branchScope(scope) },
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
@@ -75,6 +87,7 @@ export class FloorPlanService {
           _count: { select: { orders: { where: this.ACTIVE_ORDER_FILTER } } },
         },
       }),
+      SEES_BILLS.includes(scope.role) ? this.openAmounts(scope) : null,
     ]);
 
     // Attach the next reservation-hold badge to each table (same window logic
@@ -97,6 +110,7 @@ export class FloorPlanService {
       rotation: t.rotation,
       tableShape: t.shape,
       activeOrderCount: t._count.orders,
+      ...(amounts && { openAmount: amounts.get(t.id) ?? 0 }),
       upcomingReservation: t.upcomingReservation ?? null,
     });
 
@@ -123,6 +137,34 @@ export class FloorPlanService {
       })),
       unplacedTables: unplaced,
     };
+  }
+
+  /**
+   * What each table still has to pay: its open orders less what was already
+   * paid on them, the same sum the till collects.
+   */
+  private async openAmounts(scope: BranchScope): Promise<Map<string, number>> {
+    const orders = await this.prisma.order.findMany({
+      where: {
+        ...branchScope(scope),
+        ...this.ACTIVE_ORDER_FILTER,
+        tableId: { not: null },
+      },
+      select: {
+        tableId: true,
+        finalAmount: true,
+        payments: {
+          where: { status: PaymentStatus.COMPLETED },
+          select: { amount: true },
+        },
+      },
+    });
+    const due = new Map<string, Prisma.Decimal>();
+    for (const { tableId, finalAmount, payments } of orders) {
+      const left = payments.reduce((sum, p) => sum.sub(p.amount), finalAmount);
+      if (left.gt(0)) due.set(tableId!, left.add(due.get(tableId!) ?? 0));
+    }
+    return new Map([...due].map(([id, sum]) => [id, sum.toNumber()]));
   }
 
   async createZone(scope: BranchScope, dto: CreateFloorZoneDto) {

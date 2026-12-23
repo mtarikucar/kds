@@ -8,7 +8,7 @@ function run(frames: (i: number) => number, hidden: (i: number) => boolean = () 
   for (let i = 0; i < 500; i++) {
     now += frames(i);
     const ms = meter.tick(now, hidden(i));
-    if (ms !== null) return { ms, frames: i + 1 };
+    if (ms !== null) return { ms, frames: i + 1, most: meter.most };
   }
   throw new Error('never decided');
 }
@@ -20,6 +20,11 @@ describe('FrameMeter', () => {
 
   it('is not fooled by a few hiccups', () => {
     expect(run((i) => (i % 5 === 0 ? 400 : 16)).ms).toBe(16);
+  });
+
+  it('knows whether more than a fifth of the frames are late, though most are not', () => {
+    expect(run((i) => (i % 6 === 0 ? 33 : 16))).toMatchObject({ ms: 16, most: 16 });
+    expect(run((i) => (i % 3 === 0 ? 33 : 16))).toMatchObject({ ms: 16, most: 33 });
   });
 
   it('decides early on a crawling device instead of torturing it', () => {

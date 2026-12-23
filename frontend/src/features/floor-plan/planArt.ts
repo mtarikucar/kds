@@ -173,9 +173,9 @@ export function drawTable(g: G, table: FloorPlanTable, u: number, p: FurniturePa
     round ? disc(g, w / 2 + dx, h / 2 + dy, Math.min(w, h) / 2 + grow) : box(g, dx - grow, dy - grow, w + 2 * grow, h + 2 * grow, 0.07 * u);
   shadow(g, u, 0.24, top);
   top(0, 0, 0);
-  fill(g, p.top);
+  fill(g, p.wood);
   top(0, 0, -0.045 * u);
-  fill(g, lighter(p.top, 0.13));
+  fill(g, lighter(p.wood, 0.13));
   g.save();
   top(0, 0, -0.045 * u);
   g.clip();
@@ -185,7 +185,7 @@ export function drawTable(g: G, table: FloorPlanTable, u: number, p: FurniturePa
     g.moveTo(0, y);
     g.lineTo(w, y);
   }
-  line(g, p.top, 0.012 * u, 0.55);
+  line(g, p.wood, 0.012 * u, 0.55);
   g.restore();
 
   const taken = busy ? takenSeats({ id: table.id, seats }, table.capacity) : [];
@@ -445,11 +445,11 @@ function bar(g: G, len: number, dep: number, u: number, p: FurniturePalette) {
   }
   shadow(g, u, 0.3, (dx, dy, grow) => box(g, dx - grow, dy - grow, len + 2 * grow, dep + 2 * grow, 0.06 * u));
   box(g, 0, 0, len, dep, 0.06 * u);
-  fill(g, p.bar);
+  fill(g, p.front);
   box(g, 0.03 * u, 0.03 * u, len - 0.06 * u, dep - 0.06 * u, 0.045 * u);
-  fill(g, p.barTop);
+  fill(g, p.wood);
   box(g, 0.07 * u, 0.07 * u, len - 0.14 * u, dep * 0.4, 0.03 * u);
-  fill(g, darker(p.barTop, 0.1));
+  fill(g, darker(p.wood, 0.1));
   const y = dep * 0.33;
   if (len > 1.4 * u) {
     const x = 0.26 * u;

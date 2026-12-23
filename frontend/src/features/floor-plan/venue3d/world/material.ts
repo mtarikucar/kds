@@ -1,103 +1,102 @@
 import * as THREE from 'three';
-import { LIGHT_ROW, STANDING, SUN, WALLS } from './light';
-import { SURFACE, rootTint, type Surface } from './mesh';
+import { LIGHT_ROW, STANDING, WALLS, type LightPicture } from './light';
+import { TABLE, mood } from './mood';
 
 /**
- * The look of the 3D venue: one small shader for everything that stands still
- * and one for floors. The light was worked out before (`light.ts`), so a pixel
- * costs one look at the surface picture and a handful of sums.
+ * The look of the 3D venue: one small shader for furniture, one for floors and
+ * walls and one for the table underneath. The light was worked out before
+ * (`light.ts`), so a pixel costs one look at the surface picture and a handful
+ * of sums.
  */
 
-/** Shared by all materials; the scene moves them from day to evening. */
-export const mood = {
-  uSky: { value: new THREE.Color() },
-  uSun: { value: new THREE.Color() },
-  uLamp: { value: new THREE.Color() },
-  uBack: { value: new THREE.Color() },
-  /** The sky behind a window pane. */
-  uPane: { value: new THREE.Color() },
-  /** Lamp shades. */
-  uShine: { value: new THREE.Color() },
-  /** 0 daylight … 1 lamps on. */
-  uDusk: { value: 0 },
-  /** Each venue has its own; see `loadSurfaces`. */
-  uSurfaces: { value: null as THREE.DataArrayTexture | null },
-  uToSun: { value: SUN },
-  /** Seconds, for leaves in the wind. */
-  uTime: { value: 0 },
-};
-
-const DAY = { sky: '#fbf8f4', sun: '#fff3e2', lamp: '#ffb870', back: '#ffe6cc', pane: '#ffffff', shine: '#fff9ee' };
-const NIGHT = { sky: '#8f96d6', sun: '#8c97e0', lamp: '#ffb066', back: '#ffb27a', pane: '#5a6aa8', shine: '#ffdca4' };
-const mix = (out: THREE.Color, a: string, b: string, k: number, from: number, to: number) =>
-  out.set(a).multiplyScalar(from).lerp(tmp.set(b).multiplyScalar(to), k);
-const tmp = new THREE.Color();
-
-let now = -1;
-/** `evening`: 0 daylight … 1 lamps on. */
-export function setMood(evening: number) {
-  if (evening === now) return;
-  now = evening;
-  mix(mood.uSky.value, DAY.sky, NIGHT.sky, evening, 0.56, 0.2);
-  mix(mood.uSun.value, DAY.sun, NIGHT.sun, evening, 0.7, 0.05);
-  mix(mood.uLamp.value, DAY.lamp, NIGHT.lamp, evening, 0.04, 1.4);
-  mix(mood.uBack.value, DAY.back, NIGHT.back, evening, 0.3, 0.12);
-  mix(mood.uPane.value, DAY.pane, NIGHT.pane, evening, 1.15, 0.5);
-  mix(mood.uShine.value, DAY.shine, NIGHT.shine, evening, 1.05, 1.5);
-  mood.uDusk.value = evening;
-}
-setMood(0);
-
+/**
+ * From light to what the screen shows: the curve of a film that lets nothing
+ * burn out (AgX), its middle a little steeper (to the power of 1.6, times 1.03)
+ * and its colours a touch calmer (0.98). The last two are part of the second
+ * matrix, for every pixel goes through here.
+ */
 export const TONES = /* glsl */ `
-  // Corners of a bright room are brighter than the open sky alone makes them:
-  // light goes to and fro between the walls and takes their colour along.
-  // Nothing indoors is ever quite dark.
-  vec3 toAndFro(float open, vec3 albedo) {
-    open = 0.07 + 0.93 * open;
-    vec3 a = 2.0404 * albedo - 0.3324;
-    vec3 b = -4.7951 * albedo + 0.6417;
-    vec3 c = 2.7552 * albedo + 0.6903;
-    return mix(vec3(open), max(vec3(open), ((open * a + b) * open + c) * open), 0.35);
-  }
   vec3 shown(vec3 c) {
-    // A soft shoulder keeps white walls from burning out.
-    c = c * (1.0 + c * 0.12) / (1.0 + c * 0.22);
-    c = clamp(c, 0.0, 1.0);
-    return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    c = mat3(0.842479, 0.0423282, 0.0423757, 0.0784336, 0.8784686, 0.0784336, 0.0792237, 0.0791661, 0.879143) * c;
+    vec3 x = clamp(log2(max(c, 1e-10)) * 0.0606061 + 0.7559958, 0.0, 1.0);
+    vec3 y = (((((15.5 * x - 40.14) * x + 31.96) * x - 6.868) * x + 0.4298) * x + 0.1191) * x - 0.00232;
+    y = pow(max(y, 0.0), vec3(1.6));
+    return clamp(mat3(1.2342045, -0.0498914, -0.0499681, -0.0857185, 1.1985337, -0.0857382, -0.1002357, -0.1001648, 1.1841981) * y, 0.0, 1.0);
   }
-`;
-
-const MOOD = /* glsl */ `
-  uniform vec3 uSky, uSun, uLamp, uBack, uToSun;
-  uniform mediump sampler2DArray uSurfaces;
 `;
 
 /** Light as it was worked out, and what it was before: one fades into the other. */
-export type Lit = {
-  uLight: { value: THREE.Texture | null };
-  uBefore: { value: THREE.Texture | null };
+export type Lit = Record<'uDay' | 'uEvening' | 'uDayBefore' | 'uEveningBefore', { value: THREE.Texture | null }> & {
   /** 1: only the new one. */
   uFade: { value: number };
 };
-const lit = (light: THREE.Texture | null): Lit => ({ uLight: { value: light }, uBefore: { value: light }, uFade: { value: 1 } });
+const lit = (): Lit => ({ uDay: { value: null }, uEvening: { value: null }, uDayBefore: { value: null }, uEveningBefore: { value: null }, uFade: { value: 1 } });
+
+export function putLight(u: Lit, now: LightPicture, then: LightPicture | null) {
+  [u.uDay.value, u.uEvening.value] = now.textures;
+  [u.uDayBefore.value, u.uEveningBefore.value] = (then ?? now).textures;
+  u.uFade.value = then ? 0 : 1;
+}
+const LIT = 'uniform sampler2D uDay, uEvening, uDayBefore, uEveningBefore; uniform float uFade, uDusk;';
+/**
+ * `light`: what comes from all around, and in the fourth number how much of
+ * the big lamp arrives. A picture the hour has no use for is not looked at.
+ */
+const light = (from: (picture: string) => string) => {
+  const now = (is: string, was: string) => `(uFade < 1.0 ? mix(${from(was)}, ${from(is)}, uFade) : ${from(is)})`;
+  return /* glsl */ `
+        vec4 light = vec4(0.0);
+        if (uDusk < 1.0) light += (1.0 - uDusk) * ${now('uDay', 'uDayBefore')};
+        if (uDusk > 0.0) light.rgb += uDusk * ${now('uEvening', 'uEveningBefore')}.rgb;`;
+};
+
+/** What a surface does with the light: its colour, a soft mirror of the room, a wide highlight where it is polished. */
+const SURFACES = /* glsl */ `
+  uniform vec3 uSun, uToSun, uRoom;
+  uniform mediump sampler2DArray uSurfaces;
+  ${TONES}
+  vec3 lit(vec3 albedo, vec4 light, vec3 n, vec3 e, float gloss) {
+    vec3 lamp = uSun * light.a;
+    vec3 c = albedo * (light.rgb + lamp);
+    float front = max(0.0, dot(n, e));
+    float rim = 1.0 - front;
+    float rim2 = rim * rim;
+    float h = max(0.0, dot(n, normalize(e + uToSun)));
+    float h2 = h * h;
+    float h8 = h2 * h2 * h2 * h2;
+    // Steeply up there is only the pale studio. What stands in the dark mirrors little.
+    float up = smoothstep(0.45, 0.95, 2.0 * front * n.y - e.y);
+    c += uRoom * (1.0 - 0.8 * up) * min(1.0, 2.0 * light.g) * gloss * (0.15 + 0.25 * rim2 * rim2 * rim);
+    c += lamp * gloss * h8 * (0.05 + 0.22 * h8 * h8);
+    return c;
+  }
+`;
 
 export interface BodyMaterial extends THREE.RawShaderMaterial {
-  uniforms: typeof mood & Lit & { uOpen: { value: number[] } };
+  uniforms: typeof mood & Lit & { uOpen: { value: number[] }; uStands: { value: number } };
 }
 
-export function bodyMaterial(light: THREE.Texture | null = null): BodyMaterial {
+/**
+ * What travels from the corners to a pixel. `centroid`: a pixel that a shape
+ * only just touches takes its values from the part that is covered. Without it
+ * narrow edges would show dark specks all along the outline.
+ */
+const CARRIED = (way: 'in' | 'out') => ['vec4 vLight', 'vec4 vTint', 'vec3 vUv', 'vec3 vNormal', 'vec3 vEye'].map((v) => `centroid ${way} ${v};`).join(' ');
+
+/** Shapes that carry their light at their corners. */
+export function bodyMaterial(open: { value: number[] } = { value: new Array<number>(WALLS).fill(1) }): BodyMaterial {
   return new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...mood, ...lit(light), uOpen: { value: new Array<number>(WALLS).fill(1) } },
+    uniforms: { ...mood, ...lit(), uOpen: open },
     vertexShader: /* glsl */ `
       precision highp float; precision highp int; precision highp sampler2D;
-      ${STANDING}
+      ${STANDING}${LIT}
       in vec3 position; in vec3 normal; in vec4 tint; in vec4 aux; in vec2 uv;
       uniform mat4 viewMatrix, projectionMatrix, modelMatrix;
       uniform vec3 cameraPosition;
-      uniform sampler2D uLight, uBefore; uniform float uFade, uTime, uDusk;
-      uniform vec3 uPane, uShine;
-      out vec4 vLight; out vec3 vTint; out vec3 vUv; out vec3 vNormal; out vec3 vEye; flat out float vGloss; flat out vec4 vGlow;
+      uniform float uTime;
+      uniform vec3 uPaneDay, uPaneDusk, uShineDay, uShineDusk;
+      ${CARRIED('out')} flat out vec4 vGlow; flat out float vScreen;
       void main() {
         vec3 p = (modelMatrix * vec4(standing(position, aux.y), 1.0)).xyz;
         if (aux.w > 0.5 && aux.w < 254.5) {
@@ -108,120 +107,105 @@ export function bodyMaterial(light: THREE.Texture | null = null): BodyMaterial {
           p.z += k * cos(gust * 0.8 + p.x * 3.0);
         }
         ivec2 at = ivec2(gl_VertexID % ${LIGHT_ROW}, gl_VertexID / ${LIGHT_ROW});
-        vLight = texelFetch(uLight, at, 0);
-        if (uFade < 1.0) vLight = mix(texelFetch(uBefore, at, 0), vLight, uFade);
-        vTint = tint.rgb * tint.rgb;
+        ${light((picture) => `texelFetch(${picture}, at, 0)`)}
+        vLight = light;
+        vTint = vec4(tint.rgb * tint.rgb, tint.a);
         vUv = vec3(uv, aux.x);
-        vGloss = tint.a;
         float kind = floor(aux.z / 64.0);
         float glow = (aux.z - kind * 64.0) / 63.0;
-        vGlow = kind < 0.5 ? vec4(vTint * uShine, max(glow, step(0.01, glow) * uDusk))
-          : kind < 1.5 ? vec4(vTint * uPane, glow)
-          : vec4(uShine * vec3(0.8, 0.52, 0.26), glow * uDusk);
+        vScreen = kind > 2.5 ? glow : 0.0;
+        vGlow = kind < 0.5 ? vec4(vTint.rgb * mix(uShineDay, uShineDusk, uDusk), max(glow, step(0.01, glow) * uDusk))
+          : kind < 1.5 ? vec4(vTint.rgb * mix(uPaneDay, uPaneDusk, uDusk), glow)
+          : kind < 2.5 ? vec4(uShineDusk * vec3(0.4, 0.26, 0.13), glow * uDusk) : vec4(0.0);
         vNormal = mat3(modelMatrix) * normal;
         vEye = cameraPosition - p;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       precision highp float;
-      ${MOOD}${TONES}
-      in vec4 vLight; in vec3 vTint; in vec3 vUv; in vec3 vNormal; in vec3 vEye; flat in float vGloss; flat in vec4 vGlow;
+      ${SURFACES}
+      ${CARRIED('in')} flat in vec4 vGlow; flat in float vScreen;
       out vec4 color;
       void main() {
-        vec3 albedo = vTint * texture(uSurfaces, vUv).rgb * 2.0;
-        vec3 n = normalize(vNormal);
-        vec3 e = normalize(vEye);
-        vec3 c = albedo * (uSky * toAndFro(vLight.r, albedo) + uSun * vLight.g + uLamp * vLight.b * (0.35 + 0.65 * vLight.r) + uBack * vLight.a);
-        // Soft sheen along the edges, a highlight on what is polished.
-        float rim = 1.0 - max(0.0, dot(n, e));
-        c += uSky * vLight.r * (0.03 + 0.10 * vGloss) * rim * rim * rim;
-        float h = max(0.0, dot(n, normalize(e + uToSun)));
-        c += (uSun * vLight.g + uSky * vLight.r * 0.3) * vGloss * (pow(h, 60.0) * 0.55 + pow(h, 8.0) * 0.06);
-        c = mix(c, vGlow.rgb, vGlow.a);
-        color = vec4(shown(c), 1.0);
+        vec3 albedo = vTint.rgb * texture(uSurfaces, vUv).rgb * 2.0;
+        vec3 c = lit(albedo, vLight, normalize(vNormal), normalize(vEye), vTint.a) + albedo * vScreen;
+        color = vec4(shown(mix(c, vGlow.rgb, vGlow.a)), 1.0);
       }`,
   }) as unknown as BodyMaterial;
 }
 
-export interface FloorLook {
-  surface: Surface;
-  /** Metres one square of the surface covers here. */
-  covers: number;
-  turn: number;
-  tint: string;
-}
-
-/** A level rectangle of floor, pavement or road; metres. */
-export interface Tile {
-  x: number;
-  z: number;
-  width: number;
-  depth: number;
-  y: number;
-  look: FloorLook;
-}
-
-/** All floors that share one light picture, as one shape. */
-export function groundGeometry(tiles: Tile[]): THREE.BufferGeometry {
-  const n = tiles.length;
-  const position = new Float32Array(n * 12);
-  const uv = new Float32Array(n * 8);
-  const tint = new Uint8Array(n * 16);
-  const index: number[] = [];
-  tiles.forEach(({ x, z, width, depth, y, look }, i) => {
-    const [c, s] = [Math.cos(look.turn) / look.covers, Math.sin(look.turn) / look.covers];
-    [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], k) => {
-      const [px, pz] = [x + u * width, z + v * depth];
-      position.set([px, y, pz], (i * 4 + k) * 3);
-      uv.set([(px - x) * c - (pz - z) * s, (px - x) * s + (pz - z) * c], (i * 4 + k) * 2);
-      tint.set([...rootTint(look.tint), SURFACE[look.surface]], (i * 4 + k) * 4);
-    });
-    index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setAttribute('tint', new THREE.BufferAttribute(tint, 4));
-  g.setIndex(index);
-  return g;
-}
-
-export interface GroundMaterial extends THREE.RawShaderMaterial {
-  uniforms: typeof mood & Lit & {
-    /** Back left corner and size of the light picture. */
-    uAt: { value: THREE.Vector4 };
-  };
-}
-
-export function groundMaterial(area: { x: number; z: number; width: number; depth: number }): GroundMaterial {
+/** Floors and walls. */
+export function flatMaterial(open: { value: number[] }): BodyMaterial {
   return new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    uniforms: { ...mood, ...lit(null), uAt: { value: new THREE.Vector4(area.x, area.z, area.width, area.depth) } },
+    uniforms: { ...mood, ...lit(), uOpen: open },
     vertexShader: /* glsl */ `
-      precision highp float;
-      in vec3 position; in vec2 uv; in vec4 tint;
-      uniform mat4 projectionMatrix, modelViewMatrix; uniform vec4 uAt;
-      out vec2 vAt; out vec2 vUv; flat out vec4 vTint;
+      precision highp float; precision highp int;
+      ${STANDING}
+      in vec3 position; in vec3 normal; in vec4 tint; in vec4 aux; in vec2 uv; in vec2 spot;
+      uniform mat4 viewMatrix, projectionMatrix, modelMatrix; uniform vec3 cameraPosition;
+      centroid out vec2 vSpot; centroid out vec3 vUv; centroid out vec3 vEye; flat out vec4 vTint; flat out vec3 vNormal;
       void main() {
-        vAt = (position.xz - uAt.xy) / uAt.zw;
-        vUv = uv;
-        vec3 root = tint.rgb / 255.0;
-        vTint = vec4(root * root, tint.a);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec3 p = (modelMatrix * vec4(standing(position, aux.y), 1.0)).xyz;
+        vSpot = spot;
+        vUv = vec3(uv, aux.x);
+        vTint = vec4(tint.rgb * tint.rgb, tint.a);
+        vNormal = mat3(modelMatrix) * normal;
+        vEye = cameraPosition - p;
+        gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       precision highp float; precision highp sampler2D;
-      ${MOOD}${TONES}
-      uniform sampler2D uLight, uBefore; uniform float uFade;
-      in vec2 vAt; in vec2 vUv; flat in vec4 vTint; out vec4 color;
+      ${LIT}${SURFACES}
+      centroid in vec2 vSpot; centroid in vec3 vUv; centroid in vec3 vEye; flat in vec4 vTint; flat in vec3 vNormal;
+      out vec4 color;
       void main() {
-        vec3 albedo = vTint.rgb * texture(uSurfaces, vec3(vUv, vTint.a)).rgb * 2.0;
-        vec4 l = textureLod(uLight, vAt, 0.0);
-        if (uFade < 1.0) l = mix(textureLod(uBefore, vAt, 0.0), l, uFade);
-        vec3 c = albedo * (uSky * toAndFro(l.r, albedo) + uSun * l.g + uLamp * l.b * (0.35 + 0.65 * l.r));
-        color = vec4(shown(c), 1.0);
+        vec3 albedo = vTint.rgb * texture(uSurfaces, vUv).rgb * 2.0;
+        ${light((picture) => `texture(${picture}, vSpot)`)}
+        color = vec4(shown(lit(albedo, light, vNormal, normalize(vEye), vTint.a)), 1.0);
       }`,
-  }) as unknown as GroundMaterial;
+  }) as unknown as BodyMaterial;
+}
+
+/** The table a model stands on: only its shade is drawn, the page behind it gives the colour. `uStands`: how much of the shade there is; `tint`: another ground. */
+export function tableMaterial(tint = TABLE): BodyMaterial {
+  return new THREE.RawShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    uniforms: { ...mood, ...lit(), uTable: { value: tint }, uStands: { value: 1 } },
+    transparent: true,
+    depthWrite: false,
+    premultipliedAlpha: true,
+    vertexShader: /* glsl */ `
+      precision highp float;
+      ${TONES}
+      uniform vec3 uTable, uSun, uSkyDay, uSkyDusk; uniform float uDusk;
+      in vec3 position; in vec2 spot; in vec2 uv; uniform mat4 viewMatrix, projectionMatrix, modelMatrix;
+      out vec2 vSpot; out vec2 vEdge; flat out vec3 vOpen;
+      void main() {
+        vSpot = spot;
+        vEdge = uv;
+        // How it looks where nothing stands in the way.
+        vOpen = shown(uTable * mix(uSkyDay + uSun, uSkyDusk + 0.12, uDusk));
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      precision highp float; precision highp sampler2D;
+      ${LIT}${TONES}
+      uniform vec3 uTable, uSun; uniform float uStands;
+      in vec2 vSpot; in vec2 vEdge; flat in vec3 vOpen; out vec4 color;
+      void main() {
+        ${light((picture) => `texture(${picture}, vSpot)`)}
+        vec3 here = shown(uTable * (light.rgb + uSun * light.a + 0.12 * uDusk));
+        vec3 k = here / vOpen;
+        // Nothing may show where the picture of the light ends.
+        vec2 rim = smoothstep(0.0, 0.18, min(vEdge, 1.0 - vEdge));
+        float most = dot(k, vec3(0.3, 0.59, 0.11));
+        float shade = clamp((1.0 - most) * rim.x * rim.y, 0.0, 1.0);
+        // In the evening the light of the rooms falls out onto the table.
+        vec3 spill = vec3(0.46, 0.4, 0.34) * max(here - vOpen, 0.0) * rim.x * rim.y * uDusk;
+        color = vec4(vec3(0.055, 0.03, 0.02) * shade + spill, shade) * uStands;
+      }`,
+  }) as unknown as BodyMaterial;
 }
 
 const SIDE = 512;
@@ -232,7 +216,7 @@ let picture: Promise<HTMLImageElement> | null = null;
  * texture for one venue. A texture shared by all of them would hold on to the
  * graphics context of every venue there ever was.
  */
-export function loadSurfaces(url: string, sharp = 8): Promise<THREE.DataArrayTexture> {
+export function loadSurfaces(url: string): Promise<THREE.DataArrayTexture> {
   picture ??= new Promise<HTMLImageElement>((ok, no) => {
     const img = new Image();
     img.onload = () => ok(img);
@@ -255,7 +239,8 @@ export function loadSurfaces(url: string, sharp = 8): Promise<THREE.DataArrayTex
     texture.magFilter = THREE.LinearFilter;
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
-    texture.anisotropy = sharp;
+    // One looks down at the floor, never along it: more than this shows nowhere, but costs.
+    texture.anisotropy = 2;
     texture.needsUpdate = true;
     // The graphics chip has its own copy then.
     texture.onUpdate = () => (texture.image.data = new Uint8Array());

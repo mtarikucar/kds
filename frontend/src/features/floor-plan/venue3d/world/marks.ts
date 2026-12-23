@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import type { Label } from '../labels';
+import { heightOf, type Frame, type Label } from '../labels';
 import { STANDING } from './light';
-import { mood } from './material';
+import { mood } from './mood';
 import type { Vec3 } from './mesh';
+import { riseApart, shrinkToFit, stepAside, type Cover, type Spot } from './spread';
 
 /**
  * What is drawn over the finished picture: status light round the tables,
@@ -85,7 +86,7 @@ export interface Ring {
   room: [number, number, number, number];
 }
 
-/** Status light on the floor around every table. */
+/** Light on the floor around a table somebody has picked, or that is calling. */
 export class Rings {
   private flock = new Flock(glsl(
     `in vec2 position; in vec4 iAt; in vec4 iForm; in vec4 iTone; in vec4 iRoom; out vec2 vAt; out vec4 vForm; out vec4 vTone; out vec4 vRoom;
@@ -106,9 +107,9 @@ export class Rings {
       float halo = exp(-max(d, 0.0) * 6.0) * (1.0 - body);
       float p = fract(uTime * 0.7);
       float wave = vTone.a * (1.0 - smoothstep(0.02, 0.06 + w, abs(d - p * 0.95))) * (1.0 - p);
-      float a = max(max(line * (0.62 + 0.36 * vForm.w), body * (0.03 + 0.2 * vForm.w)), max(halo * (0.03 + 0.3 * vForm.w), wave));
+      float a = max(max(line * 0.9, body * 0.13) * vForm.w, max(halo * 0.22 * vForm.w, wave * 0.8));
       float inside = smoothstep(0.0, 0.1, min(min(vRoom.x, vRoom.y), min(vRoom.z, vRoom.w)));
-      color = vec4(mix(vTone.rgb, vec3(1.0), line * 0.12), a * inside);
+      color = vec4(vTone.rgb, a * inside);
     }`,
     { uTime: mood.uTime }, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 },
   ), { iAt: 4, iForm: 4, iTone: 4, iRoom: 4 }, 1);
@@ -128,14 +129,20 @@ export class Rings {
   }
 }
 
-/** Where a label goes: on its foot, over the number, or over it once there is no room for words. */
-export type LabelKind = 'foot' | 'call' | 'sign';
+/** When a label is there: always, only with room for words, or only without. */
+export type LabelKind = 'always' | 'words' | 'short';
 export interface Written {
   /** Same key, same drawing. */
   key: string;
   draw: () => Label;
   at: Vec3;
   kind: LabelKind;
+  /** The table it belongs to. */
+  table?: string;
+  /** It hops up and down until somebody comes. */
+  calls?: boolean;
+  /** Where the label is in its picture; without it, the picture is all label. */
+  frame?: Frame;
   /** Height on the screen it tries to keep, and its limits in metres. */
   pixels: number;
   least: number;
@@ -151,27 +158,34 @@ export class Labels {
   private texture = new THREE.CanvasTexture(this.canvas);
   private drawn = new Map<string, Label>();
   private places = new Map<string, [x: number, y: number, w: number, h: number]>();
+  /** As they are drawn, the nearest last. */
+  private list: Written[] = [];
+  /** How far each has moved to the right and up at the moment, and where one sees them: from the middle of the view, the nearest first. */
+  private moves = new Map<string, [x: number, up: number]>();
+  private spots: (Spot & { table: string })[] = [];
+  /** From far away the numbers of a large venue are smaller, so that they stand side by side: now, and where that is going. */
+  private crowd = { now: 1, to: 1 };
   private flock = new Flock(glsl(
-    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; uniform float uPixel; uniform float uTime; uniform float uFar; out vec2 vUv;
+    `in vec2 position; in vec4 iAt; in vec4 iRect; in vec4 iSize; in vec2 iMove; uniform float uPixel, uTime, uFar, uCrowd; out vec2 vUv;
     void main() {
       vec4 c = viewMatrix * vec4(iAt.xyz, 1.0);
       float px = -c.z * uPixel;
       float h = clamp(iSize.x * px, iSize.y, iSize.z);
-      if (iAt.w > 0.5) {
-        c.y += clamp(34.0 * px, 0.45, 1.6) * 0.84 + abs(sin(uTime * 3.4)) * h * 0.2;
-        if ((iAt.w > 1.5) != (uFar > 0.5)) h = 0.0;
-      }
-      c.xy += vec2(position.x * iSize.w, position.y) * h;
+      float kind = mod(iAt.w, 4.0);
+      if (kind > 0.5 && (kind > 1.5) != (uFar > 0.5)) h = 0.0;
+      if (iAt.w > 3.5) c.y += abs(sin(uTime * 3.0)) * h * 0.13;
+      else if (kind > 1.5) h *= uCrowd;
+      c.xy += vec2(position.x * iSize.w * h, position.y * h) + iMove * px;
       vUv = mix(iRect.xy, iRect.zw, vec2(position.x + 0.5, 1.0 - position.y));
       gl_Position = projectionMatrix * c;
-      // Hidden by the storey above, but not by a lamp right in front of it.
+      // Hidden by the storey above, but not by a lamp right in front of it. Nothing hides who calls.
       vec4 near = projectionMatrix * vec4(c.xy, c.z + 1.6, 1.0);
-      gl_Position.z = near.z / near.w * gl_Position.w;
+      gl_Position.z = (iAt.w > 3.5 ? -1.0 : near.z / near.w) * gl_Position.w;
     }`,
     'uniform sampler2D uMap; in vec2 vUv; void main() { color = texture(uMap, vUv); }',
-    { uMap: { value: this.texture }, uPixel: { value: 1e-3 }, uTime: mood.uTime, uFar: { value: 0 } },
+    { uMap: { value: this.texture }, uPixel: { value: 1e-3 }, uTime: mood.uTime, uFar: { value: 0 }, uCrowd: { value: 1 } },
     { depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
-  ), { iAt: 4, iRect: 4, iSize: 4 }, 10, [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1]);
+  ), { iAt: 4, iRect: 4, iSize: 4, iMove: 2 }, 10, [-0.5, 0, 0.5, 0, 0.5, 1, -0.5, 1]);
   readonly mesh = this.flock.mesh;
 
   constructor() {
@@ -189,14 +203,97 @@ export class Labels {
     const fresh = list.some((l) => !this.places.has(l.key));
     if (fresh) this.pack(list);
     const { width: W, height: H } = this.canvas;
-    const order: Record<LabelKind, number> = { foot: 0, call: 1, sign: 2 };
-    const sorted = [...list].sort((a, b) => order[a.kind] - order[b.kind]);
-    this.flock.fill(sorted.length, ({ iAt, iRect, iSize }) => sorted.forEach((l, i) => {
+    const kinds: Record<LabelKind, number> = { always: 0, words: 1, short: 2 };
+    // Who calls is in front.
+    this.list = [...list].sort((a, b) => (a.calls ? 1 : 0) - (b.calls ? 1 : 0));
+    this.flock.fill(this.list.length, ({ iAt, iRect, iSize, iMove }) => this.list.forEach((l, i) => {
       const [x, y, w, h] = this.places.get(l.key)!;
-      iAt.set([...l.at, order[l.kind]], i * 4);
+      iAt.set([...l.at, kinds[l.kind] + (l.calls ? 4 : 0)], i * 4);
       iRect.set([x / W, y / H, (x + w) / W, (y + h) / H], i * 4);
-      iSize.set([l.pixels, l.least, l.most, w / h], i * 4);
+      const all = l.frame ? heightOf(l.frame) / l.frame.tall : 1;
+      iSize.set([l.pixels * all, l.least * all, l.most * all, w / h], i * 4);
+      iMove.set(this.moves.get(l.kind + l.table) ?? [0, 0], i * 2);
     }));
+  }
+
+  /**
+   * Labels that would hide behind a nearer one rise until they can be read,
+   * those a panel lies over (`covers`) step aside. True while one of them is
+   * still on its way.
+   */
+  spread(camera: THREE.Camera, dt: number, covers: Cover[]): boolean {
+    const { uPixel, uFar, uCrowd } = this.mesh.material.uniforms;
+    const m = camera.matrixWorldInverse.elements;
+    const seen: { i: number; name: string }[] = [];
+    this.spots = [];
+    const pins: (Spot & { ground: number })[] = [];
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const { table, kind, key, calls, frame, at: [x, y, z], pixels, least, most } = this.list[i];
+      if (!table || !frame || kind === (uFar.value ? 'words' : 'short')) continue;
+      const px = -(m[2] * x + m[6] * y + m[10] * z + m[14]) * uPixel.value;
+      const h = Math.min(most, Math.max(least, pixels * px)) / px / frame.tall;
+      const [, , w, tall] = this.places.get(key)!;
+      const middle = (m[0] * x + m[4] * y + m[8] * z + m[12]) / px;
+      const half = ((w / tall) * heightOf(frame) * 0.5 - frame.side) * h;
+      const ground = -(m[1] * x + m[5] * y + m[9] * z + m[13]) / px;
+      const name = kind + table;
+      seen.push({ i, name });
+      const spot = { table, left: middle - half, right: middle + half, top: ground - (frame.tall + frame.below) * h, foot: ground - frame.below * h, up: !!this.moves.get(name)?.[1], ground };
+      this.spots.push(spot);
+      if (kind === 'short' && !calls) pins.push(spot);
+    }
+    let moving = false;
+    if (pins.length) {
+      const { crowd } = this;
+      const fit = shrinkToFit(pins);
+      // A little more or less room is no reason to change.
+      if (dt === Infinity || Math.abs(fit - crowd.to) > 0.05) crowd.to = fit;
+      const rest = crowd.to - crowd.now;
+      crowd.now = Math.abs(rest) < 0.005 ? crowd.to : crowd.to - rest * Math.exp(-7 * dt);
+      moving = crowd.now !== crowd.to;
+      uCrowd.value = crowd.now;
+      for (const p of pins) {
+        const middle = (p.left + p.right) / 2;
+        p.left = middle + (p.left - middle) * crowd.now;
+        p.right = middle + (p.right - middle) * crowd.now;
+        p.top = p.ground + (p.top - p.ground) * crowd.now;
+        p.foot = p.ground + (p.foot - p.ground) * crowd.now;
+        // They are to be found over their tables: rather a little hidden than far up in the air.
+        p.most = 1;
+      }
+    }
+    const sides = this.spots.map((s) => stepAside(s, covers));
+    sides.forEach((x, k) => {
+      this.spots[k].left += x;
+      this.spots[k].right += x;
+    });
+    const move = this.mesh.geometry.getAttribute('iMove') as THREE.InstancedBufferAttribute | undefined;
+    const moves = new Map<string, [number, number]>();
+    riseApart(this.spots).forEach((up, k) => {
+      const { i, name } = seen[k];
+      const to = [sides[k], up];
+      const was = this.moves.get(name) ?? to;
+      const now = to.map((goal, j) => (Math.abs(goal - was[j]) < 0.4 ? goal : goal - (goal - was[j]) * Math.exp(-9 * dt))) as [number, number];
+      if (now[0] !== to[0] || now[1] !== up) moving = true;
+      if (now[0] || now[1]) moves.set(name, now);
+      const spot = this.spots[k];
+      spot.left += now[0] - sides[k];
+      spot.right += now[0] - sides[k];
+      spot.top -= now[1];
+      spot.foot -= now[1];
+      if (move && (move.array[i * 2] !== now[0] || move.array[i * 2 + 1] !== now[1])) {
+        move.array.set(now, i * 2);
+        move.needsUpdate = true;
+      }
+    });
+    this.moves = moves;
+    return moving;
+  }
+
+  /** Whose label is at this point, in pixels from the middle of the view? */
+  tableAt(x: number, y: number): string | null {
+    const near = 5;
+    return this.spots.find((s) => x > s.left - near && x < s.right + near && y > s.top - near && y < s.foot + near)?.table ?? null;
   }
 
   private pack(list: Written[]) {
@@ -271,7 +368,7 @@ export class Glows {
         size *= 0.35 + 0.9 * life;
         float a = 0.30 * sin(life * 3.1416);
         vTone = vec4(vec3(1.0, 0.985, 0.96) * a, a);
-      } else vTone = vec4(vec3(1.0, 0.68, 0.36) * 0.55 * uEvening, 0.0);
+      } else vTone = vec4(vec3(1.0, 0.76, 0.5) * 0.42 * uEvening, 0.0);
       vec4 c = viewMatrix * vec4(p, 1.0);
       c.xy += position * size;
       gl_Position = iKind.x > 0.5 && uEvening < 0.02 ? vec4(2.0) : projectionMatrix * c;
@@ -282,7 +379,8 @@ export class Glows {
   ), { iAt: 4, iKind: 2 }, 5);
   readonly mesh = this.flock.mesh;
 
-  set(steam: Vec3[], lamps: Vec3[]) {
+  /** Of a lamp: where it is and how far its halo reaches, metres. */
+  set(steam: Vec3[], lamps: [...Vec3, number][]) {
     const PUFFS = 5;
     this.flock.fill(steam.length * PUFFS + lamps.length, ({ iAt, iKind }) => {
       steam.forEach((s, i) => {
@@ -291,9 +389,9 @@ export class Glows {
           iKind.set([0, 0.2], (i * PUFFS + k) * 2);
         }
       });
-      lamps.forEach((l, i) => {
-        iAt.set([...l, 0], (steam.length * PUFFS + i) * 4);
-        iKind.set([1, 0.62], (steam.length * PUFFS + i) * 2);
+      lamps.forEach(([x, y, z, reach], i) => {
+        iAt.set([x, y, z, 0], (steam.length * PUFFS + i) * 4);
+        iKind.set([1, reach], (steam.length * PUFFS + i) * 2);
       });
     });
   }
@@ -307,7 +405,7 @@ export class Glows {
   }
 }
 
-/** Soft patches of shade: under vehicles, and under the whole model on its table. */
+/** Soft patches of shade under small things that come and go: whatever stays has its shade in the light of the room. */
 export class Patches {
   private flock: Flock;
   readonly mesh: THREE.Mesh;
@@ -318,7 +416,7 @@ export class Patches {
       `in vec2 position; in vec4 iAt; in vec2 iHalf; uniform float uSoft; out vec2 vAt; out vec3 vForm;
       void main() {
         vAt = position * (iHalf + uSoft); vForm = vec3(iHalf, iAt.w);
-        gl_Position = projectionMatrix * viewMatrix * vec4(iAt.x + vAt.x, iAt.y, iAt.z + vAt.y, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(iAt.x + vAt.x, iAt.y, iAt.z + vAt.y, 1.0);
       }`,
       `in vec2 vAt; in vec3 vForm; uniform float uSoft, uStrength;
       void main() {

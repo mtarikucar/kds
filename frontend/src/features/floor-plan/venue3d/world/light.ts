@@ -1,186 +1,249 @@
 import * as THREE from 'three';
+import { mood } from './mood';
+import type { Vec3 } from './mesh';
+import { shareAfter } from './pace';
 
 /**
  * Light of the 3D venue. Nothing about it is worked out while the picture
  * runs: once per plan the graphics chip looks at the rooms from some hundred
- * directions and notes, for every corner of the furniture and every spot of
- * the floor, how much sky, sun and lamplight arrives there. Afterwards a frame
+ * and fifty directions and notes, for every corner of the furniture and every
+ * spot of the floors and walls, what light arrives there. Afterwards a frame
  * costs one look at those notes, whatever the device.
  *
- * A note keeps the kinds of light apart (r sky, g sun, b lamps, a light thrown
- * back by the floor), so day can turn into evening without working anything
- * out again.
+ * It is the light of a photo studio: one big soft lamp from the side, a little
+ * light from everywhere, and what floors, walls and the bright table throw
+ * back at each other, in their own colours. There are two sets of notes, one
+ * for the day and one for the evening, so one can turn into the other.
  */
 
-/** A flat piece of ground whose light is kept as a picture. */
-export interface Ground {
-  /** Metres in the world: back left corner, size and height. */
-  x: number;
-  z: number;
-  width: number;
-  depth: number;
-  y: number;
-  light: THREE.WebGLRenderTarget;
-}
+/** Two pictures: light of the day (alpha: the big lamp), and of the evening (alpha: how open the place is). */
+export type LightPicture = THREE.WebGLRenderTarget;
 
-/** Furniture and walls: the light sits at the corners of the shape. */
+/** Furniture: the light sits at the corners of the shape. */
 export interface Body {
   geometry: THREE.BufferGeometry;
   matrix: THREE.Matrix4;
-  light: THREE.WebGLRenderTarget;
+  light: LightPicture;
   /** How far each wall stands, by number; see `MeshBuilder.wall`. */
   open: number[];
-  /** The ground that throws light back at it. */
-  floor?: Ground;
 }
 
-/** A lamp: place and strength; its light falls off with the distance. */
-export type Lamp = [x: number, y: number, z: number, power: number];
+/** Floors and walls: their light is a picture. */
+export interface Flats {
+  geometry: THREE.BufferGeometry;
+  /** Its patches as they lie in the light picture. */
+  spots: THREE.BufferGeometry;
+  matrix: THREE.Matrix4;
+  light: LightPicture;
+  open: number[];
+}
 
-/** Something that only throws shade: the storey above. */
+/** Something that only throws shade: another storey, people on their chairs. */
 export type Shade = Pick<Body, 'geometry' | 'matrix' | 'open'>;
+
+/** A lamp, a strip of light from `at` to `to`, or a window. */
+export interface Lamp {
+  at: Vec3;
+  to?: Vec3;
+  /** Points into the room: a window, or the wall a strip runs along. Without it the light goes straight down. */
+  face?: Vec3;
+  /** How bright by day and in the evening. */
+  day: number;
+  evening: number;
+  /** Lit as one lamp, seen as these. */
+  bulbs?: Vec3[];
+  /** Hangs in the ceiling that was cut away: its light is there, the lamp is not. */
+  unseen?: boolean;
+  /** Number of the wall or piece it comes and goes with. While that is away nobody sees the lamp, only its light. */
+  wall?: number;
+}
 
 export interface LightJob {
   bodies: Body[];
+  flats: Flats[];
   shades?: Shade[];
-  grounds: Ground[];
   lamps: Lamp[];
   /** Everything that throws shade. */
   bounds: THREE.Box3;
+  /** What floors and walls are made of: the light they throw back has its colour. */
+  surfaces: THREE.Texture;
 }
 
 /** Corners per row of a light picture. */
 export const LIGHT_ROW = 512;
-/** Height at which walls between the viewer and a room end. */
-export const CUT = 0.16;
 /** Most walls and pieces of a storey that can move by themselves. */
 export const WALLS = 32;
 /** From this number on it is no wall but a piece of furniture: it grows out of the floor. */
 export const PIECE = 64;
 
-const target = (w: number, h: number, smooth: boolean) => {
-  const t = new THREE.WebGLRenderTarget(w, h, {
-    type: THREE.HalfFloatType,
-    format: THREE.RGBAFormat,
-    depthBuffer: false,
-    magFilter: smooth ? THREE.LinearFilter : THREE.NearestFilter,
-    minFilter: smooth ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter,
-    generateMipmaps: false,
-  });
-  return t;
-};
+const target = (w: number, h: number, count: number, smooth: boolean, depthBuffer = false) => new THREE.WebGLRenderTarget(w, h, {
+  count, depthBuffer,
+  type: THREE.HalfFloatType,
+  format: THREE.RGBAFormat,
+  magFilter: smooth ? THREE.LinearFilter : THREE.NearestFilter,
+  minFilter: smooth ? THREE.LinearFilter : THREE.NearestFilter,
+  generateMipmaps: false,
+});
+export const lightOfBody = (corners: number): LightPicture => target(LIGHT_ROW, Math.max(1, Math.ceil(corners / LIGHT_ROW)), 2, false);
+export const lightOfFlats = (width: number, height: number): LightPicture => target(Math.max(8, Math.round(width)), Math.max(8, Math.round(height)), 2, true);
 
-export const lightOfBody = (corners: number) => target(LIGHT_ROW, Math.max(1, Math.ceil(corners / LIGHT_ROW)), false);
-export const lightOfGround = (width: number, depth: number, perMetre = 64, most = 1024) => {
-  const k = Math.min(perMetre, most / Math.max(width, depth));
-  return target(Math.max(8, Math.round(width * k)), Math.max(8, Math.round(depth * k)), true);
-};
+/** Where the big lamp stands: to the right, high up. */
+const SUN = mood.uToSun.value;
+/** Half its width as seen from the room, radians: that is what makes the shade soft. */
+const SOFT = (21 * Math.PI) / 180;
 
-/** Where the main light comes from: from the right, a little towards the viewer, so that shade falls beside things. */
-export const SUN = new THREE.Vector3(0.9, 0.86, 0.3).normalize();
+/** Metres around a spot over which it looks for the big lamp: about half of what lies between two of its directions behind a table. */
+const SPREAD = 0.03;
 
-/** Walls that stand between the viewer and the room are folded down. */
+/** Walls that stand between the viewer and the room sink into the floor. */
 export const STANDING = /* glsl */ `
   uniform float uOpen[${WALLS}];
   vec3 standing(vec3 p, float wall) {
     if (wall < 0.5) return p;
-    bool grows = wall > ${PIECE}.0 - 0.5;
-    float up = uOpen[int((grows ? wall - ${PIECE}.0 : wall) + 0.5)];
+    float up = uOpen[int((wall > ${PIECE}.0 - 0.5 ? wall - ${PIECE}.0 : wall) + 0.5)];
     if (up < 0.01) return vec3(0.0, -50.0, 0.0);
-    return vec3(p.x, grows ? p.y * up : ${CUT} + (p.y - ${CUT}) * up, p.z);
+    return vec3(p.x, p.y * up, p.z);
   }
 `;
 
 const PIPE = /* glsl */ `
   precision highp float;
   precision highp int;
+  precision highp sampler2D;
   precision highp sampler2DShadow;
 `;
 
-const LAMPS = 48;
+/**
+ * What arrives at a spot from one direction: the big lamp, unless something
+ * stands in the way, or else the light of the wall, floor or table over there.
+ * `wide`: the spot looks for the lamp around itself as well.
+ */
 const ARRIVING = /* glsl */ `
   uniform mat4 uShade;
   uniform sampler2DShadow uDepth;
-  uniform sampler2D uFloor;
-  uniform vec4 uFloorAt;
-  uniform float uFloorHeight;
-  uniform vec3 uDir;
-  uniform vec3 uWeight;
-  uniform float uBias;
-  vec4 arriving(vec3 p, vec3 n) {
-    float slope = dot(n, uDir);
-    if (slope <= 0.0) return vec4(0.0);
-    vec3 s = (uShade * vec4(p + n * uBias + uDir * uBias, 1.0)).xyz;
-    float seen = slope * texture(uDepth, s);
-    if (uWeight.z == 0.0) return vec4(uWeight.xy * seen, 0.0, 0.0);
-    // Looking down: what does the spot of the floor over there throw back?
-    vec2 hit = p.xz + uDir.xz * max(0.0, p.y - uFloorHeight) / -uDir.y;
-    vec2 uv = (hit - uFloorAt.xy) / uFloorAt.zw;
-    vec4 f = textureLod(uFloor, clamp(uv, 0.0, 1.0), 3.0);
-    vec2 off = max(abs(uv - 0.5) - 0.5, 0.0) * uFloorAt.zw;
-    float there = exp(-dot(off, off) * 0.5);
-    // Beyond it lies the bright table of the studio.
-    return vec4(0.0, 0.0, 0.0, uWeight.z * seen * mix(1.5, f.r * 0.5 + f.g, there));
+  uniform sampler2D uNearDay, uNearDusk, uFarDay, uFarDusk;
+  uniform vec3 uDir, uVoidDay, uVoidDusk, uAside, uAloft;
+  uniform float uBias, uWeight;
+  uniform bool uLampLooks, uBare;
+  void arriving(vec3 p, vec3 n, bool wide, out vec4 day, out vec4 dusk) {
+    day = dusk = vec4(0.0);
+    float facing = dot(n, uDir);
+    if (facing <= 0.0) return;
+    float slope = facing * uWeight;
+    vec3 s = (uShade * vec4(p + (n + uDir) * uBias, 1.0)).xyz;
+    if (uLampLooks && wide) {
+      // Four looks along its own surface fill the gaps between one direction and the next.
+      vec3 a = uAside - uDir * dot(uAside, n) / max(facing, 0.2);
+      vec3 b = uAloft - uDir * dot(uAloft, n) / max(facing, 0.2);
+      a = mat3(uShade) * a;
+      b = mat3(uShade) * b;
+      day.a = slope * 0.25 * (texture(uDepth, s + a) + texture(uDepth, s - a) + texture(uDepth, s + b) + texture(uDepth, s - b));
+      return;
+    }
+    float free = texture(uDepth, s);
+    if (uLampLooks) {
+      day.a = slope * free;
+      return;
+    }
+    // Of the walls between here and there the last one counts.
+    vec4 a = texture(uNearDay, s.xy);
+    vec4 b = texture(uFarDay, s.xy);
+    vec3 l = uVoidDay;
+    vec3 e = uVoidDusk;
+    if (a.a > 0.0 && a.a < s.z) {
+      l = a.rgb;
+      e = texture(uNearDusk, s.xy).rgb;
+    }
+    if (b.a > 0.0 && b.a < s.z) {
+      l = b.rgb;
+      e = texture(uFarDusk, s.xy).rgb;
+    }
+    if (uBare) free = 1.0;
+    // Furniture in the way throws a little back as well: from above one sees it lit, from below in its own shade.
+    float lit = clamp(0.42 - uDir.y, 0.12, 1.0);
+    day.rgb = slope * mix(vec3(1.05, 0.79, 0.60) * lit, l, free);
+    dusk = slope * vec4(mix(vec3(0.24, 0.144, 0.084) * lit, e, free), free);
   }
 `;
+
+/** Nothing arrives from behind: about half of all corners and patches need not be drawn at all. */
+const TURNED_AWAY = 'if (dot(n, uDir) <= 0.0) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);';
+
+export const LAMPS = 48;
 const LAMPLIGHT = /* glsl */ `
-  uniform vec4 uLamps[${LAMPS}];
+  uniform vec4 uLamps[${LAMPS}], uLampEnds[${LAMPS}];
+  uniform vec3 uLampFaces[${LAMPS}];
   uniform int uLampCount;
-  float lamplight(vec3 p, vec3 n) {
-    float sum = 0.0;
+  uniform vec3 uLampTint, uWindow;
+  void lamplight(vec3 p, vec3 n, out vec4 day, out vec4 dusk) {
+    vec2 sum = vec2(0.0);
+    float panes = 0.0;
     for (int i = 0; i < uLampCount; i++) {
+      vec3 way = uLampEnds[i].xyz - uLamps[i].xyz;
+      vec3 face = uLampFaces[i];
+      vec2 strong = vec2(uLamps[i].w, uLampEnds[i].w);
+      float far = length(way);
+      if (far > 0.0) {
+        // All the light of a line at once: straight from it, and from its longer side.
+        way /= far;
+        vec3 d = uLamps[i].xyz - p;
+        float s = dot(d, way);
+        d -= way * s;
+        float r = max(length(d), 0.02);
+        vec3 l = d / r;
+        float a = inversesqrt(r * r + s * s);
+        float b = inversesqrt(r * r + (s + far) * (s + far));
+        vec3 all = l * ((s + far) * b - s * a) / r + way * (a - b);
+        vec3 aim = normalize(vec3(face.x * 0.5, -1.0, face.z * 0.5));
+        sum += strong * 0.5 * max(0.0, dot(n, all)) * max(0.0, -dot(aim, l)) * smoothstep(2.4, 0.6, r);
+        continue;
+      }
       vec3 d = uLamps[i].xyz - p;
       float r2 = dot(d, d) + 1e-4;
       vec3 l = d / sqrt(r2);
+      if (dot(face, face) > 0.0) {
+        panes += strong.x * max(0.0, -dot(face, l)) * max(0.0, dot(n, l)) / (0.22 + r2);
+        continue;
+      }
       // The shade over the bulb keeps its light down.
-      float down = smoothstep(-0.35, 0.6, l.y);
-      sum += uLamps[i].w * down * max(0.0, dot(n, l) * 0.8 + 0.2) / (0.4 + r2);
+      sum += strong * smoothstep(-0.35, 0.6, l.y) * max(0.0, dot(n, l) * 0.8 + 0.2) / (0.4 + r2);
     }
-    return sum;
+    day = vec4(uLampTint * sum.x + uWindow * panes, 0.0);
+    dusk = vec4(uLampTint * sum.y, 0.0);
   }
 `;
 
-/** Evenly spread points in the unit square. */
-const spread = (i: number): [number, number] => [(i * 0.754877666 + 0.5) % 1, (i * 0.569840291 + 0.5) % 1];
-
+type Kind = 'lamp' | 'first' | 'second' | 'all';
 interface Look {
   dir: THREE.Vector3;
-  sky: number;
-  sun: number;
-  /** Thrown back by the floor: these looks go down and come last. */
-  back: number;
+  weight: number;
+  /** The big lamp; or everything else, first only between floors and walls, twice, then for everything. */
+  kind: Kind;
 }
 
-function looks(skies: number, suns: number, backs: number): Look[] {
-  const list: Look[] = [];
-  const dome = (n: number, sign: number) => Array.from({ length: n }, (_, i) => {
-    const [u, v] = spread(i);
-    // Even steps in height are even areas of the dome.
-    const y = 0.02 + 0.98 * u;
+/** Directions evenly over the whole sphere, in an order that leaves no side out for long. */
+function sphere(n: number, kind: Kind, turn: number): Look[] {
+  const list: Look[] = Array.from({ length: n }, (_, i) => {
+    const y = 1 - (2 * i + 1) / n;
     const r = Math.sqrt(1 - y * y);
-    return new THREE.Vector3(Math.cos(v * 2 * Math.PI) * r, sign * y, Math.sin(v * 2 * Math.PI) * r);
+    const a = i * Math.PI * (3 - Math.sqrt(5)) + turn;
+    return { dir: new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), weight: 4 / n, kind };
   });
-  let total = 0;
-  for (const dir of dome(skies, 1)) {
-    // Like a big soft box: brighter overhead and on the side of the sun.
-    const sky = 0.7 + 0.4 * dir.y + 0.45 * Math.max(0, dir.dot(SUN));
-    total += sky * dir.y;
-    list.push({ dir, sky, sun: 0, back: 0 });
-  }
-  for (const l of list) l.sky /= total;
-  const side = new THREE.Vector3(1, 0, 0).cross(SUN).normalize();
-  const up = SUN.clone().cross(side);
-  for (let i = 0; i < suns; i++) {
-    const [u, v] = spread(i + 7);
-    const r = Math.sqrt(u) * 0.15;
-    const dir = SUN.clone().addScaledVector(side, Math.cos(v * 2 * Math.PI) * r).addScaledVector(up, Math.sin(v * 2 * Math.PI) * r).normalize();
-    list.push({ dir, sky: 0, sun: 1 / suns / SUN.y, back: 0 });
-  }
-  let down = 0;
-  const below = dome(backs, -1);
-  for (const d of below) down -= d.y;
-  for (const dir of below) list.push({ dir, sky: 0, sun: 0, back: 1 / down });
   return list;
+}
+
+function looks({ suns, rounds, all }: LightCare): Look[] {
+  const side = new THREE.Vector3(0, 1, 0).cross(SUN).normalize();
+  const up = SUN.clone().cross(side);
+  const lamp = Array.from({ length: suns }, (_, i): Look => {
+    const r = Math.sqrt((i + 0.5) / suns) * Math.tan(SOFT);
+    const a = i * Math.PI * (3 - Math.sqrt(5));
+    return { dir: SUN.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).normalize(), weight: 0, kind: 'lamp' };
+  });
+  // A level spot in the open gets exactly 1.
+  const level = lamp.reduce((n, l) => n + l.dir.y, 0);
+  for (const l of lamp) l.weight = 1 / level;
+  return [...lamp, ...(rounds ? [...sphere(rounds, 'first', 0.4), ...sphere(rounds, 'second', 1.1)] : []), ...sphere(all, 'all', 0)];
 }
 
 const glsl = ({ vertexShader, fragmentShader, ...o }: { vertexShader: string; fragmentShader: string } & Partial<THREE.ShaderMaterialParameters>) =>
@@ -190,83 +253,153 @@ const ADD: Partial<THREE.ShaderMaterialParameters> = {
   blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
   blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, depthTest: false, depthWrite: false, transparent: true,
 };
+const OUT = 'layout(location = 0) out vec4 day; layout(location = 1) out vec4 dusk;';
 
 /** From how many directions the light is worked out. */
 export interface LightCare {
-  skies: number;
   suns: number;
-  backs: number;
+  /** For light that goes to and fro between floors and walls. */
+  rounds: number;
+  all: number;
+  /** Too few of them for furniture to stand in the way: each would leave its outline on the floor. */
+  bare?: boolean;
 }
-export const FINE: LightCare = { skies: 96, suns: 40, backs: 28 };
+export const FINE: LightCare = { suns: 56, rounds: 20, all: 96 };
 /** For weak devices. */
-export const PLAIN: LightCare = { skies: 48, suns: 18, backs: 12 };
+export const PLAIN: LightCare = { suns: 28, rounds: 12, all: 48 };
 /** For the very first picture; a better one follows. */
-export const ROUGH: LightCare = { skies: 16, suns: 5, backs: 5 };
+export const ROUGH: LightCare = { suns: 8, rounds: 0, all: 28, bare: true };
 
 /** Works the light of one plan out, a few directions per frame. */
 export class LightMaker {
   private plan: Look[] = [];
   private at = 0;
   private job: LightJob | null = null;
+  /** Directions the chip gets done within a frame, as far as is known. */
+  private share = 4;
+  /** Stands while the chip is at its last share, given to it at `since`. */
+  private fence: WebGLSync | null = null;
+  private since = 0;
+  /** What it got done for this job so far, and how long it had for that. */
+  private tally = { looks: 0, ms: 0 };
   private depth: THREE.WebGLRenderTarget;
+  /** Floors and walls as seen from one direction: the nearest and the furthest that turn their back. */
+  private near: THREE.WebGLRenderTarget;
+  private far: THREE.WebGLRenderTarget;
+  /** Light of floors and walls while it goes to and fro. */
+  private rounds: [LightPicture, LightPicture][] = [];
   private eye = new THREE.OrthographicCamera();
   private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private stage = new THREE.Scene();
   private solid = new THREE.Mesh();
-  private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  private sheet = new THREE.Mesh();
   private dots = new THREE.Points();
   private shared = {
     uShade: { value: new THREE.Matrix4() },
     uDepth: { value: null as THREE.Texture | null },
-    uFloor: { value: null as THREE.Texture | null },
-    uFloorAt: { value: new THREE.Vector4(0, 0, 1, 1) },
-    uFloorHeight: { value: 0 },
+    uNearDay: { value: null as THREE.Texture | null },
+    uNearDusk: { value: null as THREE.Texture | null },
+    uFarDay: { value: null as THREE.Texture | null },
+    uFarDusk: { value: null as THREE.Texture | null },
     uDir: { value: new THREE.Vector3() },
-    uWeight: { value: new THREE.Vector3() },
+    uAside: { value: new THREE.Vector3() },
+    uAloft: { value: new THREE.Vector3() },
+    uWeight: { value: 0 },
+    uLampLooks: { value: false },
+    /** Furniture lets everything but the big lamp through. */
+    uBare: { value: false },
+    uVoidDay: { value: new THREE.Vector3() },
+    uVoidDusk: { value: new THREE.Vector3() },
     uBias: { value: 0.02 },
     uLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
+    uLampEnds: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) },
+    uLampFaces: { value: Array.from({ length: LAMPS }, () => new THREE.Vector3()) },
     uLampCount: { value: 0 },
+    uLampTint: mood.uLampTint,
+    uWindow: mood.uWindow,
     uOpen: { value: new Array<number>(WALLS).fill(1) },
-    /** 1 when looked at from below: floors are not in the way then. */
-    uBelow: { value: 0 },
+    /** 1: floor boards are left out, their floors answer for them. */
+    uBoards: { value: 0 },
   };
   private shade = glsl({
     uniforms: this.shared,
     side: THREE.DoubleSide,
     colorWrite: false,
     vertexShader: `${STANDING}
-      in vec3 position; in vec4 aux; uniform mat4 projectionMatrix, viewMatrix, modelMatrix; uniform float uBelow;
+      in vec3 position; in vec4 aux; uniform mat4 projectionMatrix, viewMatrix, modelMatrix; uniform float uBoards;
       void main() {
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(standing(position, aux.y), 1.0);
-        if (uBelow > 0.5 && aux.w > 254.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        if (uBoards > 0.5 && aux.w > 254.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
       }`,
     fragmentShader: 'out vec4 c; void main() { c = vec4(1.0); }',
   });
+  private seen = [THREE.LessDepth, THREE.GreaterDepth].map((depthFunc) => glsl({
+    // Its own surfaces: those of `mood` belong to the venue that was drawn last, and before the first picture to nobody.
+    uniforms: {
+      ...this.shared, ...mood, uSurfaces: { value: null as THREE.Texture | null },
+      uAround: { value: null as THREE.Texture | null }, uAroundDusk: { value: null as THREE.Texture | null }, uDirect: { value: null as THREE.Texture | null },
+    },
+    side: THREE.BackSide,
+    depthFunc,
+    vertexShader: `${STANDING}
+      in vec3 position; in vec4 tint; in vec4 aux; in vec2 spot; uniform mat4 projectionMatrix, viewMatrix, modelMatrix;
+      out vec2 vSpot; flat out vec4 vTint; flat out vec2 vGlow;
+      void main() {
+        vSpot = spot;
+        vTint = vec4(tint.rgb * tint.rgb, aux.x);
+        float kind = floor(aux.z / 64.0);
+        vGlow = vec2(kind, (aux.z - kind * 64.0) / 63.0);
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(standing(position, aux.y), 1.0);
+      }`,
+    fragmentShader: `precision mediump sampler2DArray;
+      uniform sampler2D uAround, uAroundDusk, uDirect; uniform sampler2DArray uSurfaces; uniform vec3 uSun, uPaneDay, uPaneDusk; uniform bool uBare;
+      in vec2 vSpot; flat in vec4 vTint; flat in vec2 vGlow; ${OUT}
+      void main() {
+        // The smallest copy of a surface is its average colour.
+        vec3 albedo = vTint.rgb * textureLod(uSurfaces, vec3(0.5, 0.5, vTint.a), 16.0).rgb * 2.0;
+        day = vec4(albedo * (texture(uAround, vSpot).rgb + uSun * texture(uDirect, vSpot).a), gl_FragCoord.z);
+        dusk = vec4(albedo * texture(uAroundDusk, vSpot).rgb, 1.0);
+        // Right under a strip of light a wall is so bright that its picture would show on the wall across, the clearer the fewer the directions.
+        day.rgb /= max(1.0, max(max(day.r, day.g), day.b) / 2.4);
+        dusk.rgb /= max(1.0, max(max(dusk.r, dusk.g), dusk.b) / (uBare ? 0.16 : 0.45));
+        if (vGlow.x == 1.0) {
+          day.rgb = mix(day.rgb, uPaneDay, vGlow.y);
+          dusk.rgb = mix(dusk.rgb, uPaneDusk, vGlow.y);
+        }
+      }`,
+  }));
+  /** What hangs on a wall that is away is lit as if it were there: the moment it comes up it is not black. */
   private corners = [false, true].map((lamps) => glsl({
     uniforms: { ...this.shared, uRows: { value: 1 } },
     ...ADD,
-    vertexShader: `${STANDING}${lamps ? LAMPLIGHT : ARRIVING}
-      in vec3 position; in vec3 normal; in vec4 aux; uniform mat4 modelMatrix; uniform float uRows; flat out vec4 vSum;
+    vertexShader: `${lamps ? LAMPLIGHT : ARRIVING}
+      in vec3 position; in vec3 normal; uniform mat4 modelMatrix; uniform float uRows; flat out vec4 vDay; flat out vec4 vDusk;
       void main() {
-        vec3 p = (modelMatrix * vec4(standing(position, aux.y), 1.0)).xyz;
+        vec3 p = (modelMatrix * vec4(position, 1.0)).xyz;
         vec3 n = normalize(mat3(modelMatrix) * normal);
-        vSum = ${lamps ? 'vec4(0.0, 0.0, lamplight(p, n), 0.0)' : 'arriving(p, n)'};
+        ${lamps ? 'lamplight(p, n' : 'arriving(p, n, false'}, vDay, vDusk);
         vec2 at = vec2(gl_VertexID % ${LIGHT_ROW}, gl_VertexID / ${LIGHT_ROW}) + 0.5;
         gl_Position = vec4(at / vec2(${LIGHT_ROW}.0, uRows) * 2.0 - 1.0, 0.0, 1.0);
         gl_PointSize = 1.0;
+        ${lamps ? '' : TURNED_AWAY}
       }`,
-    fragmentShader: 'flat in vec4 vSum; out vec4 c; void main() { c = vSum; }',
+    fragmentShader: `flat in vec4 vDay; flat in vec4 vDusk; ${OUT} void main() { day = vDay; dusk = vDusk; }`,
   }));
-  private spots = [false, true].map((lamps) => glsl({
-    uniforms: { ...this.shared, uRect: { value: new THREE.Vector4() }, uHeight: { value: 0 } },
+  private patches = [false, true].map((lamps) => glsl({
+    uniforms: { ...this.shared },
     ...ADD,
-    vertexShader: 'in vec3 position; out vec2 vAt; void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `${lamps ? LAMPLIGHT : ARRIVING}
-      in vec2 vAt; out vec4 c; uniform vec4 uRect; uniform float uHeight;
+    side: THREE.DoubleSide,
+    vertexShader: `in vec3 position; in vec3 normal; in vec2 spot; uniform mat4 modelMatrix; uniform vec3 uDir; out vec3 vAt; flat out vec3 vNormal;
       void main() {
-        vec3 p = vec3(uRect.x + vAt.x * uRect.z, uHeight, uRect.y + vAt.y * uRect.w);
-        c = ${lamps ? 'vec4(0.0, 0.0, lamplight(p, vec3(0.0, 1.0, 0.0)), 0.0)' : 'arriving(p, vec3(0.0, 1.0, 0.0))'};
+        vAt = (modelMatrix * vec4(position, 1.0)).xyz;
+        vec3 n = normalize(mat3(modelMatrix) * normal);
+        vNormal = n;
+        gl_Position = vec4(spot, 0.0, 1.0);
+        ${lamps ? '' : TURNED_AWAY}
       }`,
+    fragmentShader: `${lamps ? LAMPLIGHT : ARRIVING}
+      in vec3 vAt; flat in vec3 vNormal; ${OUT}
+      void main() { ${lamps ? 'lamplight(vAt, vNormal' : 'arriving(vAt, vNormal, length(dFdx(vAt)) < 0.06'}, day, dusk); }`,
   }));
 
   /** `size`: side of the depth picture. */
@@ -275,9 +408,14 @@ export class LightMaker {
     const d = this.depth.depthTexture!;
     d.compareFunction = THREE.LessEqualCompare;
     d.magFilter = d.minFilter = THREE.LinearFilter;
-    this.shared.uDepth.value = d;
+    this.near = target(size / 4, size / 4, 2, false, true);
+    this.far = target(size / 4, size / 4, 2, false, true);
+    const s = this.shared;
+    s.uDepth.value = d;
+    [s.uNearDay.value, s.uNearDusk.value] = this.near.textures;
+    [s.uFarDay.value, s.uFarDusk.value] = this.far.textures;
     this.stage.matrixWorldAutoUpdate = false;
-    for (const o of [this.solid, this.quad, this.dots]) o.matrixAutoUpdate = o.frustumCulled = false;
+    for (const o of [this.solid, this.sheet, this.dots]) o.matrixAutoUpdate = o.frustumCulled = false;
   }
 
   get done() {
@@ -289,19 +427,37 @@ export class LightMaker {
     return this.plan.length ? this.at / this.plan.length : 1;
   }
 
+  /** Directions the chip gets done in a sixtieth of a second, 0 as long as nobody knows. */
+  get speed() {
+    const { looks: n, ms } = this.tally;
+    return ms > 60 ? (n / ms) * (1000 / 60) : 0;
+  }
+
   begin(job: LightJob, care: LightCare = FINE) {
+    this.drop();
     this.job = job;
-    this.plan = looks(care.skies, care.suns, care.backs);
+    this.tally = { looks: 0, ms: 0 };
+    this.plan = looks(care);
     this.at = 0;
+    this.shared.uBare.value = !!care.bare;
+    for (const m of this.seen) m.uniforms.uSurfaces.value = job.surfaces;
     const lamps = job.lamps.slice(0, LAMPS);
-    lamps.forEach((l, i) => this.shared.uLamps.value[i].set(...l));
+    lamps.forEach((l, i) => {
+      this.shared.uLamps.value[i].set(...l.at, l.day);
+      this.shared.uLampEnds.value[i].set(...(l.to ?? l.at), l.evening);
+      this.shared.uLampFaces.value[i].set(...(l.face ?? [0, 0, 0]));
+    });
     this.shared.uLampCount.value = lamps.length;
+    this.rounds = job.flats.map(({ light: l }) => [lightOfFlats(l.width / 2, l.height / 2), lightOfFlats(l.width / 2, l.height / 2)]);
     this.keepState(() => {
-      for (const t of [...job.bodies, ...job.grounds]) {
-        this.gl.setRenderTarget(t.light);
+      for (const t of [...job.bodies.map((b) => b.light), ...job.flats.map((f) => f.light), ...this.rounds.flat()]) {
+        this.gl.setRenderTarget(t);
         this.gl.clear(true, false, false);
       }
-      if (lamps.length) this.collect(1);
+      if (!lamps.length) return;
+      this.collect(1, job.flats.map((f) => f.light), true);
+      this.collect(1, this.rounds.map((r) => r[0]), false);
+      this.collect(1, this.rounds.map((r) => r[1]), false);
     });
   }
 
@@ -310,41 +466,43 @@ export class LightMaker {
     const { job } = this;
     if (!job || this.done) return true;
     this.keepState(() => {
-      for (let i = 0; i < n && !this.done; i++) {
-        const next = this.plan[this.at];
-        if (next.back && !this.plan[this.at - 1]?.back) this.blurGrounds(job);
-        this.look(next, job);
-        this.at++;
-      }
-      if (this.done) this.blurGrounds(job);
+      for (let i = 0; i < n && !this.done; i++) this.look(this.plan[this.at++], job);
     });
-    if (this.done) this.job = null;
+    if (this.done) this.drop(true);
     return this.done;
   }
 
-  /** Smaller copies of the floor's light, for what is thrown back and for people. */
-  private blurGrounds(job: LightJob) {
-    for (const g of job.grounds) {
-      const { texture } = g.light;
-      texture.generateMipmaps = true;
-      // three.js makes the copies when a target is left.
-      this.gl.setRenderTarget(g.light);
-      this.quad.material = this.nothing;
-      this.stage.children = [this.quad];
-      this.gl.render(this.stage, this.flat);
-      texture.generateMipmaps = false;
+  /**
+   * Once a frame: as many more directions as the chip gets done in that time,
+   * and none while it is still at the last ones. Given all of them at once a
+   * slow one would do nothing else for seconds, and the whole page would wait.
+   */
+  advance(): boolean {
+    const c = this.gl.getContext() as WebGL2RenderingContext;
+    const now = performance.now();
+    if (this.fence) {
+      if (c.clientWaitSync(this.fence, 0, 0) === c.TIMEOUT_EXPIRED) return false;
+      c.deleteSync(this.fence);
+      this.fence = null;
+      const ms = now - this.since;
+      // Longer than this and nobody has asked in the meantime.
+      if (ms < 250) {
+        this.tally.looks += this.share;
+        this.tally.ms += ms;
+      }
+      this.share = shareAfter(this.share, ms);
     }
+    if (this.step(this.share)) return true;
+    this.fence = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    c.flush();
+    this.since = now;
+    return false;
   }
+
   /** What a body needs before it is drawn or lit. */
-  private wear(b: Shade & Partial<Body>) {
-    const { uOpen, uFloor, uFloorAt, uFloorHeight } = this.shared;
-    for (let i = 0; i < WALLS; i++) uOpen.value[i] = b.open[i] ?? 1;
-    if (!b.floor) return;
-    uFloor.value = b.floor.light.texture;
-    uFloorAt.value.set(b.floor.x, b.floor.z, b.floor.width, b.floor.depth);
-    uFloorHeight.value = b.floor.y;
+  private wear(b: Pick<Shade, 'open'>) {
+    for (let i = 0; i < WALLS; i++) this.shared.uOpen.value[i] = b.open[i] ?? 1;
   }
-  private nothing = glsl({ ...ADD, uniforms: {}, vertexShader: 'void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }', fragmentShader: 'out vec4 c; void main() { c = vec4(0.0); }' });
 
   private look(d: Look, job: LightJob) {
     const { eye, shared, gl, solid } = this;
@@ -361,89 +519,144 @@ export class LightMaker {
     eye.updateMatrixWorld();
     eye.updateProjectionMatrix();
     shared.uDir.value.copy(d.dir);
-    shared.uWeight.value.set(d.sky, d.sun, d.back);
-    shared.uBias.value = Math.max(0.01, (2.2 * r) / this.depth.width);
+    // A cross in the plane of the picture, turned a little further each time.
+    shared.uAside.value.setFromMatrixColumn(eye.matrixWorld, 0);
+    shared.uAloft.value.setFromMatrixColumn(eye.matrixWorld, 1);
+    for (const v of [shared.uAside.value, shared.uAloft.value]) v.applyAxisAngle(d.dir, this.at * 0.67).multiplyScalar(SPREAD);
+    shared.uWeight.value = d.weight;
+    const lamp = d.kind === 'lamp';
+    shared.uLampLooks.value = lamp;
+    shared.uBias.value = Math.max(0.01, (1.6 * r) / this.depth.width);
     shared.uShade.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse);
 
-    gl.setRenderTarget(this.depth);
-    gl.clear(false, true, false);
-    solid.material = this.shade;
-    shared.uBelow.value = d.back ? 1 : 0;
-    this.stage.children = [solid];
-    for (const b of [...job.bodies, ...(job.shades ?? [])]) {
-      this.wear(b);
-      solid.geometry = b.geometry;
-      solid.matrixWorld.copy(b.matrix);
-      this.shade.uniformsNeedUpdate = true;
-      gl.render(this.stage, eye);
+    // `bare`: nothing stands in the way of any light but the big lamp's.
+    if (lamp || !shared.uBare.value) {
+      gl.setRenderTarget(this.depth);
+      gl.clear(false, true, false);
+      solid.material = this.shade;
+      this.stage.children = [solid];
+      const block = (b: Shade, boards: boolean) => {
+        this.wear(b);
+        shared.uBoards.value = boards ? 0 : 1;
+        solid.geometry = b.geometry;
+        solid.matrixWorld.copy(b.matrix);
+        this.shade.uniformsNeedUpdate = true;
+        gl.render(this.stage, eye);
+      };
+      for (const b of job.bodies) block(b, lamp);
+      for (const b of job.shades ?? []) block(b, true);
+      // Walls hold the big lamp off; for all other light they are what one sees.
+      if (lamp) for (const f of job.flats) block(f, true);
     }
-    this.collect(0, !!d.back);
+    if (!lamp) this.view(d, job);
+
+    const to = d.kind === 'first' ? this.rounds.map((q) => q[1]) : d.kind === 'second' ? this.rounds.map((q) => q[0]) : job.flats.map((f) => f.light);
+    this.collect(0, to, lamp || d.kind === 'all');
   }
 
-  private collect(kind: 0 | 1, bodiesOnly = false) {
-    const { job, gl, dots, quad, stage } = this;
+  /** Draws floors and walls as they shine towards everything on the near side of them. */
+  private view(d: Look, job: LightJob) {
+    const { gl, sheet, shared } = this;
+    const void1 = d.dir.y > 0 ? mood.uSkyDay.value : mood.uTableDay.value;
+    const void2 = d.dir.y > 0 ? mood.uSkyDusk.value : mood.uTableDusk.value;
+    shared.uVoidDay.value.set(void1.r, void1.g, void1.b);
+    shared.uVoidDusk.value.set(void2.r, void2.g, void2.b);
+    this.stage.children = [sheet];
+    [this.near, this.far].forEach((to, k) => {
+      const m = this.seen[k];
+      gl.state.buffers.depth.setClear(k ? 0 : 1);
+      gl.setRenderTarget(to);
+      gl.clear(true, true, false);
+      sheet.material = m;
+      job.flats.forEach((f, i) => {
+        this.wear(f);
+        sheet.geometry = f.geometry;
+        sheet.matrixWorld.copy(f.matrix);
+        // Light so far: nothing but lamps, then once to and fro, then twice.
+        const around = this.rounds[i][d.kind === 'second' ? 1 : 0].textures;
+        m.uniforms.uAround.value = around[0];
+        m.uniforms.uAroundDusk.value = around[1];
+        m.uniforms.uDirect.value = f.light.textures[0];
+        m.uniformsNeedUpdate = true;
+        gl.render(this.stage, this.eye);
+      });
+    });
+    gl.state.buffers.depth.setClear(1);
+  }
+
+  private collect(kind: 0 | 1, flats: LightPicture[], bodies: boolean) {
+    const { job, gl, dots, sheet, stage } = this;
     if (!job) return;
     const corner = this.corners[kind];
-    for (const b of job.bodies) {
-      if (bodiesOnly && !b.floor) continue;
-      this.wear(b);
-      dots.geometry = dotsOf(b.geometry);
-      dots.material = corner;
-      dots.matrixWorld.copy(b.matrix);
-      corner.uniforms.uRows.value = b.light.height;
-      corner.uniformsNeedUpdate = true;
-      gl.setRenderTarget(b.light);
-      stage.children = [dots];
-      gl.render(stage, this.flat);
+    if (bodies) {
+      for (const b of job.bodies) {
+        this.wear(b);
+        dots.geometry = dotsOf(b.geometry);
+        dots.material = corner;
+        dots.matrixWorld.copy(b.matrix);
+        corner.uniforms.uRows.value = b.light.height;
+        corner.uniformsNeedUpdate = true;
+        gl.setRenderTarget(b.light);
+        stage.children = [dots];
+        gl.render(stage, this.flat);
+      }
     }
-    if (bodiesOnly) return;
-    const spot = this.spots[kind];
-    for (const g of job.grounds) {
-      quad.material = spot;
-      (spot.uniforms.uRect.value as THREE.Vector4).set(g.x, g.z, g.width, g.depth);
-      spot.uniforms.uHeight.value = g.y;
-      spot.uniformsNeedUpdate = true;
-      gl.setRenderTarget(g.light);
-      stage.children = [quad];
+    const patch = this.patches[kind];
+    job.flats.forEach((f, i) => {
+      sheet.geometry = f.spots;
+      sheet.material = patch;
+      sheet.matrixWorld.copy(f.matrix);
+      patch.uniformsNeedUpdate = true;
+      gl.setRenderTarget(flats[i]);
+      stage.children = [sheet];
       gl.render(stage, this.flat);
-    }
+    });
   }
 
   /** Forgets the job at hand. */
-  drop() {
+  drop(done = false) {
+    for (const t of this.rounds.flat()) t.dispose();
+    this.rounds = [];
     this.job = null;
+    if (done) return;
     this.plan = [];
     this.at = 0;
   }
 
   /**
    * Fetches the light of some corners without making anybody wait: ask the
-   * returned function once a frame until it has them.
+   * returned function once a frame until it has them, or `now`, which waits.
+   * Four numbers for each corner by day, then as many for the evening.
    */
-  read(light: THREE.WebGLRenderTarget, from: number, count: number): () => Float32Array | null {
+  read(light: LightPicture, from: number, count: number): (now?: boolean) => [Float32Array, Float32Array] | null {
     const c = this.gl.getContext() as WebGL2RenderingContext;
     const row = Math.floor(from / LIGHT_ROW);
     const rows = Math.floor((from + count - 1) / LIGHT_ROW) - row + 1;
-    const all = new Float32Array(LIGHT_ROW * rows * 4);
+    const size = LIGHT_ROW * rows * 4;
+    const all = new Float32Array(size * 2);
     const buffer = c.createBuffer();
     this.keepState(() => {
       this.gl.setRenderTarget(light);
       c.bindBuffer(c.PIXEL_PACK_BUFFER, buffer);
       c.bufferData(c.PIXEL_PACK_BUFFER, all.byteLength, c.STREAM_READ);
-      c.readPixels(0, row, LIGHT_ROW, rows, c.RGBA, c.FLOAT, 0);
+      for (const k of [0, 1]) {
+        c.readBuffer(c.COLOR_ATTACHMENT0 + k);
+        c.readPixels(0, row, LIGHT_ROW, rows, c.RGBA, c.FLOAT, k * size * 4);
+      }
+      c.readBuffer(c.COLOR_ATTACHMENT0);
       c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
     });
     const sync = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0);
     c.flush();
-    return () => {
-      if (sync && c.clientWaitSync(sync, 0, 0) === c.TIMEOUT_EXPIRED) return null;
+    return (now = false) => {
+      if (!now && sync && c.clientWaitSync(sync, 0, 0) === c.TIMEOUT_EXPIRED) return null;
       if (sync) c.deleteSync(sync);
       c.bindBuffer(c.PIXEL_PACK_BUFFER, buffer);
       c.getBufferSubData(c.PIXEL_PACK_BUFFER, 0, all);
       c.bindBuffer(c.PIXEL_PACK_BUFFER, null);
       c.deleteBuffer(buffer);
       const first = (from - row * LIGHT_ROW) * 4;
-      return all.subarray(first, first + count * 4);
+      return [all.subarray(first, first + count * 4), all.subarray(size + first, size + first + count * 4)];
     };
   }
 
@@ -462,11 +675,12 @@ export class LightMaker {
   }
 
   dispose() {
-    this.job = null;
+    this.drop();
+    if (this.fence) (this.gl.getContext() as WebGL2RenderingContext).deleteSync(this.fence);
+    this.fence = null;
     this.depth.depthTexture?.dispose();
-    this.depth.dispose();
-    for (const m of [this.shade, this.nothing, ...this.corners, ...this.spots]) m.dispose();
-    this.quad.geometry.dispose();
+    for (const t of [this.depth, this.near, this.far]) t.dispose();
+    for (const m of [this.shade, ...this.seen, ...this.corners, ...this.patches]) m.dispose();
   }
 }
 
@@ -476,7 +690,7 @@ function dotsOf(g: THREE.BufferGeometry): THREE.BufferGeometry {
   let d = dotted.get(g);
   if (!d) {
     d = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal', 'aux']) d.setAttribute(name, g.getAttribute(name));
+    for (const name of ['position', 'normal']) d.setAttribute(name, g.getAttribute(name));
     dotted.set(g, d);
     g.addEventListener('dispose', () => dotted.get(g)?.dispose());
   }

@@ -4,7 +4,10 @@ import { Layers, Loader2, Map as MapIcon, X } from 'lucide-react';
 import { useFloorPlan } from '../floorPlanApi';
 import { useElementSize } from '../useElementSize';
 import { useFloorPlanSocket } from '../useFloorPlanSocket';
+import { useLabelWords } from '../useLabelWords';
 import { useLiveView } from '../useLiveView';
+import { useVenueAlerts } from '../useVenueAlerts';
+import { firstAlertByTable } from '../venueAlerts';
 import { withShell } from '../shell';
 import Venue3D from '../venue3d/Venue3D';
 import { FloorPlanTable, TableStatus } from '../../../types';
@@ -32,8 +35,8 @@ interface Props {
 
 /**
  * Read-only, real-time floor map, in 2D or 3D. Renders the designed plan (zones
- * + elements + tables) with live status colors + active-order badges, kept
- * fresh over sockets. Tapping a table calls onTableClick. Used by the Tables
+ * + elements + tables) with live status colors, active-order badges and what
+ * the tables are calling for, kept fresh over sockets. Tapping a table calls onTableClick. Used by the Tables
  * page and the POS floor; the dashboard has its own, bigger `VenueStage`.
  */
 export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
@@ -44,6 +47,9 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   const [whole, setWhole] = useState(false);
   const { ref, size } = useElementSize();
+  const words = useLabelWords();
+  const calls = useVenueAlerts();
+  const alerts = useMemo(() => firstAlertByTable(calls), [calls]);
   const { view, change, no3d, dismiss, insist, leave3d } = useLiveView('floorPlan.liveView', '2d');
   const zones = useMemo(() => (plan?.zones ?? []).map(withShell), [plan?.zones]);
 
@@ -71,13 +77,14 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
   const activeZone = zones.find((z) => z.id === activeZoneId) ?? zones[0];
   const is3d = view === '3d';
   const showWhole = is3d && whole && zones.length > 1;
-  const plan2d = <LivePlan2D zone={activeZone} insets={FREE} onTableClick={onTableClick} />;
+  const plan2d = <LivePlan2D zone={activeZone} alerts={alerts} insets={FREE} onTableClick={onTableClick} />;
 
   return (
     <div className="flex flex-col h-full">
       <ZoneTabs
         zones={zones}
         activeZoneId={showWhole ? null : activeZone.id}
+        alerts={alerts}
         editable={false}
         onSelect={(id) => {
           setActiveZoneId(id);
@@ -92,8 +99,10 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
             alive
             zones={zones}
             focusZoneId={showWhole ? null : activeZone.id}
+            alerts={alerts}
             inset={{ top: size.width < NARROW ? 88 : 0 }}
             onTableClick={onTableClick}
+            {...words}
             fallback={plan2d}
             insist={insist}
             onUnavailable={leave3d}

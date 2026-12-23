@@ -11,33 +11,45 @@ import * as THREE from 'three';
 
 export type Vec3 = [x: number, y: number, z: number];
 
-/** Layers of the surface picture, in the order `tools/venue-assets` paints them. */
+/** Layers of the surface picture, in the order `tools/venue-assets` paints them. `plain` is a corner of the last one. */
 export const SURFACE = {
   plaster: 0, brick: 1, oak: 2, wood: 3, boards: 4, tiles: 5, concrete: 6, paving: 7,
-  grass: 8, weave: 9, wicker: 10, glazed: 11, asphalt: 12, painted: 13,
+  grass: 8, weave: 9, wicker: 10, glazed: 11, painted: 12, art: 13, plain: 13,
 } as const;
 export type Surface = keyof typeof SURFACE;
 
 /** How many metres one square of the surface covers. */
 const COVERS: Record<Surface, number> = {
-  plaster: 2.4, brick: 1.7, oak: 1.5, wood: 1.1, boards: 1.5, tiles: 1.6, concrete: 3, paving: 2.4,
-  grass: 1.8, weave: 0.7, wicker: 0.42, glazed: 1.2, asphalt: 1.6, painted: 1.7,
+  plaster: 2.4, brick: 1.62, oak: 1.56, wood: 1.2, boards: 1.2, tiles: 1.6, concrete: 3, paving: 1.6,
+  grass: 1.8, weave: 0.5, wicker: 0.346, glazed: 1.2, painted: 1.62, art: 1, plain: 1,
 };
+
+export const coversOf = (surface: Surface = 'plaster') => COVERS[surface];
+
+/** Middle of the plain corner. A shape whose corners all look at one spot costs a pixel next to nothing. */
+const PLAIN = [448 / 512, 418 / 512];
+
+/** Small pictures on the surface `art`: left, top, right and bottom as parts of the square. */
+export const ART = {
+  screen: [0, 0, 304, 178], slate: [308, 0, 440, 196], phone: [444, 0, 508, 137], card: [444, 141, 508, 231],
+  print0: [0, 182, 124, 364], print1: [128, 182, 252, 364], print2: [256, 200, 380, 382], reserved: [384, 235, 508, 325],
+} as const;
 
 export interface Paint {
   /** `#rrggbb`. */
   tint: string;
+  /** Shapes are plain without it, floors and walls plastered. */
   surface?: Surface;
   /** 0 matt … 1 polished. */
   gloss?: number;
   /** Shines by itself, like a lamp shade; in the evening all of these are on. */
   glow?: number;
   /** What the glow is, when it is not a lamp. */
-  behind?: 'sky' | 'room';
+  behind?: keyof typeof BEHIND;
 }
 
-/** Windows seen from inside show the sky, seen from outside a lit room in the evening. */
-const BEHIND = { lamp: 0, sky: 64, room: 128 };
+/** Windows seen from inside show the sky, seen from outside a lit room in the evening. A screen shines in its own colours. */
+export const BEHIND = { lamp: 0, sky: 64, room: 128, screen: 192 };
 
 /** For `MeshBuilder.sway`: floors and what is below them do not keep the light of the floor off. */
 export const UNDER = -1;
@@ -54,6 +66,9 @@ export function rootTint(hex: string): [number, number, number] {
   }
   return t;
 }
+
+/** The two directions a face of a box spans, by the axis it looks along. */
+const SPAN = [[2, 1], [0, 2], [0, 1]];
 
 const helper = new THREE.Object3D();
 const local = new THREE.Matrix4();
@@ -94,8 +109,9 @@ export class MeshBuilder {
   sway = 0;
 
   private rgb: [number, number, number] = [255, 255, 255];
-  private layer = 0;
+  private layer: number = SURFACE.plain;
   private per = 1;
+  private plain = true;
   private gloss = 0;
   private glow = 0;
   private m = new THREE.Matrix4().elements;
@@ -104,9 +120,10 @@ export class MeshBuilder {
   private sy = 1;
   private sz = 1;
 
-  paint({ tint, surface = 'plaster', gloss = 0, glow = 0, behind }: Paint): this {
+  paint({ tint, surface = 'plain', gloss = 0, glow = 0, behind }: Paint): this {
     this.rgb = rootTint(tint);
     this.layer = SURFACE[surface];
+    this.plain = surface === 'plain';
     this.per = 1 / COVERS[surface];
     this.gloss = Math.round(gloss * 255);
     this.glow = BEHIND[behind ?? 'lamp'] + Math.round(glow * 63);
@@ -171,8 +188,8 @@ export class MeshBuilder {
     this.aux[i * 4 + 1] = this.wall;
     this.aux[i * 4 + 2] = this.glow;
     this.aux[i * 4 + 3] = this.sway === UNDER ? 255 : Math.round(this.sway * 250);
-    this.uv[i * 2] = u * this.per;
-    this.uv[i * 2 + 1] = v * this.per;
+    this.uv[i * 2] = this.plain ? PLAIN[0] : u * this.per;
+    this.uv[i * 2 + 1] = this.plain ? PLAIN[1] : v * this.per;
     return i;
   }
 
@@ -201,19 +218,20 @@ export class MeshBuilder {
     const size = [w, h, d];
     const r = Math.min(bevel, w / 2.02, h / 2.02, d / 2.02);
     const grain = this.layer === SURFACE.wood || this.layer === SURFACE.boards;
-    const ids: number[][] = [];
+    /** Steps along x, y and z. */
+    const steps = size.map((l) => (cell ? Math.max(1, Math.round((l - 2 * r) / cell)) : 1));
+    const starts: number[] = [];
     // Faces in the order +x, -x, +y, -y, +z, -z; u and v span the face.
     for (let f = 0; f < 6; f++) {
       const axis = f >> 1;
       const sign = f % 2 ? -1 : 1;
-      const [ua, va] = [[2, 1], [0, 2], [0, 1]][axis];
-      const [uw, vw] = [size[ua], size[va]];
-      const nu = cell ? Math.max(1, Math.round((uw - 2 * r) / cell)) : 1;
-      const nv = cell ? Math.max(1, Math.round((vw - 2 * r) / cell)) : 1;
+      const [ua, va] = SPAN[axis];
+      const [uw, vw, nu, nv] = [size[ua], size[va], steps[ua], steps[va]];
       const n = [0, 0, 0];
       n[axis] = sign;
-      this.room((nu + 1) * (nv + 1), nu * nv * 6 + 200);
+      this.room((nu + 1) * (nv + 1), nu * nv * 6);
       const start = this.corners;
+      starts.push(start);
       const turned = grain && vw > uw;
       const at = [0, 0, 0];
       at[axis] = (sign * size[axis]) / 2;
@@ -238,54 +256,88 @@ export class MeshBuilder {
           else this.quad(a, e, c, b);
         }
       }
-      const at2 = (i: number, j: number) => start + (j ? nv * (nu + 1) : 0) + (i ? nu : 0);
-      ids.push([at2(0, 0), at2(1, 0), at2(0, 1), at2(1, 1), nu, nv, start]);
     }
     if (r <= 0) return this;
-    this.room(0, 12 * 6 * 64);
-    // The corner of a face that lies at the given signs of x, y, z.
-    const pick = (f: number, s: number[]) => {
-      const [ua, va] = [[2, 1], [0, 2], [0, 1]][f >> 1];
-      return ids[f][(s[ua] > 0 ? 1 : 0) + (s[va] > 0 ? 2 : 0)];
-    };
-    const lay = (list: number[], turned: boolean) => {
-      if (turned) list.reverse();
-      for (let i = 2; i < list.length; i++) this.tri(list[0], list[i - 1], list[i]);
+    this.room(0, (steps[0] + steps[1] + steps[2]) * 24 + 24);
+    // The corner of a face at the given steps along x, y and z.
+    const pick = (f: number, k: number[]) => {
+      const [ua, va] = SPAN[f >> 1];
+      return starts[f] + k[va] * (steps[ua] + 1) + k[ua];
     };
     for (let a = 0; a < 3; a++) {
       const [b, c] = [(a + 1) % 3, (a + 2) % 3];
-      for (const sb of [-1, 1]) {
-        for (const sc of [-1, 1]) {
-          const s0 = [0, 0, 0];
-          s0[b] = sb;
-          s0[c] = sc;
-          const lo = [...s0];
-          const hi = [...s0];
-          lo[a] = -1;
-          hi[a] = 1;
-          const fb = b * 2 + (sb > 0 ? 0 : 1);
-          const fc = c * 2 + (sc > 0 ? 0 : 1);
-          lay([pick(fb, lo), pick(fb, hi), pick(fc, hi), pick(fc, lo)], sb * sc > 0);
+      for (const sb of [0, 1]) {
+        for (const sc of [0, 1]) {
+          const fb = b * 2 + 1 - sb;
+          const fc = c * 2 + 1 - sc;
+          const k = [0, 0, 0];
+          k[b] = sb * steps[b];
+          k[c] = sc * steps[c];
+          // The faces on both sides have their corners at the same places: no gap may open between them.
+          for (let i = 0; i < steps[a]; i++) {
+            const next = [...k];
+            k[a] = i;
+            next[a] = i + 1;
+            if (sb === sc) this.quad(pick(fc, k), pick(fc, next), pick(fb, next), pick(fb, k));
+            else this.quad(pick(fb, k), pick(fb, next), pick(fc, next), pick(fc, k));
+          }
         }
       }
     }
-    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) {
-      const s = [x, y, z];
-      lay([pick(x > 0 ? 0 : 1, s), pick(y > 0 ? 2 : 3, s), pick(z > 0 ? 4 : 5, s)], x * y * z < 0);
+    for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
+      const k = [x * steps[0], y * steps[1], z * steps[2]];
+      const [p0, p1, p2] = [pick(1 - x, k), pick(3 - y, k), pick(5 - z, k)];
+      if ((x + y + z) % 2) this.tri(p0, p1, p2);
+      else this.tri(p2, p1, p0);
     }
     return this;
   }
 
   /**
-   * A turned shape: `profile` runs from the bottom to the top as radius and
+   * What one sees of a board that something else covers: its four sides, their
+   * chamfer, and a narrow lip that goes in underneath. Its top is at y = 0, or
+   * a little lower on sides that are `sunk` (left, right, back, front).
+   */
+  kerb(w: number, h: number, d: number, bevel: number, cell: number, sunk: boolean[] = [], p: Placing = {}): this {
+    this.place(p);
+    const sides: [nx: number, nz: number, across: number, length: number, side: number][] = [[1, 0, w, d, 1], [0, 1, d, w, 3], [-1, 0, w, d, 0], [0, -1, d, w, 2]];
+    // Once around: a place on the outline and which way it faces there.
+    const path = sides.flatMap(([nx, nz, across, length, side]) => {
+      const n = Math.max(1, Math.round((length - 2 * bevel) / cell));
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const along = (i / n - 0.5) * (length - 2 * bevel);
+        return { x: (nx * across) / 2 - nz * along, z: (nz * across) / 2 + nx * along, nx, nz, top: sunk[side] ? -0.004 : 0, last: i === n };
+      });
+    });
+    const profile = [[0, -h, 1, 0], [0, -bevel, 1, 0], [bevel, 0, 0, 1], [bevel + 0.02, -0.004, 0, 1]];
+    const row = profile.length;
+    this.room(path.length * row, path.length * row * 6);
+    const start = this.corners;
+    for (const { x, z, nx, nz, top } of path) {
+      for (const [inset, y, out, up] of profile) this.corner(x - nx * inset, y + up * top, z - nz * inset, nx * out, up, nz * out, x * nz + z * nx, y);
+    }
+    path.forEach(({ last }, i) => {
+      const next = ((i + 1) % path.length) * row - i * row;
+      for (let j = 0; j < row - (last ? 2 : 1); j++) {
+        const a = start + i * row + j;
+        this.quad(a, a + 1, a + next + 1, a + next);
+      }
+    });
+    return this;
+  }
+
+  /**
+   * A turned shape: `outline` runs from the bottom to the top as radius and
    * height. Edges sharper than 50° stay edges, the rest is smooth.
    */
-  lathe(profile: [r: number, y: number][], n = 16, p: Placing = {}, from = 0, sweep = Math.PI * 2): this {
+  lathe(outline: [r: number, y: number][], n = 16, p: Placing = {}, from = 0, sweep = Math.PI * 2): this {
     this.place(p);
+    // A rim without a chamfer names the same point twice: between those two there is no side that could face anywhere.
+    const profile = outline.filter(([r, y], i) => !i || Math.hypot(r - outline[i - 1][0], y - outline[i - 1][1]) > 1e-6);
     const rings: { r: number; y: number; nr: number; ny: number; v: number }[] = [];
     const normals = profile.slice(1).map(([r, y], i) => {
       const [r0, y0] = profile[i];
-      const l = Math.hypot(r - r0, y - y0) || 1;
+      const l = Math.hypot(r - r0, y - y0);
       return [(y - y0) / l, (r0 - r) / l];
     });
     let v = 0;
@@ -444,15 +496,19 @@ export class MeshBuilder {
     return this;
   }
 
-  /** A grid of points given by a function of 0..1, 0..1: leaves, cushions, drapes. */
-  sheet(nu: number, nv: number, at: (u: number, v: number) => Vec3, p: Placing = {}, both = false): this {
+  /**
+   * A grid of points given by a function of 0..1, 0..1: leaves, cushions, drapes.
+   * `both`: seen from behind as well; a thin leaf looks the same from there.
+   * `dye` gives each corner a colour of its own, linear.
+   */
+  sheet(nu: number, nv: number, at: (u: number, v: number) => Vec3, p: Placing = {}, both: boolean | 'leaf' = false, dye?: (u: number, v: number) => Vec3): this {
     this.place(p);
     this.room((nu + 1) * (nv + 1) * 2, nu * nv * 12);
     const e = 1e-3;
     const a = new THREE.Vector3();
     const b = new THREE.Vector3();
     const c = new THREE.Vector3();
-    for (const side of both ? [1, -1] : [1]) {
+    for (const side of both === true ? [1, -1] : [1]) {
       const start = this.corners;
       for (let j = 0; j <= nv; j++) {
         for (let i = 0; i <= nu; i++) {
@@ -460,21 +516,24 @@ export class MeshBuilder {
           const v = j / nv;
           const q = at(u, v);
           // Where the sheet runs into a point, a spot next to it tells which way it faces.
-          for (const [du, dv] of [[0, 0], [0, v < 0.5 ? 0.02 : -0.02], [u < 0.5 ? 0.02 : -0.02, 0]]) {
+          const [iu, iv] = [u < 0.5 ? 0.02 : -0.02, v < 0.5 ? 0.02 : -0.02];
+          for (const [du, dv] of [[0, 0], [0, iv], [iu, 0], [3 * iu, 3 * iv]]) {
             const [s, t] = [u + du, v + dv];
             a.set(...at(Math.min(1, s + e), t)).sub(c.set(...at(Math.max(0, s - e), t)));
             b.set(...at(s, Math.min(1, t + e))).sub(c.set(...at(s, Math.max(0, t - e))));
-            if (a.cross(b).lengthSq() > 1e-16) break;
+            const size = a.length() * b.length();
+            if (a.cross(b).length() > size * 1e-3 && size > 0) break;
           }
           a.normalize().multiplyScalar(side);
-          this.corner(q[0], q[1], q[2], a.x, a.y, a.z, u, v);
+          const o = this.corner(q[0], q[1], q[2], a.x, a.y, a.z, u, v) * 4;
+          if (dye) dye(u, v).forEach((x, n) => (this.tint[o + n] = Math.round(Math.sqrt(Math.min(1, x)) * 255)));
         }
       }
       for (let j = 0; j < nv; j++) {
         for (let i = 0; i < nu; i++) {
           const k = start + j * (nu + 1) + i;
           if (side > 0) this.quad(k, k + 1, k + nu + 2, k + nu + 1);
-          else this.quad(k, k + nu + 1, k + nu + 2, k + 1);
+          if (side < 0 || both === 'leaf') this.quad(k, k + nu + 1, k + nu + 2, k + 1);
         }
       }
     }
@@ -549,6 +608,76 @@ export class MeshBuilder {
     return this;
   }
 
+  /**
+   * A moulding along x: `profile` gives the points of its outline in y and z
+   * with their normals, over the top from +z to -z; `xs` where it has corners.
+   */
+  run(profile: [y: number, z: number, ny: number, nz: number][], xs: number[], p: Placing = {}): this {
+    this.place(p);
+    this.room(profile.length * xs.length, profile.length * xs.length * 6);
+    const start = this.corners;
+    let run = 0;
+    profile.forEach(([y, z, ny, nz], i) => {
+      if (i) run += Math.hypot(y - profile[i - 1][0], z - profile[i - 1][1]);
+      for (const x of xs) this.corner(x, y, z, 0, ny, nz, x, run);
+    });
+    for (let j = 0; j + 1 < profile.length; j++) {
+      // The same place twice is a sharp edge.
+      if (Math.hypot(profile[j + 1][0] - profile[j][0], profile[j + 1][1] - profile[j][1]) < 1e-6) continue;
+      for (let i = 0; i + 1 < xs.length; i++) {
+        const a = start + j * xs.length + i;
+        this.quad(a, a + 1, a + xs.length + 1, a + xs.length);
+      }
+    }
+    return this;
+  }
+
+  /**
+   * The cut of a wall that stands on the x axis, `half` thick to both sides:
+   * up one end, along the top and down the other, with soft edges all the way.
+   */
+  rim(x0: number, x1: number, foot: [number, number], top: number, half: number, r: number, cell: number): this {
+    this.place({});
+    // Points of the outline, and which way it faces there.
+    const line = (a: number, b: number) => {
+      const n = Math.max(1, Math.round(Math.abs(b - a) / cell));
+      return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+    };
+    const k = Math.SQRT1_2;
+    const path: [x: number, y: number, nx: number, ny: number][] = [
+      ...line(foot[0], top - r).map((y): [number, number, number, number] => [x0, y, -1, 0]),
+      [x0 + r - k * r, top - r + k * r, -k, k],
+      ...line(x0 + r, x1 - r).map((x): [number, number, number, number] => [x, top, 0, 1]),
+      [x1 - r + k * r, top - r + k * r, k, k],
+      ...line(top - r, foot[1]).map((y): [number, number, number, number] => [x1, y, 1, 0]),
+    ];
+    // Its first and last lines lie behind the faces of the wall, so that nothing shines through where the two meet.
+    const ring: [s: number, c: number, z: number][] = [[-1, 1, half - 0.002], [0, 1, half], [k, k, half - r + k * r], [1, 0, half - r], [1, 0, r - half], [k, -k, r - half - k * r], [0, -1, -half], [-1, -1, 0.002 - half]];
+    this.room(path.length * ring.length, path.length * ring.length * 6);
+    const start = this.corners;
+    for (const [x, y, nx, ny] of path) {
+      for (const [s, c, z] of ring) {
+        const [px, py] = [x - nx * r * (1 - s), y - ny * r * (1 - s)];
+        if (s >= 0) this.corner(px, py, z, nx * s, ny * s, c, x, z);
+        else this.corner(Math.min(x1 - 2 * r, Math.max(x0 + 2 * r, px)), Math.min(top - 2 * r, py), z, 0, 0, c, x, z);
+      }
+    }
+    for (let i = 0; i + 1 < path.length; i++) {
+      for (let j = 0; j + 1 < ring.length; j++) {
+        const a = start + i * ring.length + j;
+        this.quad(a, a + ring.length, a + ring.length + 1, a + 1);
+      }
+    }
+    return this;
+  }
+
+  /** One of the small pictures of `ART`, upright, facing +z. */
+  art(name: keyof typeof ART, w: number, h: number, p: Placing = {}, glow = 0): this {
+    const [x0, y0, x1, y1] = ART[name].map((v) => v / 512);
+    this.paint({ tint: '#ffffff', surface: 'art', gloss: glow ? 0.4 : 0, glow, behind: 'screen' });
+    return this.face([[-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0]], [0, 0, 1], [[x0, y1], [x1, y1], [x1, y0], [x0, y0]], p);
+  }
+
   /** Any four corners, given in order around it; seen from the side of `n`. */
   face(points: Vec3[], n: Vec3, uv: [number, number][], p: Placing = {}): this {
     this.place(p);
@@ -604,7 +733,11 @@ export class MeshBuilder {
       this.aux[(from + i) * 4 + 2] = s.aux[i * 4 + 2];
       this.aux[(from + i) * 4 + 3] = s.aux[i * 4 + 3];
     }
-    for (let i = 0; i < s.index.length; i++) this.index[this.used + i] = s.index[i] + from;
+    for (let i = 0; i < s.index.length; i += 3) {
+      this.index[this.used + i] = s.index[i] + from;
+      this.index[this.used + i + 1] = s.index[i + (this.flip ? 2 : 1)] + from;
+      this.index[this.used + i + 2] = s.index[i + (this.flip ? 1 : 2)] + from;
+    }
     this.used += s.index.length;
     this.corners += n;
     return this;
@@ -618,6 +751,18 @@ export class MeshBuilder {
     return geometryOf(this.take());
   }
 }
+
+const cache = new Map<string, Prefab>();
+/** Shapes that look the same everywhere are made once. */
+export function once(key: string, make: () => Prefab): Prefab {
+  let s = cache.get(key);
+  if (!s) cache.set(key, (s = make()));
+  return s;
+}
+
+/** A soft line through a few places. */
+export const curve = (places: Vec3[], steps: number, closed = false): Vec3[] =>
+  new THREE.CatmullRomCurve3(places.map((q) => new THREE.Vector3(...q)), closed).getPoints(steps).map((q) => q.toArray() as Vec3);
 
 /** A point of an outline, which way the outline faces there, and the radius of an outer corner. */
 export type OutlinePoint = [x: number, y: number, nx: number, ny: number, bend: number];
@@ -658,9 +803,10 @@ export interface Part {
 
 /**
  * Puts finished parts into one shape. `spots` are corners that belong to no
- * triangle: nobody sees them, but light is worked out for them as well.
+ * triangle: nobody sees them, but light is worked out for them as well, as it
+ * falls on something `facing` that way.
  */
-export function join(parts: Part[], spots: Vec3[] = []): Prefab {
+export function join(parts: Part[], spots: Vec3[] = [], facing: Vec3[] = []): Prefab {
   const corners = parts.reduce((n, p) => n + p.shape.position.length / 3, 0);
   const n = corners + spots.length;
   const out: Prefab = {
@@ -691,9 +837,34 @@ export function join(parts: Part[], spots: Vec3[] = []): Prefab {
   }
   spots.forEach((q, i) => {
     out.position.set(q, (corners + i) * 3);
-    out.normal[(corners + i) * 4 + 1] = 127;
+    out.normal.set((facing[i] ?? [0, 1, 0]).map((v) => v * 127), (corners + i) * 4);
   });
   return out;
+}
+
+/** Triangles that stay together when a shape is put in order. */
+const RUN = 96;
+
+/**
+ * Puts what is nearest to somebody looking from `from` first, so that few
+ * points are painted twice. The corners keep their numbers: the light is
+ * noted down by them.
+ */
+export function nearFirst({ position: p, index }: Pick<Prefab, 'position' | 'index'>, [dx, dy, dz]: Vec3) {
+  const old = index.slice();
+  const runs: { from: number; to: number; near: number }[] = [];
+  for (let from = 0; from < old.length; from += RUN * 3) {
+    const to = Math.min(old.length, from + RUN * 3);
+    let near = 0;
+    for (let i = from; i < to; i++) near += p[old[i] * 3] * dx + p[old[i] * 3 + 1] * dy + p[old[i] * 3 + 2] * dz;
+    runs.push({ from, to, near: near / (to - from) });
+  }
+  runs.sort((a, b) => b.near - a.near);
+  let at = 0;
+  for (const { from, to } of runs) {
+    index.set(old.subarray(from, to), at);
+    at += to - from;
+  }
 }
 
 export function geometryOf(s: Prefab): THREE.BufferGeometry {
