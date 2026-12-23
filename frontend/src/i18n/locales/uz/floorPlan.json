@@ -147,6 +147,11 @@
     "customColor": "Boshqa rang tanlash",
     "no3d": "Bu qurilma 3D ko'rsata olmaydi. 2D reja ishlashda davom etadi.",
     "wholeBuilding": "Butun bino",
+    "calls": {
+      "order": "Tasdiq",
+      "bill": "Hisob",
+      "waiter": "Ofitsiant"
+    },
     "summary": "{{tables}} ta stol, {{seats}} o'rin",
     "usesExisting": "Avval joylashtirilmagan {{count}} ta stol ishlatiladi, yetmasa yangisi qo'shiladi.",
     "editableLater": "Keyin hammasini ko'chirish, o'chirish va qo'shish mumkin.",
@@ -166,6 +171,7 @@
     "waiting": "Kutayotgan stollar",
     "table": "Stol {{number}}",
     "minutes": "{{n}} daq",
+    "left": "Qoldiq",
     "calls": {
       "order": "tasdiq kutmoqda",
       "bill": "hisob so'ramoqda",

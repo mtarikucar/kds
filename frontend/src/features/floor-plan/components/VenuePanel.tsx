@@ -130,6 +130,7 @@ function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } 
       alerts={byTable}
       waiting={inTheAir}
       onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
+      onLeaveTable={() => setSelectedId(null)}
       dock={dock}
       tools={canEdit && (
         <div className={`flex overflow-hidden rounded-2xl ${GLASS}`}>
@@ -162,8 +163,8 @@ function LiveVenue({ plan, canEdit, dock, numbers, steps }: { plan: FloorPlan } 
           </div>
           {alerts.length > 0 && (
             <ul
-              // On a phone one row that runs to the edge of the screen, under the buttons on the right as well.
-              className="flex gap-1.5 max-sm:w-[calc(100vw-0.75rem)] max-sm:overflow-x-auto max-sm:pr-3 [scrollbar-width:none] sm:max-w-full sm:flex-col sm:items-start"
+              // On a phone one row from edge to edge of the screen, under the buttons on the right as well; what scrolls cuts off shadows, so it leaves room for them.
+              className="flex gap-1.5 max-sm:-ml-3 max-sm:-mb-5 max-sm:w-screen max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-5 [scrollbar-width:none] sm:max-w-full sm:flex-col sm:items-start"
               aria-label={t('floorPlan:panel.waiting')}
             >
               {alerts.slice(0, ALERTS_SHOWN).map((a) => {
@@ -254,7 +255,7 @@ function LocationButton() {
   );
 }
 
-/** No venue yet: a living example in its street, and the setup one tap away. */
+/** No venue yet: a living example, and the setup one tap away. */
 function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater: () => void } & Pick<Props, 'dock' | 'steps'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const queryClient = useQueryClient();
@@ -284,7 +285,7 @@ function SampleVenue({ plan, dock, steps, onLater }: { plan: FloorPlan; onLater:
     <section className="absolute inset-0 overflow-hidden text-[#2c1226]" style={{ background: BACKDROP }} aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
       {!noPicture && !setup && (
         <div className="absolute inset-0" aria-hidden>
-          <Venue3D alive street zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
+          <Venue3D alive inPlace zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
         </div>
       )}
       {!noPicture && <span className="absolute top-3 right-3 rounded-full bg-[#2c1226]/85 text-white text-xs px-3 py-1.5">{t('floorPlan:panel.sample')}</span>}

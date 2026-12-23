@@ -24,11 +24,9 @@ export interface Arrangement {
   shown: ShownZone[];
   /** The zones the camera frames. */
   framed: ShownZone[];
-  /** Only a view from the street up has streets around it. */
-  street: boolean;
 }
 
-/** One zone on its own table, or the whole building: editor, previews, till. */
+/** One zone by itself, or the whole building: editor, previews, till. */
 export function arrangeStudio(placed: PlacedZone[], zoneId: string | null): Arrangement {
   const one = placed.filter((p) => p.zone.id === zoneId);
   if (one.length) return only(one.map((p) => ({ placed: { ...p, x: 0, y: 0 }, y: 0, mode: 'open' })));
@@ -45,17 +43,17 @@ export function arrangeVenue(placed: PlacedZone[], focus: Focus): Arrangement {
   const level = one?.zone.level ?? focus.level ?? (levels.length === 1 ? levels[0] : null);
   if (level === null || !levels.includes(level)) {
     const shown = apart(placed);
-    return { shown, framed: shown, street: levels[0] >= 0 };
+    return only(shown);
   }
   const shown = placed
     // From a cellar one sees the cellar; the ground is in the way of the rest.
     .filter((p) => p.zone.level === level || (level > 0 && p.zone.level >= 0 && p.zone.level < level))
     .map((p): ShownZone => ({ placed: p, y: level < 0 ? 0 : p.elevation, mode: p.zone.level === level ? 'open' : 'closed' }));
   const open = shown.filter((s) => s.mode === 'open');
-  return { shown, framed: one ? open.filter((s) => s.placed === one) : open, street: level >= 0 };
+  return { shown, framed: one ? open.filter((s) => s.placed === one) : open };
 }
 
-const only = (shown: ShownZone[]): Arrangement => ({ shown, framed: shown, street: false });
+const only = (shown: ShownZone[]): Arrangement => ({ shown, framed: shown });
 const levelsOf = (placed: PlacedZone[]) => [...new Set(placed.map((p) => p.zone.level))].sort((a, b) => a - b);
 
 /** Storeys pulled far enough apart to look into each one from the camera. */

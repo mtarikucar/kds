@@ -55,11 +55,9 @@ export interface Engine {
 }
 
 /** Narrow like a long lens: the room looks like a model on a table. */
-const FOV = 20;
+const FOV = 11;
 /** Table buttons hang here, over the heads of the guests. */
 const LABEL_Y = 1.5;
-/** Directions of light to work out per frame while the still picture is on. */
-const HIDDEN_LOOKS = 5;
 /** After this long without a hand on the page half the frames are enough. */
 const REST_MS = 30_000;
 /** What stands from which moment of the furnishing on; tables come one by one. */
@@ -82,6 +80,7 @@ export function createEngine(options: EngineOptions): Engine {
   const pace = new Pace();
   const gl = openRenderer(() => onFail?.(), canvas);
   const scene = new VenueScene(gl, !pace.quality.rich);
+  scene.unseen = true;
   const toys = new Toys();
   scene.root.add(toys.group);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 400);
@@ -113,7 +112,7 @@ export function createEngine(options: EngineOptions): Engine {
       if (onPick && waiting(t)) alerts.set(spot.id, t.state === 'bill' ? 'bill' : 'order');
     }
     scene.set({
-      placed, arrangement, street: false, alive: !calm, name: sign, alerts, mute: true, built, onNews,
+      placed, arrangement, alive: !calm, name: sign, alerts, mute: true, built, onNews,
       selectedIds: new Set(chosen ? [tableId(chosen)] : []),
     });
     dirty = true;
@@ -182,6 +181,7 @@ export function createEngine(options: EngineOptions): Engine {
     camera.position.set(at.x + ORIGIN.x, at.y, at.z + ORIGIN.z).add(dir);
     camera.lookAt(at.x + ORIGIN.x, at.y, at.z + ORIGIN.z);
     camera.aspect = width / height;
+    camera.near = now.far * 0.2;
     camera.setViewOffset(width, height, -now.x * width, -now.y * height, width, height);
     camera.updateMatrixWorld();
     return jump || slide > 1e-4 || before.distanceTo(camera.position) > 1e-3;
@@ -281,7 +281,7 @@ export function createEngine(options: EngineOptions): Engine {
     const moving = view(dt);
     const flying = toys.step(dt);
     const evening = building ? now.evening * clamp01((shownLevel - LAMPS_ON) * 6) : now.evening;
-    const busy = scene.step(dt, dir, evening, ready ? pace.light : HIDDEN_LOOKS);
+    const busy = scene.step(dt, dir, evening, !ready || pace.measured);
     const heard = news;
     news = [];
     if (!building) for (const [what, no] of heard) service[what](no);
@@ -299,6 +299,7 @@ export function createEngine(options: EngineOptions): Engine {
     if (!ready) {
       if (busy || !scene.lit) return;
       ready = dirty = true;
+      scene.unseen = false;
       options.onReady?.();
       return;
     }
@@ -315,7 +316,7 @@ export function createEngine(options: EngineOptions): Engine {
   // The canvas cannot wait for the web font by itself.
   document.fonts?.load?.('800 40px Gabarito').then(() => !gone && toys.cooking(life.tables, true)).catch(() => undefined);
   // They come from the same place as the page; without them there is no picture.
-  loadSurfaces(surfacesUrl, gl.capabilities.getMaxAnisotropy() >= 8 ? 8 : 4).then((surfaces) => {
+  loadSurfaces(surfacesUrl).then((surfaces) => {
     if (gone) return;
     scene.populate(peopleShapes(), surfaces);
     loaded = true;

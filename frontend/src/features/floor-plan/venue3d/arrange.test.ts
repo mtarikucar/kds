@@ -19,7 +19,6 @@ describe('arrangeVenue', () => {
     const a = arrangeVenue(placed, { zoneId: null, level: 0 });
     expect(modes(a)).toEqual({ salon: 'open', bahce: 'open' });
     expect(framed(a)).toEqual(['salon', 'bahce']);
-    expect(a.street).toBe(true);
   });
 
   it('frames one area but leaves its neighbour in sight', () => {
@@ -35,11 +34,10 @@ describe('arrangeVenue', () => {
     expect(framed(a)).toEqual(['ust']);
   });
 
-  it('looks into a cellar without a street over it', () => {
+  it('looks into a cellar without the storeys over it', () => {
     const a = arrangeVenue(placed, { zoneId: null, level: -1 });
     expect(modes(a)).toEqual({ bodrum: 'open' });
     expect(a.shown[0].y).toBe(0);
-    expect(a.street).toBe(false);
   });
 
   it('pulls the storeys of the whole building apart, in order', () => {
@@ -62,13 +60,12 @@ describe('arrangeVenue', () => {
 });
 
 describe('arrangeStudio', () => {
-  it('puts one area on the table, or the whole building, never a street', () => {
+  it('shows one area by itself, or the whole building', () => {
     const one = arrangeStudio(placed, 'ust');
     expect(one.shown).toHaveLength(1);
     expect(one.shown[0]).toMatchObject({ y: 0, mode: 'open', placed: { x: 0, y: 0 } });
     const all = arrangeStudio(placed, null);
     expect(all.shown).toHaveLength(5);
-    expect([one.street, all.street]).toEqual([false, false]);
   });
 
   it('leaves the back walls standing while all areas are on one floor', () => {

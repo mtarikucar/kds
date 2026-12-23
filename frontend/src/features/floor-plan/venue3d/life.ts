@@ -21,6 +21,7 @@ export interface Look {
   skin: string;
   hair: string;
   hairStyle: Hair;
+  eyes: string;
   wear: 'hoodie' | 'shirt' | 'tee';
   glasses: boolean;
   beard: boolean;
@@ -60,6 +61,8 @@ export interface Figure {
   turn: number;
   nod: number;
   tilt: number;
+  /** 0 eyes open … 1 closed. */
+  blink: number;
 }
 
 /** A chair: where it stands and which way its guest looks. */
@@ -76,12 +79,13 @@ export interface LifeTable {
   seats: Seat[];
 }
 
-const TOPS = ['#3f4147', '#efe7da', '#b5654a', '#8fa08a', '#d3a04a', '#465670', '#d09c90', '#7a8157', '#a3b7c6', '#f5f1ea', '#86444a', '#4b8584', '#c9b79c'];
-const BOTTOMS = ['#4a4d57', '#35383f', '#8c7a63', '#5b6b80', '#b3a288', '#6b5a4c'];
-const SKINS = ['#f0c4a4', '#e3ac87', '#c98f68', '#f5d0b4', '#a56f4c', '#ebb997'];
-const HAIRS = ['#3a2620', '#5b3826', '#8a5b38', '#26201f', '#b98a55', '#4a2f22', '#a89c92'];
-const SHORT: Hair[] = ['crop', 'quiff', 'curls'];
-const LONG: Hair[] = ['long', 'bob', 'bun', 'curls'];
+const TOPS = ['#3d3938', '#b9694a', '#66734f', '#d6c4aa', '#46566f', '#b98a4e', '#8a5450', '#7d8c83', '#e6dccf', '#54707a', '#a9705f', '#6b5763'];
+const BOTTOMS = ['#3f4a5e', '#6a5a4e', '#3a3a42', '#59697f', '#6e6257', '#4a4443'];
+const SKINS = ['#e0a285', '#e8b297', '#d6936f', '#c58a69', '#a86f4f', '#e3a98c'];
+const HAIRS = ['#5f3f31', '#a06a3a', '#2f2320', '#6b2f22', '#9a928b', '#4a2c22', '#3a2620', '#7a4a2e'];
+const IRISES = ['#6b3a20', '#5a4326', '#3f2718', '#3f5a4c', '#3f4a5e', '#5a3a22'];
+const SHORT: Hair[] = ['quiff', 'crop', 'quiff', 'curls'];
+const LONG: Hair[] = ['bun', 'bob', 'long', 'curls'];
 
 export function guestLook(random: () => number): Look {
   const pick = <T,>(list: T[]) => list[Math.floor(random() * list.length)];
@@ -93,35 +97,54 @@ export function guestLook(random: () => number): Look {
     skin: pick(SKINS),
     hair: pick(HAIRS),
     hairStyle: pick(long ? LONG : SHORT),
-    wear: wear < 0.4 ? 'hoodie' : wear < 0.7 ? 'shirt' : 'tee',
-    glasses: random() < 0.28,
-    beard: !long && random() < 0.35,
+    eyes: pick(IRISES),
+    wear: wear < 0.5 ? 'hoodie' : wear < 0.74 ? 'shirt' : 'tee',
+    glasses: random() < 0.35,
+    beard: !long && random() < 0.22,
     hat: null,
     apron: false,
-    apronTint: '#3d4245',
-    size: 1.06 + random() * 0.1,
+    apronTint: '#a8553a',
+    size: 0.97 + random() * 0.06,
   };
 }
 
-const STAFF = {
-  waiter: { top: '#f3eee5', apronTint: '#3d4245', wear: 'shirt', hat: null },
-  cook: { top: '#faf7f1', apronTint: '#e6dfd3', wear: 'shirt', hat: 'toque' },
-  barman: { top: '#4a4d52', apronTint: '#93633f', wear: 'tee', hat: null },
-} as const;
-const staffLook = (random: () => number, role: keyof typeof STAFF): Look => ({ ...guestLook(random), bottom: '#3a3c42', ...STAFF[role], apron: true });
+/** A top nobody at the table wears yet: two alike side by side look like a copy. */
+function unlike(top: string, worn: Set<string>): string {
+  let i = TOPS.indexOf(top);
+  while (worn.has(TOPS[i]) && worn.size < TOPS.length) i = (i + 1) % TOPS.length;
+  worn.add(TOPS[i]);
+  return TOPS[i];
+}
 
-export const figure = (look: Look): Figure => ({
-  look, x: 0, y: 0, z: 0, heading: 0, hidden: false, grown: 1, tray: false,
-  hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0.05, armR: 0.05, elbowL: 0.2, elbowR: 0.2, spreadL: 0.06, spreadR: 0.06, lean: 0, twist: 0, turn: 0, nod: 0, tilt: 0,
-});
+const STAFF = {
+  waiter: { top: '#ece4da', apronTint: '#a8553a', wear: 'shirt', hat: null },
+  cook: { top: '#efe8de', apronTint: '#ddd2c4', wear: 'shirt', hat: 'toque' },
+  barman: { top: '#ece4da', apronTint: '#a8553a', wear: 'shirt', hat: null },
+} as const;
+function staffLook(random: () => number, role: keyof typeof STAFF): Look {
+  const look = guestLook(random);
+  // Nobody carries plates with open hair.
+  const hairStyle: Hair = look.hairStyle === 'bob' || look.hairStyle === 'long' ? 'bun' : look.hairStyle;
+  return { ...look, hairStyle, bottom: '#4a4443', ...STAFF[role], apron: true };
+}
 
 const JOINTS = ['hipL', 'hipR', 'kneeL', 'kneeR', 'armL', 'armR', 'elbowL', 'elbowR', 'spreadL', 'spreadR', 'lean', 'twist', 'turn', 'nod', 'tilt', 'y'] as const;
 type Pose = Partial<Record<(typeof JOINTS)[number], number>>;
 const REST: Required<Pose> = {
-  hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0.05, armR: 0.05, elbowL: 0.2, elbowR: 0.2, spreadL: 0.06, spreadR: 0.06, lean: 0, twist: 0, turn: 0, nod: 0, tilt: 0, y: 0,
+  hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0.05, armR: 0.05, elbowL: 0.15, elbowR: 0.15, spreadL: 0, spreadR: 0, lean: 0, twist: 0, turn: 0, nod: 0, tilt: 0, y: 0,
 };
-/** On a chair, hands on the table. */
-const SITTING: Pose = { hipL: 1.3, hipR: 1.3, kneeL: 1.3, kneeR: 1.3, armL: 0.5, armR: 0.5, elbowL: 1.28, elbowR: 1.28, lean: 0.04, y: -0.02 };
+/** On a chair, hands on the table; the shapes of those who sit were sculpted like this (`people.py`). */
+export const SITTING = {
+  hipL: 1.3, hipR: 1.3, kneeL: 1.3, kneeR: 1.3, armL: 0.67, armR: 0.67, spreadL: 0.1, spreadR: 0.1, elbowL: 1.29, elbowR: 1.29, lean: 0.04, y: 0.06,
+} satisfies Pose;
+/** A hand at the mouth, both on a phone, together in front of an apron, under a tray, busy on a counter. */
+const EATING = { armR: 1.42, spreadR: -0.28, elbowR: 0.86 };
+const PHONE = { armL: 0.92, armR: 0.92, spreadL: -0.1, spreadR: -0.1, elbowL: 1.31, elbowR: 1.31, nod: 0.3, turn: 0, lean: 0.08 };
+const WAITING = { armL: 0.35, armR: 0.35, spreadL: -0.39, spreadR: -0.39, elbowL: 0.86, elbowR: 0.86 };
+const CARRYING = { armR: 0.86, spreadR: 0.47, elbowR: 1.06 };
+const BUSY = { arm: 0.6, spread: 0.1, elbow: 1.15 };
+
+export const figure = (look: Look): Figure => ({ look, x: 0, z: 0, heading: 0, hidden: false, grown: 1, tray: false, blink: 0, ...REST });
 
 /** Eases every joint towards a pose. */
 export function settle(f: Figure, pose: Pose, k: number) {
@@ -131,8 +154,8 @@ export function settle(f: Figure, pose: Pose, k: number) {
 /** Turns of a full step per metre: short legs take many. */
 const PACE = 6.2;
 
-/** Legs and arms of someone walking; `phase` grows with the distance covered. */
-export function stride(f: Figure, phase: number, k: number) {
+/** Legs and arms of someone walking; `phase` grows with the distance covered, `up` is the height of what they walk on. */
+export function stride(f: Figure, phase: number, k: number, up = 0) {
   const s = Math.sin(phase);
   const c = Math.cos(phase);
   settle(f, {
@@ -141,21 +164,22 @@ export function stride(f: Figure, phase: number, k: number) {
     kneeL: 0.1 + Math.max(0, c) * 0.85,
     kneeR: 0.1 + Math.max(0, -c) * 0.85,
     armL: -s * 0.5,
-    armR: f.tray ? 0.55 : s * 0.5,
-    elbowL: 0.45,
-    elbowR: f.tray ? 1.35 : 0.45,
-    spreadL: 0.1,
-    spreadR: 0.1,
+    armR: s * 0.5,
+    elbowL: 0.4,
+    elbowR: 0.4,
     lean: 0.05,
     twist: f.tray ? 0 : s * 0.14,
     tilt: c * 0.03,
-    y: Math.abs(c) * 0.025 - 0.015,
+    y: up + Math.abs(c) * 0.025 - 0.015,
+    ...(f.tray && CARRYING),
   }, k);
 }
 
+/** The shorter way round, between half a turn to one side and to the other. */
+const wrapped = (a: number) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+const within = (v: number, most: number) => Math.min(most, Math.max(-most, v));
 const turnTo = (f: Figure, heading: number, k: number) => {
-  const d = ((((heading - f.heading + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
-  f.heading += d * k;
+  f.heading += wrapped(heading - f.heading) * k;
 };
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
@@ -215,7 +239,7 @@ interface Waiter {
   wait: number;
 }
 
-/** Cook or barman: moves along a line behind the counter and works there. */
+/** Cook or barman: moves along a line behind the counter and works there, facing `heading`. */
 interface Worker {
   f: Figure;
   from: Spot;
@@ -224,6 +248,8 @@ interface Worker {
   goal: number;
   wait: number;
   mood: number;
+  /** Height of what they stand on. */
+  up: number;
 }
 
 /** Which side of a counter faces the room: +1 along its own z axis, or -1. */
@@ -241,6 +267,21 @@ export function counterFrame(e: FloorElement, zone: Pick<FloorZone, 'unitsPerMet
   const nz = Math.cos(angle);
   const guest = nx * (zone.canvasWidth / s / 2 - x) + nz * (zone.canvasHeight / s / 2 - z) >= 0 ? 1 : -1;
   return { x, z, angle, length: Math.max(w, d), depth: Math.min(w, d), nx, nz, guest: guest as 1 | -1 };
+}
+
+/** Height of the board the barman stands on. */
+export const BAR_BOARD = 0.08;
+
+/** The line behind a bar along which its barman works, on the plan of the room; null when nobody fits in there. */
+export function behindCounter(e: FloorElement, zone: Pick<FloorZone, 'unitsPerMeter' | 'canvasWidth' | 'canvasHeight'>): { from: Spot; to: Spot } | null {
+  const f = counterFrame(e, zone);
+  const { width, depth } = sizeOf(zone);
+  const out = -f.guest * (f.depth / 2 + 0.32);
+  const at = (k: number): Spot => [f.x + Math.cos(f.angle) * k + f.nx * out, f.z + Math.sin(f.angle) * k + f.nz * out];
+  const [x, z] = at(0);
+  if (x < 0.25 || z < 0.25 || x > width - 0.25 || z > depth - 0.25) return null;
+  const reach = Math.max(0, f.length / 2 - 0.5);
+  return { from: at(-reach), to: at(reach) };
 }
 
 /** A room: where its back left corner is, and its tables, in metres of the storey. */
@@ -263,7 +304,7 @@ interface Entrance {
 const GAP = 0.7;
 const GUEST_SPEED = 1.2;
 
-const sizeOf = (z: FloorZone) => ({ width: z.canvasWidth / upm(z), depth: z.canvasHeight / upm(z) });
+const sizeOf = (z: Pick<FloorZone, 'unitsPerMeter' | 'canvasWidth' | 'canvasHeight'>) => ({ width: z.canvasWidth / upm(z), depth: z.canvasHeight / upm(z) });
 
 const PASS_DEPTH = 1.5;
 
@@ -286,6 +327,8 @@ export class StoreyLife {
   tell: ((what: 'seated' | 'served', table: string) => void) | null = null;
   /** `false`: before opening time, when only the furniture is there. */
   staffed = true;
+  /** Where the viewer stands, as a direction in the plan: people like to look up to them. */
+  viewer = Math.PI / 4;
   private tables: LifeTable[];
   private grid: NavGrid;
   private parties = new Map<string, Party>();
@@ -416,12 +459,9 @@ export class StoreyLife {
         ];
         const toRoom = Math.atan2(f.nx * f.guest, f.nz * f.guest);
         if (e.type === FloorElementType.BAR) {
-          const out = -f.guest * (f.depth / 2 + 0.32);
-          const [bx, bz] = along(0, out);
-          const reach = Math.max(0, f.length / 2 - 0.5);
-          if (this.roomAt(bx - 0.25, bz - 0.25) === r && this.roomAt(bx + 0.25, bz + 0.25) === r) {
-            this.workers.push(this.worker('barman', along(-reach, out), along(reach, out), toRoom));
-          }
+          const line = behindCounter(e, r.zone);
+          const here = ([x, z]: Spot): Spot => [r.x + x, r.z + z];
+          if (line) this.workers.push(this.worker('barman', here(line.from), here(line.to), toRoom));
         } else {
           const w = e.width / upm(r.zone);
           const d = e.height / upm(r.zone);
@@ -465,8 +505,16 @@ export class StoreyLife {
       const near = this.grid.nearest(...(this.ways.get(main)?.[0]?.inside ?? middle));
       if (near) homes.push({ at: near, heading: Math.atan2(middle[0] - near[0], middle[1] - near[1]) });
     }
+    // One more next to the door, to say hello.
+    const [door] = (main && this.ways.get(main)) ?? [];
+    if (homes.length && door) {
+      const [dx, dz] = [door.inside[0] - door.outside[0], door.inside[1] - door.outside[1]];
+      const d = Math.hypot(dx, dz) || 1;
+      const beside = this.grid.nearest(door.inside[0] - (dz / d) * 0.9, door.inside[1] + (dx / d) * 0.9);
+      if (beside) homes.push({ at: beside, heading: Math.atan2(dx, dz) });
+    }
     if (!this.tables.length || !homes.length) return;
-    const count = Math.min(4, Math.ceil(this.tables.length / 6), homes.length + 1);
+    const count = Math.min(4, Math.ceil(this.tables.length / 6), homes.length);
     for (let i = 0; i < count; i++) {
       const home = homes[i % homes.length];
       const f = figure(staffLook(random, 'waiter'));
@@ -482,8 +530,9 @@ export class StoreyLife {
     f.x = (from[0] + to[0]) / 2;
     f.z = (from[1] + to[1]) / 2;
     f.heading = heading;
+    f.y = role === 'barman' ? BAR_BOARD : 0;
     this.figures.push(f);
-    return { f, from, to, heading, goal: 0.5, wait: this.random() * 4, mood: this.random() * 9 };
+    return { f, from, to, heading, goal: 0.5, wait: this.random() * 4, mood: this.random() * 9, up: f.y };
   }
 
   /** Takes over the latest state of the tables. */
@@ -539,8 +588,10 @@ export class StoreyLife {
     // One party after the other.
     const wait = entrance ? Math.max(0, entrance.free - this.clock) : 0;
     if (entrance) entrance.free = this.clock + wait + (seats.length + 0.5) * GAP;
+    const worn = new Set<string>();
     const guests = seats.map((seat, k): Guest => {
-      const f = figure(guestLook(random));
+      const look = guestLook(random);
+      const f = figure({ ...look, top: unlike(look.top, worn) });
       const g: Guest = { f, seat, table: t.id, state: 'sitting', walk: null, delay: wait + k * GAP, mood: random() * 20 };
       if (entrance && way) {
         [f.x, f.z] = entrance.outside;
@@ -618,6 +669,11 @@ export class StoreyLife {
     }
     for (const w of this.workers) this.work(w, dt);
     for (const w of this.waiters) this.wait(w, dt);
+    for (const f of this.figures) {
+      // Everybody blinks in a time of their own.
+      const t = (this.clock + f.look.size * 997) % (3.4 + (f.look.size * 31) % 1.6);
+      f.blink = Math.max(0, 1 - Math.abs(t - 0.09) / 0.09);
+    }
     for (const { f } of [...this.workers, ...this.waiters]) {
       if (this.staffed ? f.grown < 1 : f.grown > 0) f.grown = Math.min(1, Math.max(0, f.grown + (this.staffed ? 3 : -3) * dt));
       f.hidden = f.grown <= 0;
@@ -663,15 +719,16 @@ export class StoreyLife {
     const turn = Math.floor(t / beat);
     const at = t / beat - turn;
     const pick = Math.abs(Math.sin(turn * 12.9898 + g.mood * 78.233) * 43758.5453) % 1;
-    pose.turn = (Math.floor(pick * 97) % 3 - 1) * 0.6 + Math.sin(t * 1.3) * 0.06;
+    // To the left, to the right, and twice as often up to whoever looks at the model.
+    const look = Math.floor(pick * 97) % 4;
+    pose.turn = (look < 2 ? look - 0.5 : this.glance(g.f, 0.75)) + Math.sin(t * 1.3) * 0.06;
     pose.nod = Math.sin(t * 0.9) * 0.04;
     pose.lean = 0.05 + Math.sin(t * 0.6) * 0.02;
     const once = Math.sin(Math.PI * Math.min(1, at * 1.6)) ** 2;
     const reach = () => {
       // Up to the mouth and back.
-      pose.armR = 0.5 + once * 0.85;
-      pose.elbowR = 1.28 + once * 0.65;
-      pose.nod = 0.06 + once * 0.2;
+      for (const j of ['armR', 'spreadR', 'elbowR'] as const) pose[j] = SITTING[j] + (EATING[j] - SITTING[j]) * once;
+      pose.nod = 0.06 + once * 0.14;
       pose.turn = (pose.turn ?? 0) * (1 - once);
     };
     if (call) {
@@ -683,11 +740,11 @@ export class StoreyLife {
     } else if (eating && pick < 0.6) reach();
     else if (pick < 0.3) {
       // Talking with the hands.
-      pose.armL = 0.72 + Math.sin(t * 4) * 0.14;
-      pose.elbowL = 1.5 + Math.sin(t * 5 + 1) * 0.3;
-      pose.armR = 0.62 + Math.sin(t * 3.4) * 0.1;
-      pose.elbowR = 1.4 + Math.cos(t * 4.4) * 0.22;
-      pose.spreadL = 0.16;
+      pose.armL = 0.84 + Math.sin(t * 4) * 0.14;
+      pose.elbowL = 1.3 + Math.sin(t * 5 + 1) * 0.26;
+      pose.armR = 0.76 + Math.sin(t * 3.4) * 0.09;
+      pose.elbowR = 1.32 + Math.cos(t * 4.4) * 0.16;
+      pose.spreadL = 0.2;
       pose.nod = Math.sin(t * 5.2) * 0.07;
     } else if (pick < 0.45) {
       // A laugh.
@@ -695,7 +752,7 @@ export class StoreyLife {
       pose.lean = -0.07;
       pose.nod = -0.12 + shake * 0.06;
       pose.tilt = 0.1;
-      pose.y = -0.02 + Math.abs(shake) * 0.012;
+      pose.y = SITTING.y + Math.abs(shake) * 0.012;
     } else if (pick < 0.62) {
       pose.lean = 0.12;
       pose.tilt = Math.sin(turn) * 0.16;
@@ -703,9 +760,22 @@ export class StoreyLife {
     } else if (pick < 0.75) reach();
     else if (pick < 0.86) {
       // Something on the phone.
-      Object.assign(pose, { armL: 0.55, armR: 0.55, elbowL: 1.62, elbowR: 1.62, nod: 0.36, turn: 0, lean: 0.08 });
+      Object.assign(pose, PHONE);
     }
     settle(g.f, pose, ease(6, dt));
+  }
+
+  /** A way to stand, half turned to the viewer as long as that is not to show them one's back. */
+  private facing(heading: number) {
+    const d = wrapped(this.viewer - heading);
+    return heading + (Math.abs(d) < 2.2 ? within(d, 0.65) : 0);
+  }
+
+  /** How far somebody can turn the head towards the viewer. */
+  private glance(f: Figure, most: number) {
+    const d = wrapped(this.viewer - f.heading);
+    // Those who sit with their back to the viewer do not strain their neck.
+    return Math.abs(d) < 2.2 ? within(d, most) : within(Math.PI - Math.abs(d), most * 0.6) * Math.sign(d);
   }
 
   private work(w: Worker, dt: number) {
@@ -719,16 +789,19 @@ export class StoreyLife {
       const step = Math.min(d, 0.9 * dt);
       f.x += (dx / d) * step;
       f.z += (dz / d) * step;
-      turnTo(f, Math.atan2(dx, dz), ease(8, dt));
+      // Behind a counter one steps aside instead of turning one's back on the room.
+      const side = wrapped(Math.atan2(dx, dz) - w.heading);
+      turnTo(f, w.heading + within(side, 0.5), ease(8, dt));
       w.mood += step * PACE;
-      stride(f, w.mood, ease(14, dt));
+      stride(f, w.mood, ease(14, dt), w.up);
       return;
     }
-    turnTo(f, w.heading, ease(6, dt));
+    turnTo(f, this.facing(w.heading), ease(6, dt));
     const t = this.clock * 5 + w.mood;
     settle(f, {
-      armL: 0.8 + Math.sin(t) * 0.12, armR: 0.8 - Math.sin(t * 1.1) * 0.16,
-      elbowL: 0.95, elbowR: 1.05 + Math.cos(t * 1.1) * 0.2, lean: 0.08, nod: 0.18, turn: Math.sin(t * 0.11) * 0.35, twist: Math.sin(t * 0.55) * 0.06,
+      y: w.up,
+      armL: BUSY.arm + Math.sin(t) * 0.1, armR: BUSY.arm - Math.sin(t * 1.1) * 0.14, spreadL: BUSY.spread, spreadR: BUSY.spread,
+      elbowL: BUSY.elbow, elbowR: BUSY.elbow + Math.cos(t * 1.1) * 0.16, lean: 0.06, nod: 0.08, turn: this.glance(f, 0.5) * 0.6 + Math.sin(t * 0.11) * 0.35, twist: Math.sin(t * 0.55) * 0.06,
     }, ease(8, dt));
     if ((w.wait -= dt) < 0) {
       w.wait = 3 + this.random() * 6;
@@ -746,8 +819,8 @@ export class StoreyLife {
       then?.();
       return;
     }
-    const looking = Math.sin(this.clock * 0.5 + w.home.at[0]) * 0.5;
-    settle(f, f.tray ? { armR: 0.55, elbowR: 1.35, turn: looking } : { armL: 0.3, armR: 0.3, elbowL: 1, elbowR: 1, turn: looking, tilt: looking * 0.12, twist: Math.sin(this.clock * 0.7) * 0.05 }, ease(6, dt));
+    const looking = this.glance(f, 0.6) * 0.6 + Math.sin(this.clock * 0.5 + w.home.at[0]) * 0.4;
+    settle(f, f.tray ? { ...CARRYING, turn: looking } : { ...WAITING, turn: looking, tilt: looking * 0.12, twist: Math.sin(this.clock * 0.7) * 0.05 }, ease(6, dt));
     if (w.then) {
       // Standing at a table.
       if ((w.wait -= dt) > 0) return;
@@ -756,7 +829,7 @@ export class StoreyLife {
       then();
       return;
     }
-    turnTo(f, w.home.heading, ease(4, dt));
+    turnTo(f, this.facing(w.home.heading), ease(4, dt));
     w.wait -= dt;
     if (this.deliveries.length) {
       this.carry(w, this.deliveries.shift()!, true);

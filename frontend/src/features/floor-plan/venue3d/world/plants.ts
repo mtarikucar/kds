@@ -1,193 +1,252 @@
-import { MeshBuilder, type Placing, type Prefab, type Vec3 } from './mesh';
+import * as THREE from 'three';
+import { randomFrom } from '../../surfacePaint';
+import { MeshBuilder, curve, once, type Placing, type Prefab, type Vec3 } from './mesh';
 
-/** Greenery of the 3D venue, leaf by leaf. Made once, set down many times. */
+/**
+ * Greenery of the 3D venue, leaf by leaf: domed between the veins, each corner
+ * with a colour of its own. Made once, set down many times.
+ */
 
-const { sin, cos, PI } = Math;
-const GREEN = ['#3f7d3c', '#4f9148', '#5da352', '#357036'];
+const { sin, cos, PI, abs, exp, floor, max, min, pow, sqrt } = Math;
+const clip = (x: number) => min(1, max(0, x));
+const linear = (hex: string): Vec3 => new THREE.Color(hex).toArray() as Vec3;
+const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as Vec3;
 
-/** One leaf along +z from the origin; `cuts` open it like a monstera's. */
-function leaf(b: MeshBuilder, length: number, width: number, bend: number, cuts: number, p: Placing) {
-  const nv = cuts ? cuts * 3 + 3 : 6;
-  b.sheet(4, nv, (u, v) => {
-    const t = v * nv;
-    const notch = cuts && t > 2 && t < nv - 1 && Math.round(t) % 3 === 0 && Math.abs(t - Math.round(t)) < 0.02 ? 0.5 : 0;
-    const wide = width * Math.pow(sin(PI * Math.pow(Math.min(1, v * 0.985 + 0.015), 0.62)), 0.75) * (1 - notch * Math.abs(u - 0.5) * 2);
-    const side = (u - 0.5) * 2;
-    const z = v * length - (cuts ? (1 - Math.abs(side) * 0.6) * 0.0 + Math.abs(side) * 0.16 * length * (1 - v) : 0);
-    return [side * wide * 0.5, Math.abs(side) * width * 0.16 - bend * v * v * length + sin(v * PI) * 0.03 * length, z];
-  }, p, true);
+/** Leaves are drawn lying flat: they grow along +y and look towards +z. Stands them up in the room. */
+const UPRIGHT = new THREE.Matrix4().makeRotationX(-PI / 2);
+/** `out`: which way a leaf grows, about the vertical; `droop`: how far its tip hangs; `roll`: about its own middle. */
+function hang(b: MeshBuilder, at: Vec3, out: number, droop: number, roll: number) {
+  b.frame.copy(UPRIGHT).setPosition(...at)
+    .multiply(new THREE.Matrix4().makeRotationZ(-out - PI / 2))
+    .multiply(new THREE.Matrix4().makeRotationX(-droop))
+    .multiply(new THREE.Matrix4().makeRotationY(roll));
 }
 
-/** Big cut leaves on arching stems, out of a basket. */
-export function monstera(size = 1, seed = 1): Prefab {
+// How a cut leaf is drawn: where its rib is met, and where its rim lies.
+const AT = [0, 0.1, 0.24, 0.4, 0.56, 0.72, 0.86, 1];
+const RIM_X = [0.095, 0.335, 0.475, 0.49, 0.44, 0.34, 0.215, 0];
+const RIM_Y = [-0.235, -0.205, -0.045, 0.175, 0.41, 0.635, 0.82, 1];
+const RIB_Y = [0, 0.02, 0.09, 0.2, 0.34, 0.5, 0.66, 0.9];
+function along(list: number[], v: number) {
+  const i = min(AT.length - 2, max(0, AT.findIndex((a) => a > v) - 1 || 0));
+  return list[i] + (list[i + 1] - list[i]) * clip((v - AT[i]) / (AT[i + 1] - AT[i]));
+}
+const [DARK, MID, RIM, RIB] = ['#2f5a2c', '#4b7d38', '#6a9a45', '#a9c47c'].map(linear);
+
+/** A big leaf with deep slits, every finger a soft cushion; `s` metres long. */
+function cutLeaf(b: MeshBuilder, s: number, lobes: number, random: () => number) {
+  const down = (x: number, y: number, k: number, sag: number) => 0.13 * pow(abs(x), 1.35) - 0.3 * pow(max(0, y), 1.9) - 0.1 * max(0, -y) - sag * pow(k, 2.4);
+  const green = (k: number, tone: number): Vec3 => {
+    const c = mix(mix(DARK, MID, k), RIM, 0.35 * k ** 4);
+    return [c[0] * tone, c[1] * tone, c[2] * tone];
+  };
+  const REACH = [0, 0.5, 0.84, 1];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < lobes; i++) {
+      const [a, z] = [(0.84 * i) / lobes, (0.84 * (i + 1)) / lobes];
+      const slit = 0.52 + 0.08 * sin(i * 1.7 + side);
+      const gap = 0.18 + random() * 0.08;
+      const reach = 0.95 + random() * 0.08;
+      const sag = 0.02 + random() * 0.07;
+      const tone = 0.8 + random() * 0.18;
+      const k = (v: number) => {
+        const q = v * 3;
+        const n = min(2, floor(q));
+        return REACH[n] + (REACH[n + 1] - REACH[n]) * (q - n);
+      };
+      b.sheet(2, 3, (u, w) => {
+        const far = k(w);
+        const t = (1 - u * 2) * side;
+        const open = clip((far - slit) / (1 - slit));
+        const end = clip((far - 0.8) / 0.2);
+        const wide = (1 - gap * sqrt(clip(open * 3.2)) * (0.8 + 0.2 * open)) * sqrt(max(0, 1 - pow(end, 2.2)));
+        const v = (a + z) / 2 + ((z - a) / 2) * t * wide;
+        const m = along(RIB_Y, v);
+        const [X, Y] = [along(RIM_X, v) * reach, along(RIM_Y, v) * reach];
+        const x = 2 * far * (1 - far) * 0.55 * X + far * far * X;
+        const y = (1 - far) ** 2 * m + 2 * far * (1 - far) * (m + (Y - m) * 0.3) + far * far * Y;
+        const lift = 0.03 * (1 - (t * wide) ** 2) * sin(PI * clip(far * 0.92 + 0.04));
+        return [side * x * s, y * s, (down(x, y, far, sag) + lift) * s];
+      }, {}, 'leaf', (u, w) => mix(green(k(w), tone), RIB, abs(u - 0.5) < 0.01 ? 0.2 * (1 - 0.6 * k(w)) : 0));
+    }
+    // Half of the pointed end.
+    b.sheet(1, 4, (u, w) => {
+      const n = side > 0 ? u : 1 - u;
+      const t = [0, 0.14, 0.42, 0.78, 1][Math.round(w * 4)] + (w * 4 - Math.round(w * 4)) * 0.25;
+      const x = n * 0.15 * sqrt(clip(t / 0.3)) * pow(clip(1 - t), 0.62) * (1 + 0.35 * t);
+      const y = 0.62 + 0.38 * t - 0.075 * pow(n, 1.6) * pow(clip(1 - t), 1.5) * sqrt(clip(t));
+      return [side * x * s, y * s, (down(x, y, 0, 0) + 0.003) * s];
+    }, {}, 'leaf', (u) => green(0.85 * (side > 0 ? u : 1 - u), 0.89));
+  }
+  b.sheet(1, 4, (u, w) => {
+    const y = -0.02 + 0.94 * w;
+    return [(u - 0.5) * 0.017 * (1.1 - w) * s, y * s, (down(0, y, 0, 0) + 0.009) * s];
+  }, {}, false, () => RIB);
+}
+
+/** Woven of willow, two handles; returns the height the plant starts at. */
+function basket(b: MeshBuilder, r: number, h: number, p: Placing = {}) {
+  const at = p.at ?? [0, 0, 0];
+  const wide = (t: number) => r * (0.8 + 0.36 * sin(PI * (t * 0.86 + 0.1)) - 0.1 * t);
+  b.paint({ tint: '#a07b4f', surface: 'wicker', gloss: 0.15 });
+  b.lathe([...Array.from({ length: 7 }, (_, i): [number, number] => [wide(i / 6), (h * i) / 6]), [wide(1) - 0.016, h], [wide(1) - 0.02, h - 0.03]], 22, { at });
+  for (const s of [0.5, 0.5 + PI]) {
+    b.tube(Array.from({ length: 7 }, (_, i): Vec3 => {
+      const a = (i / 6 - 0.5) * 0.72;
+      return [at[0] + wide(1) * cos(s + a), at[1] + h - 0.02 + 0.075 * cos((a / 0.36) * (PI / 2)), at[2] + wide(1) * sin(s + a)];
+    }), 0.009, 4);
+  }
+  b.paint({ tint: '#3a2a20' }).lathe([[wide(1) - 0.018, h - 0.03], [0, h - 0.026]], 14, { at });
+  return h - 0.03;
+}
+
+/** Turn, reach, height, size and slope of its leaves: fuller to one side, like a plant by a window. */
+const LEAVES: [number, number, number, number, number][] = [
+  [-2.35, 0.2, 0.8, 0.37, 0.75], [-0.75, 0.26, 0.66, 0.36, 0.95], [-1.55, 0.3, 0.44, 0.31, 1.0], [0.35, 0.16, 0.92, 0.32, 0.7], [-2.95, 0.3, 0.55, 0.3, 0.95],
+  [2.4, 0.17, 0.74, 0.3, 0.8], [-0.15, 0.31, 0.42, 0.27, 1.05], [1.5, 0.15, 0.62, 0.28, 0.8], [-2.0, 0.27, 0.3, 0.24, 1.1],
+  [-1.15, 0.17, 0.98, 0.3, 0.65], [-1.9, 0.12, 1.02, 0.27, 0.55], [0.7, 0.24, 0.66, 0.28, 0.9],
+];
+
+/** A monstera in its basket; `seed` makes another one of the same kind. */
+export function monstera(seed = 0): Prefab {
   const b = new MeshBuilder();
-  const n = 11;
-  for (let i = 0; i < n; i++) {
-    const k = i / n;
+  const random = randomFrom(71 + seed);
+  const top = basket(b, 0.165, 0.29);
+  LEAVES.forEach(([turn, reach, height, size, slope], i) => {
+    const a = turn + (seed ? (random() - 0.5) * 0.5 : 0);
+    const h = height * (seed ? 0.88 + random() * 0.2 : 1);
+    const [c, s] = [cos(a), sin(a)];
+    const tip: Vec3 = [c * reach, 0.24 + h * 0.78, -s * reach];
+    b.frame.identity();
     b.sway = 0;
-    const a = i * 2.4 + seed;
-    const high = 0.34 + 0.62 * k + 0.08 * sin(i * 5.1 + seed);
-    const out = 0.34 - 0.2 * k + 0.05 * cos(i * 3.3);
-    const top: Vec3 = [cos(a) * out, high, sin(a) * out];
-    b.paint({ tint: '#5f9a4c' }).tube([[cos(a) * 0.03, 0, sin(a) * 0.03], [cos(a) * out * 0.4, high * 0.62, sin(a) * out * 0.4], top], 0.009, 5);
-    const big = 0.36 - 0.1 * k + 0.05 * sin(i * 7.7);
-    b.paint({ tint: GREEN[i % 4], gloss: 0.35 });
+    b.paint({ tint: '#86a35a', gloss: 0.25 });
+    b.tube(curve([[c * 0.03, top, -s * 0.03], [c * 0.05, top + h * 0.35, -s * 0.05], [tip[0] - c * 0.075, tip[1] - 0.03, tip[2] + s * 0.075], tip], 4), (k) => 0.0073 - 0.003 * k, 4);
     b.sway = 0.35;
-    leaf(b, big, big * 0.98, 0.34 + 0.2 * sin(i * 1.9), 4, { at: top, turn: [0.12 - 0.5 * k, PI / 2 - a, 0] });
-  }
-  return scaled(b, size);
+    b.paint({ tint: '#4b7d38', gloss: 0.4 });
+    hang(b, tip, -a, slope - 0.55, (random() - 0.5) * 0.5);
+    cutLeaf(b, size * 0.98, i % 3 === 2 ? 4 : 5, random);
+  });
+  return b.take();
 }
 
-/** Upright blades. */
-export function snakePlant(size = 1): Prefab {
-  const b = new MeshBuilder();
-  for (let i = 0; i < 13; i++) {
-    const a = i * 2.4;
-    const out = 0.03 + 0.1 * Math.sqrt(i / 13);
-    const high = 0.75 - 0.3 * (i / 13) + 0.08 * sin(i * 4.2);
-    b.paint({ tint: ['#4c8350', '#5f9a5b', '#3d7147'][i % 3], gloss: 0.25 });
-    b.sheet(2, 5, (u, v) => {
-      const s = (u - 0.5) * 2;
-      const w = 0.036 * (v < 0.6 ? 0.75 + 0.45 * v : 1.02 * (1 - v) / 0.4 + 0.02);
-      const twist = 0.5 * v;
-      return [s * w * cos(twist), v * high, s * w * sin(twist) + Math.abs(s) * 0.012 + v * v * 0.12];
-    }, { at: [cos(a) * out, 0, sin(a) * out], turn: [0, PI / 2 - a, 0] }, true);
-  }
-  return scaled(b, size);
+const [LEAF, PALE, VEIN] = ['#5f8f3c', '#cbd896', '#b9cb86'].map(linear);
+/** A heart shaped leaf, folded along the middle, with soft pale fields. */
+function heartLeaf(b: MeshBuilder, s: number, random: () => number) {
+  const part = 0.28 + random() * 0.34;
+  const waves = Array.from({ length: 4 }, (_, i) => [0.5 + random() * 0.5, 3 + random() * 5, (2 + random() * 3) * (i % 2 ? 1 : -1), random() * 6]);
+  const tone = 0.88 + random() * 0.24;
+  b.sheet(2, 4, (u, t) => {
+    const k = u * 2 - 1;
+    const half = 0.44 * pow(sin(PI * clip(t * 0.9 + 0.1)), 0.72) * (1 - 0.24 * t) * sqrt(clip((1 - t) / 0.1)) * sqrt(clip(t / 0.09));
+    const x = half * k;
+    const y = t - 0.17 * sin(PI * pow(abs(k), 0.8) * 0.72) * (1 - t) ** 4;
+    return [x * s, y * s, (0.26 * pow(abs(x), 1.25) - 0.24 * t * t) * s];
+  }, {}, false, (u, t) => {
+    const k = u * 2 - 1;
+    const f = waves.reduce((n, [w, a, c, d]) => n + w * sin(a * t + c * k + d), 0) / 2.2;
+    const c = mix(mix(LEAF, PALE, 0.85 / (1 + exp(-(f + (part - 0.5) * 2) * 5))), VEIN, k === 0 ? 0.35 : 0);
+    return [c[0] * tone, c[1] * tone, c[2] * tone];
+  });
 }
 
-const smallLeaf = (b: MeshBuilder, size: number, p: Placing, both = true) =>
-  b.sheet(2, 2, (u, v) => {
-    const s = (0.5 - u) * 2;
-    return [s * size * 0.36 * sin(PI * Math.pow(v * 0.97 + 0.03, 0.7)), Math.abs(s) * size * 0.1 - v * v * size * 0.18, v * size];
-  }, p, both);
-
-/** A slim trunk under a loose head of small leaves: an olive, a ficus. */
-export function littleTree(height = 1.5, head = 0.45, seed = 1, greens = GREEN): Prefab {
-  const b = new MeshBuilder();
-  const top = height - head * 0.75;
-  b.paint({ tint: '#8a6a4c', surface: 'wood' });
-  b.tube([[0, 0, 0], [0.03, top * 0.45, 0.02], [-0.02, top * 0.8, 0], [0.01, top + head * 0.25, 0]], (k) => 0.036 - 0.016 * k, 7);
-  for (let i = 0; i < 5; i++) {
-    const a = i * 2.4 + seed;
-    b.tube([[0, top * 0.8, 0], [cos(a) * head * 0.3, top + head * 0.05, sin(a) * head * 0.3], [cos(a) * head * 0.62, top + head * (0.1 + 0.1 * (i % 3)), sin(a) * head * 0.62]], (k) => 0.016 - 0.009 * k, 5);
-  }
-  const n = 150;
-  b.sway = 0.6;
+/** A dome of heart shaped leaves over a round spot at height `h`; nobody looks at it from below. */
+function mound(b: MeshBuilder, n: number, r: number, h: number, size: number, random: () => number) {
+  b.sway = 0.3;
+  b.paint({ tint: LEAF_TINT, gloss: 0.3 });
   for (let i = 0; i < n; i++) {
-    const y = 1 - (2 * (i + 0.5)) / n;
-    const r = Math.sqrt(1 - y * y);
-    const a = i * 2.39996;
-    const lump = 0.78 + 0.22 * sin(a * 3 + seed) * cos(y * 5 + seed) + (i % 3) * 0.06 - (i % 5 === 0 ? 0.3 : 0);
-    b.paint({ tint: greens[(i * 7) % greens.length], gloss: 0.12 });
-    smallLeaf(b, head * 0.42, {
-      at: [cos(a) * r * head * lump * 0.8, top + head * 0.35 + y * head * 0.78 * lump, sin(a) * r * head * lump * 0.8],
-      turn: [-0.6 * y - 0.1 + 0.5 * sin(i * 3.7), PI / 2 - a + 0.7 * sin(i * 1.3), 0],
+    const a = i * 2.4 + (random() - 0.5) * 0.6;
+    const k = sqrt((i + 0.5) / n);
+    hang(b, [cos(a) * r * k * 0.95, h + 0.085 * (1 - k * k) + 0.012, -sin(a) * r * k * 0.95], -a, 0.75 * k - 0.2, (random() - 0.5) * 0.6);
+    heartLeaf(b, size * (0.85 + random() * 0.3), random);
+  }
+}
+const LEAF_TINT = '#5f8f3c';
+
+/** Where vines go and how far they hang. */
+const FALLS: [way: number, length: number][][] = [[[0.15, 0.52], [-0.55, 0.3], [1.2, 0.16]], [[0.35, 0.36], [-0.35, 0.5]], [[-0.2, 0.34], [0.7, 0.24]]];
+
+/** In a clay pot, hanging over the edge towards +z. */
+export function pothos(kind = 0): Prefab {
+  const b = new MeshBuilder();
+  const random = randomFrom(31 + kind * 5);
+  const [r, h] = [0.092, 0.125];
+  pot(b, 'clay', r, h);
+  mound(b, 20, r, h, 0.082, random);
+  for (const [way, long] of FALLS[kind % 3]) {
+    const [c, s] = [cos(way - PI / 2), sin(way - PI / 2)];
+    const n = max(3, floor(long / 0.07));
+    const path: Vec3[] = [[c * r * 0.6, h * 0.95, -s * r * 0.6], [c * r * 1.05, h * 1.12, -s * r * 1.05], [c * r * 1.3, h * 0.8, -s * r * 1.3]];
+    for (let i = 1; i <= n; i++) {
+      const [q, w] = [r * (1.32 + 0.05 * sin(i)), 0.018 * sin(i * 1.3 + way)];
+      path.push([c * q - s * w, h * 0.8 - (long * i) / n, -(s * q + c * w)]);
+    }
+    b.frame.identity();
+    b.sway = 0.1;
+    b.paint({ tint: '#8ea75e' }).tube(path, 0.0028, 3);
+    b.sway = 0.25;
+    b.paint({ tint: LEAF_TINT, gloss: 0.3 });
+    path.slice(1).forEach((at, i) => {
+      for (const side of i ? [-1, 1] : [-1]) {
+        hang(b, [at[0] + c * 0.004, at[1], at[2] - s * 0.004], -(way - PI / 2 + side * (0.35 + random() * 0.8)), 0.75 + random() * 0.5, (random() - 0.5) * 0.4);
+        heartLeaf(b, (0.052 + random() * 0.028) * (1 - (0.25 * i) / path.length), random);
+      }
     });
   }
   return b.take();
 }
 
-/** Vines that hang over the edge of a shelf (towards +z). */
-export function trailing(length = 0.6, seed = 1): Prefab {
+/** Fills a planter; stands on its earth. */
+export function bush(kind = 0): Prefab {
   const b = new MeshBuilder();
-  b.sway = 0.2;
-  for (let i = 0; i < 16; i++) {
-    const a = i * 2.4;
-    b.paint({ tint: GREEN[i % 4], gloss: 0.2 });
-    smallLeaf(b, 0.12, { at: [cos(a) * 0.05, 0.05 + 0.04 * sin(i * 2.2), sin(a) * 0.05], turn: [-0.5 + 0.4 * sin(i), PI / 2 - a, 0] }, false);
-  }
-  for (let s = 0; s < 4; s++) {
-    const x = (s - 1.5) * 0.055;
-    const long = length * (0.55 + 0.45 * Math.abs(sin(s * 2.1 + seed)));
-    const n = Math.round(long / 0.052);
+  mound(b, 25, 0.092, 0.1, 0.086, randomFrom(57 + kind));
+  return b.take();
+}
+
+/** A rosette of thick leaves in a small clay pot. */
+export const succulent = () => once('succulent', () => {
+  const b = new MeshBuilder();
+  const h = pot(b, 'clay', 0.045, 0.06);
+  b.paint({ tint: '#8aa57c', gloss: 0.3 });
+  for (const [n, r, slope] of [[7, 0.03, 0.5], [5, 0.017, 0.9], [3, 0.007, 1.25]]) {
     for (let i = 0; i < n; i++) {
-      const k = i / n;
-      b.paint({ tint: GREEN[(i + s) % 4], gloss: 0.2 });
-      smallLeaf(b, 0.085 - 0.03 * k, {
-        at: [x + 0.03 * sin(i * 0.9 + s), 0.03 - long * k, 0.1 + 0.02 * sin(i * 0.7 + s)],
-        turn: [0.9, (i % 2 ? 1 : -1) * 1.0 + 0.3 * sin(i * 2.7), 0],
-      }, false);
+      const a = (i / n) * 2 * PI + n;
+      b.frame.makeRotationY(a).setPosition(0, h + 0.004, 0);
+      b.ball(0.014, 6, { at: [r, 0.008 + 0.012 * slope, 0], turn: [0, 0, slope], scale: [1.6, 0.5, 0.95] });
     }
   }
   return b.take();
-}
+});
 
-/** A leaf folded along the middle, for hedges and street trees. Nobody looks at those from below. */
-const plainLeaf = (b: MeshBuilder, long: number, wide: number, p: Placing) =>
-  b.sheet(2, 1, (u, v) => {
-    const s = (0.5 - u) * 2;
-    return [s * wide * (0.36 - 0.06 * v), Math.abs(s) * wide * 0.12 - long * 0.12 * v, long * v * (1 - 0.35 * Math.abs(s))];
-  }, p);
-
-/** A round bush: a dark heart with a coat of leaves. */
-export function bush(r = 0.3, leaves = 46, greens = GREEN): Prefab {
+/** Upright, with a few big smooth leaves. */
+export function rubberPlant(): Prefab {
   const b = new MeshBuilder();
-  b.paint({ tint: '#3c6a38' }).ball(r * 0.78, 8, { at: [0, r * 0.75, 0] });
-  b.sway = 0.4;
-  for (let i = 0; i < leaves; i++) {
-    const y = 1 - (1.6 * (i + 0.5)) / leaves;
-    const q = Math.sqrt(1 - y * y);
-    const a = i * 2.39996;
-    b.paint({ tint: greens[(i * 5) % greens.length], gloss: 0.1 });
-    plainLeaf(b, r * 0.62, r * 0.72, { at: [cos(a) * q * r * 0.7, r * 0.75 + y * r * 0.72, sin(a) * q * r * 0.7], turn: [-0.9 * y - 0.1 + 0.4 * sin(i * 2.9), PI / 2 - a + 0.6 * sin(i * 1.7), 0] });
+  const random = randomFrom(5);
+  b.paint({ tint: '#7d6a4e' }).tube([[0, -0.02, 0], [0.012, 0.4, 0.008], [-0.006, 0.86, 0]], (k) => 0.011 - 0.005 * k, 5);
+  const [deep, light, vein] = ['#24482c', '#3f6b3b', '#7d9a5e'].map(linear);
+  for (let i = 0; i < 15; i++) {
+    const k = i / 14;
+    const a = i * 2.4 + 0.4;
+    const s = 0.27 - 0.1 * k + 0.03 * sin(i * 2.7);
+    hang(b, [cos(a) * 0.03, 0.12 + 0.74 * k, -sin(a) * 0.03], -a, 0.34 - 0.95 * k + (random() - 0.5) * 0.2, (random() - 0.5) * 0.4);
+    b.sway = 0.3;
+    b.paint({ tint: '#3f6b3b', gloss: 0.7 });
+    b.sheet(2, 5, (u, t) => {
+      const q = u * 2 - 1;
+      const w = 0.27 * pow(sin(PI * clip(pow(t, 0.85) * 0.97 + 0.015)), 0.75) * s;
+      const y = (0.12 + 0.88 * t) * s;
+      return [q * w, y, abs(q) * w * 0.35 - 0.35 * t * t * s];
+    }, {}, 'leaf', (u) => (abs(u - 0.5) < 0.01 ? vein : mix(deep, light, 0.35 + 0.65 * k)));
   }
   return b.take();
 }
 
-/** A street tree: trunk, a few boughs, and clouds of leaves. `r`: radius of its head. */
-export function streetTree(height = 2.9, r = 0.95, seed = 1, greens = GREEN): Prefab {
-  const b = new MeshBuilder();
-  const top = height - r * 1.5;
-  b.paint({ tint: '#8a6f56', surface: 'wood' });
-  b.tube([[0, 0, 0], [0.03, top * 0.4, 0.02], [-0.03, top * 0.85, 0], [0.02, height - r, 0]], (k) => 0.085 - 0.035 * k, 8);
-  const clouds: [number, number, number, number][] = [[0, height - r * 0.72, 0, 0.72]];
-  for (let i = 0; i < 5; i++) {
-    const a = (i * 2 * PI) / 5 + seed;
-    const y = height - r * (1.05 + 0.18 * sin(i * 2.3 + seed));
-    b.tube([[0, top * 0.85, 0], [cos(a) * r * 0.3, y - r * 0.25, sin(a) * r * 0.3], [cos(a) * r * 0.5, y, sin(a) * r * 0.5]], (k) => 0.04 - 0.02 * k, 6);
-    clouds.push([cos(a) * r * 0.52, y, sin(a) * r * 0.52, 0.56 + 0.07 * sin(i * 1.7 + seed)]);
-  }
-  clouds.forEach(([x, y, z, k], c) => {
-    const q = r * k;
-    b.sway = 0.35;
-    b.paint({ tint: '#47793f' }).ball(q * 0.86, 9, { at: [x, y, z] });
-    b.sway = 0.9;
-    const n = c ? 58 : 84;
-    for (let i = 0; i < n; i++) {
-      const v = 1 - (1.86 * (i + 0.5)) / n;
-      const w = Math.sqrt(1 - v * v);
-      const a = i * 2.39996 + c;
-      // Leaves on the inside of the head are never seen.
-      const [lx, lz] = [x + cos(a) * w * q * 0.84, z + sin(a) * w * q * 0.84];
-      if (c && Math.hypot(lx, lz) < Math.hypot(x, z) * 0.55) continue;
-      b.paint({ tint: greens[(i * 7 + c) % greens.length], gloss: 0.08 });
-      plainLeaf(b, q * 0.4, q * 0.5, { at: [lx, y + v * q * 0.84, lz], turn: [-0.8 * v - 0.15 + 0.5 * sin(i * 3.1), PI / 2 - a + 0.7 * sin(i * 1.9), 0] });
-    }
-  });
-  return b.take();
-}
+export type Pot = 'white' | 'clay';
 
-function scaled(b: MeshBuilder, size: number): Prefab {
-  const s = b.take();
-  if (size !== 1) for (let i = 0; i < s.position.length; i++) s.position[i] *= size;
-  return s;
-}
-
-export type Pot = 'basket' | 'white' | 'clay' | 'black';
-
-/** Pot with earth in it; returns the height the plant starts at. */
+/** A pot with earth in it; returns the height the plant starts at. */
 export function pot(b: MeshBuilder, kind: Pot, r: number, h: number, p: Placing = {}): number {
   const at = p.at ?? [0, 0, 0];
-  if (kind === 'basket') {
-    b.paint({ tint: '#c79a62', surface: 'wicker' }).lathe([[0, 0], [r * 0.72, 0], [r * 0.8, 0.02], [r * 1.02, h * 0.45], [r * 0.96, h * 0.86], [r, h], [r * 0.9, h], [r * 0.86, h * 0.86], [0, h * 0.86]], 20, { at });
-    for (const s of [-1, 1]) {
-      b.tube([[s * r * 0.95, h * 0.86, -0.07], [s * r * 1.06, h * 1.06, -0.05], [s * r * 1.06, h * 1.06, 0.05], [s * r * 0.95, h * 0.86, 0.07]], 0.012, 5, { at });
-    }
-  } else {
-    const tint = { white: '#f1ede6', clay: '#c27a58', black: '#34322f' }[kind];
-    b.paint({ tint, gloss: kind === 'clay' ? 0 : 0.2 }).lathe([[0, 0], [r * 0.68, 0], [r * 0.72, 0.012], [r * 0.98, h * 0.94], [r, h], [r * 0.9, h], [r * 0.87, h * 0.9], [0, h * 0.9]], 20, { at });
-  }
-  b.paint({ tint: '#4f3a2c' }).lathe([[r * 0.88, h * 0.89], [0, h * 0.92]], 16, { at });
-  return h * 0.9;
+  b.paint(kind === 'clay' ? { tint: '#b9785a' } : { tint: '#e6ddd1', gloss: 0.4 });
+  b.lathe([[r * 0.7, 0], [r * 0.98, h * 0.9], [r, h], [r * 0.9, h], [r * 0.86, h * 0.88]], r > 0.1 ? 22 : 14, { at });
+  b.paint({ tint: '#3a2a20' }).lathe([[r * 0.88, h * 0.88], [0, h * 0.89]], 10, { at });
+  return h * 0.88;
 }

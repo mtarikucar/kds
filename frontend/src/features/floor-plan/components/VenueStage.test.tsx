@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
 import type { Inset } from './LivePlan2D';
@@ -19,6 +19,7 @@ vi.mock('./LivePlan2D', () => ({
     return <div data-testid="2d" />;
   },
 }));
+vi.mock('../../../hooks/useCountryProfile', () => ({ useCountryProfile: () => ({ currency: 'TRY' }) }));
 
 import VenueStage from './VenueStage';
 
@@ -49,6 +50,8 @@ interface Shown {
   focusZoneId: string | null;
   focusLevel: number | null;
   inset: { top: number; bottom: number };
+  money: (amount: number) => string;
+  callText: Record<AlertKind, string>;
   onUnavailable: (reason: string) => void;
 }
 const last3d = () => seen3d.mock.lastCall![0] as Shown;
@@ -67,6 +70,17 @@ describe('VenueStage', () => {
     expect(button('Üst kat')).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('gives the labels words and money that stay the same from one render to the next', () => {
+    const { rerender } = render(stage());
+    const { money, callText } = last3d();
+    expect(money(1179.6)).toMatch(/1[.,]180/);
+    expect(money(1179.6)).toContain('₺');
+    expect(Object.keys(callText).sort()).toEqual(['bill', 'order', 'waiter']);
+    rerender(stage({ selectedId: '2' }));
+    expect(last3d().money).toBe(money);
+    expect(last3d().callText).toBe(callText);
+  });
+
   it('goes to an area, back to its storey on a second tap, and to the whole building', () => {
     render(stage());
     fireEvent.click(button('Bahçe'));
@@ -77,12 +91,40 @@ describe('VenueStage', () => {
     expect(last3d()).toMatchObject({ focusZoneId: null, focusLevel: null });
   });
 
+  it('brings the chosen storey into sight where they lie in one row', () => {
+    width = 390;
+    // Every button is a hundred wide: whole building, Üst kat, Salon, Bahçe.
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const row = this.parentElement?.closest('nav');
+      return new DOMRect(12 + (row ? [...row.children].indexOf(this) * 100 - row.scrollLeft : 0), 0, 100, 44);
+    });
+    onTestFinished(() => boxes.mockRestore());
+    render(stage());
+    const row = screen.getByRole('navigation');
+    expect(row.scrollLeft).toBe(200 - 36);
+    fireEvent.click(button('Bahçe'));
+    expect(row.scrollLeft).toBe(300 - 36);
+    fireEvent.click(button('Üst kat'));
+    expect(row.scrollLeft).toBe(100 - 36);
+  });
+
   it('follows a table that was picked elsewhere on the page', () => {
     const { rerender } = render(stage());
     rerender(stage({ selectedId: '21' }));
     expect(last3d()).toMatchObject({ focusZoneId: null, focusLevel: 1 });
     fireEvent.click(button('2D'));
     expect(last2d().zone.name).toBe('Üst kat');
+  });
+
+  it('puts the card of the table away on the way to another storey', () => {
+    const onLeaveTable = vi.fn();
+    const { rerender } = render(stage({ onLeaveTable }));
+    fireEvent.click(button('Üst kat'));
+    expect(onLeaveTable).not.toHaveBeenCalled();
+    rerender(stage({ onLeaveTable, selectedId: '1' }));
+    fireEvent.click(button(/wholeBuilding|whole building|bütün bina/i));
+    expect(onLeaveTable).toHaveBeenCalledTimes(1);
+    expect(last3d()).toMatchObject({ focusZoneId: null, focusLevel: null });
   });
 
   it('remembers 2D, and falls back to it with a reason when 3D gives up', () => {
@@ -113,6 +155,25 @@ describe('VenueStage', () => {
     const floors = screen.getByRole('navigation');
     expect(floors.compareDocumentPosition(screen.getByText('dock')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(last2d().insets[0].bottom).toBeGreaterThan(120);
+  });
+
+  it('makes way for a chosen table on a phone, which stands between the top and its card', () => {
+    width = 390;
+    const { rerender } = render(stage());
+    const before = last3d().inset;
+    const panels = screen.getByText('hud').parentElement!;
+    expect(panels).not.toHaveClass('invisible');
+    rerender(stage({ selectedId: '2' }));
+    expect(panels).toHaveClass('invisible');
+    expect(last3d().inset.top).toBeLessThan(before.top / 4);
+    expect(last3d().inset.bottom).toBeGreaterThan(300);
+    fireEvent.click(button('2D'));
+    // Clear of the buttons on the right as well: beside them or below them.
+    const { insets } = last2d();
+    expect(insets.every((i) => i.top === last3d().inset.top && i.bottom === last3d().inset.bottom && i.left === 0)).toBe(true);
+    expect([insets[0].right > 0, insets[insets.length - 1].right]).toEqual([true, 0]);
+    rerender(stage());
+    expect(panels).not.toHaveClass('invisible');
   });
 
   it('marks the areas where somebody is calling', () => {

@@ -111,8 +111,8 @@ const longAxis = (e: FloorElement, s: number) => {
 };
 
 const DOOR_TOP = 2.15;
-const SILL = 0.9;
-const WINDOW_TOP = 2.3;
+const SILL = 1.08;
+const WINDOW_TOP = 2.18;
 
 /** Every wall of a zone with its doors and windows cut out. */
 export function buildWalls(zone: FloorZone): WallShape[] {

@@ -94,6 +94,13 @@ describe('StoreyLife', () => {
     }
   });
 
+  it('dresses nobody like somebody else at the same table', () => {
+    for (let id = 1; id <= 40; id++) {
+      const tops = guests(start(zone([taken(table(`${id}`, 3, 3))]))).map((f) => f.look.top);
+      expect(new Set(tops).size).toBe(tops.length);
+    }
+  });
+
   it('lets new guests in through the door, round a wall and the furniture to their chairs', () => {
     // A partition of six metres stands between the door and the table.
     const z = zone([table('1', 3, 1.6), table('2', 5.7, 5)], { elements: [...room, el(WALL, 15, 300, 600, 15)] });

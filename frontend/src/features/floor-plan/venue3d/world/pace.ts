@@ -4,15 +4,14 @@ import { FrameMeter, Governor, qualitiesFor, type Quality } from '../frameMeter'
 let governor: Governor | null = null;
 let measured = false;
 
-/**
- * Watches how long frames take: more light work while they are quick, a
- * simpler picture when they are not.
- */
+/** Directions of light to give the graphics chip next, when the last `share` took it `ms`: one more while it is quick, half as many when it is late. */
+export const shareAfter = (share: number, ms: number) =>
+  ms < 22 ? Math.min(12, share + 1) : ms > 34 ? Math.max(1, Math.floor(share / 2)) : share;
+
+/** Watches how long frames take: a simpler picture when they are not quick enough. */
 export class Pace {
   private meter: FrameMeter | null = null;
   private nextCheck = 0;
-  private since = 0;
-  private looks = 3;
 
   constructor() {
     governor ??= new Governor(qualitiesFor(window.devicePixelRatio || 1));
@@ -25,7 +24,7 @@ export class Pace {
   get sharpness() {
     return Math.min(window.devicePixelRatio || 1, this.quality.dpr);
   }
-  /** Is it known what the device can do? */
+  /** Is it known what the device can do? Until then nothing extra is asked of it. */
   get measured() {
     return measured;
   }
@@ -33,26 +32,17 @@ export class Pace {
   get watching() {
     return !!this.meter;
   }
-  /** Directions of light to work out in the next frame; nothing extra before the device was measured. */
-  get light() {
-    return measured ? this.looks : 0;
-  }
-
   /** What came before says nothing about the device: it rested, or something covered the view. */
   pause() {
     this.meter = null;
   }
 
-  /** After each frame; `busy`: light was worked out in it. */
+  /** After each frame; `busy`: light was worked out in it, so it says nothing about the picture. */
   tick(now: number, busy: boolean): 'change' | 'give-up' | null {
     if (busy && measured) {
       this.meter = null;
-      const ms = this.since ? now - this.since : 16;
-      this.since = now;
-      this.looks = ms < 22 ? Math.min(12, this.looks + 1) : ms > 34 ? Math.max(1, Math.floor(this.looks / 2)) : this.looks;
       return null;
     }
-    this.since = 0;
     if (!this.meter) {
       if (now < this.nextCheck) return null;
       this.meter = new FrameMeter();

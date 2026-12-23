@@ -3,8 +3,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /** Moves the camera: to the venue, up to a table, and wherever a hand takes it. */
 
-/** Narrow like a long lens: the venue looks like a model on a table. */
-export const FOV = 20;
+/** Narrow like a very long lens: the venue looks like a model on a table. */
+export const FOV = 11;
 
 interface Move {
   from: THREE.Vector3;
@@ -28,7 +28,7 @@ export interface Post {
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Rig {
-  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 1, 400);
+  readonly camera = new THREE.PerspectiveCamera(FOV, 1, 4, 900);
   readonly orbit: OrbitControls;
   private post: Post | null = null;
   private key = '';
@@ -46,7 +46,7 @@ export class Rig {
   /** `calm`: no flights, no inertia. `touch`: a hand is on it. `redraw`: the view has changed. */
   constructor(element: HTMLElement, private calm: boolean, touch: () => void, redraw: () => void) {
     this.orbit = new OrbitControls(this.camera, element);
-    Object.assign(this.orbit, { enableDamping: !calm, dampingFactor: 0.085, minDistance: 4, maxPolarAngle: 1.36, rotateSpeed: 0.75, zoomSpeed: 0.9 });
+    Object.assign(this.orbit, { enableDamping: !calm, dampingFactor: 0.085, minDistance: 12, maxPolarAngle: 1.36, rotateSpeed: 0.75, zoomSpeed: 0.9 });
     this.orbit.addEventListener('start', () => {
       // A hand on the picture wins over any flight.
       this.move = this.home = null;
@@ -124,9 +124,13 @@ export class Rig {
     const flying = this.move;
     this.home ??= flying ? { eye: flying.to, aim: flying.aimTo } : { eye: this.camera.position.clone(), aim: this.orbit.target.clone() };
     const back = this.home.eye.clone().sub(this.home.aim);
-    this.go(back.setLength(Math.min(back.length(), 21)).add(table.at), table.at, 0.9);
+    this.go(back.setLength(Math.min(back.length(), 38)).add(table.at), table.at, 0.9);
   }
 
+  /** Where the middle of the view is, in pixels from the middle of the picture. */
+  get middle() {
+    return this.offset ?? { x: 0, y: 0 };
+  }
   /** Metres one pixel covers at a distance of one metre. */
   get pixel() {
     return (2 * Math.tan((FOV * Math.PI) / 360)) / this.height;
@@ -151,7 +155,6 @@ export class Rig {
       if (rest) moving = true;
       now[axis] = Math.abs(rest) < 0.3 ? post[axis] : now[axis] + rest * k;
     }
-    camera.setViewOffset(this.width, this.height, -now.x, -now.y, this.width, this.height);
     const m = this.move;
     if (m) {
       m.t = Math.min(1, m.t + dt / m.seconds);
@@ -169,6 +172,9 @@ export class Rig {
       camera.position.sub(orbit.target).applyAxisAngle(UP, (Math.sin(this.sway * 0.16) - before) * 0.05).add(orbit.target);
     }
     if (orbit.update()) moving = true;
+    // From far away nothing is near: what lies close together, like a print in its frame, stays apart.
+    camera.near = Math.max(4, this.distance * 0.2);
+    camera.setViewOffset(this.width, this.height, -now.x, -now.y, this.width, this.height);
     camera.updateMatrixWorld();
     return moving;
   }

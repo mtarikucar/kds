@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Pace as PaceOf } from './pace';
+import { shareAfter, type Pace as PaceOf } from './pace';
 
 /** What a device can do is remembered by the module: a fresh one for each test. */
 let Pace: typeof PaceOf;
@@ -21,16 +21,21 @@ function run(pace: PaceOf, ms: number, n = 200, busy = false) {
 let clock = 0;
 
 describe('Pace', () => {
-  it('keeps the sharp picture on a quick device and then works light out faster and faster', () => {
+  it('keeps the sharp picture on a quick device, also when light is worked out slowly', () => {
     const pace = new Pace();
-    expect([pace.sharpness, pace.measured, pace.light]).toEqual([2, false, 0]);
+    expect([pace.sharpness, pace.measured]).toEqual([2, false]);
     expect(run(pace, 16)).toBeNull();
     expect([pace.sharpness, pace.measured]).toEqual([2, true]);
-    const first = pace.light;
-    run(pace, 16, 30, true);
-    expect(pace.light).toBeGreaterThan(first);
-    run(pace, 60, 10, true);
-    expect(pace.light).toBe(1);
+    run(pace, 60, 300, true);
+    expect(run(pace, 16)).toBeNull();
+    expect(pace.sharpness).toBe(2);
+  });
+
+  it('gives the chip more light work while it is quick, less when it is late, and never none', () => {
+    const shares = (ms: number, from: number, n: number) => Array.from({ length: n }, () => (from = shareAfter(from, ms)));
+    expect(shares(16, 4, 10)).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 12, 12]);
+    expect(shares(33, 7, 2)).toEqual([7, 7]);
+    expect(shares(80, 12, 5)).toEqual([6, 3, 1, 1, 1]);
   });
 
   it('gives sharpness up before anything else, and the next view starts there', () => {

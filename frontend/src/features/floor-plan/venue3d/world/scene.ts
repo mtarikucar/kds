@@ -1,18 +1,16 @@
 import * as THREE from 'three';
-import { FloorElementType, FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../../types';
+import { FloorZoneKind, TableStatus, type FloorPlanTable, type FloorZone } from '../../../../types';
 import type { AlertKind } from '../../venueAlerts';
 import type { Arrangement, ShownZone, ZoneMode } from '../arrange';
-import { elementCenter, upm, type PlacedZone } from '../building';
-import { CALL_COLOR, SELECTED, STATUS_COLOR, drawCall, drawName, drawPill, drawSign, typefaceReady } from '../labels';
+import type { PlacedZone } from '../building';
+import { CALL_COLOR, CHIP, PIN, SELECTED, drawChip, drawName, drawPin, drawSign, typefaceReady, type Chip } from '../labels';
 import { StoreyLife, type Figure } from '../life';
-import { FINE, LightMaker, PLAIN, ROUGH, WALLS, type LightCare, type LightJob } from './light';
-import { Glows, Labels, Patches, Rings, lettering, type Ring, type Written } from './marks';
-import { mood, setMood } from './material';
+import { FINE, LightMaker, PIECE, PLAIN, ROUGH, WALLS, type LightCare, type LightJob } from './light';
+import { Glows, Labels, Rings, lettering, type Ring, type Written } from './marks';
+import { mood, setMood } from './mood';
 import { Crowd, type PeopleShapes, type Place } from './people';
-import { buildRoom, styleOf, type RoomModel, type RoomOptions, type TableModel } from './room';
-import { Storey, type LightSet, type RoomIn } from './storey';
-import { buildIsland, type Island, type Rect } from './street';
-import { Fleet, Traffic } from './traffic';
+import { buildRoom, type RoomModel, type RoomOptions, type TableModel } from './room';
+import { Storey, joinsOf, type LightSet, type RoomIn } from './storey';
 import { Wares, waresKey } from './wares';
 
 /** Everything there is to see of one venue, and what moves in it. */
@@ -21,15 +19,15 @@ export interface VenueState {
   /** Every zone where it stands in the building. */
   placed: PlacedZone[];
   arrangement: Arrangement;
-  /** The piece of street around the ground floor. */
-  street: boolean;
   /** People move about; otherwise only guests who sit still. */
   alive: boolean;
   name?: string;
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
-  /** Words for the bubble of a calling table; an icon alone without them. */
+  /** What a calling table wants, in a word. */
   callText?: Partial<Record<AlertKind, string>>;
+  /** How an amount is written. */
+  money?: (amount: number) => string;
   /** The page itself writes over the tables; here only those that matter just now are marked. */
   mute?: boolean;
   /**
@@ -76,17 +74,11 @@ interface StoreyView {
   rises: boolean;
 }
 
-/** The name on the wall, with the air above and below the letters. */
-const NAME_HEIGHT = 0.95;
+/** The name on top of the wall, from the feet of its rail to the air above the letters. */
+const NAME_HEIGHT = 0.8;
 /** Around a table: what still counts as touching it. */
 const REACH = 0.46;
 const SPARE = 4;
-
-/** Would white letters get lost on this? */
-const bright = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return 0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255) > 190;
-};
 
 const shapeOf = (z: FloorZone) => JSON.stringify([
   z.canvasWidth, z.canvasHeight, z.unitsPerMeter, z.wallHeight, z.theme, z.level, z.kind,
@@ -106,24 +98,22 @@ export class VenueScene {
   private rings = new Rings();
   private labels = new Labels();
   private glows = new Glows();
-  private wheels = new Patches(0.5, 0.62, 1);
-  private under = new Patches(3.4, 0.42, 0);
   private crowd: Crowd | null = null;
   private surfaces: THREE.DataArrayTexture | null = null;
-  private fleet: Fleet | null = null;
-  private traffic: { island: Island; traffic: Traffic; place: Place } | null = null;
   private maker: LightMaker;
-  private bake: { what: StoreyView | Fleet; set: LightSet | null; key: string; fine: boolean } | null = null;
-  private waiting: { look: () => Float32Array | null; storey: Storey }[] = [];
+  private bake: { what: StoreyView; set: LightSet; key: string; fine: boolean } | null = null;
+  private waiting: { look: ReturnType<LightMaker['read']>; storey: Storey }[] = [];
   private hovered: string | null = null;
   private written: Written[] = [];
   private stale = true;
-  /** Middle of what is on show, for shade under the model. */
-  private dir = new THREE.Vector3(0.434, 0.574, 0.695);
+  /** From the venue towards the viewer. */
+  private dir = new THREE.Vector3(0.624, 0.469, 0.624);
   private sector = 0;
   private born = true;
   /** People are big enough on the screen for their good clothes. */
   private near = false;
+  /** Nobody looks at the picture yet: the good light is worked on at once, without a quick one before it. */
+  unseen = false;
   /** Seconds since the start: its own, whatever other venues are on the page. */
   private time = 0;
   private evening = 0;
@@ -132,7 +122,7 @@ export class VenueScene {
   constructor(gl: THREE.WebGLRenderer, private plain: boolean) {
     this.maker = new LightMaker(gl, plain ? 1024 : 1536);
     this.root.matrixWorldAutoUpdate = true;
-    this.root.add(this.under.mesh, this.rings.mesh, this.wheels.mesh, this.glows.mesh, this.labels.mesh);
+    this.root.add(this.rings.mesh, this.glows.mesh, this.labels.mesh);
     void typefaceReady().then(() => {
       this.labels.redraw(this.written, this.stacked);
       this.letters();
@@ -157,7 +147,7 @@ export class VenueScene {
   set(next: VenueState) {
     const before = this.state;
     this.state = next;
-    if (before?.placed !== next.placed || before.arrangement !== next.arrangement || before.street !== next.street || before.alive !== next.alive) this.build(next);
+    if (before?.placed !== next.placed || before.arrangement !== next.arrangement || before.alive !== next.alive) this.build(next);
     this.sync(next);
     if (before?.name !== next.name) this.letters();
     this.stale = true;
@@ -173,12 +163,15 @@ export class VenueScene {
     const old = new Map(this.storeys.map((v) => [v.level, v]));
     const views = levels.map((level): StoreyView => {
       const here = shown.filter((z) => z.placed.zone.level === level);
-      const island = s.street && level === 0;
       const hasAbove = top > level;
       const shapes = here.map((z) => shapeOf(z.placed.zone));
       const walls = Math.floor((WALLS - 1) / here.length);
-      const rooms = here.map((z, i): RoomIn => ({ placed: z.placed, mode: z.mode, room: this.room(z.placed.zone, `${shapes[i]}${hasAbove}${walls}${!!s.built}`, { hasAbove, walls, pieces: !!s.built }) }));
-      const key = JSON.stringify([here.map((z, i) => [shapes[i], z.placed.x, z.placed.y, z.mode === 'closed', hasAbove]), island, walls, !!s.built]);
+      const crowded = here.reduce((n, z) => n + z.placed.zone.tables.length, 0) > 50;
+      const rooms = here.map(({ placed, mode }, i): RoomIn => {
+        const joins = joinsOf(placed, here.map((z) => z.placed));
+        return { placed, mode, room: this.room(placed.zone, `${shapes[i]}${hasAbove}${walls}${!!s.built}${joins}${crowded}`, { hasAbove, walls, pieces: !!s.built, joins, crowded }) };
+      });
+      const key = JSON.stringify([here.map((z, i) => [shapes[i], z.placed.x, z.placed.y, z.mode === 'closed', hasAbove]), level === levels[0], walls, !!s.built]);
       const { mode, y } = here[0];
       const was = old.get(level);
       let storey: Storey;
@@ -186,7 +179,7 @@ export class VenueScene {
       else {
         const kept = this.spare.get(key);
         this.spare.delete(key);
-        storey = kept ?? new Storey(rooms, island ? this.island(here) : null);
+        storey = kept ?? new Storey(rooms, level === levels[0]);
       }
       used.add(key);
       const at = was ? was.y : y + (this.born ? 0 : 2.6);
@@ -216,7 +209,7 @@ export class VenueScene {
       }
     }
     for (const [key, spare] of [...this.spare].slice(0, Math.max(0, this.spare.size - SPARE))) {
-      if (this.bake?.what !== undefined && !(this.bake.what instanceof Fleet) && this.bake.what.storey === spare) this.cancel();
+      if (this.bake?.what.storey === spare) this.cancel();
       this.waiting = this.waiting.filter((w) => w.storey !== spare);
       spare.dispose();
       this.spare.delete(key);
@@ -230,8 +223,6 @@ export class VenueScene {
     for (const level of [...this.lives.keys()]) if (!levels.includes(level)) this.lives.delete(level);
     const all = new Set(s.placed.map((p) => p.zone.id));
     for (const id of [...this.rooms.keys()]) if (!all.has(id)) this.rooms.delete(id);
-    this.people(s);
-    this.underneath();
     this.letters();
     this.glow();
     this.fold(0);
@@ -253,7 +244,7 @@ export class VenueScene {
   }
 
   /** Puts people into the rooms of a storey one can look into. */
-  private inhabit(v: StoreyView, { alive, street }: Pick<VenueState, 'alive' | 'street'>) {
+  private inhabit(v: StoreyView, { alive }: Pick<VenueState, 'alive'>) {
     const rooms = v.rooms.filter((r) => r.inside);
     if (!rooms.length) {
       this.lives.delete(v.level);
@@ -261,13 +252,12 @@ export class VenueScene {
     }
     const x0 = Math.min(...rooms.map((r) => r.shown.placed.x));
     const z0 = Math.min(...rooms.map((r) => r.shown.placed.y));
-    const ground = street && v.level === 0;
-    const key = `${alive}${ground}${v.key}`;
+    const key = `${alive}${v.key}`;
     const kept = this.lives.get(v.level);
     v.life = kept?.key === key ? kept.life : new StoreyLife(rooms.map(({ zone, model, shown: { placed: p } }) => {
       const [x, z] = [p.x - x0, p.y - z0];
       return { zone, x, z, tables: model.tables.map((t) => ({ id: t.table.id, x: x + t.x, z: z + t.z, seats: t.seats.map((q) => ({ ...q, x: x + q.x, z: z + q.z })) })) };
-    }), !alive, ground);
+    }), !alive, false);
     v.life.tell = (what, table) => {
       if (what === 'served') this.lay(v);
       this.state?.onNews?.(what, table);
@@ -283,47 +273,6 @@ export class VenueScene {
     this.lives.clear();
     for (const v of this.storeys) this.inhabit(v, this.state);
     this.sync(this.state);
-  }
-
-  /** The street around the ground floor, with a way in at every door to it. */
-  private island(here: ShownZone[]): Island {
-    const foot: Rect = {
-      x0: Math.min(...here.map((z) => z.placed.x)), z0: Math.min(...here.map((z) => z.placed.y)),
-      x1: Math.max(...here.map((z) => z.placed.x + z.placed.width)), z1: Math.max(...here.map((z) => z.placed.y + z.placed.depth)),
-    };
-    const doors = here.flatMap(({ placed: p }) => p.zone.elements.filter((e) => e.type === FloorElementType.DOOR).flatMap((e) => {
-      const c = elementCenter(e);
-      const k = upm(p.zone);
-      const [x, z] = [p.x + c.x / k, p.y + c.y / k];
-      return foot.z1 - z < 0.8 ? [x] : [];
-    }));
-    const main = [...here].sort((a, b) => b.placed.width * b.placed.depth - a.placed.width * a.placed.depth)[0];
-    return buildIsland(foot, doors, styleOf(main.placed.zone));
-  }
-
-  private people(s: VenueState) {
-    const ground = this.storeys.find((v) => v.level === 0);
-    const island = ground?.storey.island ?? null;
-    if (this.traffic && (this.traffic.island !== island || !s.alive || this.plain)) {
-      this.root.remove(this.traffic.traffic.group);
-      this.traffic.traffic.dispose();
-      this.traffic = null;
-    }
-    if (!island || !ground || !s.alive || this.plain || this.traffic) return;
-    this.fleet ??= new Fleet();
-    const traffic = new Traffic(island, this.fleet, this.wheels);
-    const { field } = ground.storey;
-    this.traffic = { island, traffic, place: { x: 0, y: ground.y, z: 0, light: (x, z, out, at) => field.at(x, z, out, at) } };
-    this.root.add(traffic.group);
-  }
-
-  /** Soft shade of the whole model on the table it stands on. */
-  private underneath() {
-    const low = this.storeys[0];
-    if (!low) return this.under.set([]);
-    const { min, max } = low.storey.bounds;
-    const y = low.to + min.y - 0.02;
-    this.under.set([{ at: [(min.x + max.x) / 2 - 0.5, y, (min.z + max.z) / 2 + 0.1], width: (max.x - min.x) / 2 - 0.2, depth: (max.z - min.z) / 2 - 0.2, strong: 1 }]);
   }
 
   /** The restaurant's name goes on the biggest room of the storey in view. */
@@ -342,9 +291,9 @@ export class VenueScene {
       if (!text || !main) continue;
       const { at: [x, y, z], along, width, wall } = main.r.model.name!;
       const { placed } = main.r.shown;
-      const picture = drawName(text, bright(styleOf(main.r.zone).accent.tint) ? 'dark' : 'pale');
+      const picture = drawName(text, 'day');
       const height = Math.min(NAME_HEIGHT, (width * picture.height) / picture.width);
-      v.letters = lettering(picture, drawName(text, 'lit'), [placed.x + x, y, placed.y + z], [along[0], 0, along[1]], height, this.wallNumber(v, main.r) + wall, v.storey.material.uniforms.uOpen);
+      v.letters = lettering(picture, drawName(text, 'lit'), [placed.x + x, y + height / 2, placed.y + z], [along[0], 0, along[1]], height, this.wallNumber(v, main.r) + wall, v.storey.material.uniforms.uOpen);
       v.storey.group.add(v.letters);
     }
   }
@@ -353,24 +302,27 @@ export class VenueScene {
     let n = 0;
     for (const q of v.rooms) {
       if (q === r) return n;
-      if (q.inside) n += q.model.walls.length - 1;
+      if (q.inside) n += q.model.walls.length - 1 + q.model.pieces.length;
     }
     return n;
   }
 
   private glow() {
     const steam: [number, number, number][] = [];
-    const lamps: [number, number, number][] = [];
+    const lamps: [number, number, number, number][] = [];
     for (const v of this.storeys) {
       for (const r of v.rooms) {
         if (!r.inside) continue;
         const { x, y } = r.shown.placed;
+        const first = this.wallNumber(v, r);
         const put = ([a, b, c]: readonly number[]): [number, number, number] => [x + a, v.y + b, y + c];
         if (v.mode === 'open' && this.state?.alive) steam.push(...r.model.steam.map(put));
-        if (v.mode === 'open') lamps.push(...r.model.lamps.map(put));
+        if (v.mode !== 'open') continue;
+        for (const l of r.model.lamps) {
+          if (l.evening <= 0.3 || l.to || l.unseen || (l.wall && v.want[first + (l.wall % PIECE)] === 0)) continue;
+          for (const at of l.bulbs ?? [l.at]) lamps.push([...put(at), l.bulbs ? 0.27 : 0.62]);
+        }
       }
-      const { island } = v.storey;
-      if (island) lamps.push(...island.lamps.map(([a, b, c]): [number, number, number] => [a, v.y + b, c]));
     }
     this.glows.set(steam, lamps);
   }
@@ -407,7 +359,15 @@ export class VenueScene {
     v.wares.shine(v.storey.field);
   }
 
-  /** Lights around the tables and the words over them. */
+  /** What is written next to the number: what it wants, what is open, or when guests are expected. */
+  private words({ status, openAmount, upcomingReservation }: FloorPlanTable, call?: AlertKind): string {
+    const s = this.state!;
+    const amount = status === TableStatus.OCCUPIED && openAmount && s.money ? s.money(openAmount) : '';
+    if (call) return [s.callText?.[call], call === 'bill' ? amount : ''].filter(Boolean).join(' · ');
+    return amount || (status === TableStatus.RESERVED ? upcomingReservation?.startTime.slice(0, 5) ?? '' : '');
+  }
+
+  /** The words over the tables, and light around those that matter just now. */
   private mark() {
     const s = this.state;
     if (!s) return;
@@ -424,29 +384,34 @@ export class VenueScene {
           if (s.built && !s.built.has(t.id)) continue;
           const selected = !!s.selectedIds?.has(t.id);
           const call = s.alerts?.get(t.id);
-          if (s.mute && !selected && !call && this.hovered !== t.id) continue;
-          const w = m.width / 2 + REACH;
-          const d = m.depth / 2 + REACH;
-          const corner = m.round ? Math.min(w, d) : 0.34;
-          rings.push({
-            at: [x + m.x, v.y, z + m.z], angle: m.angle, width: m.round ? corner : w, depth: m.round ? corner : d, corner,
-            tint: selected ? SELECTED : call ? CALL_COLOR[call] : STATUS_COLOR[t.status] ?? STATUS_COLOR[TableStatus.AVAILABLE],
-            strong: selected || call ? 1 : this.hovered === t.id ? 0.85 : t.status === TableStatus.OCCUPIED ? 0.45 : t.status === TableStatus.RESERVED ? 0.38 : 0.06,
-            calls: !!call,
-            room,
-          });
+          if (selected || call || this.hovered === t.id) {
+            const w = m.width / 2 + REACH;
+            const d = m.depth / 2 + REACH;
+            const corner = m.round ? Math.min(w, d) : 0.34;
+            rings.push({
+              at: [x + m.x, v.y, z + m.z], angle: m.angle, width: m.round ? corner : w, depth: m.round ? corner : d, corner,
+              tint: !selected && call ? CALL_COLOR[call] : SELECTED,
+              strong: selected ? 0.9 : call ? 0.7 : 0.3,
+              calls: !!call,
+              room,
+            });
+          }
           if (v.mode === 'closed' || s.mute) continue;
-          const at: [number, number, number] = [x + m.x, v.y + 1.16, z + m.z];
-          const { number, status, activeOrderCount } = t;
-          list.push({ key: `t${number}|${status}|${activeOrderCount}|${selected}`, draw: () => drawPill({ number, status, activeOrderCount }, selected), at, kind: 'foot', pixels: 38, least: 0.5, most: 1.6 });
-          if (!call) continue;
-          const text = s.callText?.[call];
-          list.push({ key: `c${call}|${text}`, draw: () => drawCall(call, text), at, kind: 'call', pixels: 46, least: 0.62, most: 1.9 });
-          list.push({ key: `c${call}`, draw: () => drawCall(call), at, kind: 'sign', pixels: 46, least: 0.62, most: 1.9 });
+          const { number, status } = t;
+          const text = this.words(t, call);
+          const chip: Chip = { number, status, call, selected };
+          const put = (kind: Written['kind'], up: number, seen: Pick<Written, 'key' | 'draw' | 'frame' | 'pixels' | 'most'>) =>
+            list.push({ ...seen, table: t.id, at: [x + m.x, v.y + up, z + m.z], kind, calls: !!call, least: 0.22 });
+          const large = (c: Chip) => ({ key: JSON.stringify(c), draw: () => drawChip(c), frame: CHIP, pixels: 30, most: 1.4 });
+          // Over the heads of those who sit there, or right over the empty table.
+          const over = status === TableStatus.OCCUPIED ? 1.74 : 0.94;
+          put('words', over, large({ ...chip, text }));
+          // From far away all at one height: then they stand as orderly as the tables do. Who calls stays large.
+          put('short', 1.05, call ? large(chip) : { key: `pin${JSON.stringify(chip)}`, draw: () => drawPin(chip), frame: PIN, pixels: 25, most: 3 });
         }
         if (v.mode !== 'open') continue;
         for (const { text, at: [a, b, c] } of r.model.signs) {
-          signs.push({ key: `s${text}`, draw: () => drawSign(text), at: [x + a, v.y + b, z + c], kind: 'foot', pixels: 21, least: 0.24, most: 0.62 });
+          signs.push({ key: `s${text}`, draw: () => drawSign(text), at: [x + a, v.y + b, z + c], kind: 'always', pixels: 21, least: 0.24, most: 0.62 });
         }
       }
     }
@@ -456,6 +421,18 @@ export class VenueScene {
     this.rings.set(rings);
     this.written = [...signs, ...list];
     this.labels.set(this.written, this.stacked);
+  }
+
+  /** Keeps the labels apart as `camera` sees them; true while they are still moving. */
+  spread(camera: THREE.Camera, dt: number): boolean {
+    return this.labels.spread(camera, dt);
+  }
+
+  /** The table whose label is at this point, in pixels from the middle of the view. */
+  labelAt(x: number, y: number): FloorPlanTable | null {
+    // Some of them hang behind the storey above.
+    const id = this.stacked ? null : this.labels.tableAt(x, y);
+    return (id && this.storeys.flatMap((v) => v.rooms.flatMap((r) => r.tables)).find((t) => t.table.id === id)?.table) || null;
   }
 
   /** The table under a ray, if any. */
@@ -493,11 +470,9 @@ export class VenueScene {
     return (this.stale = true);
   }
 
-  /** Leaves away what only makes company, or brings it back. */
+  /** A plainer light on weak devices. */
   simplify(plain: boolean) {
-    if (plain === this.plain) return;
     this.plain = plain;
-    if (this.state) this.people(this.state);
   }
 
   // ---- walls and light ----------------------------------------------------
@@ -507,6 +482,7 @@ export class VenueScene {
     const flat = Math.hypot(this.dir.x, this.dir.z) || 1;
     const built = this.state?.built;
     let moving = false;
+    let turned = false;
     for (const v of this.storeys) {
       const { storey } = v;
       const { uOpen } = storey.material.uniforms;
@@ -516,6 +492,7 @@ export class VenueScene {
         // Once down, a wall waits a little before it comes up again: no flapping.
         const was = v.want[i] ?? 1;
         const want = v.mode === 'closed' ? 1 : v.mode === 'stacked' || w.shared ? 0 : toward >= (was ? 0.14 : 0.08) ? 0 : 1;
+        turned ||= v.want[i] !== want;
         v.want[i] = want;
         const rest = want - storey.open[i];
         storey.open[i] = Math.abs(rest) < 0.006 ? want : storey.open[i] + rest * (1 - Math.exp(-8 * dt));
@@ -524,6 +501,7 @@ export class VenueScene {
       });
       storey.pieces.forEach((id, i) => {
         const want = !built || built.has(id!) ? 1 : 0;
+        turned ||= v.want[i] !== want;
         v.want[i] = want;
         // A little too tall at first, then it settles.
         const rest = want - storey.open[i];
@@ -535,6 +513,7 @@ export class VenueScene {
       });
       v.want[0] = 1;
     }
+    if (turned) this.glow();
     return moving;
   }
 
@@ -542,22 +521,23 @@ export class VenueScene {
     const { bake } = this;
     this.bake = null;
     this.maker.drop();
-    if (!bake?.set) return;
-    bake.set.body.dispose();
-    bake.set.grounds.forEach((g) => g.dispose());
+    bake?.set.body.dispose();
+    bake?.set.flats.dispose();
   }
 
-  private job(v: StoreyView, set: LightSet): LightJob {
+  private job(v: StoreyView, set: LightSet, surfaces: THREE.Texture): LightJob {
     const at = (w: StoreyView) => new THREE.Matrix4().makeTranslation(0, w.to, 0);
     const above = this.stacked ? [] : this.storeys.filter((w) => w.level > v.level);
-    const grounds = v.storey.groundsFor(set, v.to);
     const bounds = v.storey.bounds.clone().translate(new THREE.Vector3(0, v.to, 0));
     for (const w of above) bounds.union(w.storey.bounds.clone().translate(new THREE.Vector3(0, w.to, 0)));
+    const { geometry, sheets, lamps } = v.storey;
+    const up = ([x, y, z]: readonly number[]): [number, number, number] => [x, y + v.to, z];
     return {
-      bodies: [{ geometry: v.storey.geometry, matrix: at(v), light: set.body, open: v.want, floor: grounds[0] }],
-      shades: above.map((w) => ({ geometry: w.storey.geometry, matrix: at(w), open: w.want })),
-      grounds, bounds,
-      lamps: v.storey.lamps.map(([x, y, z, p]) => [x, y + v.to, z, p]),
+      bodies: [{ geometry, matrix: at(v), light: set.body, open: v.want }],
+      flats: [{ geometry: sheets.geometry, spots: sheets.spots, matrix: at(v), light: set.flats, open: v.want }],
+      shades: above.flatMap((w) => [w.storey.geometry, w.storey.sheets.geometry].map((g) => ({ geometry: g, matrix: at(w), open: w.want }))),
+      bounds, surfaces,
+      lamps: lamps.map((l) => ({ ...l, at: up(l.at), to: l.to && up(l.to) })),
     };
   }
 
@@ -567,40 +547,35 @@ export class VenueScene {
     return `${v.want.join('')}|${above.length}${above.slice(-200)}|${v.to.toFixed(2)}`;
   }
 
-  /** Works on the light; `looks` directions at most. True while there is something left to do. */
-  private shine(looks: number): boolean {
+  /** Works on the light if there is `time` for it, or to its end. True while there is something left to do. */
+  private shine(time: boolean | 'all'): boolean {
     this.waiting = this.waiting.filter(({ look, storey }) => {
-      const values = look();
+      const values = look(time === 'all');
       if (!values) return true;
-      storey.field.fill(values.slice());
+      storey.field.fill([values[0].slice(), values[1].slice()]);
       for (const v of this.storeys) if (v.storey === storey) v.wares.shine(storey.field);
       return false;
     });
     const { bake } = this;
     if (bake) {
       const v = bake.what;
-      if (!(v instanceof Fleet) && (!this.storeys.includes(v) && !this.storeys.some((w) => w.storey === v.storey) || this.litBy(v) !== bake.key)) this.cancel();
+      if (!this.storeys.some((w) => w.storey === v.storey) || this.litBy(v) !== bake.key) this.cancel();
       else {
-        if (this.maker.step(looks)) this.finish();
+        if (time === 'all' ? this.maker.step(Infinity) : time && this.maker.advance()) this.finish();
         return true;
       }
     }
-    // First something for every storey, then the good light, then the vehicles.
+    // First something for every storey, then the good light.
     const next = this.storeys.find((v) => !v.storey.light) ?? this.storeys.find((v) => v.storey.lit !== `${this.litBy(v)}!`);
-    if (next) {
-      const fine = !!next.storey.light;
+    if (next && this.surfaces) {
+      const fine = this.unseen || !!next.storey.light;
       const set = next.storey.blank(!this.plain);
       this.bake = { what: next, set, key: this.litBy(next), fine };
-      this.maker.begin(this.job(next, set), this.care(fine));
+      this.maker.begin(this.job(next, set, this.surfaces), this.care(fine));
       if (!fine) {
         this.maker.step(Infinity);
         this.finish();
       }
-      return true;
-    }
-    if (this.fleet && !this.fleet.ready) {
-      this.bake = { what: this.fleet, set: null, key: '', fine: true };
-      this.maker.begin(this.fleet.job(), this.fleet.care);
       return true;
     }
     return this.waiting.length > 0;
@@ -611,31 +586,30 @@ export class VenueScene {
     const { bake } = this;
     if (!bake) return;
     this.bake = null;
-    if (bake.what instanceof Fleet) {
-      bake.what.ready = true;
-      return;
-    }
     const { storey } = bake.what;
-    storey.shine(bake.set!);
+    storey.shine(bake.set);
     storey.lit = bake.fine ? `${bake.key}!` : bake.key;
     this.waiting = this.waiting.filter((w) => w.storey !== storey);
-    this.waiting.push({ look: this.maker.read(bake.set!.body, storey.spots, storey.field.spots.length), storey });
+    this.waiting.push({ look: this.maker.read(bake.set.body, storey.spots, storey.field.spots.length), storey });
   }
 
   /** Everything finished before the picture is looked at: for stills and tests. */
   complete() {
     this.fold(1e3);
-    for (let i = 0; i < 1e4 && this.shine(16); i++);
+    this.unseen = true;
+    for (let i = 0; i < 1e4 && this.shine('all'); i++);
+    this.unseen = false;
     for (const v of this.storeys) v.storey.fade(1);
   }
 
   // ---- time ---------------------------------------------------------------
 
   /**
-   * One step in time; `dir` points from the venue to the viewer. True while
-   * something is still under way that has to be drawn, whether people move or not.
+   * One step in time; `dir` points from the venue to the viewer, `time`: the
+   * light may be worked on as well. True while something is still under way
+   * that has to be drawn, whether people move or not.
    */
-  step(dt: number, dir: THREE.Vector3, evening: number, looks: number): boolean {
+  step(dt: number, dir: THREE.Vector3, evening: number, time: boolean): boolean {
     const s = this.state;
     if (!s) return false;
     this.dir.copy(dir).normalize();
@@ -651,13 +625,12 @@ export class VenueScene {
         v.y = Math.abs(rest) < 0.004 ? v.to : v.y + rest * (1 - Math.exp(-5.5 * dt));
         v.storey.group.position.y = v.y;
         v.place.y = v.y;
-        if (this.traffic && v.level === 0) this.traffic.place.y = v.y;
         this.glow();
         this.stale = busy = true;
       }
       if (v.storey.fade(dt * 2.2)) busy = true;
     }
-    if (this.shine(looks)) busy = true;
+    if (this.shine(time)) busy = true;
     if (this.stale) {
       this.mark();
       this.stale = false;
@@ -670,17 +643,11 @@ export class VenueScene {
       const places: Place[] = [];
       for (const { life, place } of this.storeys) {
         if (!life) continue;
+        life.viewer = Math.atan2(dir.x, dir.z);
         if (s.alive) life.update(dt);
         for (const f of life.figures) {
           figures.push(f);
           places.push(place);
-        }
-      }
-      if (this.traffic) {
-        this.traffic.traffic.update(dt);
-        for (const f of this.traffic.traffic.figures) {
-          figures.push(f);
-          places.push(this.traffic.place);
         }
       }
       this.crowd.draw(figures, places);
@@ -703,6 +670,7 @@ export class VenueScene {
     setMood(this.evening);
     mood.uTime.value = this.time;
     mood.uSurfaces.value = this.surfaces;
+    this.crowd?.show(camera);
     gl.render(this.root, camera);
   }
 
@@ -720,12 +688,10 @@ export class VenueScene {
       v.storey.dispose();
     }
     for (const s of this.spare.values()) s.dispose();
-    this.traffic?.traffic.dispose();
-    this.fleet?.dispose();
     this.crowd?.dispose();
     this.surfaces?.dispose();
     if (mood.uSurfaces.value === this.surfaces) mood.uSurfaces.value = null;
-    for (const m of [this.rings, this.labels, this.glows, this.wheels, this.under]) m.dispose();
+    for (const m of [this.rings, this.labels, this.glows]) m.dispose();
     this.maker.dispose();
   }
 }

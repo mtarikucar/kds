@@ -12,15 +12,18 @@ export interface Venue3DProps {
   zones: FloorZone[];
   /** One zone, or null for the whole building. */
   focusZoneId: string | null;
-  /** With no zone in focus: every zone of this storey (in the street only). */
+  /** With no zone in focus: every zone of this storey (`inPlace` only). */
   focusLevel?: number | null;
   /** Guests and staff move about; without it the guests sit still. */
   alive?: boolean;
-  /** The venue on its piece of street, with traffic and evening lamps; without it a model on a table. */
-  street?: boolean;
+  /**
+   * The venue as it stands: neighbouring areas in sight, storeys on top of each
+   * other, evenings. Without it one area at a time, always by daylight.
+   */
+  inPlace?: boolean;
   /** Name for the back wall. */
   name?: string;
-  /** Light in the street; `auto` follows the clock. */
+  /** Light of an `inPlace` venue; `auto` follows the clock. */
   dayTime?: DayTime;
   /** Pixels at the edges that are covered by something else. */
   inset?: Partial<Edges>;
@@ -28,8 +31,10 @@ export interface Venue3DProps {
   panels?: Panels;
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
-  /** Words for the bubble of a calling table; an icon alone without them. */
+  /** One word for each call, next to the number of the table. */
   callText?: Partial<Record<AlertKind, string>>;
+  /** How an amount is written; without it the labels say nothing about money. */
+  money?: (amount: number) => string;
   onTableClick?: (table: FloorPlanTable) => void;
   /** Called when the graphics context is lost and the view cannot go on. */
   onFail?: () => void;
@@ -42,7 +47,7 @@ const NO_EDGES: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
 const AGAIN_MS = 60_000;
 
 /** The 3D venue. Loaded on demand (three.js is heavy): use `Venue3D` instead. */
-export default function Venue3DCanvas({ alive = false, street = false, focusLevel = null, dayTime = 'auto', inset, onFail, onSlow, ...props }: Venue3DProps) {
+export default function Venue3DCanvas({ alive = false, inPlace = false, focusLevel = null, dayTime = 'auto', inset, onFail, onSlow, ...props }: Venue3DProps) {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const covered = useArrivalStore((s) => !!s.flight);
@@ -82,7 +87,7 @@ export default function Venue3DCanvas({ alive = false, street = false, focusLeve
   }, [turn]);
 
   useEffect(() => {
-    stage.current?.show({ ...props, alive, street, focusLevel, dayTime, covered, inset: { ...NO_EDGES, ...inset } });
+    stage.current?.show({ ...props, alive, inPlace, focusLevel, dayTime, covered, inset: { ...NO_EDGES, ...inset } });
   });
 
   return (

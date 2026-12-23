@@ -1,17 +1,20 @@
 import { useTranslation } from 'react-i18next';
 import { Plus, Settings2, Trees, Building2 } from 'lucide-react';
 import { FloorZone, FloorZoneKind } from '../../../types';
+import type { AlertKind } from '../venueAlerts';
 
 interface Props {
   zones: FloorZone[];
   activeZoneId: string | null;
+  /** Tables that are calling: their areas get a dot. */
+  alerts?: ReadonlyMap<string, AlertKind>;
   editable: boolean;
   onSelect: (zoneId: string) => void;
   onAddZone: () => void;
   onOpenSettings: (zoneId: string) => void;
 }
 
-export default function ZoneTabs({ zones, activeZoneId, editable, onSelect, onAddZone, onOpenSettings }: Props) {
+export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSelect, onAddZone, onOpenSettings }: Props) {
   const { t } = useTranslation(['floorPlan']);
 
   return (
@@ -32,6 +35,7 @@ export default function ZoneTabs({ zones, activeZoneId, editable, onSelect, onAd
             <Icon className="w-3.5 h-3.5" />
             {z.name}
             <span className="text-[11px] text-slate-400">({z.tables.length})</span>
+            {alerts && z.tables.some((tb) => alerts.has(tb.id)) && <span className="h-2 w-2 shrink-0 rounded-full bg-[#c2185b]" aria-hidden />}
             {active && editable && (
               <span
                 role="button"

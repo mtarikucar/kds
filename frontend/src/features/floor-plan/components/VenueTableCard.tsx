@@ -12,6 +12,7 @@ import {
   useOrders,
 } from '../../orders/ordersApi';
 import { useUpdateTableStatus } from '../../tables/tablesApi';
+import { orderPaidAmount, orderRemainingDue } from '../../../pages/pos/posCart';
 import { minutesSince, type AlertKind, type TableAlert } from '../venueAlerts';
 
 export const ALERT_ICON: Record<AlertKind, LucideIcon> = { order: ClipboardCheck, bill: Receipt, waiter: Bell };
@@ -57,7 +58,9 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
 
   // A combo is one line to the guest: its parts hang off the parent.
   const lines = (orders ?? []).flatMap((o) => (o.orderItems ?? o.items ?? []).filter((i) => !i.parentOrderItemId));
-  const total = (orders ?? []).reduce((s, o) => s + Number(o.finalAmount), 0);
+  // What the till will ask for, not what was ordered.
+  const due = (orders ?? []).reduce((s, o) => s + orderRemainingDue(o), 0);
+  const partPaid = (orders ?? []).some((o) => orderPaidAmount(o) > 0);
   const opened = (orders ?? []).map((o) => o.createdAt).sort()[0];
   const busy = (orders?.length ?? table.activeOrderCount) > 0;
   const status = getTableStatusConfig(table.status);
@@ -115,7 +118,9 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
           </ul>
           <p className="mt-2 pt-2 border-t border-slate-100 flex items-baseline justify-between">
             <span className="text-slate-500">{opened && t('floorPlan:panel.minutes', { n: minutesSince(opened, now) })}</span>
-            <strong className="text-base text-slate-900 tabular-nums">{money(total)}</strong>
+            <span className="text-slate-500">
+              {partPaid && t('floorPlan:panel.left')} <strong className="text-base text-slate-900 tabular-nums">{money(due)}</strong>
+            </span>
           </p>
         </div>
       ) : (

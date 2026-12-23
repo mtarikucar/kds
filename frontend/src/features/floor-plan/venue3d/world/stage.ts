@@ -11,6 +11,7 @@ import { peopleShapes } from './people';
 import { openRenderer } from './renderer';
 import { FOV, Rig } from './rig';
 import { VenueScene } from './scene';
+import { VENUE_VIEW } from './storey';
 import surfacesUrl from './assets/surfaces.webp?url';
 
 /**
@@ -26,7 +27,7 @@ export interface StageProps {
   focusZoneId: string | null;
   focusLevel: number | null;
   alive: boolean;
-  street: boolean;
+  inPlace: boolean;
   name?: string;
   dayTime: DayTime;
   inset: Edges;
@@ -34,6 +35,7 @@ export interface StageProps {
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
   callText?: Partial<Record<AlertKind, string>>;
+  money?: (amount: number) => string;
   onTableClick?: (table: FloorPlanTable) => void;
   /** Something else keeps the graphics chip busy and covers this view. */
   covered: boolean;
@@ -50,23 +52,22 @@ export interface StageEvents {
   lost: () => void;
 }
 
-const VENUE_VIEW = new THREE.Vector3(0.434, 0.6, 0.695);
 /** Storeys that hang apart are looked into from further above. */
-const STACK_VIEW = new THREE.Vector3(0.434, 0.86, 0.9);
-const ROOM_VIEW = new THREE.Vector3(0.434, 0.7, 0.72);
+const STACK_VIEW = new THREE.Vector3(0.58, 0.6, 0.58);
 
 /** After this long without a touch half the frames are enough. */
 const REST_MS = 60_000;
 
 const wantsCalm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-function boundsOf(arrangement: Arrangement, street: boolean): THREE.Box3 {
+/** What the camera frames: the rooms with the slab under them and the lower half of their walls. */
+function boundsOf(arrangement: Arrangement): THREE.Box3 {
   const box = new THREE.Box3();
   for (const { placed: p, y, mode } of arrangement.framed) {
     const top = mode === 'stacked' ? 1.3 : 2.1;
-    const rim = street ? 0 : 0.15;
-    box.expandByPoint(new THREE.Vector3(p.x - rim, y - (street ? 0 : 0.25), p.y - rim));
-    box.expandByPoint(new THREE.Vector3(p.x + p.width + rim, y + top, p.y + p.depth + (street ? 1.6 : rim)));
+    const rim = 0.15;
+    box.expandByPoint(new THREE.Vector3(p.x - rim, y - 0.25, p.y - rim));
+    box.expandByPoint(new THREE.Vector3(p.x + p.width + rim, y + top, p.y + p.depth + rim));
   }
   if (box.isEmpty()) box.set(new THREE.Vector3(), new THREE.Vector3(8, 2, 6));
   return box;
@@ -127,7 +128,7 @@ export class Stage {
     this.canvas.addEventListener('pointercancel', this.cancel);
     this.canvas.addEventListener('pointerleave', this.leave);
     // They come from the same place as the page; without them there is no picture.
-    loadSurfaces(surfacesUrl, this.gl.capabilities.getMaxAnisotropy() >= 8 ? 8 : 4).then((surfaces) => {
+    loadSurfaces(surfacesUrl).then((surfaces) => {
       if (this.dead) return;
       this.scene.populate(peopleShapes(), surfaces);
       this.loaded = true;
@@ -179,8 +180,8 @@ export class Stage {
     const before = this.props;
     this.props = props;
     if (before && before.focusZoneId === props.focusZoneId && before.focusLevel === props.focusLevel && before.zones === props.zones
-      && before.alerts === props.alerts && before.selectedIds === props.selectedIds && before.name === props.name && before.street === props.street
-      && before.alive === props.alive && before.dayTime === props.dayTime && before.callText === props.callText && before.panels === props.panels
+      && before.alerts === props.alerts && before.selectedIds === props.selectedIds && before.name === props.name && before.inPlace === props.inPlace
+      && before.alive === props.alive && before.dayTime === props.dayTime && before.callText === props.callText && before.money === props.money && before.panels === props.panels
       && before.covered === props.covered && (['top', 'right', 'bottom', 'left'] as const).every((k) => before.inset[k] === props.inset[k])) return;
     this.pending = true;
     if (before && (before.focusZoneId !== props.focusZoneId || before.focusLevel !== props.focusLevel || before.selectedIds !== props.selectedIds)) this.active = performance.now();
@@ -191,7 +192,7 @@ export class Stage {
   private readClock = () => {
     const { props } = this;
     if (!props) return;
-    const to = !props.street ? 0 : props.dayTime === 'auto' ? eveningAt(new Date()) : props.dayTime === 'evening' ? 1 : 0;
+    const to = !props.inPlace ? 0 : props.dayTime === 'auto' ? eveningAt(new Date()) : props.dayTime === 'evening' ? 1 : 0;
     if (to === this.evening.to) return;
     this.evening.to = to;
     this.dirty = true;
@@ -254,8 +255,8 @@ export class Stage {
 
     const moving = this.rig.step(dt, lively);
     const dir = this.rig.camera.position.clone().sub(this.rig.orbit.target);
-    const busy = this.scene.step(dt, dir, e.now, this.shown ? this.pace.light : 0);
-    this.look();
+    let busy = this.scene.step(dt, dir, e.now, this.shown && this.pace.measured);
+    if (this.look(this.shown ? dt : Infinity)) busy = true;
     if (this.pointer) this.point();
     if (lively || moving || busy || this.dirty) {
       this.scene.draw(this.gl, this.rig.camera);
@@ -270,12 +271,13 @@ export class Stage {
     else this.last = 0;
   };
 
-  /** How big things are on the screen decides on words and on the cut of the clothes. */
-  private look() {
+  /** How big things are on the screen decides on words and on the cut of the clothes. True while labels are still making way for each other. */
+  private look(dt = Infinity): boolean {
     const { rig, gl } = this;
     const metre = rig.distance * rig.pixel;
-    this.far = metre > (this.far ? 0.03 : 0.033);
+    this.far = metre > (this.far ? 0.024 : 0.026);
     this.scene.look(rig.pixel, this.far, (1.35 / metre) * gl.getPixelRatio());
+    return this.scene.spread(rig.camera, dt);
   }
 
   /** A simpler picture when the device cannot keep up. */
@@ -307,17 +309,17 @@ export class Stage {
   // ---- what there is to see ---------------------------------------------
 
   private take(p: StageProps) {
-    const by = `${p.street}|${p.focusZoneId}|${p.focusLevel}`;
+    const by = `${p.inPlace}|${p.focusZoneId}|${p.focusLevel}`;
     if (this.zones !== p.zones || this.arrangedBy !== by) {
       if (this.zones !== p.zones) this.placed = placeZones(p.zones);
       this.zones = p.zones;
       this.arrangedBy = by;
-      this.arrangement = p.street ? arrangeVenue(this.placed, { zoneId: p.focusZoneId, level: p.focusLevel }) : arrangeStudio(this.placed, p.focusZoneId);
+      this.arrangement = p.inPlace ? arrangeVenue(this.placed, { zoneId: p.focusZoneId, level: p.focusLevel }) : arrangeStudio(this.placed, p.focusZoneId);
     }
     const arrangement = this.arrangement!;
     this.scene.set({
-      placed: this.placed, arrangement, street: p.street && arrangement.street, alive: p.alive && !this.calm,
-      name: p.name, selectedIds: p.selectedIds, alerts: p.alerts, callText: p.callText,
+      placed: this.placed, arrangement, alive: p.alive && !this.calm,
+      name: p.name, selectedIds: p.selectedIds, alerts: p.alerts, callText: p.callText, money: p.money,
     });
     if (this.width) this.aim(p);
   }
@@ -326,21 +328,21 @@ export class Stage {
   private aim(p: StageProps) {
     const { arrangement } = this;
     if (!arrangement) return;
-    const box = boundsOf(arrangement, p.street);
+    const box = boundsOf(arrangement);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     const stacked = arrangement.shown.some((s) => s.mode === 'stacked');
-    const direction = stacked ? STACK_VIEW : p.street ? VENUE_VIEW : ROOM_VIEW;
+    const direction = stacked ? STACK_VIEW : VENUE_VIEW;
     const tables = arrangement.framed.flatMap((s) => s.placed.zone.tables.map((t) => tableAt(s, t).sub(center)));
     const { inset } = p;
-    const framing = frameVenue({ size, tables, direction }, { width: this.width, height: this.height, fov: FOV }, inset, p.street ? 1.02 : 1.05, p.panels);
+    const framing = frameVenue({ size, tables, direction }, { width: this.width, height: this.height, fov: FOV }, inset, 1.03, p.panels);
     const key = [
       p.focusZoneId ?? `level ${p.focusLevel}`, stacked, ...center.toArray().map((n) => n.toFixed(1)), ...size.toArray().map((n) => n.toFixed(1)),
       (this.width / this.height).toFixed(2), ...[inset.top / this.height, inset.bottom / this.height, inset.left / this.width, inset.right / this.width].map((n) => n.toFixed(2)),
     ].join();
-    this.rig.stand({ center, direction, ...framing }, key, p.street && !p.covered);
+    this.rig.stand({ center, direction, ...framing }, key, p.inPlace && !p.covered);
     // The one selected table, for the camera to step up to.
-    const picked = p.street && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null;
+    const picked = p.inPlace && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null;
     let close: { key: string; at: THREE.Vector3 } | null = null;
     for (const s of picked ? arrangement.shown : []) {
       const table = s.mode === 'closed' ? undefined : s.placed.zone.tables.find((t) => t.id === picked);
@@ -353,6 +355,9 @@ export class Stage {
 
   private under(x: number, y: number): FloorPlanTable | null {
     const r = this.canvas.getBoundingClientRect();
+    const { middle } = this.rig;
+    const written = this.scene.labelAt(x - r.left - r.width / 2 - middle.x, y - r.top - r.height / 2 - middle.y);
+    if (written) return written;
     const at = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2);
     const caster = new THREE.Raycaster();
     caster.setFromCamera(at, this.rig.camera);

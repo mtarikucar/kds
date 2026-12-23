@@ -21,6 +21,7 @@ import { RolesGuard } from "../auth/guards/roles.guard";
 import { TenantGuard } from "../auth/guards/tenant.guard";
 import { Roles } from "../auth/decorators/roles.decorator";
 import { CurrentScope } from "../auth/decorators/current-scope.decorator";
+import { VenueReads } from "../../common/config/throttler.config";
 import { BranchScope } from "../../common/scoping/branch-scope";
 import { UserRole } from "../../common/constants/roles.enum";
 import {
@@ -49,10 +50,12 @@ export class FloorPlanController {
   constructor(private readonly floorPlan: FloorPlanService) {}
 
   @Get()
+  @VenueReads()
   @ApiOperation({ summary: "Get the full floor plan for the current branch" })
   @ApiResponse({
     status: 200,
-    description: "Zones (with elements + tables) + unplaced tables",
+    description:
+      "Zones (with elements + tables) + unplaced tables; tables carry `openAmount` for ADMIN, MANAGER and WAITER",
   })
   getPlan(@CurrentScope() scope: BranchScope) {
     return this.floorPlan.getPlan(scope);

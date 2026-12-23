@@ -1,53 +1,48 @@
 import * as THREE from 'three';
-import { FloorElementType, FloorZoneKind, TableShape, type FloorElement, type FloorMaterial, type FloorPlanTable, type FloorZone, type FurnitureStyle } from '../../../../types';
+import { FloorElementType, FloorZoneKind, TableShape, type FloorMaterial, type FloorPlanTable, type FloorZone, type FurnitureStyle } from '../../../../types';
 import { computeSeatPositions, seatOutward } from '../../geometry';
 import { DEFAULT_WALL, FLOOR_TINT, floorOf, furnitureOf, paletteOf } from '../../palette';
 import { hashOf, randomFrom } from '../../surfacePaint';
-import { buildWalls, elementCenter, upm, type WallShape } from '../building';
-import { counterFrame, type Seat } from '../life';
-import { MeshBuilder, UNDER, type Paint, type Prefab, type Vec3 } from './mesh';
-import { backbar, column, fillOf, garland, hedge, kitchen, lift, sideboard, stairs } from './fittings';
-import { BRASS, CHINA, METAL, STEEL, WHITE, once, pendant, potted, railChair, rug, stool, table, tubChair, type Finish } from './furnish';
-import { dress, raiseWall, reserve, type RaisedWall } from './walls';
+import { buildWalls, elementCenter, upm } from '../building';
+import type { Seat } from '../life';
+import { bar, behindBar } from './bar';
+import { MeshBuilder, UNDER, once, type Paint, type Prefab, type Surface, type Vec3 } from './mesh';
+import { column, fillOf, kitchen, lift, sideboard, stairs, terrace } from './fittings';
+import { CHAIR_AT, TABLE_TOP, WHITE, bench, chair, frameAt, potted, rug, table, type Finish } from './furnish';
+import { board, daylight, dress, onto, raiseWall, reserve, type RaisedWall } from './walls';
 import { PIECE, WALLS, type Lamp } from './light';
-import type { FloorLook } from './material';
+import { SHARP, SheetBuilder, layTop, type Patch } from './sheets';
 
 export interface Style extends Finish {
   /** The wall at the back. */
   accent: Paint;
-  shade: Paint;
   rug: string;
 }
 
-type Stuff = Omit<Paint, 'tint'>;
-const WOODEN: Stuff = { surface: 'wood', gloss: 0.1 };
-const PLASTER: Stuff = { surface: 'painted' };
-/** What the colours of a style are made of, where it is not wood. */
-const STUFF: Record<FurnitureStyle, { top?: Stuff; bar?: Stuff; accent: Stuff; shade?: Stuff }> = {
-  WARM: { accent: { surface: 'brick' } },
-  DARK: { accent: PLASTER, shade: { gloss: 0.7 } },
-  LIGHT: { accent: PLASTER },
-  COLORFUL: { top: { gloss: 0.25 }, bar: { surface: 'glazed', gloss: 0.5 }, accent: { surface: 'glazed', gloss: 0.4 } },
+/** What the wall at the back is made of. */
+const ACCENT: Record<FurnitureStyle, Omit<Paint, 'tint'>> = {
+  WARM: { surface: 'brick', gloss: 0.12 }, DARK: { surface: 'painted', gloss: 0.15 }, LIGHT: { surface: 'painted', gloss: 0.15 }, COLORFUL: { surface: 'glazed', gloss: 0.5 },
 };
 export function styleOf(zone: FloorZone): Style {
   const p = paletteOf(zone);
-  const of = STUFF[furnitureOf(zone)];
-  const wood: Paint = { tint: p.wood, ...WOODEN };
   return {
-    wood, top: { tint: p.top, ...(of.top ?? WOODEN) }, bar: { tint: p.bar, ...(of.bar ?? WOODEN) }, counter: { tint: p.barTop, gloss: 0.45 },
-    leg: { ...METAL, tint: p.leg }, chair: { tint: p.chair, surface: 'weave' }, accent: { tint: p.accent, ...of.accent },
-    shade: { tint: p.shade, ...(of.shade ?? { gloss: 0.3 }) }, rug: p.rug,
+    wood: { tint: p.wood, surface: 'wood', gloss: 0.3 }, dark: { tint: p.dark, surface: 'wood', gloss: 0.3 }, leg: { tint: p.leg, gloss: 0.4 },
+    chair: { tint: p.chair, gloss: 0.35 }, bench: { tint: p.bench, gloss: 0.12 }, front: { tint: p.front, gloss: 0.35 },
+    accent: { tint: p.accent, ...ACCENT[furnitureOf(zone)] }, rug: p.rug,
   };
 }
 
-const FLOORS: Record<FloorMaterial, Omit<FloorLook, 'tint'>> = {
-  WOOD: { surface: 'oak', covers: 1.7, turn: Math.PI / 4 },
-  TILE: { surface: 'tiles', covers: 2.4, turn: 0 },
-  CONCRETE: { surface: 'concrete', covers: 3, turn: 0 },
-  STONE: { surface: 'paving', covers: 2.4, turn: 0 },
-  GRASS: { surface: 'grass', covers: 2, turn: 0 },
+/** What a floor is laid with. */
+const FLOORS: Record<FloorMaterial, { surface: Surface; turn?: number; gloss?: number }> = {
+  WOOD: { surface: 'oak', turn: Math.PI / 4, gloss: 0.25 },
+  TILE: { surface: 'tiles', gloss: 0.3 },
+  CONCRETE: { surface: 'concrete', gloss: 0.1 },
+  STONE: { surface: 'paving', gloss: 0.1 },
+  GRASS: { surface: 'grass' },
 };
-export const floorLook = (zone: FloorZone): FloorLook => ({ ...FLOORS[floorOf(zone)], tint: FLOOR_TINT[floorOf(zone)] });
+/** What plans of the first days had for a white wall. */
+const OLD_WHITE = '#f4f0ea';
+const wallPaint = (hex: string | undefined): Paint => ({ tint: !hex || hex.toLowerCase() === OLD_WHITE ? DEFAULT_WALL : hex, gloss: 0.12 });
 
 export interface TableModel {
   table: FloorPlanTable;
@@ -59,14 +54,17 @@ export interface TableModel {
   depth: number;
   round: boolean;
   seats: Seat[];
+  /** Seats without a chair of their own: somebody sits there on a bench. */
+  benched: Set<Seat>;
 }
 
 export interface RoomModel {
   width: number;
   depth: number;
-  /** Walls, furniture and the board they stand on. */
+  /** Furniture, rims of walls and the board all of it stands on. */
   body: Prefab;
-  floor: FloorLook;
+  /** The floor and the faces of the walls. */
+  flats: Patch[];
   /** By number: which way each moving wall faces. Entry 0 is unused. */
   walls: (MovingWall | null)[];
   /** What comes by itself, numbered on after the walls: tables by id, `GREEN` and `LAMPS`. */
@@ -78,9 +76,9 @@ export interface RoomModel {
   steam: Vec3[];
 }
 
-/** Where the restaurant's name goes: high on the wall at the back. */
+/** Where the restaurant's name goes: on top of the wall at the back. */
 export interface NamePlace {
-  /** In the middle of what is free up there, on the face of the wall. */
+  /** What the letters stand on, in the middle of the wall. */
   at: Vec3;
   /** The way letters run on the plan, as read from inside the room. */
   along: [number, number];
@@ -105,11 +103,17 @@ export interface RoomOptions {
   walls?: number;
   /** Tables, plants and lamps can be brought in one after the other. */
   pieces?: boolean;
+  /** Where the floor of another room begins right behind this one: at x = 0, at its width, at z = 0, at its depth. */
+  joins?: boolean[];
+  /** On a storey with a great many tables the chairs are plainer: one sees them from further away. */
+  crowded?: boolean;
 }
 export const GREEN = '*green';
 export const LAMPS = '*lamps';
 
-const frameAt = (x: number, z: number, angle: number) => new THREE.Matrix4().makeRotationY(-angle).setPosition(x, 0, z);
+/** The board everything stands on is this thick, and its rim this round. */
+const BOARD = 0.155;
+const RIM = 0.011;
 
 export function buildRoom(zone: FloorZone, opts: RoomOptions): RoomModel {
   const s = upm(zone);
@@ -119,22 +123,26 @@ export function buildRoom(zone: FloorZone, opts: RoomOptions): RoomModel {
   const f = styleOf(zone);
   const random = randomFrom(hashOf(zone.id));
   const b = new MeshBuilder();
-
-  // The board everything stands on ends flush with the walls: one clean white cut.
+  const flats = new SheetBuilder();
+  const { turn, ...ground } = FLOORS[floorOf(zone)];
+  // Floors that meet leave no rim of the board between them.
+  const [x0, x1, z0, z1] = [RIM, width - RIM, RIM, depth - RIM].map((v, k) => (opts.joins?.[k] ? [0, width, 0, depth][k] : v));
+  flats.patch([x0, 0, z1], [1, 0, 0], [0, 0, -1], x1 - x0, z1 - z0, SHARP.floor)
+    .fill([0, 0, x1 - x0, z1 - z0], { ...ground, tint: FLOOR_TINT[floorOf(zone)] }, 0, undefined, turn);
   b.sway = UNDER;
-  b.paint(WHITE).box(width, 0.238, depth, 0, { at: [width / 2, -0.121, depth / 2] }, 0.8);
+  b.paint({ tint: '#f6f1ed' }).kerb(width, BOARD, depth, RIM, 0.5, opts.joins, { at: [width / 2, 0, depth / 2] });
   b.sway = 0;
 
-  const paintOf = (hex: string | undefined): Paint => ({ tint: hex ?? DEFAULT_WALL });
   const walls: (MovingWall | null)[] = [null];
   const most = opts.walls ?? WALLS - 1;
   const raised: RaisedWall[] = [];
-  // A garden is fenced with bushes, not with a wall.
-  const bushes = (w: WallShape) => outdoors && w.height <= 1.3;
   const all = buildWalls(zone);
   for (const w of all) {
-    if (bushes(w)) continue;
-    const r = raiseWall(b, w, walls.length <= most ? walls.length : 0, { width, depth }, (back) => ({ inside: back ? f.accent : paintOf(zone.theme?.wall), outside: WHITE }));
+    const taken = (x: number, z: number) => all.some((o) => {
+      const [dx, dz, c, n] = [x - o.cx, z - o.cy, Math.cos(o.angle), Math.sin(o.angle)];
+      return o !== w && Math.abs(dx * c + dz * n) < o.length / 2 && Math.abs(dz * c - dx * n) < o.thickness / 2;
+    });
+    const r = raiseWall(b, flats, w, walls.length <= most ? walls.length : 0, { width, depth, taken }, (back) => ({ inside: back && !outdoors ? f.accent : wallPaint(zone.theme?.wall), outside: WHITE }));
     if (r.id) walls.push({ outward: r.outward, x: w.cx, z: w.cy, along: [(Math.cos(w.angle) * w.length) / 2, (Math.sin(w.angle) * w.length) / 2] });
     raised.push(r);
   }
@@ -147,124 +155,167 @@ export function buildRoom(zone: FloorZone, opts: RoomOptions): RoomModel {
     if (!pieces.includes(id) && walls.length + pieces.length <= most) pieces.push(id);
     if (pieces.includes(id)) b.wall = PIECE + walls.length + pieces.indexOf(id);
   };
-  piece(GREEN);
-  for (const w of all) if (bushes(w)) hedge(b, w, w.solids, f, random);
-  piece();
 
   const signs: RoomModel['signs'] = [];
   const steam: Vec3[] = [];
-  const lamps: Lamp[] = [];
+  const lamps: Lamp[] = raised.flatMap(daylight);
   const low = outdoors || zone.wallHeight < 2.3;
+  /** Something stands there: what hangs on the wall behind it would be lost. */
   const near = (x: number, z: number, r: number) => {
     for (const w of raised) {
-      const rx = x - w.shape.cx;
-      const rz = z - w.shape.cy;
-      const along = rx * Math.cos(w.shape.angle) + rz * Math.sin(w.shape.angle);
-      const away = Math.abs(-rx * Math.sin(w.shape.angle) + rz * Math.cos(w.shape.angle));
+      const { along, away } = onto(w, x, z);
       if (away < r * 0.75 + 0.6) reserve(w, along - r, along + r);
     }
   };
-  /** What reaches up to where the name goes. */
-  const tall: { x: number; z: number; r: number }[] = [];
+  /** What stands on the floor. */
+  const solid: Thing[] = [];
   let plants = 0;
   for (const e of zone.elements) {
     const c = elementCenter(e);
     const [x, z, w, d] = [c.x / s, c.y / s, e.width / s, e.height / s];
-    b.frame = frameAt(x, z, (e.rotation * Math.PI) / 180);
+    const r = Math.max(w, d) / 2;
+    b.frame = flats.frame = frameAt(x, z, (e.rotation * Math.PI) / 180);
     if (e.label?.trim()) signs.push({ text: e.label.trim(), at: [x, e.type === FloorElementType.TEXT ? 0.5 : 1.75, z] });
     switch (e.type) {
       case FloorElementType.PLANT:
         piece(GREEN);
         potted(b, Math.min(w, d) / 2, plants++, { at: [0, 0, 0] });
         piece();
+        solid.push({ x, z, r: 0.25 });
         break;
       case FloorElementType.DECOR:
         rug(b, w, d, f.rug);
         break;
       case FloorElementType.BAR:
-        bar(b, e, zone, f, steam);
-        if (!low) behindBar(b, e, zone, raised, f, random);
-        near(x, z, Math.max(w, d) / 2 + 0.3);
+        bar(b, flats, e, zone, f, steam);
+        if (!low) behindBar(b, flats, e, zone, raised, f, lamps, random);
+        near(x, z, r + 0.3);
+        solid.push({ x, z, r });
         break;
       case FloorElementType.KITCHEN:
-        kitchen(b, w, d, f, steam, lamps, random, low);
-        near(x, z, Math.max(w, d) / 2 + 0.3);
-        tall.push({ x, z, r: Math.max(w, d) / 2 });
+        kitchen(b, flats, w, d, f, steam, lamps, random, low);
+        near(x, z, r + 0.3);
+        solid.push({ x, z, r });
         break;
       case FloorElementType.STAIRS:
         stairs(b, w, d, f, zone.wallHeight, opts.hasAbove);
-        near(x, z, Math.max(w, d) / 2 + 0.3);
-        tall.push({ x, z, r: Math.max(w, d) / 2 });
+        near(x, z, r + 0.3);
+        solid.push({ x, z, r });
         break;
       case FloorElementType.ELEVATOR:
         lift(b, w, d, zone.wallHeight);
-        near(x, z, Math.max(w, d) / 2 + 0.3);
-        tall.push({ x, z, r: Math.max(w, d) / 2 });
+        near(x, z, r + 0.3);
+        solid.push({ x, z, r });
         break;
       case FloorElementType.COLUMN:
         column(b, w, d, zone.wallHeight, fillOf(e));
         break;
       case FloorElementType.RECT:
-        sideboard(b, w, d, f, fillOf(e));
-        near(x, z, Math.max(w, d) / 2 + 0.2);
+        sideboard(b, flats, w, d, f, fillOf(e));
+        near(x, z, r + 0.2);
+        solid.push({ x, z, r });
         break;
       default:
         break;
     }
   }
-  dress(b, raised, (w) => w.outward[1] < -0.8, f, random);
 
-  piece(LAMPS);
-  if (outdoors) garland(b, width, depth, lamps);
+  const tables = zone.tables.map((t) => placeTable(t, s));
+  if (!outdoors) for (const seat of benchesOf(raised, tables, solid)) {
+    b.frame = seat.wall.face;
+    // A bench is built with its back at z = 0.25, looking the other way.
+    b.frame = b.frame.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(new THREE.Matrix4().makeTranslation(-(seat.from + seat.to) / 2, 0, -0.25));
+    bench(b, seat.to - seat.from, f, seat.deep);
+    seat.wall.bench = true;
+  }
+  if (!outdoors) {
+    const slatted = dress(b, raised, (w) => w.outward[1] < -0.8, f, lamps, random);
+    /** Is there room for a board on the floor in front of this place along a wall? */
+    const room = (w: RaisedWall, along: number) => {
+      const at = new THREE.Vector3(along, 0, 0.42).applyMatrix4(w.face);
+      return at.x > 0.4 && at.z > 0.4 && at.x < width - 0.4 && at.z < depth - 0.4
+        && !solid.some((q) => Math.hypot(q.x - at.x, q.z - at.z) < q.r + 0.35)
+        && !tables.some((m) => Math.hypot(m.x - at.x, m.z - at.z) < Math.max(m.width, m.depth) / 2 + 0.75);
+    };
+    // What there is today stands next to a way in, or else in front of the slats.
+    const doors = raised.filter((w) => w.tall && w.height > 2).flatMap((w) => w.shape.doors.flatMap((o) => [1, -1].map((k) => ({ w, along: o.center * w.inner + k * (o.length / 2 + 0.42) }))));
+    const place = [...doors, ...slatted].find((q) => room(q.w, q.along));
+    if (place) board(b, place.w, place.along, f);
+  } else terrace(b, raised, f, lamps, random, () => piece(GREEN), () => piece(LAMPS));
 
-  const chair = outdoors ? once(`rail ${zone.theme?.furniture}`, () => railChair(f)) : once(`tub ${zone.theme?.furniture}`, () => tubChair(f));
-  const tables = zone.tables.map((t) => {
-    const m = placeTable(t, s);
-    piece(t.id);
-    b.frame = frameAt(m.x, m.z, m.angle);
+  const seat = once(`chair ${f.dark.tint}${f.chair.tint}${f.leg.tint}${opts.crowded}`, () => chair(f, opts.crowded));
+  for (const m of tables) {
+    piece(m.table.id);
+    b.frame = flats.frame = frameAt(m.x, m.z, m.angle);
     table(b, m.width, m.depth, m.round, f);
+    layTop(flats, m.width, m.depth, TABLE_TOP, f.wood, { bevel: 0.006, round: m.round, wall: b.wall });
     b.frame = new THREE.Matrix4();
-    // Chairs look the other way round than their guests.
-    for (const q of m.seats) b.put(chair, { at: [q.x, 0, q.z], turn: [0, q.heading + Math.PI, 0] });
-    piece(LAMPS);
-    if (!outdoors && zone.wallHeight >= 2.5) {
-      const long = Math.max(m.width, m.depth);
-      for (const k of long > 1.4 ? [-0.27, 0.27] : [0]) {
-        const a = m.angle + (m.width >= m.depth ? 0 : Math.PI / 2);
-        const at: Vec3 = [m.x + Math.cos(a) * k * long, 1.92, m.z + Math.sin(a) * k * long];
-        pendant(b, at[0], at[1], at[2], zone.wallHeight, METAL);
-        lamps.push([at[0], at[1] + 0.02, at[2], 1]);
-      }
-    }
-    return m;
-  });
+    // Chairs look the other way round than their guests, and nobody sets them down quite straight.
+    for (const q of m.seats) if (!m.benched.has(q)) b.put(seat, { at: [q.x, 0, q.z], turn: [0, q.heading + Math.PI + (random() - 0.5) * 0.22, 0] });
+  }
+  piece();
+  if (!outdoors) lamps.push(...spots(width, depth, tables));
 
-  const back = raised.filter((w) => w.tall && w.outward[1] < -0.8).sort((p, q) => q.shape.length - p.shape.length)[0];
-  return { width, depth, body: b.take(), floor: floorLook(zone), walls, pieces, name: back && !outdoors ? placeName(back, tall) : null, tables, lamps, signs, steam };
+  const back = raised.filter((w) => w.tall && w.height > 2 && w.outward[1] < -0.8).sort((p, q) => q.shape.length - p.shape.length)[0];
+  return { width, depth, body: b.take(), flats: flats.patches, walls, pieces, name: back && !outdoors ? placeName(back) : null, tables, lamps, signs, steam };
 }
 
-/** Letters stand between these heights. */
-const NAME_FROM = 2.2;
-const NAME_MIDDLE = 2.46;
+interface Thing {
+  x: number;
+  z: number;
+  r: number;
+}
 
-function placeName(w: RaisedWall, tall: { x: number; z: number; r: number }[]): NamePlace | null {
-  const { shape: s, inner } = w;
-  if (s.height < 2.6) return null;
-  const [c, n] = [Math.cos(s.angle), Math.sin(s.angle)];
-  let free: [number, number][] = [[-s.length / 2, s.length / 2]];
-  const without = (from: number, to: number) => {
-    free = free.flatMap((f): [number, number][] => [[f[0], Math.min(f[1], from)], [Math.max(f[0], to), f[1]]]).filter((f) => f[1] > f[0]);
-  };
-  for (const o of [...s.windows, ...s.doors]) if (o.z1 > NAME_FROM) without(o.center - o.length / 2 - 0.1, o.center + o.length / 2 + 0.1);
-  for (const { x, z, r } of tall) {
-    const [dx, dz] = [x - s.cx, z - s.cy];
-    if (Math.abs(dz * c - dx * n) < r + 0.6) without(dx * c + dz * n - r, dx * c + dz * n + r);
+/** Lamps in a ceiling nobody sees: over the tables, or evenly where there are many. */
+function spots(width: number, depth: number, tables: TableModel[]): Lamp[] {
+  const most = 14;
+  const at = tables.length && tables.length <= most ? tables.map((m) => [m.x, m.z]) : (() => {
+    const n = Math.max(1, Math.round(Math.sqrt((most * width) / depth)));
+    const k = Math.max(1, Math.floor(most / n));
+    return Array.from({ length: n * k }, (_, i) => [((i % n) + 0.5) * (width / n), (Math.floor(i / n) + 0.5) * (depth / k)]);
+  })();
+  return at.map(([x, z]) => ({ at: [x, 2.35, z] as Vec3, day: 0, evening: 3.3, unseen: true }));
+}
+
+/** Where a table stands along a wall, close enough to sit on a bench there. Its seats on that side need no chair. */
+function benchesOf(walls: RaisedWall[], tables: TableModel[], things: Thing[]) {
+  const out: { wall: RaisedWall; from: number; to: number; deep: number }[] = [];
+  for (const wall of walls) {
+    if (!wall.tall || wall.height < 2) continue;
+    const end = wall.shape.length / 2 - 0.02;
+    const here = tables.flatMap((m) => {
+      const turn = m.angle - wall.shape.angle;
+      if (m.round || Math.abs(Math.sin(2 * turn)) > 0.1) return [];
+      const straight = Math.abs(Math.cos(turn)) > 0.7;
+      const [wide, across] = straight ? [m.width, m.depth] : [m.depth, m.width];
+      const { along, away } = onto(wall, m.x, m.z);
+      const gap = away - across / 2;
+      const [from, to] = [Math.max(-end, along - wide / 2 - 0.12), Math.min(end, along + wide / 2 + 0.12)];
+      if (gap < 0.42 || gap > 0.85 || to - from < wide * 0.9) return [];
+      const seats = m.seats.filter((q) => onto(wall, q.x, q.z).away < gap);
+      if (!seats.length || wall.shape.doors.some((o) => Math.abs(o.center * wall.inner - along) < (o.length + wide) / 2 + 0.1)) return [];
+      if (things.some((q) => {
+        const p = onto(wall, q.x, q.z);
+        return p.away < 0.4 + q.r && p.along > from - q.r && p.along < to + q.r;
+      })) return [];
+      return [{ m, seats, from, to, gap }];
+    }).sort((p, q) => p.from - q.from);
+    let last: (typeof out)[number] | null = null;
+    for (const t of here) {
+      const deep = Math.min(0.6, Math.max(0.4, t.gap - 0.07));
+      if (last && t.from - last.to < 0.7 && Math.abs(last.deep - deep) < 0.12) {
+        last.to = Math.max(last.to, t.to);
+        last.deep = Math.min(last.deep, deep);
+      } else out.push((last = { wall, from: t.from, to: t.to, deep }));
+      for (const q of t.seats) t.m.benched.add(q);
+    }
   }
-  const best = free.sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
-  if (!best || best[1] - best[0] < 1.4) return null;
-  const middle = (best[0] + best[1]) / 2;
-  const out = inner * (s.thickness / 2 + 0.02);
-  return { at: [s.cx + c * middle - n * out, NAME_MIDDLE, s.cy + n * middle + c * out], along: [c * inner, n * inner], width: best[1] - best[0] - 0.4, wall: w.id };
+  return out;
+}
+
+/** Letters stand on the cut of the wall, like those on the roof of a cinema. */
+function placeName({ shape: s, inner, id, height }: RaisedWall): NamePlace {
+  return { at: [s.cx, height, s.cy], along: [Math.cos(s.angle) * inner, Math.sin(s.angle) * inner], width: s.length - 0.6, wall: id };
 }
 
 export function placeTable(t: FloorPlanTable, s: number): TableModel {
@@ -277,84 +328,8 @@ export function placeTable(t: FloorPlanTable, s: number): TableModel {
   // Same seats as the 2D plan (which works in centimetres), chairs tucked in.
   const seats = computeSeatPositions(t.tableShape, w * 100, d * 100, Math.min(t.capacity, 40)).map((seat): Seat => {
     const [ox, oz] = seatOutward(t.tableShape, w * 100, d * 100, seat);
-    spot.set(seat.x / 100 - w / 2 + ox * 0.1, 0, seat.y / 100 - d / 2 + oz * 0.1).applyMatrix4(frame);
+    spot.set(seat.x / 100 - w / 2 + ox * (CHAIR_AT - 0.1), 0, seat.y / 100 - d / 2 + oz * (CHAIR_AT - 0.1)).applyMatrix4(frame);
     return { x: spot.x, z: spot.z, heading: Math.atan2(ox, oz) - angle + Math.PI };
   });
-  return { table: t, x: c.x / s, z: c.y / s, angle, width: w, depth: d, round: t.tableShape === TableShape.ROUND, seats };
-}
-
-/** Bottles on the wall at the barman's back, when there is one within reach. */
-function behindBar(b: MeshBuilder, e: FloorElement, zone: FloorZone, walls: RaisedWall[], f: Finish, random: () => number) {
-  const c = counterFrame(e, zone);
-  for (const w of walls) {
-    if (!w.tall) continue;
-    const s = w.shape;
-    if (Math.abs(Math.sin(s.angle - c.angle)) > 0.1) continue;
-    const [dx, dz] = [s.cx - c.x, s.cy - c.z];
-    const away = (dx * c.nx + dz * c.nz) * -c.guest;
-    const along = -dx * Math.cos(s.angle) - dz * Math.sin(s.angle);
-    if (away < c.depth / 2 || away > c.depth / 2 + 1.7 || Math.abs(along) > s.length / 2) continue;
-    const free = w.free.map((r): [number, number] => [Math.max(r[0], along - c.length / 2), Math.min(r[1], along + c.length / 2)]).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
-    if (!free || free[1] - free[0] < 0.9) continue;
-    const length = Math.min(free[1] - free[0], 3.2);
-    const middle = (free[0] + free[1]) / 2;
-    backbar(b, w, middle, length, f, random);
-    reserve(w, middle - length / 2 - 0.2, middle + length / 2 + 0.2);
-    return;
-  }
-}
-
-function bar(b: MeshBuilder, e: FloorElement, zone: FloorZone, f: Finish, steam: Vec3[]) {
-  const { x, z, angle, length: len, depth: dep, guest: g } = counterFrame(e, zone);
-  b.frame = frameAt(x, z, angle);
-  const front = g * dep * 0.36;
-  // A plinth, slats along the front, a stone top.
-  b.paint({ tint: '#3a3633' }).box(len - 0.06, 0.1, dep * 0.7, 0.01, { at: [0, 0.05, 0] });
-  b.paint({ tint: '#5b4a3b' }).box(len, 0.78, dep * 0.7, 0.012, { at: [0, 0.49, 0] }, 0.5);
-  if (f.bar.surface === 'glazed') b.paint(f.bar).box(len + 0.02, 0.76, 0.03, 0.006, { at: [0, 0.49, front] }, 0.4);
-  else {
-    b.paint(f.bar);
-    const n = Math.min(90, Math.round(len / 0.085));
-    for (let i = 0; i < n; i++) b.box(0.052, 0.76, 0.036, 0.007, { at: [-len / 2 + (len * (i + 0.5)) / n, 0.49, front + g * 0.012] }, 0.5);
-    for (const k of [-1, 1]) b.box(0.03, 0.76, dep * 0.7, 0.006, { at: [(k * len) / 2, 0.49, 0] }, 0.4);
-  }
-  b.paint(f.counter).slab(len + 0.1, 0.055, dep + 0.04, 0.05, { at: [0, 0.88, 0] }, 0.01);
-  b.paint(BRASS).cyl(0.018, 0.018, len - 0.1, 8, { at: [-len / 2 + 0.05, 0.2, front + g * 0.13], turn: [0, 0, -Math.PI / 2] });
-  const stools = Math.min(20, Math.floor(len / 0.85));
-  const seat = once(`stool ${f.chair.tint}${f.leg.tint}`, () => stool(f));
-  for (let i = 0; i < stools; i++) b.put(seat, { at: [-len / 2 + (len * (i + 0.5)) / stools, 0, g * (dep / 2 + 0.3)] });
-  const y = 0.935;
-  const back = -g * dep * 0.12;
-  if (len > 1.4) {
-    const mx = -len / 2 + 0.62;
-    b.paint({ tint: '#e8e4dc', gloss: 0.5 }).slab(0.66, 0.3, 0.4, 0.05, { at: [mx, y + 0.06, back] }, 0.03);
-    b.paint(METAL).box(0.6, 0.06, 0.42, 0.01, { at: [mx, y + 0.03, back] });
-    b.paint(STEEL).box(0.62, 0.02, 0.36, 0.004, { at: [mx, y + 0.37, back] });
-    for (const k of [-0.15, 0.15]) {
-      b.paint(METAL).cyl(0.035, 0.035, 0.05, 12, { at: [mx + k, y + 0.17, back - g * 0.21] });
-      b.tube([[mx + k, y + 0.18, back - g * 0.23], [mx + k, y + 0.17, back - g * 0.36]], 0.012, 6);
-    }
-    b.paint(CHINA);
-    for (let i = 0; i < 8; i++) b.lathe([[0, 0], [0.026, 0], [0.036, 0.05], [0.031, 0.05], [0.022, 0.012], [0, 0.012]], 10, { at: [mx - 0.24 + (i % 4) * 0.15, y + 0.38, back + (i < 4 ? -0.08 : 0.07)] });
-    b.paint(METAL).cyl(0.07, 0.055, 0.2, 14, { at: [mx + 0.52, y, back] });
-    b.paint({ tint: '#d9d2c4', gloss: 0.6 }).cyl(0.085, 0.05, 0.13, 14, { at: [mx + 0.52, y + 0.2, back] });
-    steam.push(new THREE.Vector3(mx, y + 0.5, back).applyMatrix4(b.frame).toArray() as Vec3);
-    // The till.
-    const tx = len / 2 - 0.5;
-    b.paint(METAL).slab(0.2, 0.02, 0.18, 0.03, { at: [tx, y, back] });
-    b.cyl(0.018, 0.018, 0.12, 8, { at: [tx, y + 0.015, back] });
-    b.box(0.34, 0.23, 0.02, 0.008, { at: [tx, y + 0.23, back], turn: [g * 0.28, 0, 0] });
-    b.paint({ tint: '#ffd9ae', glow: 0.8 }).box(0.31, 0.2, 0.004, 0, { at: [tx, y + 0.233, back - g * 0.011], turn: [g * 0.28, 0, 0] });
-  }
-  if (len > 2.6) {
-    // Cakes on stands, and a jar.
-    ['#a9623f', '#ecd8ad', '#6e3f2c'].forEach((tint, k) => {
-      const cx = -0.25 + k * 0.4;
-      if (cx > len / 2 - 0.9) return;
-      b.paint(CHINA).lathe([[0, 0], [0.07, 0], [0.075, 0.008], [0.018, 0.022], [0.018, 0.085], [0.15, 0.096], [0.155, 0.106], [0, 0.108]], 18, { at: [cx, y, 0] });
-      b.paint({ tint }).lathe([[0.112, 0.107], [0.115, 0.115], [0.115, 0.18], [0.105, 0.188], [0, 0.19]], 18, { at: [cx, y, 0] });
-      b.paint({ tint: '#fff6ea' }).lathe([[0.085, 0.189], [0.09, 0.196], [0.07, 0.207], [0, 0.209]], 14, { at: [cx, y, 0] });
-      b.paint({ tint: '#b8322f', gloss: 0.5 }).ball(0.017, 7, { at: [cx, y + 0.222, 0] });
-    });
-  }
+  return { table: t, x: c.x / s, z: c.y / s, angle, width: w, depth: d, round: t.tableShape === TableShape.ROUND, seats, benched: new Set() };
 }

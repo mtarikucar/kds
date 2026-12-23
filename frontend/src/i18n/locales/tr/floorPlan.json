@@ -147,6 +147,11 @@
     "customColor": "Başka renk seç",
     "no3d": "Bu cihaz 3D görüntüyü açamıyor. 2D plan çalışmaya devam eder.",
     "wholeBuilding": "Bütün bina",
+    "calls": {
+      "order": "Onay",
+      "bill": "Hesap",
+      "waiter": "Garson"
+    },
     "summary": "{{tables}} masa, {{seats}} kişilik",
     "usesExisting": "Yerleştirilmemiş {{count}} masanız önce kullanılır, yetmezse yeni masa açılır.",
     "editableLater": "Kurduktan sonra her şeyi taşıyabilir, silebilir ve ekleyebilirsiniz.",
@@ -166,6 +171,7 @@
     "waiting": "Bekleyen masalar",
     "table": "Masa {{number}}",
     "minutes": "{{n}} dk",
+    "left": "Kalan",
     "calls": {
       "order": "onay bekliyor",
       "bill": "hesap istiyor",

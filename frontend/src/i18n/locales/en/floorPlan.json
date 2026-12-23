@@ -147,6 +147,11 @@
     "customColor": "Pick another colour",
     "no3d": "This device cannot show 3D. The 2D plan keeps working.",
     "wholeBuilding": "Whole building",
+    "calls": {
+      "order": "Approve",
+      "bill": "Bill",
+      "waiter": "Waiter"
+    },
     "summary": "{{tables}} tables, {{seats}} seats",
     "usesExisting": "Your {{count}} unplaced tables are used first; new ones are added if needed.",
     "editableLater": "You can move, remove and add anything afterwards.",
@@ -166,6 +171,7 @@
     "waiting": "Tables waiting",
     "table": "Table {{number}}",
     "minutes": "{{n}} min",
+    "left": "Left to pay",
     "calls": {
       "order": "awaiting approval",
       "bill": "wants the bill",

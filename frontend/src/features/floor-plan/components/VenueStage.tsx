@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucide-react';
 import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
@@ -6,6 +6,7 @@ import { LANDING_ATTRIBUTE } from '../../arrival/ArrivalHost';
 import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
 import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
+import { useLabelWords } from '../useLabelWords';
 import { useLiveView } from '../useLiveView';
 import type { AlertKind } from '../venueAlerts';
 import Venue3D from '../venue3d/Venue3D';
@@ -30,6 +31,8 @@ interface Props {
   selectedId: string | null;
   alerts?: ReadonlyMap<string, AlertKind>;
   onTableClick: (table: FloorPlanTable) => void;
+  /** Somebody goes to another storey or area: time to put the card of the table away. */
+  onLeaveTable?: () => void;
   /** The picture itself has to wait: an arrival is still in the air. */
   waiting?: boolean;
   /** Top left: name, numbers, calls. */
@@ -48,6 +51,8 @@ const NARROW = 640;
 const TIGHT = 900;
 /** The columns of panels stand this far off the corners (`left-3`, `right-3`, `top-3`). */
 const EDGE = 12;
+/** Where the storeys lie in one row, this much of the one before the chosen one shows: there is more that way. */
+const PEEK = 36;
 
 const button = 'h-11 min-w-11 px-3 flex items-center justify-center gap-2 text-sm font-semibold transition-colors';
 const quiet = 'text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]';
@@ -57,7 +62,7 @@ const chosen = 'bg-[#2c1226] text-white';
  * The venue across the whole dashboard: the live scene fills the page and
  * everything else floats on top of it, the way a game shows its world.
  */
-export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, waiting, hud, dock, tools, children }: Props) {
+export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, dock, tools, children }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
@@ -84,6 +89,14 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, selectedZone?.id]);
 
+  // In one row not all of them fit: the chosen ones have to be in sight.
+  const strip = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = narrow ? strip.current : null;
+    const first = row?.querySelector('[aria-pressed="true"]');
+    if (row && first) row.scrollLeft += first.getBoundingClientRect().left - row.getBoundingClientRect().left - PEEK;
+  }, [narrow, focus, view, zones.length]);
+
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false);
@@ -97,33 +110,44 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const flat = selectedZone ?? zones.find((z) => z.id === zoneId) ?? zones.find((z) => z.level === focus.level) ?? zones[0];
   const evening = dayTime === 'auto' ? eveningAt(new Date()) > 0.5 : dayTime === 'evening';
   const selectedIds = useMemo(() => new Set(selectedId ? [selectedId] : []), [selectedId]);
-  const callText = { order: t('floorPlan:panel.calls.order'), bill: t('floorPlan:panel.calls.bill'), waiter: t('floorPlan:panel.calls.waiter') };
-  // Nothing may lie over the venue: it goes beside the panels or below them.
-  const underPanels = Math.min(200, size.height * 0.32);
+  const words = useLabelWords();
+  // Nothing may lie over the venue: it goes beside the panels or below them, the row of calls included.
+  const underPanels = Math.min(236, size.height * 0.37);
   const overBar = narrow && zones.length > 1 ? 136 : 84;
-  const inset = narrow ? { top: underPanels, bottom: selectedId ? 330 : overBar } : { top: 44, bottom: overBar };
+  // One below the other there is no room for panels, a table and its card: the panels are away as long as the card is there.
+  const away = narrow && !!selectedId;
+  const inset = away ? { top: EDGE, bottom: 330 } : { top: narrow ? underPanels : 44, bottom: overBar };
   const panels = useMemo(() => (narrow ? undefined : { left, right }), [narrow, left, right]);
   const corners = freeCorners(left, 0);
-  const flatInsets = narrow
-    ? [{ top: Math.min(corners[corners.length - 1].top, size.height * 0.4), right: 0, bottom: overBar, left: 0 }]
-    : corners.map((c) => ({ top: Math.max(8, c.top), right: 124, bottom: overBar, left: c.left }));
+  const flatInsets = away
+    ? freeCorners(right, 0).map((c) => ({ ...inset, top: Math.max(inset.top, c.top), right: c.left, left: 0 }))
+    : narrow
+      ? [{ ...inset, top: Math.min(corners[corners.length - 1].top, size.height * 0.4), right: 0, left: 0 }]
+      : corners.map((c) => ({ ...inset, top: Math.max(8, c.top), right: 124, left: c.left }));
 
   const isShown = (z: FloorZone) => (is3d ? (zoneId ? z.id === zoneId : focus.level === null || z.level === focus.level) : z.id === flat?.id);
+  const go = (to: Focus) => {
+    setFocus(to);
+    if (selectedId) onLeaveTable?.();
+  };
   const pick = (z: FloorZone) => {
     const alone = zones.filter((o) => o.level === z.level).length === 1;
     // A second tap steps back to everything on that storey.
-    setFocus(alone || (is3d && zoneId === z.id) ? { zoneId: null, level: z.level } : { zoneId: z.id, level: z.level });
+    go(alone || (is3d && zoneId === z.id) ? { zoneId: null, level: z.level } : { zoneId: z.id, level: z.level });
   };
   const whole = zoneId === null && focus.level === null;
 
-  const row = `${button} ${narrow ? 'shrink-0' : '!justify-start max-w-44'}`;
+  const row = `${button} ${narrow ? 'relative shrink-0' : '!justify-start max-w-44'}`;
+  // In a row on the icon: a call must not make the row longer than it was when it was scrolled.
+  const dot = narrow ? `absolute left-[23px] top-[9px] ring-2` : 'ml-auto shrink-0';
   const floors = zones.length > 1 && (
     <nav
-      className={`flex rounded-2xl ${narrow ? 'max-w-full overflow-x-auto [scrollbar-width:none]' : 'flex-col overflow-hidden'} ${GLASS}`}
+      ref={strip}
+      className={`flex rounded-2xl ${narrow ? 'max-w-full overflow-x-auto motion-safe:scroll-smooth [scrollbar-width:none]' : 'flex-col overflow-hidden'} ${GLASS}`}
       aria-label={t('floorPlan:venue.floors')}
     >
       {is3d && levels.length > 1 && (
-        <button type="button" aria-pressed={whole} onClick={() => setFocus({ zoneId: null, level: null })} className={`${row} ${whole ? chosen : quiet}`}>
+        <button type="button" aria-pressed={whole} onClick={() => go({ zoneId: null, level: null })} className={`${row} ${whole ? chosen : quiet}`}>
           <Layers className="w-4 h-4 shrink-0" /> {t('floorPlan:venue.wholeBuilding')}
         </button>
       )}
@@ -136,7 +160,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
           <button key={z.id} type="button" aria-pressed={on} onClick={() => pick(z)} className={`${row} ${on ? chosen : quiet}`}>
             <Icon className="w-4 h-4 shrink-0" />
             <span className="truncate">{z.name}</span>
-            {calling && <span className="ml-auto h-2.5 w-2.5 shrink-0 rounded-full bg-[#c2185b]" aria-hidden />}
+            {calling && <span className={`${dot} ${on ? 'ring-[#2c1226]' : 'ring-white'} h-2.5 w-2.5 rounded-full bg-[#c2185b]`} aria-hidden />}
           </button>
         );
       })}
@@ -159,7 +183,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
         {waiting || !size.width ? null : is3d ? (
           <Venue3D
             alive
-            street
+            inPlace
             zones={zones}
             focusZoneId={zoneId}
             focusLevel={focus.level}
@@ -171,7 +195,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
             fallback={plan2d}
             selectedIds={selectedIds}
             alerts={alerts}
-            callText={callText}
+            {...words}
             insist={insist}
             onUnavailable={leave3d}
           />
@@ -180,7 +204,12 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
         )}
       </div>
 
-      <div ref={hudRef} className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} pointer-events-none [&>*]:pointer-events-auto`}>{hud}</div>
+      <div
+        ref={hudRef}
+        className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} transition-[opacity,visibility] duration-200 ${away ? 'invisible opacity-0' : ''} pointer-events-none [&>*]:pointer-events-auto`}
+      >
+        {hud}
+      </div>
 
       <div ref={railRef} className="absolute z-10 right-3 top-3">
         <div className="flex flex-col items-end gap-2">

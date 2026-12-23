@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { TONES, mood } from '../../features/floor-plan/venue3d/world/material';
+import { TONES } from '../../features/floor-plan/venue3d/world/material';
 import { MeshBuilder, geometryOf } from '../../features/floor-plan/venue3d/world/mesh';
+import { mood } from '../../features/floor-plan/venue3d/world/mood';
 import type { SceneTable } from './model';
 
 /**
@@ -32,14 +33,17 @@ const toyLook = () => new THREE.RawShaderMaterial({
     }`,
   fragmentShader: /* glsl */ `
     precision highp float;
-    uniform vec3 uSky, uSun, uLamp, uToSun;
+    uniform vec3 uSkyDay, uSkyDusk, uTableDay, uTableDusk, uSun, uLampTint, uToSun; uniform float uDusk;
     ${TONES}
     in vec4 vTint; in vec3 vNormal; in vec3 vEye; out vec4 color;
     void main() {
       vec3 n = normalize(vNormal);
       float h = max(0.0, dot(n, normalize(normalize(vEye) + uToSun)));
-      vec3 c = vTint.rgb * (uSky * (0.8 + 0.2 * n.y) + uSun * max(0.0, dot(n, uToSun)) * 1.2 + uLamp * 0.8);
-      c += (uSky * 0.5 + uSun + uLamp * 0.4) * vTint.a * (pow(h, 40.0) * 0.8 + pow(h, 6.0) * 0.14);
+      // Half from above, half from what lies around, and the lamps in the evening.
+      vec3 around = mix(mix(uTableDay * 0.4, uSkyDay + uTableDay * 0.2, 0.5 + 0.5 * n.y), mix(uTableDusk, uSkyDusk, 0.5 + 0.5 * n.y) + uLampTint * 0.8, uDusk);
+      vec3 lamp = uSun * (1.0 - uDusk);
+      vec3 c = vTint.rgb * (around + lamp / uToSun.y * max(0.0, dot(n, uToSun)));
+      c += (around * 0.3 + lamp) * vTint.a * (pow(h, 40.0) * 0.5 + pow(h, 6.0) * 0.08);
       color = vec4(shown(c), 1.0);
     }`,
 });

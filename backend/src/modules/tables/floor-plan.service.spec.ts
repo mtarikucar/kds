@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { FloorPlanService } from "./floor-plan.service";
 import {
   mockPrismaClient,
@@ -93,6 +94,38 @@ describe("FloorPlanService", () => {
       const plan = await svc.getPlan(scope as any);
       expect(tables.withUpcomingReservations).toHaveBeenCalledWith(scope, expect.any(Array));
       expect(plan.unplacedTables[0]).toHaveProperty("upcomingReservation", null);
+    });
+
+    describe("what is still to be paid", () => {
+      const money = (n: number) => new Prisma.Decimal(n);
+      beforeEach(() => {
+        (prisma.floorZone.findMany as any).mockResolvedValue([]);
+        (prisma.table.findMany as any).mockResolvedValue(
+          ["tb1", "tb2", "tb3"].map((id) => ({ id, number: id, zoneId: null, _count: { orders: 1 } })),
+        );
+        (prisma.order.findMany as any).mockResolvedValue([
+          { tableId: "tb1", finalAmount: money(1180.5), payments: [{ amount: money(500) }, { amount: money(80.25) }] },
+          { tableId: "tb1", finalAmount: money(0.1), payments: [] },
+          { tableId: "tb1", finalAmount: money(0.2), payments: [] },
+          // Paid a kuruş too much: that must not pay for the other order.
+          { tableId: "tb2", finalAmount: money(100), payments: [{ amount: money(100.01) }] },
+          { tableId: "tb2", finalAmount: money(40), payments: [] },
+        ]);
+      });
+
+      it("adds up the open orders of a table less what was paid on them", async () => {
+        const plan = await svc.getPlan({ ...scope, role: "WAITER" } as any);
+        expect(plan.unplacedTables.map((t: any) => t.openAmount)).toEqual([600.55, 40, 0]);
+        const { where, select } = (prisma.order.findMany as any).mock.calls[0][0];
+        expect(where).toMatchObject({ tenantId: "t1", branchId: "b1", status: { notIn: ["PAID", "CANCELLED"] } });
+        expect(select.payments.where).toEqual({ status: "COMPLETED" });
+      });
+
+      it("says and asks nothing about money for the kitchen", async () => {
+        const plan = await svc.getPlan({ ...scope, role: "KITCHEN" } as any);
+        expect(plan.unplacedTables[0]).not.toHaveProperty("openAmount");
+        expect(prisma.order.findMany).not.toHaveBeenCalled();
+      });
     });
   });
 
