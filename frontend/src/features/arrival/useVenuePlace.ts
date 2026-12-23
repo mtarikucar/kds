@@ -1,8 +1,8 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useGetTenantSettings } from '../../hooks/useCurrency';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { useListBranches, type Branch } from '../branches/branchesApi';
-import { canFly, takeEntry, useArrivalStore, type Place } from './arrivalStore';
+import { canFly, entryLeft, takeEntry, useArrivalStore, type Place } from './arrivalStore';
 
 type Spot = { name?: string; latitude?: number | null; longitude?: number | null } | undefined;
 
@@ -15,30 +15,46 @@ export function placeOf(branch: Branch | undefined, branches: Branch[], restaura
   const own = branch.latitude != null && branch.longitude != null;
   const spot: Spot = own ? branch : branch.isHeadquarters || branches.length === 1 ? restaurant : undefined;
   if (spot?.latitude == null || spot.longitude == null) return null;
+  const at = { lat: spot.latitude, lng: spot.longitude };
   // A lone branch is usually still called "Main"; the restaurant's name says more.
-  const name = branches.length === 1 && restaurant?.name ? restaurant.name : branch.name;
-  return { name, lat: spot.latitude, lng: spot.longitude };
+  if (branches.length === 1) return { name: restaurant?.name || branch.name, ...at };
+  return { name: branch.name, of: restaurant?.name || undefined, ...at };
 }
 
-/** Finds the place of any branch; `ready` once both sources have answered. */
+/** Finds the place of any branch (`at`: it stands there now); `ready` once both sources have answered. */
 export function useVenuePlaces() {
   const { data: branches } = useListBranches();
   const { data: settings, isError } = useGetTenantSettings();
   const find = useCallback(
-    (id: string | null) => placeOf(branches?.find((b) => b.id === id), branches ?? [], settings),
+    (id: string | null, at?: { lat: number; lng: number }) => {
+      const branch = branches?.find((b) => b.id === id);
+      return placeOf(branch && at ? { ...branch, latitude: at.lat, longitude: at.lng } : branch, branches ?? [], settings);
+    },
     [branches, settings],
   );
   return { find, branches, ready: !!branches && (!!settings || isError) };
 }
 
-/** Signing in opens the dashboard from the sky, once per session. */
-export function useLandOnEntry() {
+/** Who does not know by then where the venue is stays on the ground. */
+const DECIDES_MS = 1500;
+
+/** Signing in opens the dashboard from the sky, once per session. True as long as it may still turn out that way. */
+export function useLandOnEntry(): boolean {
   const branchId = useBranchScopeStore((s) => s.branchId);
   const { find, ready } = useVenuePlaces();
   const start = useArrivalStore((s) => s.start);
+  const [open, setOpen] = useState(() => entryLeft() && canFly());
+  const known = ready && !!branchId;
   useEffect(() => {
-    if (!ready || !branchId) return;
-    const to = find(branchId);
-    if (to && canFly() && takeEntry()) start({ from: null, to });
-  }, [ready, branchId, find, start]);
+    if (!open) return;
+    const decide = () => {
+      setOpen(false);
+      const to = known ? find(branchId) : null;
+      if (takeEntry() && to) start({ from: null, to });
+    };
+    if (known) return decide();
+    const timer = setTimeout(decide, DECIDES_MS);
+    return () => clearTimeout(timer);
+  }, [open, known, branchId, find, start]);
+  return open && !known;
 }

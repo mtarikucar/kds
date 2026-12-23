@@ -30,19 +30,19 @@ export type Lit = Record<'uDay' | 'uEvening' | 'uDayBefore' | 'uEveningBefore', 
   /** 1: only the new one. */
   uFade: { value: number };
 };
-const lit = (): Lit => ({ uDay: { value: null }, uEvening: { value: null }, uDayBefore: { value: null }, uEveningBefore: { value: null }, uFade: { value: 1 } });
+export const lit = (): Lit => ({ uDay: { value: null }, uEvening: { value: null }, uDayBefore: { value: null }, uEveningBefore: { value: null }, uFade: { value: 1 } });
 
 export function putLight(u: Lit, now: LightPicture, then: LightPicture | null) {
   [u.uDay.value, u.uEvening.value] = now.textures;
   [u.uDayBefore.value, u.uEveningBefore.value] = (then ?? now).textures;
   u.uFade.value = then ? 0 : 1;
 }
-const LIT = 'uniform sampler2D uDay, uEvening, uDayBefore, uEveningBefore; uniform float uFade, uDusk;';
+export const LIT = 'uniform sampler2D uDay, uEvening, uDayBefore, uEveningBefore; uniform float uFade, uDusk;';
 /**
  * `light`: what comes from all around, and in the fourth number how much of
  * the big lamp arrives. A picture the hour has no use for is not looked at.
  */
-const light = (from: (picture: string) => string) => {
+export const light = (from: (picture: string) => string) => {
   const now = (is: string, was: string) => `(uFade < 1.0 ? mix(${from(was)}, ${from(is)}, uFade) : ${from(is)})`;
   return /* glsl */ `
         vec4 light = vec4(0.0);
@@ -51,7 +51,7 @@ const light = (from: (picture: string) => string) => {
 };
 
 /** What a surface does with the light: its colour, a soft mirror of the room, a wide highlight where it is polished. */
-const SURFACES = /* glsl */ `
+export const SURFACES = /* glsl */ `
   uniform vec3 uSun, uToSun, uRoom;
   uniform mediump sampler2DArray uSurfaces;
   ${TONES}

@@ -127,6 +127,23 @@ export class Rig {
     this.go(back.setLength(Math.min(back.length(), 38)).add(table.at), table.at, 0.9);
   }
 
+  /** Is there at once, wherever it was going. */
+  settle() {
+    const { move, post, camera, orbit } = this;
+    if (!post) return;
+    if (move) {
+      camera.position.copy(move.to);
+      orbit.target.copy(move.aimTo);
+      this.move = null;
+    }
+    this.offset = { x: post.x, y: post.y };
+    this.step(0, false);
+  }
+
+  /** Where it stands, or is on its way to. */
+  get stands(): Post | null {
+    return this.post;
+  }
   /** Where the middle of the view is, in pixels from the middle of the picture. */
   get middle() {
     return this.offset ?? { x: 0, y: 0 };

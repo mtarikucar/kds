@@ -193,8 +193,8 @@
   },
   "arrival": {
     "title": "Landing at {{name}}",
-    "landing": "Landing at your venue",
-    "switching": "Moving to the branch",
+    "preparing": "Preparing the neighbourhood",
+    "apart": "{{km}} km from {{from}}",
     "skip": "Skip",
     "addLocation": "Add location",
     "editLocation": "Location",

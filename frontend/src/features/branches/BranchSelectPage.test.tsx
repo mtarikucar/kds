@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   user: { role: 'ADMIN' } as { role: string } | null,
   logout: vi.fn(),
   places: {} as Record<string, unknown>,
+  townOf: vi.fn(),
 }));
 
 vi.mock('./branchesApi', async (importOriginal) => ({
@@ -22,6 +23,8 @@ vi.mock('./branchesApi', async (importOriginal) => ({
 vi.mock('../arrival/useVenuePlace', () => ({
   useVenuePlaces: () => ({ find: (id: string) => h.places[id] ?? null }),
 }));
+vi.mock('../arrival/towns', () => ({ townOf: h.townOf }));
+vi.mock('../floor-plan/venue3d/graphics', () => ({ graphics: () => 'chip' }));
 vi.mock('../auth/authApi', () => ({
   useLogout: () => ({ mutate: h.logout }),
 }));
@@ -193,6 +196,15 @@ describe('BranchSelectPage', () => {
       fireEvent.click(screen.getByRole('button', { name: /Moda/ }));
       expect(useArrivalStore.getState().flight).toEqual({ from, to });
       expect(h.navigate).toHaveBeenCalled();
+    });
+
+    it('has the neighbourhoods at hand before the flight begins', () => {
+      h.townOf.mockClear();
+      renderPage();
+      // The one it leaves.
+      expect(h.townOf.mock.calls).toEqual([[from]]);
+      fireEvent.pointerEnter(screen.getByRole('button', { name: /Moda/ }));
+      expect(h.townOf).toHaveBeenLastCalledWith(to);
     });
 
     it('switches without a flight when the branch is not on the map', () => {

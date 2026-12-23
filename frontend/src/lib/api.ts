@@ -68,6 +68,9 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // matches /v1/partner/api-keys without a branch header. (The /v1/display/*
   // surface is machine-auth, called by external apps — not the SPA.)
   "/v1/partner",
+  // The neighbourhood around a venue of the tenant: the flight to another
+  // branch asks for it before that branch is the current one.
+  "/v1/town-maps",
   // GET /legal/documents/:kind/current backs the PUBLIC /legal/kvkk,
   // /legal/distance-sales and /legal/refund-policy pages (no session, no
   // branch). Without this the interceptor rejected the call client-side and

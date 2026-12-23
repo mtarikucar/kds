@@ -1,3 +1,4 @@
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, Check, Crown, LogOut, Settings2 } from 'lucide-react';
@@ -6,6 +7,7 @@ import { useBranchScopeStore } from '../../store/branchScopeStore';
 import { useAuthStore } from '../../store/authStore';
 import { useLogout } from '../auth/authApi';
 import { canFly, takeEntry, useArrivalStore } from '../arrival/arrivalStore';
+import { townOf } from '../arrival/towns';
 import { useVenuePlaces } from '../arrival/useVenuePlace';
 import Spinner from '../../components/ui/Spinner';
 
@@ -34,6 +36,12 @@ const BranchSelectPage = () => {
 
   const { find } = useVenuePlaces();
   const fly = useArrivalStore((s) => s.start);
+  /** Fetches the neighbourhood of a branch before the flight to it, or away from it, begins. */
+  const prepare = useCallback((id: string | null) => {
+    const place = find(id);
+    if (place && canFly()) void townOf(place);
+  }, [find]);
+  useEffect(() => prepare(branchId), [prepare, branchId]);
 
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
   const canManage = user?.role === 'ADMIN' || user?.role === 'MANAGER';
@@ -95,6 +103,8 @@ const BranchSelectPage = () => {
                   key={branch.id}
                   type="button"
                   onClick={() => choose(branch)}
+                  onPointerEnter={() => prepare(branch.id)}
+                  onFocus={() => prepare(branch.id)}
                   // aria-disabled (not `disabled`) keeps suspended/archived
                   // branches in the tab order so keyboard/SR users still reach
                   // them and hear their status; choose() ignores the click.

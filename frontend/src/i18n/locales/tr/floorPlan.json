@@ -193,8 +193,8 @@
   },
   "arrival": {
     "title": "{{name}} mekanına iniş",
-    "landing": "Mekanınıza iniliyor",
-    "switching": "Şubeye geçiliyor",
+    "preparing": "Mahalle hazırlanıyor",
+    "apart": "{{from}} ile arası {{km}} km",
     "skip": "Geç",
     "addLocation": "Konum ekle",
     "editLocation": "Konum",
