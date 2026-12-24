@@ -11,7 +11,11 @@ import { CreateTableDto, TableStatus } from "./dto/create-table.dto";
 import { UpdateTableDto } from "./dto/update-table.dto";
 import { UpdateTableStatusDto } from "./dto/update-table-status.dto";
 import { MergeTablesDto, UnmergeTableDto } from "./dto/merge-tables.dto";
-import { OrderStatus } from "../../common/constants/order-status.enum";
+import {
+  OrderStatus,
+  PaymentStatus,
+} from "../../common/constants/order-status.enum";
+import { sortTablesByNumber, summarizeOpenBill } from "./table-listing";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { ReservationAvailabilityService } from "../reservations/services/reservation-availability.service";
 import { randomUUID } from "crypto";
@@ -198,6 +202,22 @@ export class TablesService {
     const tables = await this.prisma.table.findMany({
       where,
       include: {
+        zone: { select: { id: true, name: true, sortOrder: true } },
+        orders: {
+          where: {
+            status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
+          },
+          select: {
+            status: true,
+            finalAmount: true,
+            guestCount: true,
+            createdAt: true,
+            payments: {
+              where: { status: PaymentStatus.COMPLETED },
+              select: { amount: true },
+            },
+          },
+        },
         _count: {
           select: {
             orders: {
@@ -210,19 +230,18 @@ export class TablesService {
           },
         },
       },
-      orderBy: { number: "asc" },
     });
+    const listed = sortTablesByNumber(tables).map(({ orders, ...table }) => ({
+      ...table,
+      openBill: summarizeOpenBill(orders ?? []),
+    }));
 
     // Annotate each table with the next CONFIRMED reservation in the
     // next 2 hours, if any. Lets the floor plan render a small "🕐
     // 19:00 — Ayşe (4)" badge and lets the POS warn before opening a
     // walk-in. We compute it here rather than per-row in the frontend
     // so all clients see the same view.
-    const annotated = await this.annotateWithUpcomingReservations(
-      scope,
-      tables,
-    );
-    return annotated;
+    return this.annotateWithUpcomingReservations(scope, listed);
   }
 
   /**
@@ -338,7 +357,7 @@ export class TablesService {
         branchId,
       );
 
-    return this.prisma.table.findMany({
+    const tables = await this.prisma.table.findMany({
       where: {
         tenantId,
         branchId: resolvedBranchId,
@@ -352,8 +371,8 @@ export class TablesService {
         capacity: true,
         status: true,
       },
-      orderBy: { number: "asc" },
     });
+    return sortTablesByNumber(tables);
   }
 
   async findOne(scope: BranchScope, id: string) {

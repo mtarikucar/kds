@@ -1,5 +1,5 @@
 // Refcounted body scroll lock shared by every full-screen overlay (Modal,
-// the POS CartDrawer, …). Without a single shared refcount, an overlay that
+// the delivery panel, …). Without a single shared refcount, an overlay that
 // closes earlier than another one stacked over/under it would restore body
 // scroll while the other surface is still on screen — the page suddenly
 // scrolls under the visible overlay. Each overlay acquires on open and

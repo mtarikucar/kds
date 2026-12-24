@@ -366,6 +366,16 @@ export interface Table {
   upcomingReservation?: UpcomingReservationOnTable | null;
   // Floor-plan placement (v3.2.45+). zoneId=null ⇒ not yet placed.
   zoneId?: string | null;
+  /** The area the table stands in; absent while it is not placed. */
+  zone?: { id: string; name: string; sortOrder: number } | null;
+  /** What is open on the table now, over all its bills. Null when nothing is. */
+  openBill?: {
+    /** Still owed, as a decimal string. */
+    amount: string;
+    openedAt: string;
+    guestCount: number | null;
+    orderCount: number;
+  } | null;
   posX?: number;
   posY?: number;
   width?: number;
@@ -611,7 +621,7 @@ export interface SplitBillDto {
   numberOfParts?: number;
   payments: SplitPaymentEntry[];
   customerPhone?: string;
-  /** Batch-level idempotency key auto-filled by useSplitBill. */
+  /** Batch-level idempotency key. */
   idempotencyKey?: string;
 }
 
@@ -793,6 +803,7 @@ export interface Order {
   /** Kuver and servis ücreti, already inside totalAmount/finalAmount. */
   coverCharge?: number | string;
   serviceCharge?: number | string;
+  deliveryFee?: number | string | null;
   notes: string | null;
   items: OrderItem[];
   orderItems?: OrderItem[];

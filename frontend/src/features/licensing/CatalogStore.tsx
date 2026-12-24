@@ -835,7 +835,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
 
         {/* On a phone the bill sits below the whole catalog, so ticking a line
             gives no feedback until you scroll past every section. Mirrors the POS
-            sticky cart bar (components/pos/StickyCartBar): running total always
+            bottom bar: running total always
             visible, one tap to act. Hidden at lg, where the bill is beside the
             list and already in view. */}
         {billLines.length > 0 && (

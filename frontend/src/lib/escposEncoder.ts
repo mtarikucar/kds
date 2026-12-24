@@ -121,7 +121,9 @@ function when(iso: string): string {
 export function encodeReceipt(r: ReceiptSnapshot, width: PaperWidth = '80mm'): Uint8Array {
   const cur = r.restaurant?.currency ?? 'TRY';
   const j = new Job(cols(width));
-  j.align('c').bold(true).size(true).line(r.restaurant?.name ?? '').size(false).bold(false).align('l');
+  j.align('c').bold(true).size(true).line(r.restaurant?.name ?? '').size(false);
+  if (r.bill) j.line('HESAP');
+  j.bold(false).align('l');
   j.rule();
   j.line('Sipariş: #' + (r.order?.orderNumber ?? ''));
   if (r.order?.tableNumber) j.line('Masa: ' + r.order.tableNumber);
@@ -137,11 +139,18 @@ export function encodeReceipt(r: ReceiptSnapshot, width: PaperWidth = '80mm'): U
   if (Number(r.totals?.discount) > 0) j.pair('İndirim', '-' + money(r.totals.discount, cur));
   if (Number(r.totals?.tax) > 0) j.pair('KDV', money(r.totals.tax, cur));
   j.bold(true).pair('TOPLAM', money(r.totals?.total, cur)).bold(false);
-  j.rule();
-  for (const p of r.payment?.earlier ?? []) {
-    j.pair('Ödenen: ' + (METHOD[p.method] ?? p.method), money(p.amount, cur));
+  if (r.bill) {
+    if (Number(r.bill.paid) > 0) {
+      j.pair('Ödenen', '-' + money(r.bill.paid, cur));
+      j.bold(true).pair('KALAN', money(r.bill.due, cur)).bold(false);
+    }
+  } else {
+    j.rule();
+    for (const p of r.payment?.earlier ?? []) {
+      j.pair('Ödenen: ' + (METHOD[p.method] ?? p.method), money(p.amount, cur));
+    }
+    j.line('Ödeme: ' + (METHOD[r.payment?.method] ?? r.payment?.method ?? ''));
   }
-  j.line('Ödeme: ' + (METHOD[r.payment?.method] ?? r.payment?.method ?? ''));
   j.align('c').line('Bilgi fişidir, mali değeri yoktur.').line('Afiyet olsun!');
   if (r.review?.url) {
     j.rule().bold(true).line(r.review.label || 'Bizi değerlendirin').bold(false);

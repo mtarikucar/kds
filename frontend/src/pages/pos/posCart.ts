@@ -256,6 +256,15 @@ export function setLineComplimentary(
   );
 }
 
+/** A note for the kitchen on one line; an empty note removes it. */
+export function setLineNote(prev: CartItem[], lineId: string, note: string): CartItem[] {
+  return prev.map((item) => {
+    if (getCartLineId(item) !== lineId) return item;
+    const { notes: _n, ...rest } = item;
+    return note.trim() ? { ...rest, notes: note.trim() } : rest;
+  });
+}
+
 /** Set a line's quantity by lineId, leaving sibling lines of the same product intact. */
 export function updateLineQuantity(
   prev: CartItem[],
@@ -288,39 +297,6 @@ const isOpenLine = (item: CartItem) =>
 /** Remove exactly one line by lineId (never every line of the product). */
 export function removeLine(prev: CartItem[], lineId: string): CartItem[] {
   return prev.filter((item) => getCartLineId(item) !== lineId);
-}
-
-/**
- * Resolve which line a MenuPanel inline stepper targets. Steppers pass a bare
- * PRODUCT id and only render for simple products (no required modifiers,
- * never combos), which merge into one plain line — but a reopened order can
- * put an optional-modifier line of the same product in the cart. Prefer the
- * plain line (the one a card-tap add merges into); fall back to a sole line;
- * when several modifier lines make the target ambiguous, touch nothing rather
- * than corrupt sibling lines.
- */
-export function stepProductLine(
-  prev: CartItem[],
-  productId: string,
-  delta: 1 | -1,
-): CartItem[] {
-  const matches = prev.filter((item) => item.id === productId);
-  const plainKey = computeCartLineId(productId, [], undefined);
-  const plain = matches.filter(
-    (item) =>
-      !item.complimentary &&
-      !item.weightGrams &&
-      computeCartLineId(item.id, item.modifiers, item.comboSelections) === plainKey,
-  );
-  const target =
-    plain.find(isOpenLine) ?? plain[0] ?? (matches.length === 1 ? matches[0] : undefined);
-  if (!target) return prev;
-  return prev.flatMap((item) => {
-    if (item !== target) return [item];
-    const quantity = item.quantity + delta;
-    // Drop the line when it would hit zero, otherwise adjust.
-    return quantity < 1 ? [] : [{ ...item, quantity }];
-  });
 }
 
 /**
@@ -460,27 +436,6 @@ export function paymentBlockedReason(args: {
     return 'dineInPaymentRequiresReadyOrServed';
   }
   return null;
-}
-
-/**
- * Resolve which order + amount handlePaymentConfirm should charge. The
- * AwaitingPayment section pays a specific SERVED/READY order (payingOrderId);
- * otherwise the active cart order (currentOrderId) is paid. Returns null when
- * there is nothing chargeable (no order id, or a null amount) — POSPage's
- * inline guard short-circuited on exactly this. Pure extraction of the
- * `orderIdToPay`/`amountToPay`/early-return lines (~L605-609).
- */
-export function resolvePaymentTarget(args: {
-  payingOrderId: string | null;
-  payingOrderAmount: number | null;
-  currentOrderId: string | null;
-  currentOrderAmount: number | null;
-}): { orderId: string; amount: number; wasExistingOrderPayment: boolean } | null {
-  const { payingOrderId, payingOrderAmount, currentOrderId, currentOrderAmount } = args;
-  const orderId = payingOrderId || currentOrderId;
-  const amount = payingOrderId ? payingOrderAmount : currentOrderAmount;
-  if (!orderId || amount === null) return null;
-  return { orderId, amount, wasExistingOrderPayment: !!payingOrderId };
 }
 
 /**

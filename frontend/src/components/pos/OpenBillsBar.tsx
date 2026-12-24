@@ -17,7 +17,7 @@ const OpenBillsBar = ({ orders, currentOrderId, onSelect, onNew }: OpenBillsBarP
   const formatPrice = useFormatCurrency();
 
   return (
-    <div className="mb-3 flex items-center gap-2 overflow-x-auto pb-1" aria-label={t('bills.onTable')}>
+    <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-slate-200 bg-white px-3 py-1.5" aria-label={t('bills.onTable')}>
       {orders.map((order) => {
         const active = order.id === currentOrderId;
         return (

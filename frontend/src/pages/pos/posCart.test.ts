@@ -7,7 +7,6 @@ import {
   isTenderSufficient,
   canProceedToPayment,
   paymentBlockedReason,
-  resolvePaymentTarget,
   hasRemainingUnpaidOrders,
   mapOrderItemsToCart,
   mergeCartItem,
@@ -18,7 +17,6 @@ import {
   normalizeCartLines,
   updateLineQuantity,
   removeLine,
-  stepProductLine,
   type PosCartItem,
 } from './posCart';
 import type { CartItem } from './posTypes';
@@ -269,63 +267,6 @@ describe('posCart payment eligibility gate', () => {
         }),
       ).toBeNull();
     });
-  });
-});
-
-describe('resolvePaymentTarget', () => {
-  it('pays the AwaitingPayment order when payingOrderId is set (existing-order payment)', () => {
-    expect(
-      resolvePaymentTarget({
-        payingOrderId: 'served-1',
-        payingOrderAmount: 42,
-        currentOrderId: 'cart-9',
-        currentOrderAmount: 10,
-      }),
-    ).toEqual({ orderId: 'served-1', amount: 42, wasExistingOrderPayment: true });
-  });
-
-  it('pays the active cart order when there is no payingOrderId', () => {
-    expect(
-      resolvePaymentTarget({
-        payingOrderId: null,
-        payingOrderAmount: null,
-        currentOrderId: 'cart-9',
-        currentOrderAmount: 17,
-      }),
-    ).toEqual({ orderId: 'cart-9', amount: 17, wasExistingOrderPayment: false });
-  });
-
-  it('returns null when there is no order to pay', () => {
-    expect(
-      resolvePaymentTarget({
-        payingOrderId: null,
-        payingOrderAmount: null,
-        currentOrderId: null,
-        currentOrderAmount: null,
-      }),
-    ).toBeNull();
-  });
-
-  it('returns null when the chosen amount is null (cannot charge an unknown total)', () => {
-    expect(
-      resolvePaymentTarget({
-        payingOrderId: 'served-1',
-        payingOrderAmount: null,
-        currentOrderId: 'cart-9',
-        currentOrderAmount: 10,
-      }),
-    ).toBeNull();
-  });
-
-  it('allows a zero amount (0 is a valid total, not "no amount")', () => {
-    expect(
-      resolvePaymentTarget({
-        payingOrderId: null,
-        payingOrderAmount: null,
-        currentOrderId: 'cart-9',
-        currentOrderAmount: 0,
-      }),
-    ).toEqual({ orderId: 'cart-9', amount: 0, wasExistingOrderPayment: false });
   });
 });
 
@@ -708,39 +649,6 @@ describe('cart line identity (lineId)', () => {
     ]);
     expect(cart[0].lineId).toBeDefined();
     expect(cart[0].lineId).not.toBe(cart[1].lineId);
-  });
-});
-
-describe('stepProductLine (MenuPanel inline steppers, product-id addressed)', () => {
-  it('increments the plain line, never a modifier sibling of the same product', () => {
-    let cart = mergeCartItem([], product('p1'), 1, [sel('m1')]);
-    cart = mergeCartItem(cart, product('p1'), 2, []);
-    const out = stepProductLine(cart, 'p1', 1);
-    expect(out[0].quantity).toBe(1); // modifier line untouched
-    expect(out[1].quantity).toBe(3);
-  });
-
-  it('decrements and drops the plain line at quantity 1', () => {
-    const cart = mergeCartItem([], product('p1'), 1, []);
-    expect(stepProductLine(cart, 'p1', -1)).toHaveLength(0);
-    const two = mergeCartItem([], product('p1'), 2, []);
-    expect(stepProductLine(two, 'p1', -1)[0].quantity).toBe(1);
-  });
-
-  it('falls back to a sole line even when it carries modifiers', () => {
-    const cart = mergeCartItem([], product('p1'), 1, [sel('m1')]);
-    expect(stepProductLine(cart, 'p1', 1)[0].quantity).toBe(2);
-  });
-
-  it('touches nothing when several modifier lines make the target ambiguous', () => {
-    let cart = mergeCartItem([], product('p1'), 1, [sel('m1')]);
-    cart = mergeCartItem(cart, product('p1'), 2, [sel('m2')]);
-    expect(stepProductLine(cart, 'p1', 1)).toEqual(cart);
-  });
-
-  it('is a no-op for a product not in the cart', () => {
-    const cart = mergeCartItem([], product('p1'), 1, []);
-    expect(stepProductLine(cart, 'p9', 1)).toEqual(cart);
   });
 });
 

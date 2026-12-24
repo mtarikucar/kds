@@ -18,7 +18,7 @@ import {
   ORDERABLE_PLATFORM_KEYS,
 } from '../delivery-platforms/platformDisplay';
 // Active-window statuses + delivery predicate are shared with the persistent
-// header DeliveryInboxButton (same query key → single cache entry).
+// "More" sheet, PosMoreSheet (same query key → single cache entry).
 import { DELIVERY_INBOX_ACTIVE_STATUSES, isDeliveryOrder } from './deliveryInbox';
 
 interface PendingOrdersPanelProps {
