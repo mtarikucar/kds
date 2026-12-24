@@ -1,6 +1,6 @@
 {
   "kitchen": {
-    "title": "Kitchen Display System",
+    "title": "Kitchen",
     "orders": "Orders",
     "newOrders": "New Orders",
     "inProgress": "In Progress",

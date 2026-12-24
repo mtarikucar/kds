@@ -183,7 +183,7 @@ const SupplierCatalog = () => {
         <button
           type="submit"
           disabled={!newStockItemId || !newPrice || addItem.isPending}
-          className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:opacity-50"
+          className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11"
         >
           {t('suppliers.catalog.addLink')}
         </button>

@@ -79,7 +79,7 @@ const ReservationDepositPanel = ({ reservation, onUpdated }: Props) => {
 
   return (
     <div data-testid="reservation-deposit" className="border-t border-slate-100 pt-4">
-      <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold mb-2">
+      <p className="text-xs text-slate-500 font-semibold mb-2">
         {t('deposit.title')}
       </p>
 

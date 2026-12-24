@@ -1,6 +1,6 @@
 {
   "menu": {
-    "title": "Menü Yönetimi",
+    "title": "Menü",
     "menuTab": "Menü",
     "categories": "Kategoriler",
     "items": "Ürünler",
@@ -196,7 +196,9 @@
       "noneCreated": "Hiç ürün eklenemedi.",
       "failedTitle": "Eklenemeyen ürünler"
     },
-    "welcomeImportFree": "İlk menü aktarımınız ücretsiz: menünüzü yükleyin, kaydetmeden önce listeyi kontrol edin."
+    "welcomeImportFree": "İlk menü aktarımınız ücretsiz: menünüzü yükleyin, kaydetmeden önce listeyi kontrol edin.",
+    "drawnPictures": "{{count}} ürünün fotoğrafı yok. Çizim resimleri yalnız siz görürsünüz, müşteri menüsünde çıkmaz.",
+    "moreTools": "Diğer"
   },
   "media": {
     "title": "Yapay zeka stüdyo",

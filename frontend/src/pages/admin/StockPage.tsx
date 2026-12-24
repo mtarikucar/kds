@@ -8,6 +8,7 @@ import OrdersTab from './stock/OrdersTab';
 import SuppliersHub from './stock/SuppliersHub';
 import CostingTab from './stock/CostingTab';
 import OperationsTab from './stock/OperationsTab';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const ICONS: Record<StockTab, LucideIcon> = {
   items: Package,
@@ -38,15 +39,10 @@ const StockPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-emerald-100 rounded-lg">
-          <Package className="h-6 w-6 text-emerald-600" />
-        </div>
-        <h1 className="text-2xl font-heading font-bold text-slate-900">{t('title')}</h1>
-      </div>
+      <PageTitle>{t('title')}</PageTitle>
 
-      <div className="border-b border-slate-200 overflow-x-auto">
-        <nav className="flex gap-0 -mb-px" role="tablist" aria-label={t('title')}>
+      <div>
+        <nav className="tab-strip" role="tablist" aria-label={t('title')}>
           {STOCK_TABS.map((tab) => {
             const Icon = ICONS[tab];
             const selected = active === tab;
@@ -57,10 +53,10 @@ const StockPage = () => {
                 aria-selected={selected}
                 onClick={() => setTab(tab)}
                 className={cn(
-                  'flex items-center gap-2 px-5 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
+                  'tab',
                   selected
-                    ? 'border-emerald-600 text-emerald-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300',
+                    ? 'tab-on'
+                    : '',
                 )}
               >
                 <Icon className="h-4 w-4" />

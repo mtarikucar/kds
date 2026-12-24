@@ -18,7 +18,7 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
   const { t } = useTranslation(['floorPlan']);
 
   return (
-    <div className="flex items-center gap-1 px-3 pt-2 bg-slate-50 border-b border-slate-200 overflow-x-auto">
+    <div className="flex items-center gap-1 overflow-x-auto p-2">
       {zones.map((z) => {
         const active = z.id === activeZoneId;
         const Icon = z.kind === FloorZoneKind.OUTDOOR ? Trees : Building2;
@@ -28,13 +28,13 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
             type="button"
             onClick={() => onSelect(z.id)}
             className={[
-              'group flex items-center gap-1.5 px-3 h-9 rounded-t-lg text-sm whitespace-nowrap border-b-2 transition-colors',
-              active ? 'bg-white border-primary-500 text-primary-700 font-medium' : 'border-transparent text-slate-500 hover:text-slate-700',
+              'tab group',
+              active ? 'tab-on' : 'hover:bg-slate-100',
             ].join(' ')}
           >
             <Icon className="w-3.5 h-3.5" />
             {z.name}
-            <span className="text-[11px] text-slate-400">({z.tables.length})</span>
+            <span className="text-xs opacity-70">({z.tables.length})</span>
             {alerts && z.tables.some((tb) => alerts.has(tb.id)) && <span className="h-2 w-2 shrink-0 rounded-full bg-[#c2185b]" aria-hidden />}
             {active && editable && (
               <span
@@ -42,7 +42,7 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
                 tabIndex={0}
                 onClick={(e) => { e.stopPropagation(); onOpenSettings(z.id); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); onOpenSettings(z.id); } }}
-                className="ml-1 text-slate-400 hover:text-slate-700"
+                className="ml-1 opacity-70 hover:opacity-100"
                 aria-label={t('floorPlan:zoneSettings')}
               >
                 <Settings2 className="w-3.5 h-3.5" />
@@ -55,7 +55,7 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
         <button
           type="button"
           onClick={onAddZone}
-          className="flex items-center gap-1 px-3 h-9 text-sm text-slate-500 hover:text-primary-600"
+          className="flex items-center gap-1 px-3 h-10 text-sm font-semibold text-slate-700 hover:text-slate-900"
         >
           <Plus className="w-4 h-4" />
           {t('floorPlan:addZone')}

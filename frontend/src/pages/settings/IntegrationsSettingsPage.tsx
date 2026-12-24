@@ -11,6 +11,7 @@ import {
 } from '@/features/settings/settingsApi';
 import { toast } from 'sonner';
 import HotelPmsSettingsCard from '@/features/hotelPms/HotelPmsSettingsCard';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const IntegrationsSettingsPage = () => {
   const { t } = useTranslation('settings');
@@ -81,11 +82,11 @@ const IntegrationsSettingsPage = () => {
   );
 
   return (
-    <div className="h-full p-6">
-      <div className="mb-8">
+    <div className="pb-4">
+      <div className="mb-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-heading font-bold text-slate-900">{t('integrationsLabel')}</h1>
+            <PageTitle>{t('integrationsLabel')}</PageTitle>
             <p className="text-slate-500 mt-1">
               {t('integrationsDescription')}
             </p>

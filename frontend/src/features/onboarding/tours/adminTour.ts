@@ -14,7 +14,7 @@ export const adminTourSteps: TourStep[] = [
     },
   },
   {
-    target: '[data-tour="quick-actions"]',
+    target: '[data-tour="take-order"]',
     content: '',
     title: '',
     placement: 'top',

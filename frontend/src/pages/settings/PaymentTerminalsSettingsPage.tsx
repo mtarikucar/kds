@@ -207,7 +207,7 @@ export const PaymentTerminalsPanel = () => {
 
       {/* Reconciliation — only when there's something to act on. */}
       {reconciliation && reconciliation.length > 0 && (
-        <section className="overflow-hidden rounded-xl border border-red-200 bg-white">
+        <section className="overflow-hidden rounded-2xl ring-1 ring-red-200 bg-white shadow-card">
           <div className="flex items-start gap-3 border-b border-red-100 bg-red-50/60 px-5 py-4">
             <div className="flex-shrink-0 rounded-lg bg-red-100 p-2 text-red-600">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />

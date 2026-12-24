@@ -28,7 +28,7 @@ const FormSelect = React.forwardRef<HTMLSelectElement, FormSelectProps>(
           ref={ref}
           className={cn(
             'w-full px-3.5 py-2.5 border border-slate-200 rounded-lg',
-            'bg-white text-slate-900 shadow-sm',
+            'bg-slate-50 text-slate-900',
             'transition-all duration-200',
             'hover:border-slate-300',
             'focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500',

@@ -31,7 +31,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             />
             <div
               className={cn(
-                'w-5 h-5 border-2 rounded-md transition-all duration-200',
+                'w-5 h-5 border-2 rounded-[0.375rem] transition-all duration-200',
                 'border-slate-300 bg-white',
                 'peer-focus-visible:ring-2 peer-focus-visible:ring-primary-500/20 peer-focus-visible:ring-offset-2',
                 'peer-checked:bg-primary-500 peer-checked:border-primary-500',

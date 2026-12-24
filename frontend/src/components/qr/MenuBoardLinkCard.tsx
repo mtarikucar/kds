@@ -74,7 +74,7 @@ export default function MenuBoardLinkCard({ tenantId }: { tenantId: string }) {
     });
 
   return (
-    <section className="max-w-3xl space-y-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+    <section className="max-w-3xl space-y-6 rounded-2xl bg-white shadow-card p-5 md:p-6">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900">
           <Tv className="h-5 w-5 text-white" />

@@ -6,6 +6,7 @@ import { cn } from '../../lib/utils';
 import CashPage from './CashPage';
 import AccountingBackOfficePage from './AccountingBackOfficePage';
 import FinanceOverview from './finance/FinanceOverview';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Finans — tek çatı: Genel Bakış (bugün ne durumdayım) + Kasa (eski Nakit &
@@ -36,13 +37,9 @@ const FinancePage = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-heading font-bold text-slate-900">
-          {t('navigation.finance', 'Finans')}
-        </h1>
-      </div>
+      <PageTitle>{t('navigation.finance', 'Finans')}</PageTitle>
 
-      <div className="inline-flex rounded-xl bg-slate-100 p-1">
+      <div className="tab-strip">
         {groups.map((g) => {
           const Icon = g.icon;
           return (
@@ -50,10 +47,10 @@ const FinancePage = () => {
               key={g.id}
               onClick={() => setGroup(g.id)}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors',
+                'tab',
                 group === g.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
+                  ? 'tab-on'
+                  : '',
               )}
             >
               <Icon className="h-4 w-4" />

@@ -17,6 +17,7 @@ import Print3dProductPicker from './Print3dProductPicker';
 import Print3dShippingStep from './Print3dShippingStep';
 import Print3dSummary from './Print3dSummary';
 import PartnerBadge from './PartnerBadge';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * /admin/store/print3d — bağımsız üç adımlı sihirbaz.
@@ -60,7 +61,7 @@ export default function Print3dWizardPage() {
 
   if (!offer?.available) {
     return (
-      <div className="space-y-3 p-6">
+      <div className="space-y-3">
         <Link to="/admin/store?tab=hardware" className="text-sm text-blue-600 hover:underline">
           {t('common.backToStore')}
         </Link>
@@ -137,13 +138,13 @@ export default function Print3dWizardPage() {
   }
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <Link to="/admin/store?tab=hardware" className="text-sm text-blue-600 hover:underline">
         {t('common.backToStore')}
       </Link>
 
       <header className="space-y-1">
-        <h1 className="text-lg font-semibold">{t('print3d.wizard.title')}</h1>
+        <PageTitle>{t('print3d.wizard.title')}</PageTitle>
         <PartnerBadge url={offer.partnerUrl} />
         <ol className="flex flex-wrap gap-3 pt-2 text-xs">
           {[
@@ -178,7 +179,7 @@ export default function Print3dWizardPage() {
             type="button"
             disabled={!withinRange}
             onClick={() => withinRange && setStep(2)}
-            className="rounded bg-violet-600 px-4 py-2 text-sm text-white hover:bg-violet-700 disabled:opacity-50"
+            className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11"
           >
             {t('print3d.wizard.next')}
           </button>

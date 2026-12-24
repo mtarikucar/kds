@@ -88,7 +88,7 @@ const ShiftTemplatesTab = () => {
         <h3 className="text-lg font-semibold text-gray-900">{t('shifts.title')}</h3>
         <button
           onClick={openCreate}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="btn-main gap-2 px-4 py-2 min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('shifts.create')}
@@ -98,7 +98,7 @@ const ShiftTemplatesTab = () => {
       {templates && templates.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {templates.map((template) => (
-            <div key={template.id} className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow">
+            <div key={template.id} className="bg-white shadow-card rounded-2xl p-5 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-4 h-4 rounded-full" style={{ backgroundColor: template.color }} />
@@ -141,7 +141,7 @@ const ShiftTemplatesTab = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+        <div className="bg-white shadow-card rounded-2xl p-12 text-center">
           <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
           <p className="text-gray-500 mb-2">{t('shifts.noTemplates')}</p>
           <p className="text-sm text-gray-400">{t('shifts.createFirst')}</p>
@@ -189,7 +189,7 @@ const ShiftTemplatesTab = () => {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder={t('shifts.namePlaceholder')}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
 
@@ -201,7 +201,7 @@ const ShiftTemplatesTab = () => {
                     required
                     value={formData.startTime}
                     onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   />
                 </div>
                 <div>
@@ -211,7 +211,7 @@ const ShiftTemplatesTab = () => {
                     required
                     value={formData.endTime}
                     onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   />
                 </div>
               </div>
@@ -233,7 +233,7 @@ const ShiftTemplatesTab = () => {
                     min={0}
                     value={formData.gracePeriodMinutes}
                     onChange={(e) => setFormData({ ...formData, gracePeriodMinutes: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                   />
                 </div>
               </div>
@@ -260,7 +260,7 @@ const ShiftTemplatesTab = () => {
                 <button
                   type="submit"
                   disabled={createTemplate.isPending || updateTemplate.isPending}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  className="btn-main flex-1 px-4 py-2 disabled:opacity-50 min-h-11"
                 >
                   {t('common.save')}
                 </button>

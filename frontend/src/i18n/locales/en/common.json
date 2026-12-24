@@ -21,7 +21,8 @@
     "signUp": "Open my own restaurant: 14 days free",
     "publicFailed": "The demo could not be opened right now.",
     "retry": "Try again",
-    "opening": "Opening the demo restaurant…"
+    "opening": "Opening the demo restaurant…",
+    "short": "Demo"
   },
   "actionableErrors": {
     "saveAndContinue": "Save & continue",
@@ -37,6 +38,7 @@
     "country": "Country code"
   },
   "app": {
+    "account": "My account",
     "name": "HummyTummy",
     "loading": "Loading...",
     "error": "An error occurred",
@@ -84,6 +86,13 @@
     "backHome": "Back home"
   },
   "navigation": {
+    "all": "All",
+    "main": "Main menu",
+    "short": {
+      "dashboard": "Dashboard",
+      "kitchen": "Kitchen",
+      "reservations": "Bookings"
+    },
     "dashboard": "Dashboard",
     "pos": "POS",
     "kitchen": "Kitchen Display",
@@ -715,7 +724,7 @@
     "welcomeBack": "Welcome back, {{name}}!",
     "whatToDo": "What would you like to do today?",
     "openNow": "Open now",
-    "todaysSales": "Today's Sales",
+    "todaysSales": "Sales today",
     "todaysOrders": "Paid orders today",
     "activeOrders": "Active Orders",
     "availableTables": "Available Tables",
@@ -779,7 +788,10 @@
     "profileDescription": "View your account",
     "helpTitle": "Help",
     "helpDescription": "Guides and support",
-    "qtySold": "{{count}} sold"
+    "qtySold": "{{count}} sold",
+    "takeOrder": "Take an order",
+    "moreThanYesterday": "{{value}} more than yesterday",
+    "lessThanYesterday": "{{value}} less than yesterday"
   },
   "admin": {
     "userManagement": "User Management",

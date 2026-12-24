@@ -14,17 +14,6 @@ interface OnboardingState {
 }
 
 interface UiState {
-  isSidebarCollapsed: boolean;
-  toggleSidebar: () => void;
-  setSidebarCollapsed: (collapsed: boolean) => void;
-
-  // v2.8.88 — sidebar section collapse state. Per section id; default
-  // is "expanded". Rail mode (isSidebarCollapsed=true) hides section
-  // headers entirely regardless of this map.
-  collapsedSections: Record<string, boolean>;
-  toggleSection: (sectionId: string) => void;
-  setSectionCollapsed: (sectionId: string, collapsed: boolean) => void;
-
   // v3.0.0 — branch scope lives in branchScopeStore.ts. The legacy
   // uiStore.activeBranchId field was removed to keep state slices
   // single-purpose (cross-store side effects were the audit's
@@ -77,32 +66,6 @@ const initialOnboardingState: OnboardingState = {
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
-      isSidebarCollapsed: false,
-
-      toggleSidebar: () => {
-        set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed }));
-      },
-
-      setSidebarCollapsed: (collapsed: boolean) => {
-        set({ isSidebarCollapsed: collapsed });
-      },
-
-      // v2.8.88 — section collapse
-      collapsedSections: {},
-      toggleSection: (sectionId: string) => {
-        set((state) => ({
-          collapsedSections: {
-            ...state.collapsedSections,
-            [sectionId]: !state.collapsedSections[sectionId],
-          },
-        }));
-      },
-      setSectionCollapsed: (sectionId: string, collapsed: boolean) => {
-        set((state) => ({
-          collapsedSections: { ...state.collapsedSections, [sectionId]: collapsed },
-        }));
-      },
-
       // Onboarding state
       onboarding: initialOnboardingState,
 
@@ -191,8 +154,6 @@ export const useUiStore = create<UiState>()(
     {
       name: 'ui-storage',
       partialize: (state) => ({
-        isSidebarCollapsed: state.isSidebarCollapsed,
-        collapsedSections: state.collapsedSections,
         onboarding: state.onboarding,
         defaultReceiptPrinterId: state.defaultReceiptPrinterId,
         defaultKitchenPrinterId: state.defaultKitchenPrinterId,

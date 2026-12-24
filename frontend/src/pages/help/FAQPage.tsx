@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HelpCircle, Search, ChevronDown } from 'lucide-react';
+import { Search, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface FaqItem {
   id: string;
@@ -54,17 +55,7 @@ const FAQPage = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-          <HelpCircle className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-slate-900">
-            {t('title')}
-          </h1>
-          <p className="text-slate-500 mt-0.5">{t('subtitle')}</p>
-        </div>
-      </div>
+      <PageTitle>{t('title')}</PageTitle>
 
       <div className="relative">
         <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" aria-hidden="true" />
@@ -87,10 +78,10 @@ const FAQPage = () => {
               type="button"
               onClick={() => setCategory(key)}
               className={cn(
-                'shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors border',
+                'shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-colors',
                 isActive
-                  ? 'bg-primary-600 text-white border-primary-600'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-white/70 text-slate-700 hover:bg-white'
               )}
               aria-pressed={isActive}
             >
@@ -101,7 +92,7 @@ const FAQPage = () => {
       </div>
 
       {filteredItems.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/60 py-16 text-center">
+        <div className="bg-white shadow-card rounded-2xl py-16 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
             <Search className="w-8 h-8 text-slate-400" aria-hidden="true" />
           </div>
@@ -114,7 +105,7 @@ const FAQPage = () => {
             return (
               <li
                 key={item.id}
-                className="bg-white rounded-xl border border-slate-200/60 overflow-hidden"
+                className="bg-white shadow-card rounded-2xl overflow-hidden"
               >
                 <button
                   type="button"

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Store,
   Package,
   Puzzle,
   Boxes,
@@ -26,6 +25,7 @@ import { Button } from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
 import { formatCurrency } from '../../lib/utils';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const KIND_CODES = [undefined, 'software', 'integration', 'capacity', 'support'] as const;
 
@@ -159,8 +159,8 @@ export default function MarketplacePage({ embedded = false }: { embedded?: boole
   };
 
   return (
-    <div className={embedded ? 'space-y-6' : 'mx-auto max-w-6xl space-y-6 p-4 sm:p-6'}>
-      <section className="rounded-xl border border-gray-200 bg-white p-4">
+    <div className={embedded ? 'space-y-6' : 'max-w-6xl space-y-6'}>
+      <section className="rounded-2xl bg-white shadow-card p-4">
         <h2 className="mb-2 text-sm font-semibold text-gray-900">
           {t('hummytummy.marketplace.consentTitle', {
             defaultValue: 'Satın almadan önce onaylayın',
@@ -170,19 +170,7 @@ export default function MarketplacePage({ embedded = false }: { embedded?: boole
       </section>
       {/* Header — suppressed when embedded in the Mağaza hub (it owns the title) */}
       {!embedded && (
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <Store className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              {t('hummytummy.marketplace.title')}
-            </h1>
-            <p className="text-sm text-slate-500">
-              {t('hummytummy.marketplace.subtitle')}
-            </p>
-          </div>
-        </div>
+        <PageTitle>{t('hummytummy.marketplace.title')}</PageTitle>
       )}
 
       {/* Filter chips */}
@@ -251,7 +239,7 @@ export default function MarketplacePage({ embedded = false }: { embedded?: boole
                   cardRefs.current[a.code] = el;
                 }}
                 className={
-                  'flex flex-col rounded-xl border bg-white p-5 transition-all ' +
+                  'flex flex-col rounded-2xl bg-white shadow-card p-5 transition-all ' +
                   (isHighlighted
                     ? 'border-primary-400 ring-2 ring-primary-400 ring-offset-2 shadow-lg'
                     : 'border-slate-200 hover:shadow-md')
@@ -362,7 +350,7 @@ export default function MarketplacePage({ embedded = false }: { embedded?: boole
           <Card variant="bordered" className="overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] divide-y divide-slate-100 text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead className="bg-slate-50 text-left text-xs text-slate-500">
                   <tr>
                     <th className="px-4 py-3 font-medium">
                       {t('hummytummy.marketplace.col.addOn')}

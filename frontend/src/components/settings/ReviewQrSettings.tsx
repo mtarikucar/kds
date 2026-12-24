@@ -68,7 +68,7 @@ const ReviewQrSettings = () => {
             type="button"
             onClick={save}
             disabled={isPending}
-            className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            className="btn-main min-h-11 px-5 text-sm disabled:opacity-60"
           >
             {t('onlineOrder.save')}
           </button>

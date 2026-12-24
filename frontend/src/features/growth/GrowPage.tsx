@@ -8,6 +8,7 @@ import GrowthMove, { ICONS, useGrowthNote } from './GrowthMove';
 import { GOALS, type GrowthItem } from './growthItems';
 import type { GrowthSignals } from './growthApi';
 import { useGrowth } from './useGrowth';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * "Grow your business": what would bring this restaurant more sales, picked
@@ -18,14 +19,14 @@ export default function GrowPage() {
   const { signals, items, next, isError, refetch } = useGrowth();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 p-4 sm:p-6">
+    <div className="max-w-5xl space-y-7">
       <header>
-        <h1 className="font-heading text-2xl font-bold text-slate-900">{t('grow:title')}</h1>
+        <PageTitle>{t('grow:title')}</PageTitle>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">{t('grow:intro')}</p>
       </header>
 
       {isError && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-2xl bg-white shadow-card p-8 text-center">
           <p className="text-sm text-slate-600">{t('grow:failed')}</p>
           <Button variant="secondary" onClick={() => refetch()}>
             {t('grow:retry')}
@@ -59,7 +60,7 @@ export default function GrowPage() {
             <section key={goal}>
               <h2 className="text-lg font-semibold text-slate-900">{t(`grow:goals.${goal}.title`)}</h2>
               <p className="mt-0.5 text-sm text-slate-600">{t(`grow:goals.${goal}.text`)}</p>
-              <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <ul className="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-card">
                 {items
                   .filter((i) => i.goal === goal)
                   .map((item) => (
@@ -86,11 +87,11 @@ function Numbers({ signals: s }: { signals: GrowthSignals }) {
   return (
     <section>
       <h2 className="text-sm font-medium text-slate-600">{t('numbers.title', { days: s.days })}</h2>
-      <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 lg:grid-cols-4">
+      <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl bg-white shadow-card p-4 sm:p-5 lg:grid-cols-4">
         {facts.map((f) => (
           <div key={f.key} className="flex min-w-0 flex-col-reverse">
             <dt className="text-xs text-slate-500">{t(`numbers.${f.key}`)}</dt>
-            <dd className="truncate text-xl font-semibold tabular-nums text-slate-900">{f.value}</dd>
+            <dd className="truncate font-heading text-2xl font-extrabold sm:text-3xl leading-tight tabular-nums text-slate-900">{f.value}</dd>
           </div>
         ))}
       </dl>

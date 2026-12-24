@@ -38,7 +38,7 @@ const ModifierGroupCard = ({
   const productCount = group._count?.productMappings || 0;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm">
+    <div className="bg-white shadow-card rounded-2xl p-4">
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">

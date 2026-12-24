@@ -146,8 +146,8 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
   return (
     <div className="space-y-6">
       {/* Tab Navigation */}
-      <div className="border-b border-slate-200">
-        <nav className="-mb-px flex flex-wrap gap-4">
+      <div>
+        <nav className="tab-strip">
           {[
             { id: 'templates', label: t('admin.templates'), icon: Sparkles },
             { id: 'colors', label: t('admin.colors'), icon: Palette },
@@ -162,8 +162,8 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
               className={`
                 py-3 px-4 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors
                 ${activeTab === tab.id
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                  ? 'tab-on'
+                  : ''
                 }
               `}
             >

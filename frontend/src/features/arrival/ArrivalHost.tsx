@@ -174,7 +174,7 @@ function Air({ flight }: { flight: Flight }) {
         <p className="mt-3 min-h-7 font-[Gabarito,system-ui] text-[clamp(1.05rem,1.6vw,1.75rem)] font-semibold leading-tight opacity-80">{about}</p>
       </div>
       <div data-part="foot" className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
-        <p className="flex flex-wrap gap-x-2.5 rounded-2xl bg-white/60 px-3 py-1 text-[11px] text-[#2c1226]/80">
+        <p className="flex flex-wrap gap-x-2.5 rounded-2xl bg-white/60 px-3 py-1 text-xs text-[#2c1226]/80">
           {MAP_CREDITS.map((c) => (
             <a key={c.href} href={c.href} dir="ltr" target="_blank" rel="noreferrer" className="hover:underline">{c.label}</a>
           ))}

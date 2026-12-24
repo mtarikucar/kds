@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucide-react';
 import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
 import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
-import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
 import { useLabelWords } from '../useLabelWords';
 import { useLiveView } from '../useLiveView';
@@ -36,9 +35,7 @@ interface Props {
   waiting?: boolean;
   /** Top left: name, numbers, calls. */
   hud: ReactNode;
-  /** Along the bottom. */
-  dock: ReactNode;
-  /** A line above the dock; it may be empty. */
+  /** A line along the bottom; it may be empty. */
   note?: ReactNode;
   /** Small buttons next to the view switch. */
   tools?: ReactNode;
@@ -63,7 +60,7 @@ const chosen = 'bg-[#2c1226] text-white';
  * The venue across the whole dashboard: the live scene fills the page and
  * everything else floats on top of it, the way a game shows its world.
  */
-export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, dock, note, tools, children }: Props) {
+export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, note, tools, children }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
@@ -115,7 +112,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const words = useLabelWords();
   // Nothing may lie over the venue: it goes beside the panels or below them, the row of calls included.
   const underPanels = Math.min(236, size.height * 0.37);
-  const overBar = (narrow && zones.length > 1 ? 136 : 84) + (noteSize.height && noteSize.height + 8);
+  const overBar = (narrow && zones.length > 1 ? 68 : 16) + (noteSize.height && noteSize.height + 8);
   // One below the other there is no room for panels, a table and its card: the panels are away as long as the card is there.
   const away = narrow && !!selectedId;
   const inset = away ? { top: EDGE, bottom: 330 } : { top: narrow ? underPanels : 44, bottom: overBar };
@@ -176,9 +173,9 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
       aria-label={t('floorPlan:panel.title')}
       data-tour="dashboard-container"
       data-tight={!narrow && size.width > 0 && size.width < TIGHT ? '' : undefined}
-      className={`group/stage ${full ? 'fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden text-[#2c1226]`}
+      className={`group/stage ${full ? 'ground fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden text-[#2c1226]`}
       // The card of a table stands on top of the bar.
-      style={{ '--stage-bar': `${overBar + 20}px`, background: BACKDROP } as CSSProperties}
+      style={{ '--stage-bar': `${overBar + 20}px` } as CSSProperties}
     >
       <div ref={ref} className="absolute inset-0">
         {waiting || !size.width ? null : is3d ? (
@@ -242,12 +239,10 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
         </div>
       </div>
 
-      {no3d && <No3DNote reason={no3d} onClose={dismiss} className={narrow ? 'bottom-36' : 'bottom-28'} />}
-      {/* The version badge of the shell sits in the corner on wide screens. */}
-      <div className="absolute z-10 inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-3 md:pr-32 pointer-events-none [&>*]:pointer-events-auto">
+      {no3d && <No3DNote reason={no3d} onClose={dismiss} className={narrow ? 'bottom-20' : 'bottom-6'} />}
+      <div className="absolute z-10 inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-3 pointer-events-none [&>*]:pointer-events-auto">
         <div ref={noteRef} className="max-w-full empty:hidden">{!away && !no3d && note}</div>
         {narrow && floors}
-        {dock}
       </div>
       {children}
     </section>

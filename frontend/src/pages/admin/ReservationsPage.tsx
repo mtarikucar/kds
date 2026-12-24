@@ -4,7 +4,6 @@ import {
   CalendarDays,
   Clock,
   Users,
-  CheckCircle,
   Search,
   Eye,
   UserCheck,
@@ -50,6 +49,9 @@ import Modal from '../../components/ui/Modal';
 import Badge from '../../components/ui/Badge';
 import Spinner from '../../components/ui/Spinner';
 import FeatureGate from '../../components/subscriptions/FeatureGate';
+import { Tally } from '../../components/ui/Tally';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { PageTitle, PageActions } from '../../components/layout/PageTitle';
 
 type StatusFilter = 'ALL' | ReservationStatus;
 type ViewTab = 'day' | 'pending' | 'upcoming';
@@ -453,38 +455,29 @@ const ReservationsPage = () => {
   );
 
   // Clickable stat cards → status filter
-  const statCards = [
+  const statCards: { key: StatusFilter; label: string; value: number; dot?: string }[] = [
     {
       key: 'ALL' as StatusFilter,
       label: t('reservations:stats.total'),
       value: stats?.total ?? 0,
-      icon: CalendarDays,
-      gradient: 'bg-gradient-to-br from-primary-500 to-primary-600',
-      textColor: 'text-primary-700',
     },
     {
       key: ReservationStatus.PENDING as StatusFilter,
       label: t('reservations:stats.pending'),
       value: stats?.pending ?? 0,
-      icon: Clock,
-      gradient: 'bg-gradient-to-br from-amber-500 to-amber-600',
-      textColor: 'text-amber-700',
+      dot: 'bg-amber-300',
     },
     {
       key: ReservationStatus.CONFIRMED as StatusFilter,
       label: t('reservations:stats.confirmed'),
       value: stats?.confirmed ?? 0,
-      icon: CheckCircle,
-      gradient: 'bg-gradient-to-br from-blue-500 to-blue-600',
-      textColor: 'text-blue-700',
+      dot: 'bg-emerald-500',
     },
     {
       key: ReservationStatus.SEATED as StatusFilter,
       label: t('reservations:stats.seated'),
       value: stats?.seated ?? 0,
-      icon: Users,
-      gradient: 'bg-gradient-to-br from-emerald-500 to-emerald-600',
-      textColor: 'text-emerald-700',
+      dot: 'bg-primary-500',
     },
   ];
 
@@ -593,32 +586,32 @@ const ReservationsPage = () => {
 
   // Shared reservations table (list view for Gün / Bekleyenler / Yaklaşan).
   const reservationsTable = (list: Reservation[], showDate: boolean) => (
-    <div className="bg-white rounded-2xl border border-slate-200/60 overflow-hidden">
+    <div className="bg-white shadow-card rounded-2xl overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-slate-100">
               {showDate && (
-                <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                   {t('reservations:table.date')}
                 </th>
               )}
-              <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.time')}
               </th>
-              <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.customer')}
               </th>
-              <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.guests')}
               </th>
-              <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.table')}
               </th>
-              <th className="text-start px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-start px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.status')}
               </th>
-              <th className="text-end px-6 py-3.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="text-end px-6 py-3.5 text-sm font-medium text-slate-500">
                 {t('reservations:table.actions')}
               </th>
             </tr>
@@ -650,7 +643,7 @@ const ReservationsPage = () => {
                       <p className="text-sm font-medium text-slate-900">
                         {reservation.customerName}
                         {reservation.depositStatus === 'HELD' && (
-                          <span className="ms-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                          <span className="ms-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                             {t('reservations:deposit.badge')}
                           </span>
                         )}
@@ -686,40 +679,21 @@ const ReservationsPage = () => {
     </div>
   );
 
-  const emptyState = (title: string, description: string) => (
-    <div className="bg-white rounded-2xl border border-slate-200/60 py-16 text-center">
-      <div className="mx-auto w-20 h-20 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-        <CalendarDays className="w-10 h-10 text-slate-400" />
-      </div>
-      <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-      <p className="mt-2 text-sm text-slate-500 max-w-sm mx-auto">{description}</p>
-    </div>
-  );
+  const emptyState = (title: string, description: string) => <EmptyState title={title} description={description} />;
 
   return (
     <FeatureGate feature="reservationSystem">
       <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-              <CalendarDays className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h1 className="font-heading font-bold text-slate-900 text-2xl">
-                {t('reservations:title')}
-              </h1>
-              <p className="text-slate-500 mt-0.5">{t('reservations:description')}</p>
-            </div>
-          </div>
+        <PageTitle>{t('reservations:title')}</PageTitle>
+        <PageActions>
           <Button onClick={openCreate} data-testid="new-reservation-btn">
             <Plus className="w-4 h-4 me-1.5" />
             {t('reservations:create.button')}
           </Button>
-        </div>
+        </PageActions>
 
         {/* View Tabs */}
-        <div className="flex gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+        <div className="tab-strip">
           {viewTabs.map((tab) => {
             const Icon = tab.icon;
             const active = viewTab === tab.value;
@@ -728,14 +702,14 @@ const ReservationsPage = () => {
                 key={tab.value}
                 data-testid={`viewtab-${tab.value}`}
                 onClick={() => changeView(tab.value)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                  active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                className={`tab ${
+                  active ? 'tab-on' : ''
                 }`}
               >
                 <Icon className="w-4 h-4" />
                 {tab.label}
                 {tab.badge ? (
-                  <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold">
+                  <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-300 text-slate-900 text-xs font-bold">
                     {tab.badge}
                   </span>
                 ) : null}
@@ -763,7 +737,7 @@ const ReservationsPage = () => {
                   value={selectedDate}
                   onChange={(e) => handleDateChange(e.target.value)}
                   aria-label={t('reservations:filters.date')}
-                  className="px-3.5 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 hover:border-slate-300 transition-all duration-200"
+                  className="search-pill w-auto"
                 />
                 <Button
                   variant="outline"
@@ -787,48 +761,28 @@ const ReservationsPage = () => {
                   placeholder={t('reservations:filters.searchPlaceholder')}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  className="w-full ps-9 pe-3.5 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 hover:border-slate-300 transition-all duration-200"
+                  className="search-pill ps-10"
                 />
               </div>
             </div>
 
-            {/* Clickable stat cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {statCards.map((stat) => {
-                const Icon = stat.icon;
-                const active = statusFilter === stat.key;
-                return (
-                  <button
-                    key={stat.key}
-                    type="button"
-                    onClick={() => handleStatusChange(stat.key)}
-                    className={`text-start bg-white rounded-2xl border p-5 transition-all duration-300 hover:shadow-md ${
-                      active ? 'border-primary-400 ring-2 ring-primary-500/20' : 'border-slate-200/60'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className={`w-10 h-10 rounded-xl ${stat.gradient} flex items-center justify-center shadow-lg`}>
-                        <Icon className="w-5 h-5 text-white" />
-                      </div>
-                      <span className={`text-2xl font-bold ${stat.textColor}`}>{stat.value}</span>
-                    </div>
-                    <p className="text-sm text-slate-500 font-medium">{stat.label}</p>
-                  </button>
-                );
-              })}
-            </div>
+            <Tally
+              items={statCards.map((stat) => ({
+                label: stat.label,
+                value: stat.value,
+                dot: stat.dot,
+                active: statusFilter === stat.key,
+                onClick: () => handleStatusChange(stat.key),
+              }))}
+            />
 
             {/* Status filter tabs */}
-            <div className="flex gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+            <div className="tab-strip">
               {statusTabs.map((tab) => (
                 <button
                   key={tab.value}
                   onClick={() => handleStatusChange(tab.value)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                    statusFilter === tab.value
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }`}
+                  className={`tab ${statusFilter === tab.value ? 'tab-on' : ''}`}
                 >
                   {tab.label}
                 </button>
@@ -894,7 +848,7 @@ const ReservationsPage = () => {
                 placeholder={t('reservations:filters.searchPlaceholder')}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="w-full ps-9 pe-3.5 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 hover:border-slate-300 transition-all duration-200"
+                className="search-pill ps-10"
               />
             </div>
 
@@ -913,7 +867,7 @@ const ReservationsPage = () => {
                   <div
                     key={reservation.id}
                     data-testid="pending-row"
-                    className="bg-white rounded-2xl border border-slate-200/60 p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+                    className="bg-white shadow-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div className="flex flex-col items-center justify-center w-16 flex-shrink-0 text-center">
@@ -1022,7 +976,7 @@ const ReservationsPage = () => {
                         : 'bg-white border-slate-200/60 text-slate-600 hover:border-slate-300'
                     }`}
                   >
-                    <span className="text-[11px] uppercase font-medium opacity-80">
+                    <span className="text-xs uppercase font-medium opacity-80">
                       {formatDate(day.date, { weekday: 'short' })}
                     </span>
                     <span className="text-lg font-bold leading-tight">
@@ -1066,7 +1020,7 @@ const ReservationsPage = () => {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">
+                  <p className="text-xs text-slate-500 font-semibold">
                     {t('reservations:detail.reservationNumber')}
                   </p>
                   <p className="text-lg font-bold text-slate-900 mt-0.5">
@@ -1218,7 +1172,7 @@ const ReservationsPage = () => {
 
               {selectedReservation.rejectionReason && (
                 <div>
-                  <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold mb-2">
+                  <p className="text-xs text-slate-500 font-semibold mb-2">
                     {t('reservations:detail.rejectionReason')}
                   </p>
                   <div className="bg-red-50 border border-red-200 rounded-xl p-4">
@@ -1236,7 +1190,7 @@ const ReservationsPage = () => {
 
               {/* In-modal lifecycle actions */}
               <div className="border-t border-slate-100 pt-4">
-                <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold mb-2">
+                <p className="text-xs text-slate-500 font-semibold mb-2">
                   {t('reservations:detail.lifecycleActions')}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -1375,8 +1329,8 @@ const ReservationsPage = () => {
                   onClick={() => setCreateForm((s) => ({ ...s, source: src }))}
                   className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                     createForm.source === src
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
+                      ? 'tab-on'
+                      : ''
                   }`}
                 >
                   {src === 'PHONE'

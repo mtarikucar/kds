@@ -52,7 +52,7 @@ export default function PushOptIn({ tenantId, color }: { tenantId: string; color
           : t('push.offText');
 
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+    <div className="mb-4 flex items-center gap-3 rounded-2xl bg-white shadow-card p-3">
       <span
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
         style={{ backgroundColor: color }}

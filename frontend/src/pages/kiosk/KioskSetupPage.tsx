@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { MonitorSmartphone } from 'lucide-react';
 import api from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { saveKioskTokens, readKioskTokens } from '../../features/kiosk/kioskClient';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface KioskRow {
   id: string;
@@ -55,9 +55,7 @@ export default function KioskSetupPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl md:text-3xl font-heading font-bold text-slate-900 flex items-center gap-2">
-          <MonitorSmartphone className="h-7 w-7 text-primary-600" /> {t('kiosk.setupTitle')}
-        </h1>
+        <PageTitle>{t('kiosk.setupTitle')}</PageTitle>
         <p className="text-sm text-slate-500 mt-1">{t('kiosk.setupDescription')}</p>
       </div>
 

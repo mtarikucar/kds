@@ -103,7 +103,7 @@ export default function SupportPanel({ context, compact = false }: Props) {
   if (compact) return rows;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl bg-white shadow-card p-4">
       <p className="font-semibold text-slate-900">{t('support.title', 'Set it up together with us')}</p>
       <p className="mt-1 mb-3 text-sm text-slate-600">
         {t('support.subtitle', 'A real person helps you on the phone, free of charge.')}

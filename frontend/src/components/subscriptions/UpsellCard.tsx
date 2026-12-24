@@ -176,7 +176,7 @@ export default function UpsellCard({
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-xl rounded-2xl bg-white shadow-card p-8">
         <div className="flex items-start gap-4">
           <div className="rounded-full bg-amber-50 p-3 text-amber-700">
             <Lock className="h-6 w-6" />

@@ -1250,7 +1250,7 @@ const POSPage = () => {
   return (
     // A column that fills the shell's content area exactly: the bar is a fixed
     // row and whichever screen is active takes the rest.
-    <div className="flex h-full min-h-0 flex-col bg-slate-50 text-slate-900">
+    <div className="flex h-full min-h-0 flex-col ground text-slate-900">
       <PosTopBar
         title={
           onTables ? t('screen.tables') : isPaying ? `${place} · ${t('screen.payment.title')}` : place
@@ -1285,7 +1285,7 @@ const POSPage = () => {
             onClick={() => setDeliveryMode((v) => !v)}
             aria-pressed={deliveryMode}
             aria-label={t('deliveryOrders:courier.posTitle')}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900"
           >
             <Bike className="h-5 w-5" aria-hidden />
             <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
@@ -1333,7 +1333,7 @@ const POSPage = () => {
               <div className="min-h-0" data-tour="menu-panel">
                 <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
               </div>
-              <div className="min-h-0 border-s border-slate-200" data-tour="order-cart">
+              <div className="min-h-0 overflow-hidden rounded-ss-3xl bg-white shadow-card" data-tour="order-cart">
                 {billPanel()}
               </div>
             </div>
@@ -1347,16 +1347,16 @@ const POSPage = () => {
                 <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
               </div>
               <div
-                className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-slate-200 bg-white p-2"
+                className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 rounded-t-3xl bg-white p-2.5 shadow-card"
                 data-tour="order-cart"
               >
                 <button
                   type="button"
                   data-testid="open-bill-panel"
                   onClick={() => setIsBillOpen(true)}
-                  className="min-h-[50px] rounded-lg border border-slate-200 px-3 text-start leading-tight"
+                  className="min-h-[50px] rounded-2xl bg-slate-100 px-4 text-start leading-tight"
                 >
-                  <span className="block text-[13px] text-slate-600">
+                  <span className="block text-xs text-slate-600">
                     {t('screen.units', { n: cartItems.reduce((n, i) => n + i.quantity, 0) })}
                     {guestOrders.length + requests.length > 0 && (
                       <span className="ms-1.5 inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />

@@ -8,11 +8,9 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ArrowLeft,
-  ImageIcon,
   Layers,
   Sparkles,
   Tag,
-  Trash2,
 } from "lucide-react";
 import {
   useCategories,
@@ -43,10 +41,10 @@ import {
   createProductSchema,
   type ProductFormData,
 } from "./menuManagement/menuSchemas";
-import { getImageUrl } from "./menuManagement/imageUrl";
 import { useCountryProfile } from "../../hooks/useCountryProfile";
 import type { Product, ProductImage, ComboGroupInput, MenuTextTranslations } from "../../types";
 import MenuTranslationsEditor from "../../components/menu/MenuTranslationsEditor";
+import { PageTitle } from '../../components/layout/PageTitle';
 
 // ISO <-> <input type="datetime-local"> (local-time) conversion for campaign
 // windows. datetime-local has no timezone; interpreting it in local time on
@@ -77,7 +75,7 @@ function Section({
   return (
     <section
       id={id}
-      className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      className="scroll-mt-20 rounded-2xl bg-white shadow-card p-4 sm:p-5"
     >
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
         {icon}
@@ -442,11 +440,11 @@ export default function ProductEditorPage({
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="text-xl font-bold text-slate-900">
+          <PageTitle>
             {isEdit || product
               ? t("menu.editItem", "Ürünü düzenle")
               : t("menu.addItem", "Yeni ürün")}
-          </h1>
+          </PageTitle>
         </div>
       )}
 
@@ -468,9 +466,9 @@ export default function ProductEditorPage({
                           shouldDirty: true,
                         })
                       }
-                      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                      className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                         productType === pt
-                          ? "bg-primary-600 text-white"
+                          ? "bg-slate-900 text-white"
                           : "text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -773,11 +771,11 @@ export default function ProductEditorPage({
           px-4 py-6 standalone — so the bar still spans edge to edge, and the
           safe-area padding keeps it clear of the iPhone home indicator. */}
       <div
-        className={`sticky bottom-0 z-20 -mx-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur ${
+        className={`sticky bottom-0 z-20 -mx-4 pb-[env(safe-area-inset-bottom)] ${
           embedded ? "-mb-4" : "-mb-6"
         }`}
       >
-        <div className="mx-auto flex max-w-3xl gap-3 px-4 py-3">
+        <div className="mx-auto mb-3 flex w-[calc(100%-1.5rem)] max-w-xl gap-2 rounded-full bg-white p-2 shadow-xl">
           <Button
             variant="outline"
             className="flex-1"

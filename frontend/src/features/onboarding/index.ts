@@ -3,7 +3,6 @@ export { OnboardingProvider, useOnboardingContext } from './OnboardingProvider';
 export { WelcomeModal } from './WelcomeModal';
 export { TourTooltip } from './TourTooltip';
 export { Mascot } from './Mascot';
-export { MascotButton } from './MascotButton';
 
 // Hooks
 export { useOnboarding } from './hooks/useOnboarding';

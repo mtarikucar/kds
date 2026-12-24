@@ -45,22 +45,20 @@ export default function FinanceOverview({ onNavigate }: { onNavigate: NavigateFn
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <button type="button" onClick={() => onNavigate('cash')} className="text-left">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 [&>*]:h-full">
+        <button type="button" onClick={() => onNavigate('cash')} className="text-left [&>*]:h-full">
           <StatCard
             title={t('finance.overview.expectedCash', 'Kasadaki beklenen nakit')}
             value={fmt(expectedCash)}
             icon={Banknote}
-            color="bg-emerald-500"
             isLoading={sessionsLoading || xReports.some((q) => q.isLoading)}
           />
         </button>
-        <button type="button" onClick={() => onNavigate('cash')} className="text-left">
+        <button type="button" onClick={() => onNavigate('cash')} className="text-left [&>*]:h-full">
           <StatCard
             title={t('finance.overview.openSessions', 'Açık vardiya')}
             value={sessions.length}
             icon={CreditCard}
-            color="bg-indigo-500"
             isLoading={sessionsLoading}
           />
         </button>
@@ -72,7 +70,7 @@ export default function FinanceOverview({ onNavigate }: { onNavigate: NavigateFn
       <ReconciliationRow />
 
       {staleSessions.length > 0 && (
-        <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="flex items-center justify-between rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-800">
           <span>
             {t('finance.overview.staleSessionWarning', {
               defaultValue: 'Dünden kalan {{count}} açık vardiya var — gün sonu mutabakatı yapılmadı.',
@@ -82,7 +80,7 @@ export default function FinanceOverview({ onNavigate }: { onNavigate: NavigateFn
           <button
             type="button"
             onClick={() => onNavigate('cash')}
-            className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
+            className="rounded-full bg-amber-300 px-3 py-1.5 font-medium text-slate-900 hover:bg-amber-400"
           >
             {t('finance.overview.closeAction', 'Kapat')}
           </button>
@@ -102,7 +100,6 @@ function TodaySalesCard() {
       title={t('finance.overview.todaysSales', "Bugünkü satış")}
       value={fmt(data?.totalSales ?? 0)}
       icon={TrendingUp}
-      color="bg-blue-500"
       isLoading={isLoading}
     />
   );
@@ -120,7 +117,6 @@ function FiscalStatusCard() {
         ? t('finance.overview.fiscalNone', 'Kurulmadı')
         : `${online}/${list.length} ${t('finance.overview.fiscalReady', 'hazır')}`}
       icon={Printer}
-      color={online > 0 ? 'bg-emerald-500' : 'bg-slate-400'}
     />
   );
 }
@@ -129,12 +125,12 @@ function FiscalStatusCard() {
 function FiscalUpsellCard() {
   const { t } = useTranslation('common');
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-600">
+    <div className="rounded-2xl border-2 border-dashed border-slate-400/50 p-5 text-sm text-slate-700">
       <p className="font-medium">{t('finance.overview.fiscalUpsellTitle', 'Yazarkasa bağlantısı')}</p>
-      <p className="mt-1 text-xs">
+      <p className="mt-1">
         {t('finance.overview.fiscalUpsellBody', 'Mali fiş basmak için yazarkasa eklentisi gerekir.')}
       </p>
-      <Link to="/admin/store" className="mt-2 inline-block text-xs font-semibold text-indigo-600 hover:underline">
+      <Link to="/admin/store" className="mt-2 inline-block text-sm font-semibold text-slate-900 underline underline-offset-4">
         {t('finance.overview.fiscalUpsellCta', 'Mağazaya git')}
       </Link>
     </div>
@@ -158,7 +154,7 @@ function DocumentsCounterBody({ failedDocs, onNavigate }: { failedDocs: number; 
   const { t } = useTranslation('common');
   if (failedDocs === 0) return null;
   return (
-    <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div className="flex items-center justify-between rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
       <span>
         {t('finance.overview.failedDocs', { defaultValue: 'Gönderilemeyen belge:' })}{' '}
         <strong className="tabular-nums">{failedDocs}</strong>
@@ -166,7 +162,7 @@ function DocumentsCounterBody({ failedDocs, onNavigate }: { failedDocs: number; 
       <button
         type="button"
         onClick={() => onNavigate('documents', 'edoc')}
-        className="rounded-md bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
+        className="rounded-full bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
       >
         {t('finance.overview.fixAction', 'Düzelt')}
       </button>
@@ -187,7 +183,7 @@ function ReconciliationRow() {
   const { data = [] } = useTerminalReconciliation();
   if (data.length === 0) return null;
   return (
-    <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+    <div className="rounded-2xl bg-amber-100 px-4 py-3 text-sm text-amber-800">
       {t('finance.overview.reconciliation', {
         defaultValue: '{{count}} kart çekimi mutabakat bekliyor — şube cihaz sayfasından inceleyin.',
         count: data.length,

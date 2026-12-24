@@ -60,7 +60,9 @@
       "mainBrand": "Asosiy brend",
       "empty": "Bu davrda to'langan sotuv yo'q.",
       "note": "Ikki brend mahsuloti bor buyurtma ikkalasida ham hisoblanadi; tushum mahsulot bo'yicha bo'linadi."
-    }
+    },
+    "today": "Bugun",
+    "lastDays": "So‘nggi {{count}} kun"
   },
   "zReports": {
     "title": "Z-hisobotlar",

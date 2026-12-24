@@ -98,7 +98,7 @@ const ScheduleTab = () => {
 
         <button
           onClick={() => setIsAssignModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="btn-main gap-2 px-4 py-2 min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('schedule.assignShift')}
@@ -169,7 +169,7 @@ const ScheduleTab = () => {
 
       {/* Swap Requests */}
       {pendingSwaps.length > 0 && (
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="bg-white shadow-card rounded-2xl p-5">
           <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
             <ArrowLeftRight className="h-5 w-5 text-purple-600" />
             {t('schedule.swapRequests')} ({pendingSwaps.length})
@@ -186,7 +186,7 @@ const ScheduleTab = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => approveSwap.mutate(req.id)}
-                    className="px-3 py-1 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="btn-main px-3 py-1 text-sm"
                   >
                     {t('swap.approve')}
                   </button>
@@ -217,7 +217,7 @@ const ScheduleTab = () => {
               required
               value={assignForm.userId}
               onChange={(e) => setAssignForm({ ...assignForm, userId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">{t('schedule.selectEmployee')}</option>
               {schedule?.staff?.map((s) => (
@@ -231,7 +231,7 @@ const ScheduleTab = () => {
               required
               value={assignForm.shiftTemplateId}
               onChange={(e) => setAssignForm({ ...assignForm, shiftTemplateId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             >
               <option value="">{t('schedule.selectShift')}</option>
               {templates?.filter((tmpl) => tmpl.isActive).map((template) => (
@@ -248,7 +248,7 @@ const ScheduleTab = () => {
               required
               value={assignForm.date}
               onChange={(e) => setAssignForm({ ...assignForm, date: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             />
           </div>
           <div className="flex gap-3 pt-2">
@@ -262,7 +262,7 @@ const ScheduleTab = () => {
             <button
               type="submit"
               disabled={assignShift.isPending}
-              className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="btn-main flex-1 px-4 py-2 disabled:opacity-50 min-h-11"
             >
               {t('schedule.assign')}
             </button>

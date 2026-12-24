@@ -62,8 +62,8 @@ const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
         role="combobox"
         aria-expanded={open}
         className={cn(
-          'flex h-10 w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900',
-          'shadow-sm transition-all duration-200',
+          'flex h-11 w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900',
+          'transition-all duration-200',
           'hover:border-slate-300',
           'focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500',
           'disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 disabled:hover:border-slate-200',

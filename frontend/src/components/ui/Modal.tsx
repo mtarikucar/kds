@@ -61,7 +61,7 @@ const Modal: React.FC<ModalProps> = ({
       <div className="flex min-h-dvh items-center justify-center p-3 sm:p-4">
         {/* Backdrop */}
         <div
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-slate-900/50 transition-opacity"
           onClick={onClose}
         />
 
@@ -71,7 +71,7 @@ const Modal: React.FC<ModalProps> = ({
           aria-modal="true"
           aria-labelledby={title ? titleId : undefined}
           className={cn(
-            'relative w-full bg-white rounded-xl shadow-2xl',
+            'relative w-full bg-white rounded-2xl shadow-2xl',
             'max-h-[90dvh] flex flex-col',
             'animate-in fade-in-0 zoom-in-95 duration-200',
             sizes[size]
@@ -79,8 +79,8 @@ const Modal: React.FC<ModalProps> = ({
         >
           {/* Header */}
           {title && (
-            <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-100 flex-shrink-0">
-              <h2 id={titleId} className="text-base sm:text-lg md:text-xl font-heading font-semibold text-slate-900">{title}</h2>
+            <div className="flex items-center justify-between px-4 py-3 sm:px-6 sm:pb-1 sm:pt-6 flex-shrink-0">
+              <h2 id={titleId} className="text-xl sm:text-2xl font-heading font-bold text-slate-900">{title}</h2>
               <button
                 onClick={onClose}
                 aria-label={t('app.close')}

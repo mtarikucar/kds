@@ -47,8 +47,8 @@
         "content": "This is your control center. From here, you can quickly access all features and see an overview of your restaurant's performance."
       },
       "quickActions": {
-        "title": "Quick Actions",
-        "content": "Use these cards to quickly navigate to the most common tasks like opening POS, checking orders, or managing your menu."
+        "title": "Taking an order",
+        "content": "This button takes you straight to the tables. Tap a table and enter the order."
       }
     },
     "pos": {

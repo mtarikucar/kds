@@ -39,7 +39,7 @@ export function HeatmapControls({
 }: HeatmapControlsProps) {
   const { t } = useTranslation('analytics');
   return (
-    <div className="bg-white rounded-lg border border-slate-200 p-4 space-y-4">
+    <div className="bg-white shadow-card rounded-2xl p-4 space-y-4">
       <h3 className="font-medium text-slate-900">{t('heatmap.settings')}</h3>
 
       {/* Heatmap Type Selection */}

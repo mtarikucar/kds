@@ -14,7 +14,6 @@ import {
   QrCode,
   BarChart3,
   Settings,
-  ArrowRight,
   Banknote,
   Receipt,
 } from 'lucide-react';
@@ -34,12 +33,12 @@ import { useSubscription } from '../contexts/SubscriptionContext';
 import { useFormatCurrency } from '../hooks/useFormatCurrency';
 import { useFormatNumber } from '../hooks/useFormatNumber';
 import StageLoading from '../features/floor-plan/components/StageLoading';
+import { PageActions } from '../components/layout/PageTitle';
+import TodaySalesCard from '../features/dashboard/TodaySalesCard';
 import { lazyWithReload } from '../utils/lazyWithReload';
 
 // Brings the drawing libraries along; this page is in the first bundle.
 const VenuePanel = lazyWithReload(() => import('../features/floor-plan/components/VenuePanel'));
-
-const GLASS = 'bg-white/[.94] shadow-[0_6px_24px_-6px_rgba(44,18,38,.35)] ring-1 ring-[#2c1226]/[.06]';
 
 interface QuickAction {
   to: string;
@@ -141,28 +140,13 @@ const DashboardPage = () => {
     </div>
   );
 
-  const posHero = primaryAction && (
-    <Link
-      to={primaryAction.to}
-      className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-6 mb-4 shadow-lg hover:shadow-xl transition-all duration-300 block flex-shrink-0"
-      aria-label={t(primaryAction.label)}
-    >
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-      <div className="relative flex items-center gap-4">
-        <div className="p-3 bg-white/10 rounded-xl group-hover:bg-white/15 transition-colors">
-          <primaryAction.icon className="h-8 w-8 text-white" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-bold text-white">
-            {t(primaryAction.label)}
-          </h2>
-          <p className="text-slate-400 text-sm">
-            {t(primaryAction.description)}
-          </p>
-        </div>
-        <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all flex-shrink-0" />
-      </div>
-    </Link>
+  const takeOrder = primaryAction && (
+    <PageActions>
+      <Link to={primaryAction.to} className="btn-main min-h-12 gap-2 px-6 text-base max-sm:!hidden" data-tour="take-order">
+        <ShoppingCart className="h-5 w-5" aria-hidden />
+        {t('dashboard.takeOrder')}
+      </Link>
+    </PageActions>
   );
 
   // Whoever cannot use the venue (or has none yet) gets the plain page.
@@ -176,7 +160,7 @@ const DashboardPage = () => {
     <div className="min-h-full flex flex-col" data-tour="dashboard-container">
       {canManage && <TodayKpiStrip />}
       {firstSteps}
-      {posHero}
+      {takeOrder}
 
       {/* Secondary Actions Grid */}
       {/* Fills the leftover height, but never below one readable tile row:
@@ -196,17 +180,13 @@ const DashboardPage = () => {
             <Link
               key={action.to}
               to={action.to}
-              className="group flex flex-col justify-center p-4 bg-white rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all duration-200"
+              className="card-3d group flex flex-col justify-center p-4 transition-transform hover:-translate-y-0.5"
             >
-              <div className="flex items-center gap-3 mb-1.5">
-                <div className="p-2 bg-slate-100 rounded-lg group-hover:bg-slate-200 transition-colors">
-                  <Icon className="h-5 w-5 text-slate-600" />
-                </div>
-              </div>
-              <h3 className="font-medium text-slate-900 text-sm">
+              <Icon className="mb-2 h-6 w-6 text-primary-600" aria-hidden />
+              <h3 className="font-heading text-lg font-extrabold text-slate-900">
                 {t(action.label)}
               </h3>
-              <p className="text-slate-500 text-xs line-clamp-1">
+              <p className="line-clamp-1 text-sm text-slate-600">
                 {t(action.description)}
               </p>
             </Link>
@@ -225,40 +205,19 @@ const DashboardPage = () => {
   );
   if (!primaryAction) return plain;
 
-  // The venue itself, live, is the dashboard: it takes the whole content area
-  // and the ways to the other pages lie along its bottom edge.
-  const dock = (
-    <nav
-      data-tour="quick-actions"
-      aria-label={t('dashboard.quickActions')}
-      className={`flex max-w-full gap-1 overflow-x-auto rounded-3xl p-1.5 [scrollbar-width:none] ${GLASS}`}
-    >
-      {[primaryAction, ...secondaryActions].map((action) => (
-        <Link
-          key={action.to}
-          to={action.to}
-          title={t(action.description)}
-          className={`flex h-[3.75rem] min-w-[4.75rem] shrink-0 flex-col items-center justify-center gap-1 rounded-[1.15rem] px-2 text-xs font-semibold transition-colors ${
-            action.isPrimary ? 'bg-[#f2600c] px-6 text-white hover:bg-[#d9520a]' : 'text-[#2c1226]/80 hover:bg-[#2c1226]/[.07] hover:text-[#2c1226]'
-          }`}
-        >
-          <action.icon className="h-[1.4rem] w-[1.4rem]" />
-          <span className="max-w-24 truncate">{t(action.label)}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-
+  // The venue itself, live, is the dashboard: it takes the whole content area.
   return (
-    <Suspense fallback={<StageLoading />}>
-      <VenuePanel
-        canEdit={canManage}
-        fallback={plain}
-        dock={dock}
-        numbers={canManage && <TodayKpiStrip compact />}
-        steps={canManage && <StepsChip className={`rounded-2xl ${GLASS}`} />}
-      />
-    </Suspense>
+    <>
+      {takeOrder}
+      <Suspense fallback={<StageLoading />}>
+        <VenuePanel
+          canEdit={canManage}
+          fallback={plain}
+          numbers={canManage && <TodayKpiStrip compact />}
+          steps={canManage && <StepsChip className="rounded-2xl bg-white shadow-card" />}
+        />
+      </Suspense>
+    </>
   );
 };
 
@@ -273,32 +232,16 @@ function TodayKpiStrip({ compact = false }: { compact?: boolean }) {
   if (!hasFeature('advancedReports') || (compact && isLoading)) return null;
   // Under the name of one of several branches stands that branch's own money.
   const own = compact && branches && branches.length > 1 ? branchId ?? undefined : undefined;
-  return <TodayKpiStripInner compact={compact} branchId={own} />;
+  return compact ? <TodaySalesCard branchId={own} /> : <TodayKpiStripInner />;
 }
 
-function TodayKpiStripInner({ compact, branchId }: { compact: boolean; branchId?: string }) {
+function TodayKpiStripInner() {
   const { t } = useTranslation('common');
   const formatCurrency = useFormatCurrency();
-  const { formatPercent } = useFormatNumber();
-  const range = { ...todayRange(), branchId };
+  const range = todayRange();
   const { data: sales, isLoading, isError } = useSalesReport(range);
   const { data: comparison } = useSalesComparison(range);
 
-  if (compact) {
-    if (isError || isLoading) return null;
-    const trend = metricTrend(comparison, 'totalSales');
-    return (
-      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 border-t border-[#2c1226]/10 pt-1.5 text-sm">
-        <span className="text-[#2c1226]/65">{t('dashboard.todaysSales')}</span>
-        <strong className="tabular-nums">{formatCurrency(sales?.totalSales ?? 0)}</strong>
-        {trend && (
-          <span className={`text-xs font-semibold tabular-nums ${trend.isPositive ? 'text-emerald-700' : 'text-red-700'}`} title={t('dashboard.vsYesterday')}>
-            {trend.isPositive ? '↑' : '↓'} {formatPercent(trend.value / 100)}
-          </span>
-        )}
-      </p>
-    );
-  }
   if (isError) {
     return (
       <p className="mb-4 flex-shrink-0 text-xs text-slate-400">
@@ -341,15 +284,15 @@ function KpiPill({
 }) {
   const { formatPercent } = useFormatNumber();
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
-      <Icon className="h-4 w-4 text-slate-700" />
+    <div className="card-3d flex items-center gap-3 px-5 py-4">
+      <Icon className="h-6 w-6 text-slate-500" />
       <div className="min-w-0">
-        <div className="text-[10px] uppercase tracking-wide text-slate-500 truncate">{label}</div>
+        <div className="truncate text-sm font-medium text-slate-600">{label}</div>
         <div className="flex items-baseline gap-2">
-          <span className="text-xs font-semibold text-slate-700 tabular-nums">{value}</span>
+          <span className="font-heading text-2xl font-extrabold text-slate-900 tabular-nums">{value}</span>
           {trend && (
             <span
-              className={`text-[10px] tabular-nums ${
+              className={`text-xs tabular-nums ${
                 trend.isPositive ? 'text-green-600' : 'text-red-600'
               }`}
             >

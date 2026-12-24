@@ -136,7 +136,7 @@ export default function DeviceManagerSection({ branchId }: { branchId: string })
         <Card variant="bordered" className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.kind')}</th>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.status')}</th>

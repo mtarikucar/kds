@@ -108,7 +108,7 @@ export default function MenuDraftReviewGrid({
       )}
 
       {draft.categories.map((cat, ci) => (
-        <div key={ci} className="rounded-lg border border-gray-200 bg-white p-4">
+        <div key={ci} className="rounded-2xl bg-white shadow-card p-4">
           <div className="mb-3 flex items-center gap-2">
             <input
               value={cat.name}

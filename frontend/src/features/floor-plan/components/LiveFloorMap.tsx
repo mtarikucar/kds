@@ -111,7 +111,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
           plan2d
         )}
         <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
-          <div className="flex rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden" role="group" aria-label={t('floorPlan:venue.view')}>
+          <div className="flex rounded-full bg-white shadow-card overflow-hidden" role="group" aria-label={t('floorPlan:venue.view')}>
             {(['2d', '3d'] as const).map((v) => (
               <button
                 key={v}
@@ -119,8 +119,8 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
                 onClick={() => change(v)}
                 aria-pressed={view === v}
                 className={[
-                  'h-9 px-3.5 text-sm font-medium',
-                  view === v ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-slate-50',
+                  'h-10 px-4 text-sm font-semibold',
+                  view === v ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
                 ].join(' ')}
               >
                 {v.toUpperCase()}
@@ -133,7 +133,7 @@ export default function LiveFloorMap({ onTableClick, emptyAction }: Props) {
               onClick={() => setWhole((w) => !w)}
               aria-pressed={showWhole}
               className={[
-                'h-9 px-3 rounded-lg border shadow-sm text-sm flex items-center gap-1.5',
+                'h-10 px-4 rounded-full border shadow-sm text-sm flex items-center gap-1.5',
                 showWhole ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
               ].join(' ')}
             >

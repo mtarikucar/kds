@@ -45,7 +45,7 @@ const IncomingCallPopup = ({ calls, onTakeDelivery, onDismiss }: Props) => {
                   {missed ? <PhoneMissed className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-medium text-slate-500">
                     {t(`caller.kind.${call.kind}`)}
                   </p>
                   <p className="truncate text-base font-semibold text-slate-900">

@@ -20,6 +20,7 @@ vi.mock('react-i18next', () => ({
       typeof opts === 'object' && opts?.defaultValue ? opts.defaultValue : key,
   }),
 }));
+vi.mock('../../../hooks/useFormatCurrency', () => ({ useFormatCurrency: () => (n: number) => `₺${n}` }));
 vi.mock('./imageUrl', () => ({ getImageUrl: (u: string) => u }));
 
 const cat = (id: string, name: string, order: number) =>

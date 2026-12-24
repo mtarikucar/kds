@@ -85,7 +85,8 @@
         "CARD": "Karta",
         "DIGITAL": "Raqamli"
       }
-    }
+    },
+    "rewards": "Ballar, muhrlar, gʻildirak va bildirishnomalar"
   },
   "loyaltySettings": {
     "open": "Sodiqlik qoidalari",

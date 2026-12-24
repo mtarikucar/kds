@@ -16,6 +16,7 @@ import DomainPurchaseSettings from '../../components/settings/DomainPurchaseSett
 import FeatureGate from '../../components/subscriptions/FeatureGate';
 import UpsellCard from '../../components/subscriptions/UpsellCard';
 import { getApiErrorMessage } from '../../lib/api-error';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const BrandingSettingsPage = () => {
   const { t } = useTranslation('settings');
@@ -87,15 +88,8 @@ const BrandingSettingsPage = () => {
   }
 
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('brandingSettings.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('brandingSettings.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('brandingSettings.title')}</PageTitle>
 
       <div className="max-w-3xl space-y-4">
         {/* Currency — DERIVED from the tenant's country, read-only */}
@@ -144,7 +138,7 @@ const BrandingSettingsPage = () => {
                   setTaxIdError(null);
                 }}
                 placeholder={t('brandingSettings.taxId.placeholder')}
-                className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
               {taxIdError && (
                 <p className="mt-1 text-sm text-red-600">{taxIdError}</p>

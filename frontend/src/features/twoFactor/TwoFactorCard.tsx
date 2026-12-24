@@ -61,7 +61,7 @@ const TwoFactorCard = () => {
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/60 p-6">
+    <div className="bg-white shadow-card rounded-2xl p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
           <ShieldCheck className="w-5 h-5 text-emerald-600" />

@@ -58,7 +58,7 @@ describe('KitchenStatsHeader', () => {
     renderHeader({ orders: [orderAgedMinutes(5), orderAgedMinutes(15)] });
 
     expect(screen.getByTitle('kitchen.stats.activeOrders')).toHaveTextContent('2');
-    expect(screen.getByTitle('kitchen.stats.avgWaitTime')).toHaveTextContent('10m 00s');
+    expect(screen.getByTitle('kitchen.stats.avgWaitTime')).toHaveTextContent('10:00');
     const urgent = screen.getByTitle('kitchen.stats.urgentOrders');
     expect(urgent).toHaveTextContent('1');
     expect(urgent.className).toContain('animate-pulse');
@@ -71,7 +71,7 @@ describe('KitchenStatsHeader', () => {
       vi.advanceTimersByTime(60_000);
     });
     // A minute later both orders are a minute older → avg 11 min.
-    expect(screen.getByTitle('kitchen.stats.avgWaitTime')).toHaveTextContent('11m 00s');
+    expect(screen.getByTitle('kitchen.stats.avgWaitTime')).toHaveTextContent('11:00');
   });
 
   it('omits the urgent chip when nothing is urgent', () => {

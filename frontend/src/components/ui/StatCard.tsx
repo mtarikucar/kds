@@ -6,7 +6,6 @@ interface StatCardProps {
   title: string;
   value: string | number;
   icon: React.ComponentType<{ className?: string }>;
-  color: string;
   trend?: { value: number; isPositive: boolean };
   trendLabel?: string;
   isLoading?: boolean;
@@ -14,27 +13,25 @@ interface StatCardProps {
 
 // Shared KPI stat card (promoted from ReportsPage's page-local version so the
 // dashboard and reports render identical stat tiles).
-const StatCard = ({ title, value, icon: Icon, color, trend, trendLabel, isLoading }: StatCardProps) => (
+const StatCard = ({ title, value, icon: Icon, trend, trendLabel, isLoading }: StatCardProps) => (
   <Card>
     <CardContent className="pt-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm text-slate-500 mb-1 truncate">{title}</p>
+          <p className="mb-1 text-sm font-semibold text-slate-900">{title}</p>
           {isLoading ? (
             <Skeleton className="h-8 w-24" />
           ) : (
-            <p className="text-2xl font-bold tabular-nums">{value}</p>
+            <p className="font-heading text-3xl font-extrabold leading-none tabular-nums tracking-tight text-slate-900 2xl:text-4xl">{value}</p>
           )}
           {!isLoading && trend && (
-            <p className={`text-xs mt-1 ${trend.isPositive ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`mt-2 text-xs font-medium ${trend.isPositive ? 'text-green-700' : 'text-red-600'}`}>
               {trend.isPositive ? '↑' : '↓'} %{trend.value}
               {trendLabel ? ` ${trendLabel}` : ''}
             </p>
           )}
         </div>
-        <div className={`p-3 rounded-full shrink-0 ${color}`}>
-          <Icon className="h-6 w-6 text-white" />
-        </div>
+        <Icon className="h-5 w-5 shrink-0 text-slate-400" />
       </div>
     </CardContent>
   </Card>

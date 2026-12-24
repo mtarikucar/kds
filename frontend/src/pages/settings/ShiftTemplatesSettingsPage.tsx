@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Clock } from 'lucide-react';
 import ShiftTemplatesTab from '../../components/personnel/ShiftTemplatesTab';
 import { usePersonnelSocket } from '../../features/personnel/usePersonnelSocket';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Vardiya Şablonları — moved out of the Ekip/Personnel page into Settings.
@@ -13,16 +13,7 @@ const ShiftTemplatesSettingsPage = () => {
   usePersonnelSocket();
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-xl bg-primary-50 flex items-center justify-center">
-          <Clock className="w-6 h-6 text-primary-600" />
-        </div>
-        <div>
-          <h1 className="text-xl font-heading font-bold text-slate-900">
-            {t('tabs.shiftTemplates', 'Vardiya Şablonları')}
-          </h1>
-        </div>
-      </div>
+      <PageTitle>{t('tabs.shiftTemplates', 'Vardiya Şablonları')}</PageTitle>
       <ShiftTemplatesTab />
     </div>
   );

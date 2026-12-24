@@ -183,7 +183,7 @@ const BillRequestsPanel = ({ isOpen, onClose }: BillRequestsPanelProps) => {
                       <button
                         onClick={() => handleAcknowledge(request.id)}
                         disabled={acknowledgeRequest.isPending}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-purple-500 text-white rounded-xl hover:bg-purple-600 font-semibold transition-all duration-200 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-main flex-1 gap-2 px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                       >
                         {acknowledgeRequest.isPending ? (
                           <Spinner size="sm" color="white" />
@@ -198,7 +198,7 @@ const BillRequestsPanel = ({ isOpen, onClose }: BillRequestsPanelProps) => {
                       <button
                         onClick={() => handleComplete(request.id)}
                         disabled={completeRequest.isPending}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 font-semibold transition-all duration-200 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-main flex-1 gap-2 px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                       >
                         {completeRequest.isPending ? (
                           <Spinner size="sm" color="white" />

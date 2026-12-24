@@ -68,7 +68,7 @@ function LowStockSection({ query }: { query: NonNullable<QueryLike<any[]>> }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rose-600 mb-2">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 mb-2">
         <AlertTriangle className="h-3.5 w-3.5" />
         {t('dashboard.lowStock')}
       </div>
@@ -106,7 +106,7 @@ function InsightsSection({ query }: { query: NonNullable<QueryLike<any[]>> }) {
   if (insights.length === 0) return null;
   return (
     <div>
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-2">
         <Lightbulb className="h-3.5 w-3.5" />
         {t('dashboard.insightsTitle')}
       </div>

@@ -7,6 +7,7 @@ import { formatCents } from './licensingApi';
 import { usePurchaseAddOnViaCheckout } from '../marketplace/marketplaceApi';
 import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
 import Button from '../../components/ui/Button';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * The annual renewal, itemized.
@@ -33,7 +34,7 @@ const RenewalPage = () => {
 
   if (!renewal || renewal.cycleId !== cycleId) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4">
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t('licensing:renewal.notFound')}
         </p>
@@ -76,11 +77,11 @@ const RenewalPage = () => {
       <header className="flex items-start gap-3">
         <CalendarClock className="mt-1 text-amber-600 dark:text-amber-400" size={22} />
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+          <PageTitle>
             {t('licensing:renewal.title', {
               date: new Date(renewal.anniversaryAt).toLocaleDateString('tr-TR'),
             })}
-          </h1>
+          </PageTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">
             {t('licensing:renewal.graceNote', {
               date: new Date(renewal.graceEndsAt).toLocaleDateString('tr-TR'),
@@ -97,7 +98,7 @@ const RenewalPage = () => {
       <section className="rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700">
+            <tr className="border-b border-gray-200 text-xs text-gray-500 dark:border-gray-700">
               <th className="p-4 font-medium">{t('licensing:owned.col.product')}</th>
               <th className="p-4 text-right font-medium">
                 {t('licensing:owned.col.renewal')}
@@ -140,7 +141,7 @@ const RenewalPage = () => {
         </table>
       </section>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl bg-white shadow-card p-4 dark:border-gray-800 dark:bg-gray-900">
         <h2 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
           {t('licensing:consent.title')}
         </h2>

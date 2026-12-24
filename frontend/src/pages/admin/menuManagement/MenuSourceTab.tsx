@@ -134,7 +134,7 @@ export default function MenuSourceTab({
           credit is claimed — if this operator's source needs it and they
           don't have it, that 403 surfaces through the normal error toast. ── */}
       {!draft && !summary && (
-        <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-5">
+        <div className="space-y-4 rounded-2xl bg-white shadow-card p-5">
           <p className="text-sm text-gray-600">
             {t(
               "menu:source.hint",

@@ -85,7 +85,8 @@
         "CARD": "Card",
         "DIGITAL": "Digital"
       }
-    }
+    },
+    "rewards": "Points, stamps, wheel and notifications"
   },
   "loyaltySettings": {
     "open": "Loyalty rules",

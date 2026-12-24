@@ -1,18 +1,15 @@
 import { Page, expect } from '@playwright/test';
 
 /**
- * Click a sidebar nav item by its visible label. Falls back to the
- * href-based locator when the label match is ambiguous (e.g. a status
- * banner mentions "POS" in passing). The sidebar's items are
- * accessible-role links rendered by NavLink.
+ * Go to a page through the navigation, by its address.
  */
 export async function gotoFromSidebar(page: Page, hrefSuffix: string): Promise<void> {
-  // Sidebar may be off-screen on mobile widths; open it first if needed.
-  const hamburger = page.getByRole('button', { name: /open menu|menü|menu/i });
-  if (await hamburger.isVisible().catch(() => false)) {
-    await hamburger.click();
+  const link = page.locator(`a[href$="${hrefSuffix}"]:visible`).first();
+  // The rail holds the everyday pages; the drawer behind "All" holds the rest.
+  if (!(await link.isVisible().catch(() => false))) {
+    await page.getByRole('button', { name: /^(all|tümü)$/i }).click();
   }
-  await page.locator(`a[href$="${hrefSuffix}"]`).first().click();
+  await link.click();
   await page.waitForURL(new RegExp(`${escapeRe(hrefSuffix)}(\\?|$)`));
 }
 

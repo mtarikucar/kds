@@ -90,7 +90,7 @@ function CodeSteps({ slot, onNewCode, renewing }: { slot: Device; onNewCode: () 
   }
   return (
     <div className="grid items-start gap-6 sm:grid-cols-[auto_1fr]">
-      <div className="mx-auto rounded-xl border border-slate-200 bg-white p-3" dir="ltr">
+      <div className="mx-auto rounded-2xl bg-white shadow-card p-3" dir="ltr">
         <QRCode value={screenAddress(code)} size={168} />
       </div>
       <div>

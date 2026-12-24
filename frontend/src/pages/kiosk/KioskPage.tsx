@@ -222,7 +222,7 @@ export default function KioskPage() {
             <ArrowLeft className="h-5 w-5" /> {t('kiosk.backToMenu')}
           </button>
           {items.map((it) => (
-            <div key={it.id} className="flex items-center gap-4 rounded-2xl bg-white p-4 border">
+            <div key={it.id} className="flex items-center gap-4 rounded-2xl bg-white shadow-card p-4">
               <div className="flex-1 min-w-0">
                 <p className="text-lg font-semibold text-slate-900">{it.product.name}</p>
                 {it.modifiers.length > 0 && (
@@ -283,7 +283,7 @@ export default function KioskPage() {
               key={p.id}
               type="button"
               onClick={() => setSelected(p)}
-              className="flex flex-col rounded-2xl bg-white border overflow-hidden text-left active:scale-95 transition"
+              className="flex flex-col rounded-2xl bg-white shadow-card overflow-hidden text-left active:scale-95 transition"
             >
               {menu?.settings.showImages && p.image && (
                 <img src={menuImageUrl(p.image)!} alt="" className="h-36 w-full object-cover" />

@@ -164,7 +164,7 @@ export default function PushCampaignsModal({ isOpen, onClose }: { isOpen: boolea
           <div>
             <span className="text-xs font-medium text-slate-500">{t('push.preview')}</span>
             <div className="mt-1 rounded-xl bg-slate-800 p-3 text-white shadow">
-              <div className="flex items-center gap-2 text-[11px] text-slate-300">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
                 <Bell className="h-3 w-3" /> {app.data?.shortName || app.data?.restaurantName || ''} · {t('push.now')}
               </div>
               <p className="mt-1 text-sm font-semibold">{title || t('push.titlePlaceholder')}</p>

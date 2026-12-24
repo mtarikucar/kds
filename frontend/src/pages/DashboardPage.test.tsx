@@ -25,14 +25,15 @@ vi.mock('../features/reports/reportsApi', () => ({
   metricTrend: () => null,
 }));
 vi.mock('../hooks/useFormatCurrency', () => ({ useFormatCurrency: () => (n: number) => `${n} TL` }));
+vi.mock('../api/enhancedReportsApi', () => ({ useOrdersByHour: () => ({ data: undefined }) }));
 vi.mock('../features/onboarding/setupApi', () => ({ useSetupProgress: () => ({ data: undefined }) }));
 vi.mock('../features/onboarding/StepsChip', () => ({ default: () => null }));
 vi.mock('../features/onboarding/FirstStepsChecklist', () => ({ default: () => null }));
 vi.mock('../features/growth/GrowthCard', () => ({ default: () => null }));
 let venue = true;
 vi.mock('../features/floor-plan/components/VenuePanel', () => ({
-  default: (p: { numbers: ReactNode; dock: ReactNode; fallback: ReactNode; canEdit: boolean }) =>
-    venue ? <div data-testid="venue" data-edit={p.canEdit}>{p.numbers}{p.dock}</div> : <>{p.fallback}</>,
+  default: (p: { numbers: ReactNode; fallback: ReactNode; canEdit: boolean }) =>
+    venue ? <div data-testid="venue" data-edit={p.canEdit}>{p.numbers}</div> : <>{p.fallback}</>,
 }));
 
 import DashboardPage from './DashboardPage';
@@ -74,13 +75,13 @@ describe('DashboardPage', () => {
     expect(sales).not.toHaveBeenCalled();
   });
 
-  it('keeps money and editing from waiters, and gives them their own pages', async () => {
+  it('keeps money and editing from waiters, and lets them take an order', async () => {
     role = UserRole.WAITER;
     open();
     expect(await screen.findByTestId('venue')).toHaveAttribute('data-edit', 'false');
     expect(sales).not.toHaveBeenCalled();
     const links = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/pos', '/customers']);
+    expect(links).toEqual(['/pos']);
   });
 
   it('still offers every page when there is no venue to show', async () => {

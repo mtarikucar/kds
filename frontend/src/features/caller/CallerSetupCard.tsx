@@ -60,7 +60,7 @@ export default function CallerSetupCard() {
   };
 
   return (
-    <section data-testid="caller-setup" className="rounded-lg border bg-white p-4 space-y-4">
+    <section data-testid="caller-setup" className="rounded-2xl bg-white shadow-card p-4 space-y-4">
       <div>
         <h2 className="text-base font-semibold">{t('hummytummy.callerSetup.title')}</h2>
         <p className="text-sm text-gray-600">{t('hummytummy.callerSetup.body')}</p>
@@ -77,7 +77,7 @@ export default function CallerSetupCard() {
             type="button"
             onClick={rotate}
             disabled={busy}
-            className="rounded bg-primary-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            className="btn-main min-h-11 px-5 text-sm disabled:opacity-50"
           >
             {status?.configured
               ? t('hummytummy.callerSetup.rotate')

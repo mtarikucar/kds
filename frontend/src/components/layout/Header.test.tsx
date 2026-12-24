@@ -19,8 +19,8 @@ vi.mock('../../features/auth/authApi', () => ({
 }));
 
 vi.mock('../NotificationCenter', () => ({ default: () => null }));
-vi.mock('../LanguageSwitcher', () => ({ default: () => null }));
-vi.mock('../../features/onboarding', () => ({ MascotButton: () => null }));
+vi.mock("../LanguageSwitcher", () => ({ LANGUAGES: [], changeLanguage: vi.fn() }));
+vi.mock('../../features/onboarding', () => ({ useOnboardingContext: () => ({ startTour: vi.fn() }) }));
 vi.mock('./BranchPicker', () => ({ default: () => null }));
 
 let demoMode = false;
@@ -39,14 +39,14 @@ beforeEach(() => {
   user = { role: 'ADMIN', firstName: 'Ada', lastName: 'Min' };
 });
 
-describe('Header — brand', () => {
-  it('phones show the logo; its name is still there to be read out', () => {
+describe('Header — title', () => {
+  it('names the open page the way the menu does until the page brings its own title', () => {
     render(
       <MemoryRouter>
-        <Header onMenuClick={vi.fn()} />
+        <Header />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'app.name' })).toBeInTheDocument();
+    expect(screen.getByText('app.name')).toBeInTheDocument();
   });
 });
 
@@ -54,7 +54,7 @@ describe('Header — store-hub link demo gating', () => {
   it('not demoMode, ADMIN: the store-hub link is in the document', () => {
     render(
       <MemoryRouter>
-        <Header onMenuClick={vi.fn()} />
+        <Header />
       </MemoryRouter>,
     );
     expect(screen.getByRole('link', { name: /mağaza/i })).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('Header — store-hub link demo gating', () => {
     demoMode = true;
     render(
       <MemoryRouter>
-        <Header onMenuClick={vi.fn()} />
+        <Header />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: /mağaza/i })).not.toBeInTheDocument();
@@ -75,7 +75,7 @@ describe('Header — store-hub link demo gating', () => {
     user = { role: 'MANAGER', firstName: 'Mo', lastName: 'Nager' };
     render(
       <MemoryRouter>
-        <Header onMenuClick={vi.fn()} />
+        <Header />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: /mağaza/i })).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('Header — store-hub link demo gating', () => {
     user = { role: 'WAITER', firstName: 'Wai', lastName: 'Ter' };
     render(
       <MemoryRouter>
-        <Header onMenuClick={vi.fn()} />
+        <Header />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: /mağaza/i })).not.toBeInTheDocument();

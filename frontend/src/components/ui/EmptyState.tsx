@@ -1,11 +1,11 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Inbox } from 'lucide-react';
+import room from '../../assets/room.webp';
 import { cn } from '../../lib/utils';
 import { Button } from './Button';
 
 interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Lucide icon component; defaults to Inbox. */
+  /** Instead of the picture of the room: for a small list inside a card. */
   icon?: LucideIcon;
   title: string;
   description?: string;
@@ -31,7 +31,7 @@ interface EmptyStateProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
   (
-    { className, icon: Icon = Inbox, title, description, actionLabel, onAction, ...props },
+    { className, icon: Icon, title, description, actionLabel, onAction, ...props },
     ref,
   ) => {
     return (
@@ -43,17 +43,19 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         )}
         {...props}
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-          <Icon className="h-6 w-6 text-slate-400" aria-hidden="true" />
-        </div>
-        <h3 className="mt-4 text-sm font-heading font-semibold text-slate-900">
+        {Icon ? (
+          <Icon className="h-8 w-8 text-slate-400" aria-hidden="true" />
+        ) : (
+          <img src={room} alt="" className="w-72 max-w-full" />
+        )}
+        <h3 className={cn('font-heading font-extrabold text-slate-900', Icon ? 'mt-3 text-lg' : 'mt-5 text-2xl')}>
           {title}
         </h3>
         {description && (
-          <p className="mt-1.5 max-w-sm text-sm text-slate-500">{description}</p>
+          <p className="mt-1.5 max-w-md text-base text-slate-600">{description}</p>
         )}
         {actionLabel && onAction && (
-          <Button variant="primary" size="sm" className="mt-4" onClick={onAction}>
+          <Button variant="primary" className="mt-5" onClick={onAction}>
             {actionLabel}
           </Button>
         )}

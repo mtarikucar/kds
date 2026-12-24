@@ -57,7 +57,7 @@ export default function Print3dShippingStep({
           value={notes}
           onChange={(e) => onNotesChange(e.target.value.slice(0, NOTES_MAX_LENGTH))}
         />
-        <p className="mt-1 text-right text-[11px] text-gray-400">
+        <p className="mt-1 text-right text-xs text-gray-400">
           {notes.length}/{NOTES_MAX_LENGTH}
         </p>
       </div>

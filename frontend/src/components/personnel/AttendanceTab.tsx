@@ -82,7 +82,7 @@ const AttendanceTab = () => {
   return (
     <div className="space-y-6">
       {/* My Status Card */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
+      <div className="bg-white shadow-card rounded-2xl p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
           <Clock className="h-5 w-5 text-blue-600" />
           {t('attendance.myStatus')}
@@ -119,7 +119,7 @@ const AttendanceTab = () => {
             <button
               onClick={() => clockIn.mutate(undefined)}
               disabled={clockIn.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+              className="btn-main gap-2 px-4 py-2 disabled:opacity-50 min-h-11"
             >
               <LogIn className="h-4 w-4" />
               {t('attendance.clockIn')}
@@ -131,7 +131,7 @@ const AttendanceTab = () => {
               <button
                 onClick={() => startBreak.mutate()}
                 disabled={startBreak.isPending}
-                className="flex items-center gap-2 px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-amber-300 text-slate-900 rounded-lg hover:bg-amber-400 disabled:opacity-50 transition-colors"
               >
                 <Coffee className="h-4 w-4" />
                 {t('attendance.startBreak')}
@@ -151,7 +151,7 @@ const AttendanceTab = () => {
             <button
               onClick={() => endBreak.mutate()}
               disabled={endBreak.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="btn-main gap-2 px-4 py-2 disabled:opacity-50 min-h-11"
             >
               <Coffee className="h-4 w-4" />
               {t('attendance.endBreak')}
@@ -169,9 +169,9 @@ const AttendanceTab = () => {
               <button
                 key={section}
                 onClick={() => setActiveSection(section)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                className={`tab ${
                   activeSection === section
-                    ? 'border-blue-600 text-blue-600'
+                    ? 'tab-on'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >

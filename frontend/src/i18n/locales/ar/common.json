@@ -21,7 +21,8 @@
     "signUp": "افتح مطعمي: 14 يومًا مجانًا",
     "publicFailed": "تعذّر فتح العرض التجريبي الآن.",
     "retry": "حاول مجدداً",
-    "opening": "جارٍ فتح مطعم العرض التجريبي…"
+    "opening": "جارٍ فتح مطعم العرض التجريبي…",
+    "short": "تجريبي"
   },
   "actionableErrors": {
     "saveAndContinue": "حفظ ومتابعة",
@@ -37,6 +38,7 @@
     "country": "رمز الدولة"
   },
   "app": {
+    "account": "حسابي",
     "name": "HummyTummy",
     "loading": "جاري التحميل...",
     "error": "حدث خطأ",
@@ -84,6 +86,13 @@
     "backHome": "العودة إلى الرئيسية"
   },
   "navigation": {
+    "all": "الكل",
+    "main": "القائمة الرئيسية",
+    "short": {
+      "dashboard": "اللوحة",
+      "kitchen": "المطبخ",
+      "reservations": "الحجوزات"
+    },
     "dashboard": "لوحة التحكم",
     "pos": "نقطة البيع",
     "kitchen": "شاشة المطبخ",
@@ -791,7 +800,10 @@
     "profileDescription": "عرض معلومات حسابك",
     "helpTitle": "المساعدة",
     "helpDescription": "الأدلة والدعم",
-    "qtySold": "{{count}} قطعة"
+    "qtySold": "{{count}} قطعة",
+    "takeOrder": "تسجيل طلب",
+    "moreThanYesterday": "أكثر من أمس بنسبة {{value}}",
+    "lessThanYesterday": "أقل من أمس بنسبة {{value}}"
   },
   "admin": {
     "userManagement": "إدارة المستخدمين",

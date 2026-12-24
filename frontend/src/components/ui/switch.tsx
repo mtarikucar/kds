@@ -41,7 +41,7 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           'peer inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-all duration-200',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2 focus-visible:ring-offset-white',
           'disabled:cursor-not-allowed disabled:opacity-50',
-          checked ? 'bg-primary-500 hover:bg-primary-600' : 'bg-slate-200 hover:bg-slate-300',
+          checked ? 'bg-blue-600 hover:bg-blue-700' : 'bg-slate-300 hover:bg-slate-400',
           sizeConfig.track,
           className
         )}

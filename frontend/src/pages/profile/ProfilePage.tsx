@@ -23,6 +23,7 @@ import {
   AlertCircle,
   Globe,
 } from 'lucide-react';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const ProfilePage = () => {
   const { t } = useTranslation(['auth', 'validation']);
@@ -131,15 +132,7 @@ const ProfilePage = () => {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Page Header */}
-      <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-          <User className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-slate-900">{t('profile.title')}</h1>
-          <p className="text-slate-500 mt-0.5">{t('profile.manageYourAccount')}</p>
-        </div>
-      </div>
+      <PageTitle>{t('profile.title')}</PageTitle>
 
       {/* Banner shown when checkout (or another flow) bounced the user
           here to complete a required field. We surface the reason as a
@@ -161,10 +154,10 @@ const ProfilePage = () => {
       )}
 
       {/* Profile Overview Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-6">
+      <div className="bg-white shadow-card rounded-2xl p-6">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
           {/* Avatar */}
-          <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg shadow-primary-500/20">
+          <div className="avatar h-24 w-24 text-4xl">
             {initials}
           </div>
 
@@ -215,9 +208,9 @@ const ProfilePage = () => {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Profile Information */}
-        <div className="bg-white rounded-2xl border border-slate-200/60 p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
+        <div className="bg-white shadow-card rounded-2xl p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center">
               <User className="w-5 h-5 text-primary-600" />
@@ -270,7 +263,7 @@ const ProfilePage = () => {
         </div>
 
         {/* Change Password */}
-        <div className="bg-white rounded-2xl border border-slate-200/60 p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
+        <div className="bg-white shadow-card rounded-2xl p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
               <Lock className="w-5 h-5 text-amber-600" />
@@ -322,7 +315,7 @@ const ProfilePage = () => {
       )}
 
       {/* Account Details */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
+      <div className="bg-white shadow-card rounded-2xl p-6 hover:shadow-lg hover:border-primary-200 transition-all duration-300">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
             <Building2 className="w-5 h-5 text-slate-600" />

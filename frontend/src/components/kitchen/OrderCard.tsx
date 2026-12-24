@@ -1,7 +1,7 @@
 import { Clock, MoreVertical, X, Check } from 'lucide-react';
 import { Order, OrderStatus } from '../../types';
 import Button from '../ui/Button';
-import { getOrderUrgency, getUrgencyStyles, cn } from '../../lib/utils';
+import { formatWaitTime, getOrderUrgency, getUrgencyStyles, cn } from '../../lib/utils';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -65,14 +65,7 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
       const now = Date.now();
       const created = new Date(order.createdAt).getTime();
       const diffMs = now - created;
-      const diffMins = Math.floor(diffMs / 60000);
-      const diffSecs = Math.floor((diffMs % 60000) / 1000);
-
-      if (diffMins > 0) {
-        setElapsedTime(`${diffMins}m ${diffSecs}s`);
-      } else {
-        setElapsedTime(`${diffSecs}s`);
-      }
+      setElapsedTime(formatWaitTime(diffMs));
 
       setUrgency(getOrderUrgency(order.createdAt));
     };
@@ -104,18 +97,18 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
         return {
           label: t('kitchen.actions.startPreparing'),
           variant: 'primary' as const,
-          className: 'bg-blue-600 hover:bg-blue-700',
+          className: '',
         };
       case OrderStatus.PREPARING:
         return {
           label: t('kitchen.actions.markReady'),
           variant: 'primary' as const,
-          className: 'bg-emerald-600 hover:bg-emerald-700',
+          className: 'bg-emerald-700 hover:bg-emerald-800',
         };
       case OrderStatus.READY:
         return {
           label: t('kitchen.actions.markServed'),
-          variant: 'outline' as const,
+          variant: 'secondary' as const,
           className: '',
         };
       default:
@@ -125,7 +118,6 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
 
   const nextStatus = getNextStatus(order.status);
   const actionConfig = getActionButtonConfig(order.status);
-  const isCritical = urgency === 'critical';
 
   // DEFER the cancel by a short window so a fat-finger cancel is recoverable.
   // CANCELLED is a terminal state server-side (the order-state-machine forbids
@@ -162,19 +154,15 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
 
   return (
     <div
-      className={cn(
-        kioskCardShell(kiosk),
-        urgencyStyles.border,
-        isCritical && 'animate-pulse'
-      )}
+      className={kioskCardShell(kiosk)}
     >
       {/* Header */}
-      <div className="p-3 md:p-4">
+      <div className="p-4">
         <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2 min-w-0">
-            {/* Order Number */}
-            <span className={kioskTitleText(kiosk)}>
-              #{order.orderNumber}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+            {/* Where it goes is what the kitchen reads first. */}
+            <span className={cn('whitespace-nowrap', kioskTitleText(kiosk))}>
+              {order.table ? `${t('kitchen.table')} ${order.table.number}` : `#${order.orderNumber}`}
             </span>
             <BrandBadge
               brands={brandsOfItems(
@@ -182,12 +170,6 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
                 brandMap,
               )}
             />
-            {/* Table Badge */}
-            {order.table && (
-              <span className="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-600 rounded-full whitespace-nowrap">
-                {t('kitchen.table')} {order.table.number}
-              </span>
-            )}
             {/* Delivery Platform Badge — shared component so KDS / Orders / POS
                 stay visually consistent and show the platform's externalOrderId. */}
             <DeliveryOrderBadge
@@ -195,13 +177,18 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
               externalOrderId={order.externalOrderId}
               kiosk={kiosk}
             />
+            {order.table && (
+              <span className={cn('w-full text-xs', kiosk ? 'text-neutral-400' : 'text-slate-500')}>
+                #{order.orderNumber}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {/* Time Badge */}
             <div
               className={cn(
-                'flex items-center gap-1 px-2 py-1 rounded-lg text-sm font-semibold',
+                'flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums',
                 urgencyStyles.badge
               )}
             >
@@ -257,17 +244,18 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
                   key={item.id}
                   data-testid={item.held ? 'kds-held-item' : undefined}
                   className={cn(
-                    'flex items-start justify-between text-sm',
+                    'flex items-start gap-3',
                     item.held && 'opacity-50',
                   )}
                 >
+                  <span className={cn('min-w-6 shrink-0', kioskQtyText(kiosk))}>{item.quantity}</span>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className={kioskItemNameText(kiosk)}>
                         {item.product?.name}
                       </span>
                       {item.held && (
-                        <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded bg-amber-100 text-amber-800 whitespace-nowrap">
+                        <span className="px-1.5 py-0.5 text-xs font-semibold rounded bg-amber-100 text-amber-800 whitespace-nowrap">
                           {item.course
                             ? t('kitchen.heldCourse', { course: item.course, defaultValue: 'Course {{course}} · waiting' })
                             : t('kitchen.heldItem', 'Waiting for fire')}
@@ -280,7 +268,7 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
                         {comboChildren.map((child: any) => (
                           <p
                             key={child.id}
-                            className="text-xs text-emerald-700 pl-2"
+                            className={cn('text-sm', kiosk ? 'text-neutral-300' : 'text-slate-700')}
                           >
                             • {child.product?.name}
                             {child.quantity > 1 && ` x${child.quantity}`}
@@ -292,7 +280,7 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
                     {item.modifiers && item.modifiers.length > 0 && (
                       <div className="mt-0.5 space-y-0.5">
                         {item.modifiers.map((mod: any) => (
-                          <p key={mod.id} className="text-xs text-blue-600 pl-2">
+                          <p key={mod.id} className={cn('text-sm', kiosk ? 'text-neutral-300' : 'text-slate-700')}>
                             + {mod.modifier?.name || mod.name}
                             {mod.quantity > 1 && ` x${mod.quantity}`}
                           </p>
@@ -301,12 +289,11 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
                     )}
                     {/* Item Notes */}
                     {item.notes && (
-                      <p className="text-xs text-slate-500 italic mt-0.5 pl-2">
+                      <p className={cn('mt-0.5 text-sm font-medium', kiosk ? 'text-amber-300' : 'text-orange-800')}>
                         {item.notes}
                       </p>
                     )}
                   </div>
-                  <span className={kioskQtyText(kiosk)}>x{item.quantity}</span>
                 </div>
               );
             });
@@ -315,8 +302,8 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
 
         {/* Order Notes */}
         {order.notes && (
-          <div className="mb-3 p-2 bg-amber-50 border border-amber-100 rounded-lg">
-            <p className="text-xs text-amber-800">
+          <div className="mb-3 rounded-xl bg-amber-200 px-3 py-2">
+            <p className="text-sm text-slate-900">
               <span className="font-semibold">{t('kitchen.orderNoteLabel')}:</span>{' '}
               {order.notes}
             </p>

@@ -32,6 +32,7 @@ import {
 } from '../../components/settings/SettingsToggle';
 import FeatureGate from '../../components/subscriptions/FeatureGate';
 import type { UpdateReservationSettingsDto } from '../../types';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface ReservationSettingsState {
   isEnabled: boolean;
@@ -301,20 +302,13 @@ const ReservationSettingsPage = () => {
 
   return (
     <FeatureGate feature="reservationSystem">
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('reservations:settings.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('reservations:settings.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('reservations:settings.title')}</PageTitle>
 
       {/* Reservation Link */}
       {reservationLink && (
         <div className="max-w-3xl mb-6">
-          <div className="bg-gradient-to-r from-primary-50 to-blue-50 border border-primary-200/60 rounded-2xl p-5">
+          <div className="card-3d p-5">
             <div className="flex items-center gap-3 mb-3">
               <div className="w-9 h-9 rounded-xl bg-primary-500 flex items-center justify-center shadow-sm">
                 <Link className="w-4.5 h-4.5 text-white" />
@@ -336,10 +330,10 @@ const ReservationSettingsPage = () => {
               </div>
               <button
                 onClick={handleCopyLink}
-                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ${
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${
                   linkCopied
                     ? 'bg-emerald-500 text-white'
-                    : 'bg-primary-500 text-white hover:bg-primary-600'
+                    : 'btn-main'
                 }`}
               >
                 {linkCopied ? (

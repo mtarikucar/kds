@@ -51,7 +51,7 @@ export default function VariationGrid({
               />
             )}
             {selected && (
-              <span className="absolute left-1 top-1 inline-flex items-center gap-1 rounded bg-primary-500 px-1.5 py-0.5 text-[10px] font-medium text-white">
+              <span className="absolute left-1 top-1 inline-flex items-center gap-1 rounded bg-primary-500 px-1.5 py-0.5 text-xs font-medium text-white">
                 <Check className="h-3 w-3" />
                 {t("media.primary", "Seçili")}
               </span>
@@ -61,7 +61,7 @@ export default function VariationGrid({
                 type="button"
                 onClick={() => onSelect(url)}
                 disabled={busyUrl === url}
-                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/60 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
+                className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/60 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
               >
                 {busyUrl === url && (
                   <Loader2 className="h-3 w-3 animate-spin" />

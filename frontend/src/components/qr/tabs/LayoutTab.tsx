@@ -81,7 +81,7 @@ const LayoutTab = ({ formData, setFormData }: LayoutTabProps) => {
                   type="checkbox"
                   checked={formData[option.key as keyof typeof formData] as boolean}
                   onChange={(e) => setFormData({ ...formData, [option.key]: e.target.checked })}
-                  className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded border-slate-300 text-blue-600 focus:ring-primary-500"
                 />
                 <span className="text-sm text-slate-700">{option.label}</span>
               </label>

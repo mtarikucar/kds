@@ -10,13 +10,10 @@ import {
 } from './kioskTheme';
 
 describe('kioskTheme class helpers', () => {
-  it('light (kiosk=false) preserves the existing look', () => {
-    // The default board must be byte-for-byte the same as before kiosk mode.
+  it('light (kiosk=false) is white tickets with dark text', () => {
     expect(kioskPage(false)).toBe('');
     expect(kioskColumnShell(false, 'bg-amber-50/80')).toContain('bg-amber-50/80');
-    expect(kioskColumnShell(false, 'bg-amber-50/80')).toContain('border-slate-200/60');
     expect(kioskCardShell(false)).toContain('bg-white');
-    expect(kioskCardShell(false)).toContain('hover:shadow-md');
     expect(kioskTitleText(false)).toContain('text-slate-900');
     expect(kioskItemNameText(false)).toContain('text-slate-900');
     expect(kioskQtyText(false)).toContain('text-slate-900');

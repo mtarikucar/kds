@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useListHardwareOrders, type HardwareOrderSummary } from './storeApi';
 import { formatCurrency } from '../../lib/utils';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * v2.8.84 — tenant-facing hardware order history.
@@ -47,13 +48,13 @@ export default function HardwareOrdersListPage({ embedded = false }: { embedded?
     value === '' ? t('ordersList.allOrders') : t(`orderStatus.${value}`, value);
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <header className="flex items-center justify-between gap-4 flex-wrap">
         {embedded ? (
           <div />
         ) : (
           <div>
-            <h1 className="text-2xl font-semibold">{t('ordersList.title')}</h1>
+            <PageTitle>{t('ordersList.title')}</PageTitle>
             <p className="mt-1 text-sm text-gray-500">
               {t('ordersList.subtitle')}
             </p>
@@ -74,7 +75,7 @@ export default function HardwareOrdersListPage({ embedded = false }: { embedded?
           </select>
           <Link
             to="/admin/store?tab=hardware"
-            className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+            className="btn-main px-3 py-1.5 text-sm"
           >
             {t('ordersList.newOrder')}
           </Link>
@@ -92,7 +93,7 @@ export default function HardwareOrdersListPage({ embedded = false }: { embedded?
           <p className="text-sm text-gray-600">{t('ordersList.empty')}</p>
           <Link
             to="/admin/store?tab=hardware"
-            className="mt-3 inline-block rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="btn-main mt-3 inline-block px-4 py-2 text-sm min-h-11"
           >
             {t('ordersList.goToStore')}
           </Link>
@@ -106,7 +107,7 @@ export default function HardwareOrdersListPage({ embedded = false }: { embedded?
         // wrapper scrolls.
         <div className="overflow-x-auto rounded border bg-white">
           <table className="w-full min-w-[46rem] text-sm">
-            <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+            <thead className="bg-gray-50 text-left text-xs text-gray-500">
               <tr>
                 <th className="px-4 py-2">{t('ordersList.col.orderNo')}</th>
                 <th className="px-4 py-2">{t('ordersList.col.date')}</th>
@@ -151,7 +152,7 @@ function OrderRow({ order }: { order: HardwareOrderSummary }) {
       </td>
       <td className="px-4 py-2">
         <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
             STATUS_BADGE[order.status] ?? 'bg-gray-100 text-gray-700'
           }`}
         >

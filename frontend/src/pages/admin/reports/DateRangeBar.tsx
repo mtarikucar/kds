@@ -54,7 +54,7 @@ export default function DateRangeBar({
       <button
         type="submit"
         disabled={invalid}
-        className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11"
       >
         {t('common:buttons.apply')}
       </button>

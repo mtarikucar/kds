@@ -10,7 +10,6 @@ import {
   Trash2,
   Lock,
   AlertTriangle,
-  LayoutGrid,
   Users,
   Clock,
   Map as MapIcon,
@@ -45,6 +44,9 @@ import {
   getTableStatusConfig,
   getTableStatusLabel,
 } from '../../lib/tableStatus';
+import { Tally } from '../../components/ui/Tally';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { PageTitle, PageActions } from '../../components/layout/PageTitle';
 
 /** Occupancy stats strip — same useTables()-derived totals, rendered in
  *  BOTH plan and list modes (the plan view previously had no numbers). */
@@ -61,59 +63,15 @@ const TableStatsStrip = ({
 }) => {
   const { t } = useTranslation('common');
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 md:gap-4">
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-            <LayoutGrid className="w-5 h-5 text-slate-600" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-slate-900">{stats.total}</p>
-            <p className="text-xs text-slate-500">{t('admin.totalTables')}</p>
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-            <span className="w-3 h-3 rounded-full bg-emerald-500" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-emerald-600">{stats.available}</p>
-            <p className="text-xs text-slate-500">{t('admin.available')}</p>
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center">
-            <span className="w-3 h-3 rounded-full bg-red-500" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold text-red-600">{stats.occupied}</p>
-            <p className="text-xs text-slate-500">{t('admin.occupied')}</p>
-          </div>
-        </div>
-      </div>
-      <div className="bg-white rounded-2xl border border-slate-200/60 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-              <span className="w-3 h-3 rounded-full bg-amber-500" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-amber-600">{stats.reserved}</p>
-              <p className="text-xs text-slate-500">{t('admin.reserved')}</p>
-            </div>
-          </div>
-          {/* Occupancy % indicator */}
-          <div className="text-right">
-            <p className="text-2xl font-bold text-slate-900">{stats.occupancyPct}%</p>
-            <p className="text-xs text-slate-500">{t('admin.occupancy')}</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <Tally
+      items={[
+        { label: t('admin.totalTables'), value: stats.total },
+        { label: t('admin.available'), value: stats.available, dot: 'bg-emerald-500' },
+        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-red-500' },
+        { label: t('admin.reserved'), value: stats.reserved, dot: 'bg-amber-500' },
+        { label: t('admin.occupancy'), value: `${stats.occupancyPct}%` },
+      ]}
+    />
   );
 };
 
@@ -325,65 +283,44 @@ const TableManagementPage = () => {
           : 'space-y-6'
       }
     >
-      {/* Page Header. `flex-wrap` lets the right-side action cluster
-          drop to a second row on narrow viewports — without it the
-          fixed-width icon + title kept the row at desktop width and
-          pushed the "Add Table" button off-screen on mobile. The
-          gap modifier keeps the wrapped layout visually clean. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 md:gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-            <LayoutGrid className="w-7 h-7 text-white" />
-          </div>
-          <div>
-            <h1 className="font-heading font-bold text-slate-900 text-2xl">
-              {t('admin.tableManagement')}
-            </h1>
-            <p className="text-slate-500 mt-0.5">{t('admin.manageTablesSeating')}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {/* Salon Planı / Düzenle / Liste mode switcher. Floor-plan editor is
-              folded in here (was a separate /admin/floor-plan tab). */}
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-            <button
-              type="button"
-              onClick={() => requestView('plan')}
-              className={`flex items-center gap-1.5 px-3 h-9 rounded-md text-sm transition-colors ${view === 'plan' ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}
-              aria-pressed={view === 'plan'}
-            >
-              <MapIcon className="w-4 h-4" /> {t('admin.viewPlan', 'Salon Planı')}
-            </button>
-            <button
-              type="button"
-              onClick={() => requestView('edit')}
-              className={`flex items-center gap-1.5 px-3 h-9 rounded-md text-sm transition-colors ${view === 'edit' ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}
-              aria-pressed={view === 'edit'}
-            >
-              <Pencil className="w-4 h-4" /> {t('admin.viewEdit', 'Düzenle')}
-            </button>
-            <button
-              type="button"
-              onClick={() => requestView('list')}
-              className={`flex items-center gap-1.5 px-3 h-9 rounded-md text-sm transition-colors ${view === 'list' ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}
-              aria-pressed={view === 'list'}
-            >
-              <ListIcon className="w-4 h-4" /> {t('admin.viewList', 'Liste')}
-            </button>
-          </div>
-          {/* The editor mode has its own "add table" affordance in its toolbar —
-              hide the page-level button there to avoid two competing controls. */}
-          {view !== 'edit' && (
-            <Button onClick={() => handleOpenModal()} disabled={!canAddTable}>
-              {canAddTable ? (
-                <Plus className="h-4 w-4 mr-2" />
-              ) : (
-                <Lock className="h-4 w-4 mr-2" />
-              )}
-              {t('admin.addTable')}
-            </Button>
-          )}
-        </div>
+      <PageTitle>{t('admin.tableManagement')}</PageTitle>
+      {/* The editor mode has its own "add table" affordance in its toolbar —
+          hide the page-level button there to avoid two competing controls. */}
+      {view !== 'edit' && (
+        <PageActions>
+          <Button onClick={() => handleOpenModal()} disabled={!canAddTable}>
+            {canAddTable ? <Plus className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />}
+            {t('admin.addTable')}
+          </Button>
+        </PageActions>
+      )}
+
+      {/* The floor-plan editor is folded in here (was a separate /admin/floor-plan tab). */}
+      <div className="tab-strip shrink-0 self-start">
+        <button
+          type="button"
+          onClick={() => requestView('plan')}
+          className={`tab ${view === 'plan' ? 'tab-on' : ''}`}
+          aria-pressed={view === 'plan'}
+        >
+          <MapIcon className="w-4 h-4" /> {t('admin.viewPlan', 'Salon Planı')}
+        </button>
+        <button
+          type="button"
+          onClick={() => requestView('edit')}
+          className={`tab ${view === 'edit' ? 'tab-on' : ''}`}
+          aria-pressed={view === 'edit'}
+        >
+          <Pencil className="w-4 h-4" /> {t('admin.viewEdit', 'Düzenle')}
+        </button>
+        <button
+          type="button"
+          onClick={() => requestView('list')}
+          className={`tab ${view === 'list' ? 'tab-on' : ''}`}
+          aria-pressed={view === 'list'}
+        >
+          <ListIcon className="w-4 h-4" /> {t('admin.viewList', 'Liste')}
+        </button>
       </div>
 
       {/* Limit Info Banner — hidden in the editor workspace */}
@@ -444,7 +381,7 @@ const TableManagementPage = () => {
         /* Live 2D floor map — same plan as the editor, with real-time status.
            Tapping a table opens the quick status action sheet. The map drives
            its OWN useFloorPlan loading; don't gate it on the tables-list query. */
-        <div className="bg-white rounded-2xl border border-slate-200/60 overflow-hidden h-[72vh]">
+        <div className="bg-white shadow-card rounded-2xl overflow-hidden h-[72vh]">
           <LiveFloorMap
             onTableClick={(tbl) => setStatusTargetId(tbl.id)}
             emptyAction={
@@ -460,28 +397,21 @@ const TableManagementPage = () => {
           <Spinner />
         </div>
       ) : !tables || tables.length === 0 ? (
-        /* Empty State */
-        <div className="bg-white rounded-2xl border border-slate-200/60 py-16 text-center">
-          <div className="mx-auto w-20 h-20 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-            <LayoutGrid className="w-10 h-10 text-slate-400" />
-          </div>
-          <h3 className="text-lg font-semibold text-slate-900">{t('admin.noTables')}</h3>
-          <p className="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
-            {t('admin.noTablesDescription')}
-          </p>
-          <Button className="mt-6" onClick={() => handleOpenModal()} disabled={!canAddTable}>
-            <Plus className="h-4 w-4 mr-2" />
-            {t('admin.addFirstTable')}
-          </Button>
-          <p className="mt-3 text-sm">
-            <RouterLink to="/setup" className="text-primary-700 hover:underline">
-              {t('admin.addManyTables', 'Add all your tables at once')}
-            </RouterLink>
-          </p>
+        <div className="pb-6 text-center">
+          <EmptyState
+            className="pb-4"
+            title={t('admin.noTables')}
+            description={t('admin.noTablesDescription')}
+            actionLabel={canAddTable ? t('admin.addFirstTable') : undefined}
+            onAction={() => handleOpenModal()}
+          />
+          <RouterLink to="/setup" className="font-semibold text-slate-900 underline underline-offset-4">
+            {t('admin.addManyTables', 'Add all your tables at once')}
+          </RouterLink>
         </div>
       ) : (
         /* Table Cards Grid */
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
           {tables?.map((table) => {
             const statusConfig = getTableStatusConfig(table.status);
             const StatusIcon = statusConfig.icon;
@@ -490,35 +420,19 @@ const TableManagementPage = () => {
             return (
               <div
                 key={table.id}
-                className="group relative bg-white rounded-2xl border border-slate-200/60 p-5 hover:shadow-lg hover:border-primary-200 transition-all duration-300"
+                className="card-3d p-4"
               >
-                {/* Status indicator bar at top */}
-                <div
-                  className={`absolute top-0 left-4 right-4 h-1 rounded-b-full ${statusConfig.barGradient}`}
-                />
-
-                {/* Table visual representation */}
-                <div
-                  className={`mx-auto w-20 h-20 rounded-xl flex items-center justify-center mb-4 ${statusConfig.gradient} shadow-lg`}
-                >
-                  <span className="text-3xl font-bold text-white">{table.number}</span>
-                </div>
-
-                {/* Status badge */}
-                <div className="text-center mb-3">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${statusConfig.lightBg}`}
-                  >
-                    <StatusIcon className="w-3.5 h-3.5" />
-                    {statusLabel}
-                  </span>
-                </div>
-
-                {/* Capacity */}
-                <div className="flex items-center justify-center gap-1.5 text-slate-600 mb-4">
-                  <Users className="w-4 h-4" />
-                  <span className="text-sm">
-                    {table.capacity} {t('admin.people')}
+                <div className={`mb-4 flex items-center justify-between gap-2 rounded-xl px-4 py-3 ${statusConfig.chip}`}>
+                  <span className="font-heading text-4xl font-extrabold leading-none tabular-nums">{table.number}</span>
+                  <span className="flex flex-col items-end gap-1 text-sm font-medium">
+                    <span className="flex items-center gap-1.5">
+                      <StatusIcon className="w-4 h-4" />
+                      {statusLabel}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Users className="w-4 h-4" />
+                      {table.capacity} {t('admin.people')}
+                    </span>
                   </span>
                 </div>
 
@@ -527,7 +441,7 @@ const TableManagementPage = () => {
                     so staff can flip status instantly without opening the
                     edit modal. Active segment uses the shared palette. */}
                 <div
-                  className="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1"
+                  className="mb-4 grid grid-cols-3 gap-1 rounded-full bg-slate-100 p-1"
                   role="group"
                   aria-label={t('admin.status')}
                 >
@@ -544,9 +458,9 @@ const TableManagementPage = () => {
                           if (isActive) return;
                           updateTableStatus({ id: table.id, status });
                         }}
-                        className={`rounded-md py-1.5 text-[11px] font-semibold transition-all ${
+                        className={`truncate rounded-full px-1 py-2 text-xs font-semibold transition-all ${
                           isActive
-                            ? `text-white ${cfg.gradient} shadow-sm`
+                            ? cfg.solid
                             : 'text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50'
                         }`}
                       >
@@ -569,17 +483,13 @@ const TableManagementPage = () => {
                       <span className="text-amber-700">·</span>
                       <span className="truncate">{table.upcomingReservation.customerName}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-amber-700">
+                    <div className="mt-0.5 text-xs text-amber-700">
                       {table.upcomingReservation.guestCount} {t('admin.people')} · {table.upcomingReservation.status}
                     </div>
                   </div>
                 )}
 
-                {/* Actions — always visible on touch/small viewports
-                    (the old opacity-0 group-hover hid them entirely on
-                    touch, where there is no hover). Hover-reveal is kept
-                    only for pointer devices from lg up. */}
-                <div className="flex gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-200">
+                <div className="flex gap-2">
                   <Button
                     variant="outline"
                     size="sm"

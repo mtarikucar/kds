@@ -37,7 +37,7 @@ export default function BecomeScreenPage() {
         <LanguageSwitcher />
       </div>
       <form
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        className="w-full max-w-md rounded-2xl bg-white shadow-card p-6 sm:p-8"
         onSubmit={(e) => {
           e.preventDefault();
           if (code.length !== 6 || become.isPending) return;

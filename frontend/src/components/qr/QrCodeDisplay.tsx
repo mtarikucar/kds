@@ -212,8 +212,8 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
 
   if (compact) {
     return (
-      <div className="group bg-white border border-slate-200/70 rounded-2xl shadow-sm hover:shadow-md hover:border-primary-200 transition-all p-4 flex flex-col items-center">
-        <div className="relative bg-white p-4 rounded-xl border border-slate-100 ring-1 ring-slate-100 mb-3">
+      <div className="group bg-white shadow-card rounded-2xl hover:shadow-md hover:border-primary-200 transition-all p-4 flex flex-col items-center">
+        <div className="relative bg-white shadow-card p-4 rounded-2xl ring-1 ring-slate-100 mb-3">
           <QRCode
             id={elementId}
             value={qrCode.url}
@@ -243,7 +243,7 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
   // does with it — download (print quality), print, preview.
   return (
     <div className="flex flex-col items-center">
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 ring-1 ring-slate-100 shadow-sm">
+      <div className="bg-white shadow-card p-6 rounded-2xl ring-1 ring-slate-100">
         <QRCode
           id={elementId}
           value={qrCode.url}

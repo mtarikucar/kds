@@ -1,6 +1,6 @@
 {
   "menu": {
-    "title": "Menyu boshqaruvi",
+    "title": "Menyu",
     "menuTab": "Menyu",
     "categories": "Kategoriyalar",
     "items": "Mahsulotlar",
@@ -196,7 +196,9 @@
       "noneCreated": "Hech qanday mahsulot qo'shilmadi.",
       "failedTitle": "Qo'shib bo'lmagan mahsulotlar"
     },
-    "welcomeImportFree": "Birinchi menyu importi bepul: menyuni yuklang va saqlashdan oldin ro'yxatni tekshiring."
+    "welcomeImportFree": "Birinchi menyu importi bepul: menyuni yuklang va saqlashdan oldin ro'yxatni tekshiring.",
+    "drawnPictures": "{{count}} ta mahsulotda surat yo‘q. Chizmalarni faqat siz ko‘rasiz, mijoz menyusida chiqmaydi.",
+    "moreTools": "Boshqa"
   },
   "media": {
     "title": "AI-studiya",

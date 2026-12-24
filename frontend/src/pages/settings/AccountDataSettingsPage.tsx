@@ -7,6 +7,7 @@ import Input from '../../components/ui/Input';
 import { SettingsSection } from '../../components/settings/SettingsSection';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { downloadBusinessData, useRequestClosure } from '../../features/privacy/privacyApi';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /** Ayarlar > Hesap ve veriler: KVKK export and account-closure request. */
 const AccountDataSettingsPage = () => {
@@ -44,11 +45,8 @@ const AccountDataSettingsPage = () => {
   };
 
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">{t('accountData.title')}</h1>
-        <p className="text-sm text-slate-500 mt-1">{t('accountData.description')}</p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('accountData.title')}</PageTitle>
       <div className="max-w-3xl space-y-6">
         <SettingsSection
           title={t('accountData.exportTitle')}

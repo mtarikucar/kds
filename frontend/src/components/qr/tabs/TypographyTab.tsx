@@ -69,7 +69,7 @@ const TypographyTab = ({ formData, setFormData, isUploadingLogo, onLogoUpload }:
                 />
                 <label
                   htmlFor="logo-upload"
-                  className="inline-block px-4 py-2 bg-blue-600 text-white rounded-lg cursor-pointer hover:bg-blue-700"
+                  className="btn-main inline-block px-4 py-2 cursor-pointer min-h-11"
                 >
                   {t('common:qrDesigner.chooseFile')}
                 </label>

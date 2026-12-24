@@ -16,8 +16,6 @@ import { useUiStore } from './uiStore';
 // Snapshot of the store's documented initial values. Used to fully reset the
 // persisted store between tests (jsdom localStorage is shared).
 const INITIAL = {
-  isSidebarCollapsed: false,
-  collapsedSections: {},
   onboarding: { hasSeenWelcome: false, tourProgress: {}, skipAllTours: false },
   posTourPreview: false,
   defaultReceiptPrinterId: null,
@@ -36,10 +34,8 @@ describe('uiStore', () => {
   });
 
   describe('defaults', () => {
-    it('starts with sidebar expanded, empty maps, fresh onboarding and no printers', () => {
+    it('starts with fresh onboarding and no printers', () => {
       const s = useUiStore.getState();
-      expect(s.isSidebarCollapsed).toBe(false);
-      expect(s.collapsedSections).toEqual({});
       expect(s.onboarding).toEqual({
         hasSeenWelcome: false,
         tourProgress: {},
@@ -48,58 +44,6 @@ describe('uiStore', () => {
       expect(s.posTourPreview).toBe(false);
       expect(s.defaultReceiptPrinterId).toBeNull();
       expect(s.defaultKitchenPrinterId).toBeNull();
-    });
-  });
-
-  describe('sidebar', () => {
-    it('toggleSidebar flips the collapsed flag each call', () => {
-      const { toggleSidebar } = useUiStore.getState();
-      expect(useUiStore.getState().isSidebarCollapsed).toBe(false);
-      toggleSidebar();
-      expect(useUiStore.getState().isSidebarCollapsed).toBe(true);
-      toggleSidebar();
-      expect(useUiStore.getState().isSidebarCollapsed).toBe(false);
-    });
-
-    it('setSidebarCollapsed sets the flag explicitly', () => {
-      useUiStore.getState().setSidebarCollapsed(true);
-      expect(useUiStore.getState().isSidebarCollapsed).toBe(true);
-      useUiStore.getState().setSidebarCollapsed(false);
-      expect(useUiStore.getState().isSidebarCollapsed).toBe(false);
-    });
-  });
-
-  describe('section collapse — default expanded semantics', () => {
-    it('toggleSection on an untracked section treats it as expanded and collapses it', () => {
-      // Default for an absent key is "expanded" (falsy), so the first toggle
-      // must land on collapsed=true, not back to false.
-      useUiStore.getState().toggleSection('orders');
-      expect(useUiStore.getState().collapsedSections.orders).toBe(true);
-    });
-
-    it('toggleSection flips an already-tracked section back to expanded', () => {
-      const { toggleSection } = useUiStore.getState();
-      toggleSection('orders'); // -> true
-      toggleSection('orders'); // -> false
-      expect(useUiStore.getState().collapsedSections.orders).toBe(false);
-    });
-
-    it('toggleSection touches only the targeted section, preserving siblings', () => {
-      const { setSectionCollapsed, toggleSection } = useUiStore.getState();
-      setSectionCollapsed('menu', true);
-      toggleSection('orders');
-      const map = useUiStore.getState().collapsedSections;
-      expect(map).toEqual({ menu: true, orders: true });
-    });
-
-    it('setSectionCollapsed sets a specific section without clobbering others', () => {
-      const { setSectionCollapsed } = useUiStore.getState();
-      setSectionCollapsed('menu', true);
-      setSectionCollapsed('orders', false);
-      expect(useUiStore.getState().collapsedSections).toEqual({
-        menu: true,
-        orders: false,
-      });
     });
   });
 
@@ -212,17 +156,13 @@ describe('uiStore', () => {
   });
 
   describe('persistence — partialize contract', () => {
-    it('persists sidebar, sections, onboarding and printer ids to localStorage', () => {
+    it('persists onboarding and printer ids to localStorage', () => {
       const s = useUiStore.getState();
-      s.setSidebarCollapsed(true);
-      s.setSectionCollapsed('orders', true);
       s.setHasSeenWelcome(true);
       s.setDefaultReceiptPrinterId('printer-r');
       s.setDefaultKitchenPrinterId('printer-k');
 
       const persisted = readPersisted();
-      expect(persisted.isSidebarCollapsed).toBe(true);
-      expect(persisted.collapsedSections).toEqual({ orders: true });
       expect(persisted.onboarding).toMatchObject({ hasSeenWelcome: true });
       expect(persisted.defaultReceiptPrinterId).toBe('printer-r');
       expect(persisted.defaultKitchenPrinterId).toBe('printer-k');
@@ -231,22 +171,20 @@ describe('uiStore', () => {
     it('excludes the transient posTourPreview flag from the persisted blob', () => {
       useUiStore.getState().setPosTourPreview(true);
       // Persist a sibling field so the blob is written regardless.
-      useUiStore.getState().setSidebarCollapsed(true);
+      useUiStore.getState().setHasSeenWelcome(true);
       const persisted = readPersisted();
       expect('posTourPreview' in persisted).toBe(false);
     });
 
     it('persists exactly the whitelisted keys and nothing else (no actions leak)', () => {
-      useUiStore.getState().setSidebarCollapsed(true);
+      useUiStore.getState().setHasSeenWelcome(true);
       const persisted = readPersisted();
       expect(Object.keys(persisted).sort()).toEqual([
         'browserPaperWidth',
         'browserPrintKitchen',
         'browserPrintReceipts',
-        'collapsedSections',
         'defaultKitchenPrinterId',
         'defaultReceiptPrinterId',
-        'isSidebarCollapsed',
         'onboarding',
       ]);
     });
@@ -260,8 +198,6 @@ describe('uiStore', () => {
         JSON.stringify({
           version: 0,
           state: {
-            isSidebarCollapsed: true,
-            collapsedSections: { menu: true },
             onboarding: {
               hasSeenWelcome: true,
               tourProgress: { pos: { completed: true, lastStep: 7, completedAt: '2026-01-01T00:00:00.000Z' } },
@@ -276,8 +212,6 @@ describe('uiStore', () => {
       await useUiStore.persist.rehydrate();
 
       const s = useUiStore.getState();
-      expect(s.isSidebarCollapsed).toBe(true);
-      expect(s.collapsedSections).toEqual({ menu: true });
       expect(s.onboarding.hasSeenWelcome).toBe(true);
       expect(s.onboarding.tourProgress.pos.lastStep).toBe(7);
       expect(s.onboarding.tourProgress.pos.completed).toBe(true);

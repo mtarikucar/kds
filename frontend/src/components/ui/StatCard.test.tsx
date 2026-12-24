@@ -10,7 +10,6 @@ describe('StatCard', () => {
         title="Bugünkü Ciro"
         value="₺12.450"
         icon={Banknote}
-        color="bg-green-500"
         trend={{ value: 8, isPositive: true }}
         trendLabel="düne göre"
       />,
@@ -26,7 +25,6 @@ describe('StatCard', () => {
         title="t"
         value={5}
         icon={Banknote}
-        color="bg-blue-500"
         trend={{ value: 3, isPositive: false }}
         trendLabel="vs"
       />,
@@ -35,7 +33,7 @@ describe('StatCard', () => {
   });
 
   it('shows a skeleton instead of the value while loading', () => {
-    render(<StatCard title="t" value="" icon={Banknote} color="bg-blue-500" isLoading />);
+    render(<StatCard title="t" value="" icon={Banknote} isLoading />);
     expect(screen.getByTestId('skeleton')).toBeInTheDocument();
   });
 });

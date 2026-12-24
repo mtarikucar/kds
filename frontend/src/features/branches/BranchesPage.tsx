@@ -1,3 +1,4 @@
+import { Tally } from '../../components/ui/Tally';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
@@ -8,10 +9,7 @@ import { branchTitle } from './branchInfo';
 import {
   Building2,
   Plus,
-  Infinity as InfinityIcon,
-  Network,
   ArrowUpRight,
-  CheckCircle2,
   Store,
   Crown,
   Cpu,
@@ -23,6 +21,7 @@ import { Button } from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Input from '../../components/ui/Input';
 import EmptyState from '../../components/ui/EmptyState';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'default'> = {
   active: 'success',
@@ -60,23 +59,14 @@ export default function BranchesPage() {
         ? branches.find((b) => b.id === activeBranchId)
         : undefined;
   if (target) return <Navigate to={`/admin/branches/${target.id}?${params}`} replace />;
-  const pct =
-    isUnlimited || !usage || max <= 0
-      ? 0
-      : Math.min(100, Math.round((current / max) * 100));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+    <div className="max-w-6xl space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <Network className="h-6 w-6" />
-          </div>
           <div>
-            <h1 className="text-2xl font-semibold text-slate-900">
-              {t('hummytummy.branches.title')}
-            </h1>
+            <PageTitle>{t('hummytummy.branches.title')}</PageTitle>
             <p className="text-sm text-slate-500">
               {t('branch:list.subtitle')}
             </p>
@@ -97,44 +87,16 @@ export default function BranchesPage() {
       </div>
 
       {/* Overview stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          icon={Building2}
-          tone="slate"
-          label={t('hummytummy.branches.statTotal', { defaultValue: 'Toplam şube' })}
-          value={branches.length}
-        />
-        <StatCard
-          icon={CheckCircle2}
-          tone="emerald"
-          label={t('hummytummy.branches.statActive', { defaultValue: 'Aktif şube' })}
-          value={activeCount}
-        />
-        <Card variant="bordered" className="p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-              {isUnlimited ? <InfinityIcon className="h-5 w-5" /> : <Network className="h-5 w-5" />}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500">
-                {t('hummytummy.branches.statCapacity', { defaultValue: 'Kapasite' })}
-              </p>
-              <p className="text-xl font-semibold text-slate-900">
-                {current}
-                <span className="text-sm font-normal text-slate-400">{' / '}{isUnlimited ? '∞' : max}</span>
-              </p>
-            </div>
-          </div>
-          {usage && !isUnlimited ? (
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-              <div
-                className={'h-full rounded-full transition-all ' + (atLimit ? 'bg-amber-500' : 'bg-primary-500')}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          ) : null}
-        </Card>
-      </div>
+      <Tally
+        items={[
+          { label: t('hummytummy.branches.statTotal', { defaultValue: 'Toplam şube' }), value: branches.length },
+          { label: t('hummytummy.branches.statActive', { defaultValue: 'Aktif şube' }), value: activeCount },
+          {
+            label: t('hummytummy.branches.statCapacity', { defaultValue: 'Kapasite' }),
+            value: `${current} / ${isUnlimited ? '∞' : max}`,
+          },
+        ]}
+      />
 
       {/* Branch cards → drill into device + network management */}
       {isLoading ? (
@@ -148,7 +110,6 @@ export default function BranchesPage() {
         </div>
       ) : branches.length === 0 ? (
         <EmptyState
-          icon={Building2}
           title={t('hummytummy.branches.emptyTitle', { defaultValue: 'Henüz şube eklenmemiş' })}
           description={t('hummytummy.branches.emptyDesc', {
             defaultValue:
@@ -282,32 +243,5 @@ export default function BranchesPage() {
         </Card>
       )}
     </div>
-  );
-}
-
-function StatCard({
-  icon: Icon,
-  tone,
-  label,
-  value,
-}: {
-  icon: typeof Building2;
-  tone: 'slate' | 'emerald';
-  label: string;
-  value: number;
-}) {
-  const toneCls = tone === 'emerald' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600';
-  return (
-    <Card variant="bordered" className="p-4">
-      <div className="flex items-center gap-3">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${toneCls}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="text-xl font-semibold text-slate-900">{value}</p>
-        </div>
-      </div>
-    </Card>
   );
 }

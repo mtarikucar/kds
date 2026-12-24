@@ -116,7 +116,7 @@ const InventorySection = () => {
               {data.lowStockItems.map((item) => (
                 <div
                   key={item.productId}
-                  className="p-3 bg-white rounded-lg border border-amber-200"
+                  className="p-3 bg-white shadow-card rounded-2xl ring-1 ring-amber-200"
                 >
                   <p className="font-medium">{item.productName}</p>
                   {item.categoryName && (
@@ -146,7 +146,7 @@ const InventorySection = () => {
               {data.outOfStockItems.map((item) => (
                 <div
                   key={item.productId}
-                  className="p-3 bg-white rounded-lg border border-red-200"
+                  className="p-3 bg-white shadow-card rounded-2xl ring-1 ring-red-200"
                 >
                   <p className="font-medium">{item.productName}</p>
                   {item.categoryName && (

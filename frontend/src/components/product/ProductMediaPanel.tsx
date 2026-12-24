@@ -458,7 +458,7 @@ function Stage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-3">
+    <div className="rounded-2xl bg-white shadow-card p-3">
       <div className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-800">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
           {n}

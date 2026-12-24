@@ -37,7 +37,7 @@ const DraggableProductItem: React.FC<DraggableProductItemProps> = ({
           ref={provided.innerRef}
           {...provided.draggableProps}
           className={cn(
-            "flex items-center gap-3 p-3 bg-white rounded-lg border transition-all",
+            "flex items-center gap-3 p-3 bg-white shadow-card rounded-2xl transition-all",
             snapshot.isDragging
               ? "shadow-lg ring-2 ring-blue-500 border-blue-500"
               : "border-slate-200 hover:border-slate-300",
@@ -103,7 +103,7 @@ const DraggableProductItem: React.FC<DraggableProductItemProps> = ({
                 <span
                   key={a.label}
                   className={cn(
-                    "inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+                    "inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium",
                     a.on
                       ? "bg-green-100 text-green-700"
                       : "border border-dashed border-slate-300 text-slate-400",
@@ -120,7 +120,7 @@ const DraggableProductItem: React.FC<DraggableProductItemProps> = ({
               a badge so admins see the discount context, not a bare number. */}
           <div className="flex-shrink-0 text-right">
             {product.campaignActive && (
-              <Badge variant="warning" className="mb-0.5 text-[10px]">
+              <Badge variant="warning" className="mb-0.5 text-xs">
                 {product.campaignLabel || t("menu.campaign", "Kampanya")}
               </Badge>
             )}

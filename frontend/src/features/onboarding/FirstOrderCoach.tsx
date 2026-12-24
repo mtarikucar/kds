@@ -85,7 +85,7 @@ export default function FirstOrderCoach() {
             <li>{t('firstOrderCoach.step3', 'Press the button that sends the order to the kitchen.')}</li>
           </ol>
           {!onPos && (
-            <Link to="/pos" className="mt-3 inline-block rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
+            <Link to="/pos" className="btn-main mt-3 inline-block px-3 py-1.5 text-sm">
               {t('firstOrderCoach.openPos', 'Open POS')}
             </Link>
           )}
@@ -99,7 +99,7 @@ export default function FirstOrderCoach() {
           <p className="mt-1 text-sm text-slate-700">
             {t('firstOrderCoach.kitchenBody', 'The kitchen marks it ready here; the waiter sees it instantly. Put this screen on a tablet in your kitchen.')}
           </p>
-          <button type="button" onClick={close} className="mt-3 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
+          <button type="button" onClick={close} className="btn-main mt-3 px-3 py-1.5 text-sm">
             {t('firstOrderCoach.finish', 'Got it')}
           </button>
         </>
@@ -113,7 +113,7 @@ export default function FirstOrderCoach() {
             {t('firstOrderCoach.doneBody', 'It has already reached the kitchen screen. Take a look.')}
           </p>
           <div className="mt-3 flex gap-2">
-            <Link to="/kitchen" className="rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-700">
+            <Link to="/kitchen" className="btn-main px-3 py-1.5 text-sm">
               {t('firstOrderCoach.openKitchen', 'Open kitchen screen')}
             </Link>
             <button type="button" onClick={close} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100">

@@ -116,7 +116,7 @@ export function WelcomeModal({
             ref={startTourButtonRef}
             type="button"
             onClick={onStartTour}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors shadow-lg shadow-blue-600/20"
+            className="btn-main flex-1 gap-2 px-6 py-3 min-h-11"
           >
             <Play className="w-5 h-5" />
             {t('welcome.startTour')}

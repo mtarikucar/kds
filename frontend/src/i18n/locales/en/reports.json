@@ -60,7 +60,9 @@
       "mainBrand": "Main brand",
       "empty": "No paid sales in this period.",
       "note": "An order with items from two brands is counted under both; revenue is split by item."
-    }
+    },
+    "today": "Today",
+    "lastDays": "Last {{count}} days"
   },
   "zReports": {
     "title": "Z-Reports",

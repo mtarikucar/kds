@@ -62,7 +62,7 @@ export default function GrowthMove({ item }: { item: GrowthItem }) {
   return (
     <Link
       to={item.to}
-      className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-primary-300 sm:p-5"
+      className="group flex flex-col rounded-2xl bg-white shadow-card p-4 transition-colors hover:border-primary-300 sm:p-5"
     >
       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
         <Icon className="h-6 w-6" aria-hidden />

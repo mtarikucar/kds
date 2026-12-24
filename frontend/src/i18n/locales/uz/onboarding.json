@@ -47,8 +47,8 @@
         "content": "Bu sizning boshqaruv markazingiz. Bu yerdan barcha xususiyatlarga tezda kirishingiz va restoraningiz ishlashini ko'rishingiz mumkin."
       },
       "quickActions": {
-        "title": "Tezkor harakatlar",
-        "content": "Ushbu kartalardan POS ochish, buyurtmalarni tekshirish yoki menyuni boshqarish kabi eng keng tarqalgan vazifalar uchun foydalaning."
+        "title": "Buyurtma olish",
+        "content": "Bu tugma sizni to'g'ridan-to'g'ri stollarga olib boradi. Stolga bosing va buyurtmani kiriting."
       }
     },
     "pos": {

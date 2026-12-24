@@ -321,15 +321,15 @@ describe('calculateAverageWaitTime', () => {
 
 describe('formatWaitTime', () => {
   it('pads seconds when minutes are present', () => {
-    expect(formatWaitTime(5 * 60_000 + 3_000)).toBe('5m 03s');
+    expect(formatWaitTime(5 * 60_000 + 3_000)).toBe('5:03');
   });
 
-  it('omits minutes when under one minute', () => {
-    expect(formatWaitTime(42_000)).toBe('42s');
+  it('keeps the minutes when under one minute', () => {
+    expect(formatWaitTime(42_000)).toBe('0:42');
   });
 
   it('floors sub-second remainders', () => {
-    expect(formatWaitTime(59_999)).toBe('59s');
+    expect(formatWaitTime(59_999)).toBe('0:59');
   });
 });
 

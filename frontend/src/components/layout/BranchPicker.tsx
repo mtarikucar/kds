@@ -12,8 +12,8 @@ import { useListBranches } from '../../features/branches/branchesApi';
  * branch-scoped hook.
  *
  * 2026-07-22: the in-place dropdown is gone — switching now happens on
- * the full-screen /branch-select page. This renders the active branch
- * plus a "Switch branch" button navigating there (carrying the current
+ * the full-screen /branch-select page. This button names the active branch
+ * and goes there (carrying the current
  * path so the screen returns the user where they were).
  *
  * Render contract (unchanged):
@@ -53,7 +53,7 @@ export default function BranchPicker() {
   if (isPinned) {
     return (
       <div
-        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm text-slate-600"
+        className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-700"
         title={t('branchPicker.lockedToPrimary', {
           defaultValue:
             'Şubeniz sabit. Değiştirmek için yöneticinize başvurun.',
@@ -68,33 +68,22 @@ export default function BranchPicker() {
   const changeLabel = t('branchPicker.changeBranch', { defaultValue: 'Şube değiştir' });
 
   return (
-    <div className="flex min-w-0 items-center gap-1.5">
-      <div
-        className="hidden min-w-0 sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700"
-        title={t('branchPicker.activeTooltip', {
-          defaultValue:
-            'Aktif şube. Tüm sorgular ve gerçek zamanlı akışlar bu şubeye göre filtrelenir.',
-        })}
-      >
-        <Building2 className="h-4 w-4 shrink-0 text-slate-500" />
-        <span className="max-w-[10rem] truncate">{label}</span>
-      </div>
-      <button
-        type="button"
-        onClick={() =>
-          navigate('/branch-select', {
-            // Carry the full URL (query/hash hold tab + filter state) so the
-            // switcher returns the user to the exact view they left.
-            state: { from: location.pathname + location.search + location.hash },
-          })
-        }
-        aria-label={active ? `${changeLabel} (${label})` : changeLabel}
-        title={active ? `${changeLabel} — ${label}` : changeLabel}
-        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-primary-100 transition-colors"
-      >
-        <ArrowLeftRight className="h-4 w-4" />
-        <span className="hidden xl:inline">{changeLabel}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() =>
+        navigate('/branch-select', {
+          // Carry the full URL (query/hash hold tab + filter state) so the
+          // switcher returns the user to the exact view they left.
+          state: { from: location.pathname + location.search + location.hash },
+        })
+      }
+      aria-label={active ? `${changeLabel} (${label})` : changeLabel}
+      title={changeLabel}
+      className="flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+    >
+      <Building2 className="hidden h-5 w-5 shrink-0 text-slate-600 sm:block" aria-hidden />
+      <span className="max-w-[5.5rem] truncate sm:max-w-[10rem]">{label}</span>
+      <ArrowLeftRight className="hidden h-4 w-4 shrink-0 text-slate-500 sm:block" aria-hidden />
+    </button>
   );
 }

@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   GripVertical,
-  ImageOff,
   Pencil,
   Plus,
   Search,
@@ -17,6 +16,8 @@ import {
 import type { Category, Product } from '../../../types';
 import { getImageUrl } from './imageUrl';
 import { reorder } from './reorder';
+import ProductPicture from '../../../components/ui/ProductPicture';
+import { useFormatCurrency } from '../../../hooks/useFormatCurrency';
 import { cn } from '../../../lib/utils';
 
 const UNCATEGORIZED = '__uncategorized__';
@@ -125,14 +126,14 @@ export default function MenuTree({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-b border-slate-200 p-3">
+      <div className="p-3 pb-1">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('menu.searchProducts', { defaultValue: 'Ürün ara…' })}
-            className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="h-11 w-full rounded-full bg-slate-100 pl-9 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
       </div>
@@ -158,7 +159,7 @@ export default function MenuTree({
                         <div
                           ref={dragCategory.innerRef}
                           {...dragCategory.draggableProps}
-                          className="border-b border-slate-100 last:border-0"
+                          className="px-1.5 pb-1"
                         >
                           <div className="group flex items-center gap-1 px-2 py-2">
                             <span
@@ -180,12 +181,12 @@ export default function MenuTree({
                               ) : (
                                 <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
                               )}
-                              <span className="truncate text-sm font-semibold text-slate-800">
+                              <span className="truncate font-heading text-base font-extrabold text-slate-900">
                                 {category.name}
                               </span>
                               {category.virtualBrand && (
                                 <span
-                                  className="shrink-0 rounded-full px-1.5 text-[10px] font-semibold text-white"
+                                  className="shrink-0 rounded-full px-1.5 text-xs font-semibold text-white"
                                   style={{
                                     backgroundColor:
                                       category.virtualBrand.color ?? "#64748b",
@@ -286,7 +287,7 @@ export default function MenuTree({
         {/* Products whose category was deleted still sell; hiding them here
             would make them unfindable in the only screen that edits them. */}
         {uncategorized.length > 0 && (
-          <div className="border-t border-slate-100">
+          <div className="px-1.5">
             <div className="px-3 py-2 text-sm font-semibold text-slate-500">
               {t('menu.uncategorized', { defaultValue: 'Kategorisiz' })}
               <span className="ml-1 text-xs font-normal text-slate-400">
@@ -305,12 +306,12 @@ export default function MenuTree({
         )}
       </div>
 
-      <div className="border-t border-slate-200 p-2">
+      <div className="p-2">
         <button
           type="button"
           onClick={onAddCategory}
           disabled={!canAddCategory}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 py-2 text-sm font-medium text-slate-600 hover:border-primary-400 hover:text-primary-600 disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-100 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
           {t('menu.addCategory')}
@@ -330,51 +331,40 @@ function ProductRow({
   onSelect: () => void;
 }) {
   const { t } = useTranslation(['menu']);
+  const formatCurrency = useFormatCurrency();
   const thumb = product.images?.[0]?.url ?? product.image ?? null;
   return (
     <button
       type="button"
       onClick={onSelect}
       className={cn(
-        'flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors',
+        'flex w-full items-center gap-2.5 rounded-xl px-2 py-1 text-left transition-colors',
         selected
-          ? 'bg-primary-50 ring-1 ring-inset ring-primary-200'
+          ? 'bg-primary-100'
           : 'hover:bg-slate-50',
       )}
     >
-      <div className="h-8 w-8 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-50">
-        {thumb ? (
-          <img
-            src={getImageUrl(thumb)}
-            alt=""
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center text-slate-300"
-            // A missing photo is the most common reason a menu looks bad, so
-            // it is called out in the list rather than discovered per product.
-            title={t('menu.noPhoto')}
-          >
-            <ImageOff className="h-3.5 w-3.5" />
-          </div>
-        )}
-      </div>
+      <ProductPicture
+        name={product.name}
+        photo={thumb && getImageUrl(thumb)}
+        title={thumb ? undefined : t('menu.noPhoto')}
+        className="h-10 w-10"
+      />
       <span
         className={cn(
           'min-w-0 flex-1 truncate text-sm',
-          selected ? 'font-medium text-primary-900' : 'text-slate-700',
+          selected ? 'font-semibold text-slate-900' : 'text-slate-800',
         )}
       >
         {product.name}
       </span>
       {!product.isAvailable && (
-        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
           {t('menu.closed')}
         </span>
       )}
       <span className="shrink-0 text-xs tabular-nums text-slate-500">
-        ₺{Number(product.price).toLocaleString('tr-TR')}
+        {formatCurrency(Number(product.price))}
       </span>
     </button>
   );

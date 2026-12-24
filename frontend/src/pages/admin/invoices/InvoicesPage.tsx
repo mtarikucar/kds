@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Receipt, Search, RefreshCw, XCircle, Undo2, FilePlus2, Settings2 } from 'lucide-react';
+import { Search, RefreshCw, XCircle, Undo2, FilePlus2, Settings2 } from 'lucide-react';
 import {
   useGetSalesInvoices,
   useSyncInvoice,
@@ -15,6 +15,7 @@ import { useFormatCurrencyExtended } from '../../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import CreateInvoiceFromOrderModal from './CreateInvoiceFromOrderModal';
 import InvoiceDetailDrawer from './InvoiceDetailDrawer';
+import { PageTitle } from '../../../components/layout/PageTitle';
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -217,7 +218,7 @@ export const InvoicesPanel = () => {
         </div>
         <button
           onClick={() => setIsCreateOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg whitespace-nowrap"
+          className="btn-main gap-2 px-4 py-2 text-sm whitespace-nowrap min-h-11"
         >
           <FilePlus2 className="w-4 h-4" />
           {t('accounting.createInvoice')}
@@ -225,7 +226,7 @@ export const InvoicesPanel = () => {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="bg-white shadow-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -425,16 +426,8 @@ export const InvoicesPanel = () => {
 const InvoicesPage = () => {
   const { t } = useTranslation('settings');
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-1">
-          <Receipt className="w-6 h-6 text-slate-700" />
-          <h1 className="text-xl font-heading font-bold text-slate-900">
-            {t('accounting.invoicesTitle')}
-          </h1>
-        </div>
-        <p className="text-sm text-slate-500">{t('accounting.invoicesDesc')}</p>
-      </div>
+    <div className="space-y-4">
+      <PageTitle>{t('accounting.invoicesTitle')}</PageTitle>
       <InvoicesPanel />
     </div>
   );

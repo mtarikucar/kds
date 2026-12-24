@@ -76,7 +76,7 @@ export default function BranchOverview({ branch, onMap, onEdit, onPlace, onScree
 
       <Setup branchId={branch.id} steps={steps} />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-2xl bg-white shadow-card p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-slate-900">{t('branch:info.title')}</h2>
           {isAdmin && (
@@ -151,7 +151,7 @@ function Tile({
       <span className={`mt-0.5 block truncate text-xs ${onClick ? 'text-primary-700' : 'text-slate-500'}`}>{children}</span>
     </>
   );
-  const box = 'min-w-0 rounded-2xl border border-slate-200 bg-white p-4 text-start';
+  const box = 'min-w-0 rounded-2xl bg-white shadow-card p-4 text-start';
   return onClick ? (
     <button type="button" onClick={onClick} className={`${box} transition-colors hover:border-primary-300`}>
       {body}
@@ -176,7 +176,7 @@ function Setup({ branchId, steps }: { branchId: string; steps: { key: string; do
   const done = steps.filter((x) => x.done).length;
   if (hidden || done === steps.length) return null;
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="rounded-2xl bg-white shadow-card p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-semibold text-slate-900">
           {t('setup.title')}{' '}

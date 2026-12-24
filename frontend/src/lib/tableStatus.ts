@@ -25,12 +25,10 @@ export interface TableStatusConfigEntry {
   icon: LucideIcon;
   /** Tailwind colour family root, e.g. 'emerald' — for ad-hoc usage. */
   accent: 'emerald' | 'red' | 'amber';
-  /** Solid gradient fill (admin card table tile). */
-  gradient: string;
+  /** Solid fill for the chosen state on a switch. */
+  solid: string;
   /** Soft tinted background (admin status badge). */
   lightBg: string;
-  /** Top status bar gradient (admin card). */
-  barGradient: string;
   /** Soft chip: bg + text + border, for the customer picker tiles. */
   chip: string;
   /** Preferred i18n key for the label, with its namespace: screens ask with a `t` of their own. */
@@ -46,9 +44,8 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     variant: 'success',
     icon: CheckCircle,
     accent: 'emerald',
-    gradient: 'bg-gradient-to-br from-emerald-500 to-emerald-600',
+    solid: 'bg-emerald-600 text-white',
     lightBg: 'bg-emerald-50 text-emerald-700',
-    barGradient: 'bg-gradient-to-r from-emerald-400 to-emerald-500',
     chip: 'bg-emerald-50 text-emerald-700 border-emerald-300',
     labelKey: 'common:admin.available',
   },
@@ -56,9 +53,8 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     variant: 'danger',
     icon: XCircle,
     accent: 'red',
-    gradient: 'bg-gradient-to-br from-red-500 to-red-600',
+    solid: 'bg-red-600 text-white',
     lightBg: 'bg-red-50 text-red-700',
-    barGradient: 'bg-gradient-to-r from-red-400 to-red-500',
     chip: 'bg-red-50 text-red-700 border-red-300',
     labelKey: 'common:admin.occupied',
   },
@@ -66,9 +62,8 @@ export const tableStatusConfig: Record<TableStatus, TableStatusConfigEntry> = {
     variant: 'warning',
     icon: Clock,
     accent: 'amber',
-    gradient: 'bg-gradient-to-br from-amber-500 to-amber-600',
+    solid: 'bg-amber-300 text-slate-900',
     lightBg: 'bg-amber-50 text-amber-700',
-    barGradient: 'bg-gradient-to-r from-amber-400 to-amber-500',
     chip: 'bg-amber-50 text-amber-700 border-amber-300',
     labelKey: 'common:admin.reserved',
   },

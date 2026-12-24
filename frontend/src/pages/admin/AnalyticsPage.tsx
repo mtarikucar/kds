@@ -42,6 +42,7 @@ import {
   Video,
   RefreshCw,
 } from 'lucide-react';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface DateRangeForm {
   startDate: string;
@@ -216,12 +217,7 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
     <div>
       <div className={`${embedded ? 'mb-4' : 'mb-8'} flex justify-between items-start`}>
         {!embedded ? (
-          <div>
-            <h1 className="text-2xl font-heading font-bold text-slate-900">
-              {t('analytics:page.title')}
-            </h1>
-            <p className="text-slate-500 mt-1">{t('analytics:page.subtitle')}</p>
-          </div>
+          <PageTitle>{t('analytics:page.title')}</PageTitle>
         ) : (
           <div />
         )}
@@ -254,18 +250,18 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
       </div>
 
       {/* Tabs */}
-      <div className="mb-4 md:mb-6 border-b border-slate-200/60 overflow-x-auto">
-        <nav className="flex space-x-4 min-w-max" aria-label={t('analytics:page.tabsAriaLabel')}>
+      <div>
+        <nav className="tab-strip" aria-label={t('analytics:page.tabsAriaLabel')}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                className={`tab ${
                   activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                    ? 'tab-on'
+                    : ''
                 }`}
               >
                 <Icon className="h-4 w-4" />

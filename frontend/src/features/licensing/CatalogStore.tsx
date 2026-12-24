@@ -518,7 +518,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
                     >
                       <input
                         type="checkbox"
-                        className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
+                        className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-blue-600 focus:ring-primary-500 disabled:opacity-60"
                         checked={isOwned || checked}
                         disabled={unbuyable || isLicenceAuto}
                         onChange={() => {
@@ -677,7 +677,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
         {/* Second render site, and not optional: a tenant whose filtered
             catalog is empty takes this branch and would otherwise never see
             that Semt is coming. */}
-        <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+        <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-card dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
           <SemtComingSoonRow />
         </ul>
       </div>
@@ -793,10 +793,10 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
 
         {LIST_KINDS.filter((k) => (listGroups.get(k)?.length ?? 0) > 0 || k === 'integration').map((kind) => (
           <section key={kind}>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <h2 className="mb-2 text-xs font-semibold text-gray-500">
               {t(`licensing:store.kind.${kind}`)}
             </h2>
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-card dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
               {kind === 'integration' && <SemtComingSoonRow />}
               {(listGroups.get(kind) ?? []).map(renderRow)}
             </ul>
@@ -807,11 +807,11 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
             "what I can have today", the way competitors list only what ships. */}
         {soonProducts.length > 0 && (
           <section data-testid="catalog-soon">
-            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <h2 className="mb-1 text-xs font-semibold text-gray-500">
               {t('licensing:store.soonTitle')}
             </h2>
             <p className="mb-2 text-xs text-gray-500">{t('licensing:store.soonHint')}</p>
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
+            <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl bg-white shadow-card dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
               {soonProducts.map(renderRow)}
             </ul>
           </section>
@@ -884,7 +884,7 @@ const CatalogStore = ({ focusCode }: { focusCode?: string }) => {
       {/* ── The bill ────────────────────────────────────────────────── */}
       <aside
         id="catalog-bill"
-        className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 lg:sticky lg:top-6"
+        className="space-y-4 rounded-2xl bg-white shadow-card p-4 dark:border-gray-800 dark:bg-gray-900 lg:sticky lg:top-6"
       >
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           {t('licensing:store.billTitle')}

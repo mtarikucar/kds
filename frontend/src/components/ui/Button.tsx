@@ -23,27 +23,27 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const { t } = useTranslation('common');
     const baseStyles =
-      'inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
+      'inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {
       primary:
-        'bg-primary-500 text-white shadow-sm hover:bg-primary-600 hover:shadow transition-all duration-200 focus:ring-primary-500 active:bg-primary-700',
+        'btn-main focus:ring-primary-500',
       secondary:
-        'bg-white border border-slate-200 text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 focus:ring-slate-400 active:bg-slate-100',
+        'bg-slate-100 text-slate-900 hover:bg-slate-200 focus:ring-slate-400 active:bg-slate-300',
       danger:
-        'bg-red-500 text-white shadow-sm hover:bg-red-600 hover:shadow transition-all duration-200 focus:ring-red-500 active:bg-red-700',
+        'btn-main bg-red-500 focus:ring-red-500',
       success:
-        'bg-success-500 text-white shadow-sm hover:bg-success-600 hover:shadow transition-all duration-200 focus:ring-success-500 active:bg-success-700',
+        'btn-main bg-success-600 focus:ring-success-500',
       outline:
-        'border border-slate-200 bg-white text-slate-700 shadow-xs hover:bg-slate-50 hover:border-slate-300 transition-all duration-200 focus:ring-primary-500 active:bg-slate-100',
+        'bg-white text-slate-900 shadow hover:bg-slate-50 focus:ring-primary-500 active:bg-slate-100',
       ghost:
-        'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 transition-all duration-150 focus:ring-slate-400 active:bg-slate-200',
+        'text-slate-600 hover:bg-slate-900/[.06] hover:text-slate-900 focus:ring-slate-400 active:bg-slate-200',
     };
 
     const sizes = {
-      sm: 'px-3 py-1.5 text-sm',
-      md: 'px-4 py-2 text-sm',
-      lg: 'px-6 py-3 text-base',
+      sm: 'px-4 py-2 text-sm',
+      md: 'min-h-11 px-5 py-2 text-base',
+      lg: 'min-h-13 px-6 py-3 text-base',
     };
 
     return (

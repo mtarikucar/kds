@@ -30,7 +30,7 @@ export default function HeaderSupportButton() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
+        className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
       >
         <LifeBuoy className="h-5 w-5" aria-hidden />
         <span className="hidden sm:inline md:hidden lg:inline">{t('support.button', 'Support')}</span>
@@ -39,7 +39,7 @@ export default function HeaderSupportButton() {
         <div
           role="dialog"
           aria-label={t('support.button', 'Support')}
-          className="absolute right-0 z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
+          className="absolute right-0 z-50 mt-2 w-72 rounded-2xl bg-white p-2 shadow-xl"
         >
           <p className="px-3 pt-1 pb-2 text-xs text-slate-500">
             {t('support.subtitle', 'A real person helps you on the phone, free of charge.')}

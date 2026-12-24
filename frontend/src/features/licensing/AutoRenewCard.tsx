@@ -52,12 +52,12 @@ const AutoRenewCard = () => {
   return (
     <section
       id="auto-renew"
-      className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+      className="rounded-2xl bg-white shadow-card p-5 dark:border-gray-800 dark:bg-gray-900"
     >
       <div className="mb-3 flex items-center gap-2">
         <RefreshCw size={18} className="text-gray-500" />
         <div>
-          <p className="text-xs uppercase tracking-wide text-gray-500">
+          <p className="text-xs text-gray-500">
             {t('autoRenew.eyebrow')}
           </p>
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">

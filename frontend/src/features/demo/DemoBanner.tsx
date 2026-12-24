@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Sparkles, LogOut, PlayCircle, Rocket } from 'lucide-react';
+import { LogOut, PlayCircle, Rocket } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useOnboardingContext } from '../onboarding';
 import { useExitDemo } from './useDemo';
@@ -24,20 +24,20 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-amber-500 px-4 py-2 text-sm text-amber-950 shadow-sm"
+      className="mx-3 mt-2 flex shrink-0 items-center gap-3 rounded-2xl bg-amber-200 py-1.5 pe-1.5 ps-4 text-sm text-slate-900 sm:mx-4 md:mx-6"
     >
-      <Sparkles className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-      <span className="flex-1 min-w-[12rem] font-medium">
+      <span className="shrink-0 flex-1 font-semibold lg:hidden">{t('demo.short', 'Demo')}</span>
+      <span className="hidden min-w-0 truncate flex-1 font-medium lg:block">
         {t('demo.banner', {
           defaultValue:
             'Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler düzenli olarak sıfırlanır.',
         })}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={() => startTour()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950/10 px-3 py-1.5 font-semibold text-amber-950 transition-colors hover:bg-amber-950/20"
+          className="hidden min-h-9 items-center gap-1.5 rounded-full px-3 font-semibold hover:bg-slate-900/10 lg:inline-flex"
         >
           <PlayCircle className="h-4 w-4" aria-hidden="true" />
           {t('demo.startTour', { defaultValue: 'Tanıtım turunu başlat' })}
@@ -46,16 +46,16 @@ export function DemoBanner() {
           <button
             type="button"
             onClick={() => exitDemo('/register')}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-900"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-full bg-slate-900 px-3 font-semibold sm:px-4 text-white hover:bg-slate-800"
           >
-            <Rocket className="h-4 w-4" aria-hidden="true" />
+            <Rocket className="hidden h-4 w-4 sm:block" aria-hidden="true" />
             {t('demo.signUp', { defaultValue: 'Kendi restoranımı ücretsiz aç' })}
           </button>
         ) : (
           <button
             type="button"
             onClick={() => exitDemo()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-950 px-3 py-1.5 font-semibold text-white transition-colors hover:bg-amber-900"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-full bg-slate-900 px-3 font-semibold sm:px-4 text-white hover:bg-slate-800"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             {t('demo.exit', { defaultValue: 'Hesabıma dön' })}

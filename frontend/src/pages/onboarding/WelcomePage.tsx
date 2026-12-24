@@ -130,7 +130,7 @@ const WelcomePage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-xl bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sm:p-8">
+      <div className="w-full max-w-xl bg-white shadow-card rounded-2xl p-6 sm:p-8">
         <h1 className="text-2xl font-bold text-slate-900 mb-1">
           {t('auth:welcome.title', 'Hesabını tamamla')}
         </h1>

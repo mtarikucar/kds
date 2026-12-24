@@ -21,7 +21,8 @@
     "signUp": "Открыть свой ресторан: 14 дней бесплатно",
     "publicFailed": "Сейчас не удалось открыть демо.",
     "retry": "Повторить",
-    "opening": "Открываем демо-ресторан…"
+    "opening": "Открываем демо-ресторан…",
+    "short": "Демо"
   },
   "actionableErrors": {
     "saveAndContinue": "Сохранить и продолжить",
@@ -37,6 +38,7 @@
     "country": "Код страны"
   },
   "app": {
+    "account": "Мой аккаунт",
     "name": "HummyTummy",
     "loading": "Загрузка...",
     "error": "Произошла ошибка",
@@ -84,6 +86,13 @@
     "backHome": "На главную"
   },
   "navigation": {
+    "all": "Все",
+    "main": "Главное меню",
+    "short": {
+      "dashboard": "Панель",
+      "kitchen": "Кухня",
+      "reservations": "Брони"
+    },
     "dashboard": "Панель управления",
     "pos": "Касса",
     "kitchen": "Кухонный дисплей",
@@ -715,7 +724,7 @@
     "welcomeBack": "С возвращением, {{name}}!",
     "whatToDo": "Что вы хотите сделать сегодня?",
     "openNow": "Открыть сейчас",
-    "todaysSales": "Продажи за сегодня",
+    "todaysSales": "Продажи сегодня",
     "todaysOrders": "Оплаченные заказы за сегодня",
     "activeOrders": "Активные заказы",
     "availableTables": "Свободные столы",
@@ -785,7 +794,10 @@
     "profileDescription": "Просмотр вашего аккаунта",
     "helpTitle": "Помощь",
     "helpDescription": "Руководства и поддержка",
-    "qtySold": "{{count}} шт."
+    "qtySold": "{{count}} шт.",
+    "takeOrder": "Принять заказ",
+    "moreThanYesterday": "На {{value}} больше, чем вчера",
+    "lessThanYesterday": "На {{value}} меньше, чем вчера"
   },
   "admin": {
     "userManagement": "Управление пользователями",

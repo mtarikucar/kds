@@ -128,7 +128,7 @@ export function BuyListSection() {
                       data-testid={`draft-po-${g.supplierId}`}
                       onClick={() => createDraft(g.supplierId, g.rows)}
                       disabled={createPO.isPending}
-                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+                      className="btn-main gap-2 px-3 py-1.5 text-sm disabled:opacity-50"
                     >
                       <ShoppingCart className="h-4 w-4" />
                       {t('guide.createDraft', 'Sipariş taslağı oluştur')}
@@ -198,10 +198,10 @@ function ChannelCard({ entry, tier }: { entry: { categoryKey: string; recommenda
   const { t } = useTranslation('stock');
   const [open, setOpen] = useState(false);
   return (
-    <div data-testid="channel-card" className="rounded-xl border border-slate-200/60 bg-white p-4">
+    <div data-testid="channel-card" className="rounded-2xl bg-white shadow-card p-4">
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen((o) => !o)}>
         <div>
-          <div className="text-xs uppercase tracking-wide text-slate-400">{t(`guide.cat.${entry.categoryKey}`, entry.categoryKey)}</div>
+          <div className="text-xs text-slate-400">{t(`guide.cat.${entry.categoryKey}`, entry.categoryKey)}</div>
           <div className="text-sm text-slate-800 mt-0.5">{t(`guide.rec.${entry.categoryKey}.${tier}`, { defaultValue: t('guide.rec.generic', '') })}</div>
         </div>
         <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />

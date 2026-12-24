@@ -30,7 +30,6 @@ function SalesKpisInner() {
         title={t('dashboard.todaysSales')}
         value={formatCurrency(sales?.totalSales ?? 0)}
         icon={Banknote}
-        color="bg-green-500"
         trend={metricTrend(comparison, 'totalSales')}
         trendLabel={t('dashboard.vsYesterday')}
         isLoading={isLoading}
@@ -39,7 +38,6 @@ function SalesKpisInner() {
         title={t('dashboard.todaysOrders')}
         value={String(sales?.totalOrders ?? 0)}
         icon={Receipt}
-        color="bg-blue-500"
         trend={metricTrend(comparison, 'totalOrders')}
         trendLabel={t('dashboard.vsYesterday')}
         isLoading={isLoading}
@@ -48,7 +46,6 @@ function SalesKpisInner() {
         title={t('dashboard.avgBasket')}
         value={formatCurrency(sales?.averageOrderValue ?? 0)}
         icon={ShoppingBag}
-        color="bg-purple-500"
         trend={metricTrend(comparison, 'averageOrderValue')}
         trendLabel={t('dashboard.vsYesterday')}
         isLoading={isLoading}
@@ -70,7 +67,6 @@ export function OpenTablesKpi() {
       title={t('dashboard.openTables')}
       value={`${occupied}/${total}`}
       icon={TableIcon}
-      color="bg-orange-500"
       isLoading={isLoading}
     />
   );

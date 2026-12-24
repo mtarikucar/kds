@@ -147,7 +147,7 @@ const ProductImageManager: React.FC<ProductImageManagerProps> = ({
                           ref={provided.innerRef}
                           {...provided.draggableProps}
                           className={cn(
-                            'relative group rounded-lg border overflow-hidden bg-white transition-all',
+                            'relative group rounded-2xl overflow-hidden bg-white shadow-card transition-all',
                             snapshot.isDragging
                               ? 'shadow-2xl ring-2 ring-blue-500 scale-105'
                               : 'shadow-sm hover:shadow-md border-slate-200'
@@ -163,7 +163,7 @@ const ProductImageManager: React.FC<ProductImageManagerProps> = ({
 
                           {/* Primary Badge */}
                           {index === 0 && (
-                            <div className="absolute top-2 right-2 z-10 bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded flex items-center gap-1">
+                            <div className="absolute top-2 right-2 z-10 bg-amber-300 text-slate-900 text-xs font-bold px-2 py-1 rounded flex items-center gap-1">
                               <Star className="h-3 w-3 fill-current" />
                               PRIMARY
                             </div>

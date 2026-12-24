@@ -89,7 +89,7 @@ const BranchSelectPage = () => {
             <Spinner size="lg" />
           </div>
         ) : visibleBranches.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/60 py-12 text-center">
+          <div className="bg-white shadow-card rounded-2xl py-12 text-center">
             <h2 className="text-lg font-semibold text-slate-900">{t('branchSelect.empty')}</h2>
             <p className="mt-2 text-sm text-slate-500">{t('branchSelect.emptyHint')}</p>
           </div>

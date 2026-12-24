@@ -39,14 +39,14 @@ export default function OperationsTab() {
   ];
   return (
     <div className="space-y-6">
-      <div className="inline-flex rounded-xl bg-slate-100 p-1">
+      <div className="tab-strip">
         {ops.map((o) => (
           <button
             key={o.id}
             onClick={() => setOp(o.id)}
             className={cn(
               'flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
-              op === o.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+              op === o.id ? 'tab-on' : '',
             )}
           >
             <o.icon className="h-4 w-4" />
@@ -183,7 +183,7 @@ function CreateTransferForm() {
           <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" min="0" step="0.001" placeholder="Miktar" className="rounded-md border-slate-300 text-sm" />
           <div className="flex gap-2">
             <input value={unitCost} onChange={(e) => setUnitCost(e.target.value)} type="number" min="0" step="0.01" placeholder="Birim maliyet (ops.)" className="flex-1 rounded-md border-slate-300 text-sm" />
-            <button onClick={submit} disabled={!canSubmit || create.isPending} className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button onClick={submit} disabled={!canSubmit || create.isPending} className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11">
               {create.isPending ? '…' : 'Oluştur'}
             </button>
           </div>

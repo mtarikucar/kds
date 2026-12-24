@@ -3,6 +3,7 @@ import QueryStateGate from '../../components/ui/QueryStateGate';
 import { useFormatCurrencyExtended } from '../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../hooks/useFormatDate';
 import { useListPendingReceipts, useRetryReceipt, type FiscalReceipt } from './fiscalApi';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Manual recovery panel for fiscal receipts.
@@ -23,12 +24,9 @@ export default function FiscalRecoveryPage({ embedded = false }: { embedded?: bo
   const { formatDateIntl } = useFormatDate();
 
   return (
-    <div className={embedded ? 'space-y-4' : 'space-y-4 p-6'}>
+    <div className={embedded ? 'space-y-4' : 'space-y-4'}>
       {!embedded && (
-        <header>
-          <h1 className="text-2xl font-semibold">{t('hummytummy.fiscalRecovery.title')}</h1>
-          <p className="text-sm text-gray-600">{t('hummytummy.fiscalRecovery.subtitle')}</p>
-        </header>
+        <PageTitle>{t('hummytummy.fiscalRecovery.title')}</PageTitle>
       )}
 
       {/* Refresh lives here (not in the header above) so it stays reachable
@@ -83,7 +81,7 @@ export default function FiscalRecoveryPage({ embedded = false }: { embedded?: bo
                 </td>
                 <td className="px-3 py-2 text-right">
                   <button
-                    className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
+                    className="btn-main px-2 py-1 text-xs disabled:opacity-50"
                     disabled={retry.isPending}
                     onClick={() => retry.mutate(r.id)}
                   >

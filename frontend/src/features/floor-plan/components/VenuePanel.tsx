@@ -5,17 +5,16 @@ import { Box, Pencil } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FloorZoneKind, TableStatus, type FloorPlan } from '../../../types';
 import { LocationButton, LocationInvite } from '../../arrival/VenueLocation';
-import { useLandOnEntry, useVenuePlaces } from '../../arrival/useVenuePlace';
+import { useLandOnEntry } from '../../arrival/useVenuePlace';
 import { useAuthStore } from '../../../store/authStore';
-import { useBranchScopeStore } from '../../../store/branchScopeStore';
 import { useGetTenantSettings } from '../../../hooks/useCurrency';
 import { getTableStatusLabel } from '../../../lib/tableStatus';
+import { PageTitle } from '../../../components/layout/PageTitle';
 import Button from '../../../components/ui/Button';
 import OnTop from '../../../components/ui/OnTop';
 import { useGetPosSettings } from '../../pos/posApi';
 import { useFloorPlan } from '../floorPlanApi';
 import { useFloorPlanSocket } from '../useFloorPlanSocket';
-import { BACKDROP } from '../palette';
 import { useIsPhone } from '../useIsPhone';
 import { useVenueAlerts } from '../useVenueAlerts';
 import { firstAlertByTable, minutesSince, type AlertKind } from '../venueAlerts';
@@ -35,9 +34,7 @@ interface Props {
   canEdit: boolean;
   /** The whole page shown instead when there is no venue to show. */
   fallback: ReactNode;
-  /** Floats along the bottom of the venue: the ways to the other pages. */
-  dock: ReactNode;
-  /** Today's money, under the name of the venue. */
+  /** Today's money, first of the cards at the side. */
   numbers?: ReactNode;
   /** What a new restaurant still has to do. */
   steps?: ReactNode;
@@ -47,7 +44,7 @@ interface Props {
  * The venue is the dashboard: it fills the page, alive, with what each table
  * is waiting for and a card to act on a table without leaving.
  */
-export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: Props) {
+export default function VenuePanel({ canEdit, fallback, numbers, steps }: Props) {
   const { data: plan, isError } = useFloorPlan();
   const { data: pos } = useGetPosSettings();
   useFloorPlanSocket();
@@ -67,13 +64,12 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
   );
   if (isError) return plain;
   if (!plan) return <StageLoading />;
-  if (plan.zones.length > 0) return <LiveVenue plan={plan} waiting={deciding} canEdit={canEdit} dock={dock} numbers={numbers} steps={steps} />;
+  if (plan.zones.length > 0) return <LiveVenue plan={plan} waiting={deciding} canEdit={canEdit} numbers={numbers} steps={steps} />;
   if (!canEdit || later || pos?.enableTablelessMode) return plain;
   return (
     <SampleVenue
       plan={plan}
       waiting={deciding}
-      dock={dock}
       steps={steps}
       onLater={() => {
         setLater(true);
@@ -87,29 +83,25 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
   );
 }
 
-/** The restaurant's name; the branch goes with it once there are several. */
 function useVenueName() {
   const { data: settings } = useGetTenantSettings();
   const tenantName = useAuthStore((s) => s.user?.tenantName);
-  const branchId = useBranchScopeStore((s) => s.branchId);
-  const { branches } = useVenuePlaces();
-  const branch = branches && branches.length > 1 ? branches.find((b) => b.id === branchId)?.name : undefined;
-  return { name: settings?.name || tenantName || '', branch };
+  return settings?.name || tenantName || '';
 }
 
 const ALERT_TONE: Record<AlertKind, string> = {
-  order: 'bg-[#ffc91f] text-[#2c1226]',
-  bill: 'bg-[#c2185b] text-white',
-  waiter: 'bg-[#0f8b8d] text-white',
+  order: 'bg-amber-300 text-slate-900',
+  bill: 'bg-pink-600 text-white',
+  waiter: 'bg-blue-600 text-white',
 };
 const ALERTS_SHOWN = 4;
 
-function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: FloorPlan; waiting: boolean } & Omit<Props, 'fallback'>) {
+function LiveVenue({ plan, waiting, canEdit, numbers, steps }: { plan: FloorPlan; waiting: boolean } & Omit<Props, 'fallback'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const alerts = useVenueAlerts();
   const byTable = useMemo(() => firstAlertByTable(alerts), [alerts]);
   const now = useNow();
-  const { name, branch } = useVenueName();
+  const name = useVenueName();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const zones = useMemo(() => plan.zones.map(withShell), [plan.zones]);
 
@@ -118,9 +110,9 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
   const count = (s: TableStatus) => tables.filter((tb) => tb.status === s).length;
   // Doubles as the legend of the colours on the floor.
   const stats = [
-    { status: TableStatus.OCCUPIED, dot: 'bg-red-500' },
-    { status: TableStatus.AVAILABLE, dot: 'bg-emerald-500' },
-    { status: TableStatus.RESERVED, dot: 'bg-amber-500' },
+    { status: TableStatus.OCCUPIED, tint: 'bg-red-100' },
+    { status: TableStatus.AVAILABLE, tint: 'bg-emerald-100' },
+    { status: TableStatus.RESERVED, tint: 'bg-amber-200' },
   ];
 
   return (
@@ -133,7 +125,6 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
       onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
       onLeaveTable={() => setSelectedId(null)}
       note={canEdit && <LocationInvite className={GLASS} />}
-      dock={dock}
       tools={canEdit && (
         <div className={`flex overflow-hidden rounded-2xl ${GLASS}`}>
           <LocationButton />
@@ -148,25 +139,21 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
         </div>
       )}
       hud={
-        <div className="flex flex-col items-start gap-2">
-          <div className={`max-w-full rounded-3xl px-4 py-3 ${GLASS}`}>
-            <h1 className="truncate font-[Gabarito,system-ui] text-xl sm:text-2xl font-extrabold leading-tight tracking-tight">{name || t('floorPlan:panel.title')}</h1>
-            {branch && <p className="truncate text-sm text-[#2c1226]/65">{branch}</p>}
-            <dl className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-sm">
-              {stats.map((s) => (
-                <div key={s.status} className="flex items-center gap-1.5">
-                  <span className={`h-2.5 w-2.5 rounded-full ${s.dot}`} aria-hidden />
-                  <dt className="text-[#2c1226]/65">{getTableStatusLabel(s.status, t)}</dt>
-                  <dd className="font-bold tabular-nums">{count(s.status)}</dd>
-                </div>
-              ))}
-            </dl>
-            {numbers}
-          </div>
+        <div className="flex flex-col items-stretch gap-2.5 sm:w-[18.5rem]">
+          {name && <PageTitle>{name}</PageTitle>}
+          {numbers}
+          <dl className="card-3d flex gap-1.5 p-2 text-sm">
+            {stats.map((s) => (
+              <div key={s.status} className={`flex min-w-0 flex-1 flex-col-reverse rounded-xl px-2.5 py-1.5 sm:px-3 ${s.tint}`}>
+                <dt className="truncate font-medium text-slate-800">{getTableStatusLabel(s.status, t)}</dt>
+                <dd className="font-heading text-2xl font-extrabold leading-tight tabular-nums">{count(s.status)}</dd>
+              </div>
+            ))}
+          </dl>
           {alerts.length > 0 && (
             <ul
               // On a phone one row from edge to edge of the screen, under the buttons on the right as well; what scrolls cuts off shadows, so it leaves room for them.
-              className="flex gap-1.5 max-sm:-ml-3 max-sm:-mb-5 max-sm:w-screen max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-5 [scrollbar-width:none] sm:max-w-full sm:flex-col sm:items-start"
+              className="flex gap-1.5 max-sm:-ml-3 max-sm:-mb-5 max-sm:w-screen max-sm:overflow-x-auto max-sm:px-3 max-sm:pb-5 [scrollbar-width:none] sm:max-w-full sm:flex-col"
               aria-label={t('floorPlan:panel.waiting')}
             >
               {alerts.slice(0, ALERTS_SHOWN).map((a) => {
@@ -176,12 +163,12 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
                     <button
                       type="button"
                       onClick={() => setSelectedId(a.tableId)}
-                      className={`h-11 pl-3 pr-4 rounded-2xl shadow-[0_6px_18px_-6px_rgba(44,18,38,.5)] text-sm flex items-center gap-2 transition-transform hover:translate-x-1 ${ALERT_TONE[a.kind]}`}
+                      className={`flex h-11 w-full items-center gap-2 whitespace-nowrap rounded-full pl-3.5 pr-4 text-sm shadow-card transition-transform hover:translate-x-1 ${ALERT_TONE[a.kind]}`}
                     >
                       <Icon className="w-[1.1rem] h-[1.1rem]" />
                       <strong>{t('floorPlan:panel.table', { number: a.tableNumber })}</strong>
                       <span className="group-data-[tight]/stage:sr-only">{t(`floorPlan:panel.calls.${a.kind}`)}</span>
-                      <span className="opacity-75 tabular-nums">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
+                      <span className="ms-auto tabular-nums">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
                     </button>
                   </li>
                 );
@@ -214,10 +201,10 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
 }
 
 /** No venue yet: a living example, and the setup one tap away. */
-function SampleVenue({ plan, waiting, dock, steps, onLater }: { plan: FloorPlan; waiting: boolean; onLater: () => void } & Pick<Props, 'dock' | 'steps'>) {
+function SampleVenue({ plan, waiting, steps, onLater }: { plan: FloorPlan; waiting: boolean; onLater: () => void } & Pick<Props, 'steps'>) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const queryClient = useQueryClient();
-  const { name } = useVenueName();
+  const name = useVenueName();
   const phone = useIsPhone();
   const [setup, setSetup] = useState(false);
   const [noPicture, setNoPicture] = useState(false);
@@ -240,14 +227,14 @@ function SampleVenue({ plan, waiting, dock, steps, onLater }: { plan: FloorPlan;
   const inset = phone ? { bottom: 330 } : { left: 420, bottom: 70 };
 
   return (
-    <section className="absolute inset-0 overflow-hidden text-[#2c1226]" style={{ background: BACKDROP }} aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
+    <section className="absolute inset-0 overflow-hidden text-[#2c1226]" aria-label={t('floorPlan:panel.sampleTitle')} data-tour="dashboard-container">
       {!noPicture && !setup && !waiting && (
         <div className="absolute inset-0" aria-hidden>
           <Venue3D alive inPlace zones={zones} focusZoneId={null} focusLevel={0} name={name} inset={inset} fallback={null} onUnavailable={() => setNoPicture(true)} />
         </div>
       )}
       {!noPicture && <span className="absolute top-3 right-3 rounded-full bg-[#2c1226]/85 text-white text-xs px-3 py-1.5">{t('floorPlan:panel.sample')}</span>}
-      <div className="absolute z-10 inset-x-3 bottom-24 sm:inset-x-auto sm:left-6 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:w-96 flex flex-col items-start gap-2">
+      <div className="absolute z-10 inset-x-3 bottom-3 sm:inset-x-auto sm:left-6 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:w-96 flex flex-col items-start gap-2">
         <div className={`rounded-3xl p-5 sm:p-7 ${GLASS}`}>
           <h1 className="font-[Gabarito,system-ui] text-2xl sm:text-4xl font-extrabold leading-[1.05] tracking-tight">{t('floorPlan:panel.sampleTitle')}</h1>
           <p className="mt-2 sm:mt-3 text-sm sm:text-base text-[#2c1226]/75">{t('floorPlan:panel.sampleBody')}</p>
@@ -260,7 +247,6 @@ function SampleVenue({ plan, waiting, dock, steps, onLater }: { plan: FloorPlan;
         </div>
         {steps}
       </div>
-      <div className="absolute z-10 inset-x-0 bottom-0 flex justify-center px-3 pb-3 md:pr-32">{dock}</div>
       <OnTop>
         <QuickSetup
           isOpen={setup}

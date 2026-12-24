@@ -85,6 +85,7 @@ vi.mock("../../components/modifiers", () => ({
 }));
 
 vi.mock("../../components/ui/ErrorState", () => ({ ErrorState: () => null }));
+vi.mock("./menuManagement/MenuShelves", () => ({ default: () => null }));
 vi.mock("./menuManagement/MenuTree", () => ({ default: () => <div data-testid="menu-tree" /> }));
 vi.mock("./ProductEditorPage", () => ({ default: () => <div data-testid="product-editor" /> }));
 

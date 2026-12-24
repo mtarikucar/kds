@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { UsersRound, UserPlus, Edit2, Trash2, AlertTriangle, Lock, Users, UserCheck, Shield, Briefcase, Clock, Check, X, UserX, RotateCcw, Search, ChevronDown, ChevronRight, TrendingUp, Gauge } from 'lucide-react';
+import { UsersRound, UserPlus, Edit2, Trash2, AlertTriangle, Lock, Check, X, RotateCcw, Search, ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usersApi, User, CreateUserData, UpdateUserData } from '../../api/usersApi';
 import { UserRole, UserStatus } from '../../types';
@@ -18,6 +18,8 @@ import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import FormSelect from '../../components/ui/FormSelect';
 import { getApiErrorMessage } from '../../lib/api-error';
+import { Tally } from '../../components/ui/Tally';
+import { PageTitle, PageActions } from '../../components/layout/PageTitle';
 
 const scoreColor = (s: number) =>
   s >= 80 ? 'text-green-700 bg-green-100' : s >= 60 ? 'text-amber-700 bg-amber-100' : 'text-red-700 bg-red-100';
@@ -322,61 +324,26 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header — hidden when embedded in the Ekip page (which owns the
-          title + tab bar); the Add button stays, right-aligned. */}
-      <div className="flex items-center justify-between">
-        {!embedded ? (
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-              <UsersRound className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-heading font-bold text-slate-900">{t('admin.userManagement')}</h1>
-              <p className="text-slate-500 mt-0.5">{t('admin.manageStaff')}</p>
-            </div>
-          </div>
-        ) : (
-          <div />
-        )}
+      {/* The Ekip page owns the title when this list is embedded in it. */}
+      {!embedded && <PageTitle>{t('admin.userManagement')}</PageTitle>}
+      <PageActions>
         <Button onClick={() => handleOpenModal()} disabled={!canAddUser}>
-          {canAddUser ? (
-            <UserPlus className="h-4 w-4 mr-2" />
-          ) : (
-            <Lock className="h-4 w-4 mr-2" />
-          )}
+          {canAddUser ? <UserPlus className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />}
           {t('admin.addUser')}
         </Button>
-      </div>
+      </PageActions>
 
       {/* Aggregate performance strip — the team's roll-up, merged from the
           personnel performance metrics. */}
       {perfAgg && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-slate-200/60 bg-white px-4 py-3">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-medium uppercase tracking-wide">
-              <Gauge className="h-3.5 w-3.5" /> {t('personnel:performance.avgScore', 'Ort. Skor')}
-            </div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{perfAgg.avgScore}<span className="text-sm text-slate-400">/100</span></div>
-          </div>
-          <div className="rounded-xl border border-slate-200/60 bg-white px-4 py-3">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-medium uppercase tracking-wide">
-              <TrendingUp className="h-3.5 w-3.5" /> {t('personnel:performance.totalOrders', 'Toplam Sipariş')}
-            </div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{perfAgg.totalOrders}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200/60 bg-white px-4 py-3">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-medium uppercase tracking-wide">
-              <Briefcase className="h-3.5 w-3.5" /> {t('personnel:performance.totalSales', 'Toplam Ciro')}
-            </div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{formatCurrency(perfAgg.totalSales)}</div>
-          </div>
-          <div className="rounded-xl border border-slate-200/60 bg-white px-4 py-3">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-medium uppercase tracking-wide">
-              <Users className="h-3.5 w-3.5" /> {t('personnel:performance.ratedStaff', 'Değerlendirilen')}
-            </div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{perfAgg.staff}</div>
-          </div>
-        </div>
+        <Tally
+          items={[
+            { label: t('personnel:performance.totalSales', 'Toplam Ciro'), value: formatCurrency(perfAgg.totalSales) },
+            { label: t('personnel:performance.totalOrders', 'Toplam Sipariş'), value: perfAgg.totalOrders },
+            { label: t('personnel:performance.avgScore', 'Ort. Skor'), value: `${perfAgg.avgScore}/100` },
+            { label: t('personnel:performance.ratedStaff', 'Değerlendirilen'), value: perfAgg.staff },
+          ]}
+        />
       )}
 
       {/* User Limit Info Banner */}
@@ -421,87 +388,6 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
         />
       )}
 
-      {/* Statistics Overview */}
-      {users.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {/* Total Users */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center">
-              <Users className="w-6 h-6 text-slate-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{stats.total}</p>
-              <p className="text-sm text-slate-500">{t('admin.totalUsers')}</p>
-            </div>
-          </div>
-
-          {/* Active Users */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
-              <UserCheck className="w-6 h-6 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-emerald-600">{stats.active}</p>
-              <p className="text-sm text-slate-500">{t('admin.activeUsers')}</p>
-            </div>
-          </div>
-
-          {/* Pending Approval */}
-          <div
-            className={`bg-white rounded-xl border p-4 flex items-center gap-4 cursor-pointer transition-all ${
-              stats.pending > 0 ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200/60'
-            }`}
-            onClick={() => stats.pending > 0 && setStatusFilter(statusFilter === 'PENDING_APPROVAL' ? 'all' : 'PENDING_APPROVAL')}
-          >
-            <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center">
-              <Clock className="w-6 h-6 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-amber-600">{stats.pending}</p>
-              <p className="text-sm text-slate-500">{t('admin.pendingApproval')}</p>
-            </div>
-          </div>
-
-          {/* Inactive Users */}
-          <div
-            className={`bg-white rounded-xl border p-4 flex items-center gap-4 cursor-pointer transition-all ${
-              stats.inactive > 0 ? 'border-red-300 bg-red-50/50' : 'border-slate-200/60'
-            }`}
-            onClick={() => stats.inactive > 0 && setStatusFilter(statusFilter === 'INACTIVE' ? 'all' : 'INACTIVE')}
-          >
-            <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
-              <UserX className="w-6 h-6 text-red-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-red-600">{stats.inactive}</p>
-              <p className="text-sm text-slate-500">{t('statuses.inactive', 'Pasif')}</p>
-            </div>
-          </div>
-
-          {/* Admins */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
-              <Shield className="w-6 h-6 text-red-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-red-600">{stats.admins}</p>
-              <p className="text-sm text-slate-500">{t('admin.admins')}</p>
-            </div>
-          </div>
-
-          {/* Managers */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-              <Briefcase className="w-6 h-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-blue-600">{stats.managers}</p>
-              <p className="text-sm text-slate-500">{t('admin.managers')}</p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Search and Filter Controls */}
       <div className="flex flex-col sm:flex-row gap-4">
         {/* Search Input */}
@@ -512,7 +398,7 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
             placeholder={t('admin.searchUsers')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-lg bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+            className="search-pill pl-10"
           />
         </div>
 
@@ -520,7 +406,7 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="px-4 py-2.5 border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+          className="search-pill sm:w-auto"
         >
           {roleFilterOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -530,81 +416,52 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
         </select>
       </div>
 
-      {/* Status Filter Tabs */}
-      <div className="flex gap-2 flex-wrap">
-        <button
-          onClick={() => setStatusFilter('all')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            statusFilter === 'all'
-              ? 'bg-primary-600 text-white'
-              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-          }`}
-        >
+      <div className="tab-strip">
+        <button type="button" onClick={() => setStatusFilter('all')} className={`tab ${statusFilter === 'all' ? 'tab-on' : ''}`}>
           {t('admin.allUsers')} ({stats.total})
         </button>
-        <button
-          onClick={() => setStatusFilter('ACTIVE')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            statusFilter === 'ACTIVE'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-          }`}
-        >
+        <button type="button" onClick={() => setStatusFilter('ACTIVE')} className={`tab ${statusFilter === 'ACTIVE' ? 'tab-on' : ''}`}>
           {t('statuses.active')} ({stats.active})
         </button>
         {stats.pending > 0 && (
-          <button
-            onClick={() => setStatusFilter('PENDING_APPROVAL')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              statusFilter === 'PENDING_APPROVAL'
-                ? 'bg-amber-600 text-white'
-                : 'bg-white text-amber-600 border border-amber-300 hover:bg-amber-50'
-            }`}
-          >
+          <button type="button" onClick={() => setStatusFilter('PENDING_APPROVAL')} className={`tab ${statusFilter === 'PENDING_APPROVAL' ? 'tab-on' : ''}`}>
             {t('admin.pendingApproval')} ({stats.pending})
           </button>
         )}
         {stats.inactive > 0 && (
-          <button
-            onClick={() => setStatusFilter('INACTIVE')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              statusFilter === 'INACTIVE'
-                ? 'bg-red-600 text-white'
-                : 'bg-white text-red-600 border border-red-300 hover:bg-red-50'
-            }`}
-          >
+          <button type="button" onClick={() => setStatusFilter('INACTIVE')} className={`tab ${statusFilter === 'INACTIVE' ? 'tab-on' : ''}`}>
             {t('statuses.inactive', 'Pasif')} ({stats.inactive})
           </button>
         )}
       </div>
 
       {/* Users Table */}
-      <div className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden">
+      <div className="bg-white shadow-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-slate-50/80">
-              <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <tr>
+              <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                 {t('admin.user')}
               </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                 {t('admin.email')}
               </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                 {t('admin.role')}
               </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                 {t('admin.status')}
               </th>
-              <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                 {t('admin.created')}
               </th>
               {hasPersonnel && (
-                <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                <th className="px-6 py-4 text-left text-sm font-medium text-slate-500">
                   {t('personnel:tabs.performance', 'Performans')}
                 </th>
               )}
-              <th className="px-6 py-4 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4 text-right text-sm font-medium text-slate-500">
                 {t('admin.actions')}
               </th>
             </tr>
@@ -618,7 +475,7 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
               <tr className="group hover:bg-slate-50/50 transition-colors">
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex items-center">
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-semibold shadow-sm">
+                    <div className="avatar h-10 w-10">
                       {user.firstName[0]}{user.lastName[0]}
                     </div>
                     <div className="ml-4">

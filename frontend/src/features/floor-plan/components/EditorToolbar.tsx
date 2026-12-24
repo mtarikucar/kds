@@ -73,7 +73,7 @@ export default function EditorToolbar({
       </TbBtn>
       <div className="w-px h-6 bg-slate-200 mx-1" />
       {/* Tables */}
-      <span className="text-xs font-medium text-slate-400 uppercase tracking-wide mr-1">{t('floorPlan:addTable')}</span>
+      <span className="text-xs font-medium text-slate-400 mr-1">{t('floorPlan:addTable')}</span>
       {TABLE_SHAPE_BUTTONS.map(({ shape, labelKey, Icon }) => {
         const armed = armedTableShape === shape;
         return (
@@ -86,7 +86,7 @@ export default function EditorToolbar({
       <div className="w-px h-6 bg-slate-200 mx-1" />
 
       {/* Elements */}
-      <span className="text-xs font-medium text-slate-400 uppercase tracking-wide mr-1">{t('floorPlan:addElement')}</span>
+      <span className="text-xs font-medium text-slate-400 mr-1">{t('floorPlan:addElement')}</span>
       {ELEMENT_PALETTE.map((item) => {
         const Icon = ELEMENT_ICON[item.icon] ?? Shapes;
         const armed = armedElement === item.type;
@@ -131,7 +131,7 @@ export default function EditorToolbar({
         <Grid3x3 className="w-4 h-4" />
       </TbBtn>
       {dirty && !saving && (
-        <span className="text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+        <span className="text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
           {t('floorPlan:unsavedChanges')}
         </span>
       )}
@@ -140,8 +140,8 @@ export default function EditorToolbar({
         onClick={onSave}
         disabled={!dirty || saving}
         className={[
-          'h-9 px-4 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors',
-          dirty && !saving ? 'bg-primary-600 text-white hover:bg-primary-700' : 'bg-slate-100 text-slate-400 cursor-not-allowed',
+          'h-10 px-5 rounded-full text-sm font-medium flex items-center gap-2 transition-colors',
+          dirty && !saving ? 'btn-main' : 'bg-slate-100 text-slate-400 cursor-not-allowed',
         ].join(' ')}
       >
         <Save className="w-4 h-4" />

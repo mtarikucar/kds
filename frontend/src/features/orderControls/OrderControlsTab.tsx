@@ -49,7 +49,7 @@ function ApprovalPinCard() {
     });
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section className="rounded-2xl bg-white shadow-card p-5">
       <div className="mb-2 flex items-center gap-2">
         <KeyRound className="h-5 w-5 text-primary-600" />
         <h2 className="font-semibold text-slate-900">{t('controls.pinTitle')}</h2>
@@ -103,7 +103,7 @@ function StaffPermissionsCard() {
   const { data: staff = [], isLoading } = useStaffPermissions(true);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section className="rounded-2xl bg-white shadow-card p-5">
       <div className="mb-2 flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-primary-600" />
         <h2 className="font-semibold text-slate-900">{t('controls.permTitle')}</h2>
@@ -232,7 +232,7 @@ function AuditLogCard() {
   const typeLabel = (k: string) => t(`controls.types.${k}`, k);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <section className="rounded-2xl bg-white shadow-card p-5">
       <div className="mb-2 flex items-center gap-2">
         <ScrollText className="h-5 w-5 text-primary-600" />
         <h2 className="font-semibold text-slate-900">{t('controls.logTitle')}</h2>

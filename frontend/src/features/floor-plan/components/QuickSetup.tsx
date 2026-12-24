@@ -160,7 +160,7 @@ function QuickSetupForm({ onClose, plan, onCreated }: Omit<Props, 'isOpen'>) {
                       setTheme({}); // each kind of place brings its own look
                     }}
                     className={[
-                      'min-w-0 rounded-xl border px-1 py-2.5 flex flex-col items-center gap-1 text-[11px] leading-tight text-center',
+                      'min-w-0 rounded-xl border px-1 py-2.5 flex flex-col items-center gap-1 text-xs leading-tight text-center',
                       template === id ? 'bg-primary-50 border-primary-300 text-primary-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
                     ].join(' ')}
                   >
