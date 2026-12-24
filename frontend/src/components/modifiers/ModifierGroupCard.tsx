@@ -88,7 +88,7 @@ const ModifierGroupCard = ({
               .map((modifier) => (
                 <div
                   key={modifier.id}
-                  className={`group relative inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm border transition-colors ${
+                  className={`group relative inline-flex items-center gap-1 px-3 py-1.5 rounded-btn text-sm border transition-colors ${
                     modifier.isAvailable
                       ? 'bg-slate-50 border-slate-200 text-slate-700'
                       : 'bg-slate-100 border-slate-300 text-slate-400 line-through'
@@ -106,7 +106,7 @@ const ModifierGroupCard = ({
                         e.stopPropagation();
                         onEditModifier(modifier);
                       }}
-                      className="p-1 bg-blue-500 text-white rounded-full hover:bg-blue-600 shadow-sm"
+                      className="p-1 bg-blue-500 text-white rounded-btn hover:bg-blue-600 shadow-sm"
                       title={t('common:app.edit')}
                     >
                       <Edit className="h-3 w-3" />
@@ -116,7 +116,7 @@ const ModifierGroupCard = ({
                         e.stopPropagation();
                         onDeleteModifier(modifier);
                       }}
-                      className="p-1 bg-red-500 text-white rounded-full hover:bg-red-600 shadow-sm"
+                      className="p-1 bg-red-500 text-white rounded-btn hover:bg-red-600 shadow-sm"
                       title={t('common:app.delete')}
                     >
                       <Trash2 className="h-3 w-3" />

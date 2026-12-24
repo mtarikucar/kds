@@ -56,9 +56,9 @@ interface BillPanelProps {
 }
 
 const secondary =
-  "inline-flex h-11 items-center justify-center rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45";
+  "inline-flex h-11 items-center justify-center rounded-btn border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45";
 const lineAction =
-  "inline-flex h-11 items-center justify-center rounded-full bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900";
+  "inline-flex h-11 items-center justify-center rounded-btn border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 aria-pressed:border-primary-600 aria-pressed:bg-primary-100 aria-pressed:text-primary-800";
 
 /** The bill: what is new, what the kitchen has, what it costs, what comes next. */
 const BillPanel = ({
@@ -122,7 +122,7 @@ const BillPanel = ({
     };
     return (
       <div
-        className="flex flex-wrap gap-1.5 bg-slate-900 px-3 pb-3"
+        className="flex flex-wrap gap-1.5 bg-slate-100 px-3 pb-3"
         data-testid="line-actions"
       >
         <button
@@ -190,7 +190,7 @@ const BillPanel = ({
         </button>
         <button
           type="button"
-          className="inline-flex h-11 items-center rounded-full bg-rose-500/25 px-3 text-sm font-medium text-rose-100 hover:bg-rose-500/40"
+          className="inline-flex h-11 items-center rounded-btn border border-rose-300 bg-white px-3 text-sm font-medium text-rose-700 hover:bg-rose-50"
           aria-label={`${t("removeItem")}: ${line.name}`}
           onClick={() => {
             // Only the new part goes; what the kitchen has is taken off from
@@ -219,7 +219,7 @@ const BillPanel = ({
               onChange={(e) => setNoteText(e.target.value)}
               placeholder={t("screen.line.notePlaceholder")}
               aria-label={`${t("screen.line.note")}: ${line.name}`}
-              className="h-11 min-w-0 flex-1 rounded-lg border-0 bg-white px-3 text-base text-slate-900"
+              className="h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900"
             />
             <button type="submit" className={lineAction}>
               {t("screen.ok")}
@@ -257,11 +257,11 @@ const BillPanel = ({
           onClick={() => openEditor(isOpen ? null : lineId)}
           className={`grid min-h-11 w-full grid-cols-[2rem_1fr_auto] items-center gap-1 px-3 py-1 text-start ${
             hasEditor
-              ? "bg-slate-900 text-white"
+              ? "bg-slate-100 text-slate-900"
               : kind === "removed"
                 ? "text-slate-500 line-through"
                 : isNew
-                  ? "bg-orange-50/70 text-slate-900 hover:bg-orange-50"
+                  ? "bg-primary-50 text-slate-900 hover:bg-primary-100"
                   : "text-slate-900 hover:bg-slate-50"
           }`}
         >
@@ -270,7 +270,7 @@ const BillPanel = ({
             {line.name}
             {small.length > 0 && (
               <span
-                className={`block text-xs ${hasEditor ? "text-slate-300" : "text-slate-600"}`}
+                className="block text-xs text-slate-600"
               >
                 {small.join(" · ")}
               </span>
@@ -345,7 +345,7 @@ const BillPanel = ({
             <button
               type="button"
               onClick={r.onDone}
-              className="h-9 shrink-0 rounded-full bg-white px-3 text-slate-900"
+              className="h-9 shrink-0 rounded-btn bg-white px-3 text-slate-900"
             >
               {t("screen.taken")}
             </button>
@@ -411,7 +411,7 @@ const BillPanel = ({
                 type="button"
                 disabled={guestOrdersBusy}
                 onClick={() => onApprove(order.id)}
-                className="h-11 rounded-full bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45"
+                className="h-11 rounded-btn bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45"
               >
                 {t("screen.approveAndSend")}
               </button>
@@ -423,7 +423,7 @@ const BillPanel = ({
           <p className="px-3 py-5 text-slate-600">{t("screen.emptyBill")}</p>
         )}
 
-        {section("fresh", t("screen.freshTitle"), "text-orange-700")}
+        {section("fresh", t("screen.freshTitle"), "text-primary-700")}
         {section("removed", t("screen.removedTitle"), "text-slate-600")}
         {section(
           "held",
@@ -436,7 +436,7 @@ const BillPanel = ({
               disabled={held.busy || held.disabled}
               title={held.disabled ? t("hold.saveFirst") : undefined}
               data-testid="fire-held"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-100 px-3 text-amber-900 hover:bg-amber-200 disabled:opacity-45"
+              className="inline-flex h-9 items-center gap-1.5 rounded-btn bg-amber-100 px-3 text-amber-900 hover:bg-amber-200 disabled:opacity-45"
             >
               <Flame className="h-4 w-4" aria-hidden />
               {t("hold.fireButton")} ({held.count})
@@ -551,7 +551,7 @@ const BillPanel = ({
           <span className="text-slate-600">
             {t(partPaid ? "billSplit.remaining" : "total")}
           </span>
-          <span className="font-heading text-[28px] font-extrabold leading-none tabular-nums text-slate-900">
+          <span className="font-heading text-[1.65rem] font-semibold leading-none tabular-nums text-slate-900">
             {formatPrice(partPaid ? amountDue : total)}
           </span>
         </div>

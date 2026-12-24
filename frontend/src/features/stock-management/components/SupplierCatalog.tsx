@@ -115,7 +115,7 @@ const SupplierCatalog = () => {
                   <td className="px-4 py-2 text-right tabular-nums">{item.unitPrice}</td>
                   <td className="px-4 py-2 text-center">
                     {item.isPreferred && (
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs">
+                      <span className="inline-block px-2 py-0.5 rounded-chip bg-emerald-100 text-emerald-700 text-xs">
                         {t('suppliers.catalog.preferred')}
                       </span>
                     )}

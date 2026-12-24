@@ -62,9 +62,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                 <p className="text-sm text-slate-600">{t('customerAnalytics.totalCustomers')}</p>
                 <p className="text-2xl font-bold">{data.totalCustomers}</p>
               </div>
-              <div className="p-3 rounded-full bg-blue-500">
-                <Users className="h-6 w-6 text-white" />
-              </div>
+              <Users className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -76,9 +74,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                 <p className="text-sm text-slate-600">{t('customerAnalytics.newCustomers')}</p>
                 <p className="text-2xl font-bold">{data.newCustomers}</p>
               </div>
-              <div className="p-3 rounded-full bg-green-500">
-                <UserPlus className="h-6 w-6 text-white" />
-              </div>
+              <UserPlus className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -90,9 +86,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                 <p className="text-sm text-slate-600">{t('customerAnalytics.returningCustomers')}</p>
                 <p className="text-2xl font-bold">{data.returningCustomers}</p>
               </div>
-              <div className="p-3 rounded-full bg-purple-500">
-                <UserCheck className="h-6 w-6 text-white" />
-              </div>
+              <UserCheck className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -104,9 +98,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                 <p className="text-sm text-slate-600">{t('customerAnalytics.averageLifetimeValue')}</p>
                 <p className="text-2xl font-bold">{formatCurrency(data.averageLifetimeValue)}</p>
               </div>
-              <div className="p-3 rounded-full bg-amber-500">
-                <Wallet className="h-6 w-6 text-white" />
-              </div>
+              <Wallet className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -118,9 +110,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                 <p className="text-sm text-slate-600">{t('customerAnalytics.totalLoyaltyPoints')}</p>
                 <p className="text-2xl font-bold">{data.totalLoyaltyPoints.toLocaleString()}</p>
               </div>
-              <div className="p-3 rounded-full bg-yellow-500">
-                <Star className="h-6 w-6 text-white" />
-              </div>
+              <Star className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -194,7 +184,7 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                       </td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white ${
+                          className={`inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium text-white ${
                             tierColors[customer.loyaltyTier] || 'bg-slate-400'
                           }`}
                         >

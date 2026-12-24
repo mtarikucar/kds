@@ -6,7 +6,7 @@ import { pillClass, formatAge } from './healthFormat';
  * health-pill colour mapping and human-readable age bucketing.
  */
 describe('pillClass', () => {
-  const base = 'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium';
+  const base = 'inline-flex items-center rounded-chip px-2 py-0.5 text-xs font-medium';
 
   it('green pill maps to green classes', () => {
     expect(pillClass('green')).toBe(`${base} bg-green-100 text-green-800`);

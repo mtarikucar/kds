@@ -66,7 +66,7 @@ export default function HardwareOrderDetailPage() {
         <div className="text-right">
           <div className="text-3xl font-semibold">{fmt(order.totalCents)}</div>
           <div className="mt-1 text-sm">
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+            <span className="rounded-chip bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
               {t(`orderStatus.${order.status}`, order.status)}
             </span>
           </div>

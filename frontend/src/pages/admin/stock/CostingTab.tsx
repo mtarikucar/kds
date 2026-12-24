@@ -101,7 +101,7 @@ function MenuTab({ fmt }: { fmt: Fmt }) {
                   <td className="tabular-nums">{it.unitCost != null ? fmt(it.unitCost) : '—'}</td>
                   <td className="tabular-nums">{it.unitPrice != null ? fmt(it.unitPrice) : '—'}</td>
                   <td className="tabular-nums">{it.unitMargin != null ? fmt(it.unitMargin) : '—'}</td>
-                  <td>{it.classification && <span className={`rounded-full px-2 py-0.5 text-xs ${CLASS_TONE[it.classification] ?? 'bg-slate-100'}`}>{it.classification}</span>}</td>
+                  <td>{it.classification && <span className={`rounded-chip px-2 py-0.5 text-xs ${CLASS_TONE[it.classification] ?? 'bg-slate-100'}`}>{it.classification}</span>}</td>
                 </tr>
               ))}
             </tbody>

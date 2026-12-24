@@ -178,7 +178,7 @@ export default function UpsellCard({
     <div className="flex min-h-[60vh] items-center justify-center p-6">
       <div className="w-full max-w-xl rounded-2xl bg-white shadow-card p-8">
         <div className="flex items-start gap-4">
-          <div className="rounded-full bg-amber-50 p-3 text-amber-700">
+          <div className="rounded-chip bg-amber-50 p-3 text-amber-700">
             <Lock className="h-6 w-6" />
           </div>
           <div className="flex-1">
@@ -204,7 +204,7 @@ export default function UpsellCard({
               {!freeCore && (
                 <Link
                   to={storeHref}
-                  className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-md bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700"
                 >
                   <Store className="h-4 w-4" />
                   {storeCtaLabel}

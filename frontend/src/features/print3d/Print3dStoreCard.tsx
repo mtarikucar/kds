@@ -27,12 +27,12 @@ export default function Print3dStoreCard() {
   return (
     <article
       data-testid="print3d-store-card"
-      className="overflow-hidden rounded-lg border bg-gradient-to-br from-violet-50/60 to-white"
+      className="overflow-hidden rounded-lg border bg-white"
     >
       <div className="p-4">
         <div className="flex items-center gap-2 text-xs text-gray-500">
           <Boxes className="h-4 w-4 text-violet-600" aria-hidden="true" />
-          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
+          <span className="rounded-chip bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
             {t('print3d.card.title')}
           </span>
         </div>

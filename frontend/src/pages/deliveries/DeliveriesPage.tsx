@@ -120,7 +120,7 @@ function Column({ title, count, children }: { title: string; count: number; chil
     <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3 min-h-[200px]">
       <h2 className="text-sm font-semibold text-slate-700 mb-3 flex items-center justify-between">
         {title}
-        <span className="rounded-full bg-white border border-slate-200 px-2 text-xs">{count}</span>
+        <span className="rounded-chip bg-white border border-slate-200 px-2 text-xs">{count}</span>
       </h2>
       <div className="space-y-3">
         {count === 0 ? <p className="text-xs text-slate-400 py-6 text-center">{t('courier.emptyColumn')}</p> : children}

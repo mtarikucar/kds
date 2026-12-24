@@ -328,7 +328,7 @@ const QRManagementPage = () => {
                     <h2 className="font-semibold text-slate-900 flex items-center gap-2">
                       {t('admin.tableSpecificQRCodes')}
                       {tableQRs.length > 0 && (
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-chip bg-slate-100 text-slate-500">
                           {tableQRs.length}
                         </span>
                       )}

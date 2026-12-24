@@ -21,7 +21,7 @@ interface Props {
   onTransformEnd: (geo: { posX: number; posY: number; width: number; height: number; rotation: number }) => void;
 }
 
-const FONT = 'Gabarito, "Trebuchet MS", system-ui, sans-serif';
+const FONT = 'Onest, "Trebuchet MS", system-ui, sans-serif';
 
 /**
  * A table seen from above: chairs, guests and plates as the live data says,
@@ -91,7 +91,7 @@ function TableShapeNode({ table, selected, editable, unit, zoom, palette, onSele
           align="center"
           text={text}
           fontSize={font}
-          fontStyle="800"
+          fontStyle="600"
           fontFamily={FONT}
           fill={filled ? '#ffffff' : INK}
           wrap="none"
@@ -99,7 +99,7 @@ function TableShapeNode({ table, selected, editable, unit, zoom, palette, onSele
         {table.activeOrderCount > 0 && (
           <Group x={pillW / 2 - font * 0.05} y={-pillH / 2}>
             <Circle radius={font * 0.52} fill={INK} stroke="#ffffff" strokeWidth={font * 0.1} />
-            <Text x={-font} y={-font * 0.33} width={font * 2} align="center" text={String(table.activeOrderCount)} fontSize={font * 0.68} fontStyle="800" fontFamily={FONT} fill="#ffffff" />
+            <Text x={-font} y={-font * 0.33} width={font * 2} align="center" text={String(table.activeOrderCount)} fontSize={font * 0.68} fontStyle="600" fontFamily={FONT} fill="#ffffff" />
           </Group>
         )}
       </Group>

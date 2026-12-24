@@ -170,7 +170,7 @@ export default function HappyHoursModal({ isOpen, onClose }: Props) {
                     type="button"
                     aria-pressed={form.daysOfWeek.includes(d)}
                     onClick={() => toggle('daysOfWeek', d)}
-                    className={`rounded-full border px-3 py-1 text-xs ${form.daysOfWeek.includes(d) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
+                    className={`rounded-chip border px-3 py-1 text-xs ${form.daysOfWeek.includes(d) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
                   >
                     {dayName(d)}
                   </button>
@@ -187,7 +187,7 @@ export default function HappyHoursModal({ isOpen, onClose }: Props) {
                     type="button"
                     aria-pressed={form.categoryIds.includes(c.id)}
                     onClick={() => toggle('categoryIds', c.id)}
-                    className={`rounded-full border px-3 py-1 text-xs ${form.categoryIds.includes(c.id) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
+                    className={`rounded-chip border px-3 py-1 text-xs ${form.categoryIds.includes(c.id) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
                   >
                     {c.name}
                   </button>

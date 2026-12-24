@@ -150,7 +150,7 @@ export default function BranchDetailPage() {
               <Link
                 to="/admin/health"
                 title={t('branch:health')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset ${HEALTH_PILL[score.pill]}`}
+                className={`inline-flex items-center gap-1.5 rounded-btn px-3 py-1.5 text-xs font-medium ring-1 ring-inset ${HEALTH_PILL[score.pill]}`}
               >
                 <Activity className="h-3.5 w-3.5" aria-hidden />
                 {t('branch:healthScore', { score: score.score })}

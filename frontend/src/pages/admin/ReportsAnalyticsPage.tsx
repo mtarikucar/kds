@@ -33,7 +33,7 @@ const ReportsAnalyticsPage = () => {
     <div>
       <PageTitle>{reportsLabel}</PageTitle>
       <PageActions>
-        <div className="flex gap-1 rounded-full bg-white p-1.5 shadow-card">
+        <div className="flex gap-1">
           {groups.map((g) => (
             <button key={g.id} type="button" onClick={() => setGroup(g.id)} className={cn('tab flex-1 justify-center', group === g.id && 'tab-on')}>
               <g.icon className="h-4 w-4" />

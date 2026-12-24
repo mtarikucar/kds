@@ -253,7 +253,7 @@ function BillStatusPill({ status }: { status: string }) {
   const known = BILL_STATUSES.includes(status as (typeof BILL_STATUSES)[number]);
   return (
     <span
-      className={`rounded-full px-2 py-0.5 text-xs ${tone[status] ?? 'bg-slate-100 text-slate-600'}`}
+      className={`rounded-chip px-2 py-0.5 text-xs ${tone[status] ?? 'bg-slate-100 text-slate-600'}`}
     >
       {known ? t(`vendorBills.statusLabels.${status}`) : status}
     </span>

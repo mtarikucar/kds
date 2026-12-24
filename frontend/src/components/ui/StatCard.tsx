@@ -18,11 +18,11 @@ const StatCard = ({ title, value, icon: Icon, trend, trendLabel, isLoading }: St
     <CardContent className="pt-6">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="mb-1 text-sm font-semibold text-slate-900">{title}</p>
+          <p className="mb-1 text-sm text-slate-600">{title}</p>
           {isLoading ? (
             <Skeleton className="h-8 w-24" />
           ) : (
-            <p className="font-heading text-3xl font-extrabold leading-none tabular-nums tracking-tight text-slate-900 2xl:text-4xl">{value}</p>
+            <p className="font-heading text-2xl font-semibold leading-none tabular-nums text-slate-900 2xl:text-3xl">{value}</p>
           )}
           {!isLoading && trend && (
             <p className={`mt-2 text-xs font-medium ${trend.isPositive ? 'text-green-700' : 'text-red-600'}`}>

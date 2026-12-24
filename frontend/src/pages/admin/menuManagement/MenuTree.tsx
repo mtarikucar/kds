@@ -133,7 +133,7 @@ export default function MenuTree({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('menu.searchProducts', { defaultValue: 'Ürün ara…' })}
-            className="h-11 w-full rounded-full bg-slate-100 pl-9 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            className="h-11 w-full rounded-btn bg-slate-100 pl-9 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
           />
         </div>
       </div>
@@ -186,7 +186,7 @@ export default function MenuTree({
                               </span>
                               {category.virtualBrand && (
                                 <span
-                                  className="shrink-0 rounded-full px-1.5 text-xs font-semibold text-white"
+                                  className="shrink-0 rounded-chip px-1.5 text-xs font-semibold text-white"
                                   style={{
                                     backgroundColor:
                                       category.virtualBrand.color ?? "#64748b",
@@ -311,7 +311,7 @@ export default function MenuTree({
           type="button"
           onClick={onAddCategory}
           disabled={!canAddCategory}
-          className="flex w-full items-center justify-center gap-1.5 rounded-full bg-slate-100 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-1.5 rounded-btn bg-slate-100 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
           {t('menu.addCategory')}
@@ -345,7 +345,6 @@ function ProductRow({
       )}
     >
       <ProductPicture
-        name={product.name}
         photo={thumb && getImageUrl(thumb)}
         title={thumb ? undefined : t('menu.noPhoto')}
         className="h-10 w-10"

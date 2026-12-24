@@ -28,14 +28,14 @@ export function kioskColumnHeader(kiosk: boolean): string {
 export function kioskCardShell(kiosk: boolean): string {
   return kiosk
     ? 'bg-neutral-900 rounded-xl shadow-sm transition-all'
-    : 'bg-white rounded-2xl shadow-card transition-all';
+    : 'bg-white rounded-2xl transition-all';
 }
 
 /** Primary order-number text. */
 export function kioskTitleText(kiosk: boolean): string {
   return kiosk
-    ? 'text-2xl md:text-3xl font-heading font-extrabold leading-tight text-white'
-    : 'text-2xl font-heading font-extrabold leading-tight text-slate-900';
+    ? 'text-2xl md:text-3xl font-heading font-semibold leading-tight text-white'
+    : 'text-xl font-heading font-semibold leading-tight text-slate-900';
 }
 
 /** Item name text. */
@@ -46,8 +46,8 @@ export function kioskItemNameText(kiosk: boolean): string {
 /** Item quantity text. */
 export function kioskQtyText(kiosk: boolean): string {
   return kiosk
-    ? 'font-heading font-extrabold text-white tabular-nums text-xl leading-snug'
-    : 'font-heading font-extrabold text-slate-900 tabular-nums text-lg leading-snug';
+    ? 'font-heading font-semibold text-white tabular-nums text-xl leading-snug'
+    : 'font-heading font-semibold text-slate-900 tabular-nums text-lg leading-snug';
 }
 
 /** Stats header heading color. */

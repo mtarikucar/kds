@@ -59,7 +59,7 @@ const SemtComingSoonRow = () => {
           {t('licensing:store.semt.description')}
         </p>
       </div>
-      <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200/60 dark:bg-sky-950/40 dark:text-sky-300">
+      <span className="shrink-0 rounded-chip bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200/60 dark:bg-sky-950/40 dark:text-sky-300">
         {t('licensing:store.semt.badge')}
       </span>
     </li>

@@ -80,7 +80,7 @@ export default function FinanceOverview({ onNavigate }: { onNavigate: NavigateFn
           <button
             type="button"
             onClick={() => onNavigate('cash')}
-            className="rounded-full bg-amber-300 px-3 py-1.5 font-medium text-slate-900 hover:bg-amber-400"
+            className="rounded-btn bg-amber-300 px-3 py-1.5 font-medium text-slate-900 hover:bg-amber-400"
           >
             {t('finance.overview.closeAction', 'Kapat')}
           </button>
@@ -162,7 +162,7 @@ function DocumentsCounterBody({ failedDocs, onNavigate }: { failedDocs: number; 
       <button
         type="button"
         onClick={() => onNavigate('documents', 'edoc')}
-        className="rounded-full bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
+        className="rounded-btn bg-red-600 px-3 py-1.5 font-medium text-white hover:bg-red-700"
       >
         {t('finance.overview.fixAction', 'Düzelt')}
       </button>

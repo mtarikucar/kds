@@ -1,46 +1,16 @@
+import { color, looks, radius, shadow, weight } from './tailwind.looks.js';
+
 /**
- * The panel's design language ("Salon", chosen 2026-12-24): the light, warm
- * room of the 3D venue. One ink, one button colour, three signal colours.
- *
- * Tailwind's stock hues are folded into these scales on purpose. A screen that
- * says `blue-600` or `gray-500` still lands inside the palette, so nothing can
- * drift back to a rainbow of button and badge colours.
+ * Tailwind's stock hues are folded into the scales of the design on purpose. A
+ * screen that says `blue-600` or `gray-500` still lands inside the palette, so
+ * nothing can drift back to a rainbow of button and badge colours. The values
+ * live in tailwind.looks.js.
  */
-// Aubergine ink on warm paper: every neutral.
-const ink = {
-  50: '#faf6f4', 100: '#f3ece9', 200: '#e6dcd7', 300: '#d2c4be', 400: '#8f7c84',
-  500: '#6b5561', 600: '#5a4551', 700: '#45303d', 800: '#371f30', 900: '#2c1226', 950: '#1c0a18',
-};
-// The one colour that says "press me".
-const orange = {
-  50: '#fff4ec', 100: '#ffe6d3', 200: '#ffd0ae', 300: '#ffb07a', 400: '#f9853f',
-  500: '#e2571a', 600: '#d4490a', 700: '#b53c05', 800: '#8f3009', 900: '#73290d', 950: '#3e1204',
-};
-// Information, links, a guest calling, switches that are on.
-const petrol = {
-  50: '#eef8f8', 100: '#d6eeee', 200: '#aedcdc', 300: '#7ac3c3', 400: '#3fa3a3',
-  500: '#178888', 600: '#0f7c7c', 700: '#0c6464', 800: '#0c5458', 900: '#0b4347', 950: '#062a2d',
-};
-// The bill has been asked for.
-const cherry = {
-  50: '#fdf1f6', 100: '#fbdfea', 200: '#f6bfd5', 300: '#ee92b6', 400: '#df5a8e',
-  500: '#cb3270', 600: '#b81f5b', 700: '#981649', 800: '#7d153e', 900: '#691636', 950: '#3f0a1f',
-};
-// Something waits for a yes.
-const sun = {
-  50: '#fff9e5', 100: '#ffedb3', 200: '#ffe085', 300: '#ffd23f', 400: '#fbbf1e',
-  500: '#e9a30b', 600: '#b97706', 700: '#8f5906', 800: '#74480c', 900: '#613c0f', 950: '#381f04',
-};
-// Free, paid, up.
-const leaf = {
-  50: '#effaf4', 100: '#d7f2e3', 200: '#b0e4c9', 300: '#7acca6', 400: '#3fae80',
-  500: '#1c9266', 600: '#0f7c57', 700: '#0b6b52', 800: '#0a5543', 900: '#094638', 950: '#04271f',
-};
-// Broken, deleted, late.
-const brick = {
-  50: '#fff1f0', 100: '#ffe0dd', 200: '#ffc6c1', 300: '#ff9d95', 400: '#f7675c',
-  500: '#de3b30', 600: '#c42a20', 700: '#a3211a', 800: '#871f19', 900: '#70201b', 950: '#3d0c09',
-};
+const ink = color('ink');
+const petrol = color('petrol');
+const cherry = color('cherry');
+const sun = color('sun');
+const leaf = color('leaf');
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -65,12 +35,12 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
 
-        // Primary - the button orange of the landing page
+        // The one colour that says "press me"
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
           hover: "hsl(var(--primary-hover))",
-          ...orange,
+          ...color('primary'),
         },
 
         // QR menu: the restaurant's own colours, set per menu by
@@ -94,12 +64,12 @@ export default {
         },
 
         slate: ink, gray: ink, neutral: ink, stone: ink,
-        orange,
+        orange: color('clay'),
         blue: petrol, sky: petrol, cyan: petrol, teal: petrol, indigo: petrol,
         pink: cherry, rose: cherry, purple: cherry, violet: cherry, fuchsia: cherry,
         amber: sun, yellow: sun,
         green: leaf, emerald: leaf, lime: leaf,
-        red: brick,
+        red: color('brick'),
 
         // Destructive
         destructive: {
@@ -146,29 +116,9 @@ export default {
         },
       },
 
-      // Light from above in a warm room: brown shadows, never grey.
-      boxShadow: {
-        'xs': '0 1px 1px #5a2f3a14',
-        'sm': '0 1px 1px #5a2f3a14, 0 4px 10px -6px #5a2f3a33',
-        'DEFAULT': '0 1px 1px #5a2f3a14, 0 6px 14px -6px #5a2f3a40',
-        'md': '0 1px 1px #5a2f3a14, 0 8px 18px -8px #5a2f3a4d',
-        'lg': '0 1px 1px #5a2f3a14, 0 6px 14px -6px #5a2f3a30, 0 26px 44px -22px #5a2f3a66',
-        'xl': '0 2px 2px #5a2f3a14, 0 12px 24px -10px #5a2f3a40, 0 34px 56px -24px #5a2f3a80',
-        '2xl': '0 2px 2px #5a2f3a1a, 0 40px 80px -24px #2c122680',
-        // A card resting on the ground.
-        'card': '0 1px 1px #5a2f3a14, 0 6px 14px -6px #5a2f3a30, 0 26px 44px -22px #5a2f3a66',
-      },
-
-      // Border radius scale
-      borderRadius: {
-        'sm': '0.5rem',
-        'DEFAULT': '0.625rem',
-        'md': '0.75rem',
-        'lg': '0.875rem',
-        'xl': '1.25rem',
-        '2xl': '1.75rem',
-        '3xl': '2rem',
-      },
+      boxShadow: shadow,
+      borderRadius: radius,
+      fontWeight: weight,
 
       // Nothing on a till or a phone in a kitchen is smaller than 14px.
       fontSize: {
@@ -177,8 +127,8 @@ export default {
       },
 
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        heading: ['Gabarito', 'Inter', 'system-ui', 'sans-serif'],
+        sans: 'var(--font-sans)',
+        heading: 'var(--font-heading)',
       },
 
       // Spacing scale for consistent whitespace
@@ -271,5 +221,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate"), ({ addBase }) => addBase(looks)],
 }

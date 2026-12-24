@@ -4,12 +4,12 @@ import type { AlertKind } from '../venueAlerts';
 /** Everything written in the 3D scene, drawn on small canvases. */
 
 /** A chosen table: its label and the light around it. */
-export const SELECTED = '#2c1226';
-export const CALL_COLOR: Record<AlertKind, string> = { bill: '#b3265c', order: '#93600f', waiter: '#17686c' };
+export const SELECTED = '#1f2923';
+export const CALL_COLOR: Record<AlertKind, string> = { bill: '#9a2c46', order: '#93600f', waiter: '#17686c' };
 const INK = '#3b302b';
 const PAPER = '#fcf9f6';
 const FONT = 'Inter, system-ui, "Segoe UI", sans-serif';
-const DISPLAY = 'Gabarito, "Trebuchet MS", system-ui, sans-serif';
+const DISPLAY = 'Onest, "Trebuchet MS", system-ui, sans-serif';
 
 export type Label = HTMLCanvasElement;
 
@@ -28,11 +28,11 @@ function measure(text: string, font: string): number {
   return ruler.measureText(text).width;
 }
 
-/** The small round field with the number: red, green and amber mean what they mean in the plan and in the till, a free table is just quieter. */
+/** The small round field with the number: clay, green and amber mean what they mean in the plan and in the till, a free table is just quieter. */
 const DISC: Record<TableStatus, [field: string, ink: string]> = {
   [TableStatus.AVAILABLE]: ['#e2ebd8', '#4a6636'],
-  [TableStatus.OCCUPIED]: ['#c9533f', '#ffffff'],
-  [TableStatus.RESERVED]: ['#d99a34', '#ffffff'],
+  [TableStatus.OCCUPIED]: ['#b0603a', '#ffffff'],
+  [TableStatus.RESERVED]: ['#b98a2f', '#ffffff'],
 };
 
 export interface Chip {
@@ -115,7 +115,7 @@ export function drawChip({ number, status, call, text, selected }: Chip): Label 
 /** The same from far away: a small pin, and nearly all of it is the number. */
 export function drawPin({ number, status, selected }: Chip): Label {
   const no = short(number);
-  const font = `700 ${no.length > 3 ? 27 : no.length > 2 ? 31 : 36}px ${FONT}`;
+  const font = `600 ${no.length > 3 ? 27 : no.length > 2 ? 31 : 36}px ${FONT}`;
   const { side, above, tall } = PIN;
   const rim = selected ? 7 : 5;
   const w = Math.max(tall, measure(no, font) + 2 * rim + 16);
@@ -160,7 +160,7 @@ const LETTERS = {
 /** The restaurant's own name in letters on a rail; its legs end at the lower edge of the picture. */
 export function drawName(text: string, look: keyof typeof LETTERS): Label {
   const { face, side, glow, rail } = LETTERS[look];
-  const font = (px: number) => `800 ${px}px ${DISPLAY}`;
+  const font = (px: number) => `600 ${px}px ${DISPLAY}`;
   let px = 150;
   while (measure(text, font(px)) > 1400 && px > 60) px -= 6;
   const width = Math.min(1460, measure(text, font(px)) + 60);
@@ -188,4 +188,4 @@ export function drawName(text: string, look: keyof typeof LETTERS): Label {
 let ready: Promise<void> | null = null;
 /** Settles once the typefaces of the labels can be drawn with. */
 export const typefaceReady = () =>
-  (ready ??= Promise.all([`800 40px ${DISPLAY}`, `600 40px ${FONT}`].map((font) => document.fonts?.load?.(font))).then(() => undefined, () => undefined));
+  (ready ??= Promise.all([`600 40px ${DISPLAY}`, `600 40px ${FONT}`].map((font) => document.fonts?.load?.(font))).then(() => undefined, () => undefined));

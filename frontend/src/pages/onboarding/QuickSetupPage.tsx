@@ -169,7 +169,7 @@ export default function QuickSetupPage() {
         <span className="flex flex-wrap items-center gap-2 font-medium text-slate-900">
           {title}
           {badge && (
-            <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">{badge}</span>
+            <span className="rounded-chip bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">{badge}</span>
           )}
         </span>
         {hint && <span className="mt-0.5 block text-sm text-slate-600">{hint}</span>}
@@ -301,7 +301,7 @@ export default function QuickSetupPage() {
                   <button
                     type="button"
                     onClick={() => setTables((n) => Math.max(0, n - 1))}
-                    className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                    className="flex h-14 w-14 items-center justify-center rounded-btn border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                     aria-label={t('quickSetup.fewer', 'Fewer')}
                   >
                     <Minus className="h-6 w-6" aria-hidden />
@@ -319,7 +319,7 @@ export default function QuickSetupPage() {
                   <button
                     type="button"
                     onClick={() => setTables((n) => Math.min(MAX_TABLES, n + 1))}
-                    className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                    className="flex h-14 w-14 items-center justify-center rounded-btn border-2 border-slate-300 bg-white text-slate-700 hover:border-slate-400"
                     aria-label={t('quickSetup.more', 'More')}
                   >
                     <Plus className="h-6 w-6" aria-hidden />

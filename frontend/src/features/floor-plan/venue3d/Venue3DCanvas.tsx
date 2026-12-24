@@ -4,7 +4,7 @@ import { useArrivalStore } from '../../arrival/arrivalStore';
 import { BACKDROP, EVENING_BACKDROP } from '../palette';
 import type { AlertKind } from '../venueAlerts';
 import type { Edges, Panels } from './framing';
-import { borrowStage, returnStage, type DayTime, type Stage } from './world/stage';
+import { borrowStage, returnStage, type DayTime, type Near, type Stage } from './world/stage';
 
 export type { DayTime };
 
@@ -29,6 +29,8 @@ export interface Venue3DProps {
   inset?: Partial<Edges>;
   /** Panels in the top corners: the venue keeps clear of them. */
   panels?: Panels;
+  /** A table or a piece of the plan to stand close to; see `Near`. */
+  near?: Near;
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
   /** One word for each call, next to the number of the table. */
@@ -91,10 +93,10 @@ export default function Venue3DCanvas({ alive = false, inPlace = false, focusLev
   });
 
   return (
-    // In place it stands on the floor of the page itself, without an edge; the evening comes up from below.
+    // In place it stands on whatever the page puts behind it.
     <div className="relative h-full w-full overflow-hidden" style={{ background: inPlace ? undefined : BACKDROP }}>
       <div
-        className={`absolute inset-0 ${inPlace ? '[mask-image:linear-gradient(transparent,#000_7rem)]' : ''}`}
+        className="absolute inset-0"
         style={{ background: EVENING_BACKDROP, opacity: evening }}
       />
       <div ref={host} className="absolute inset-0" style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s ease-out' }} />

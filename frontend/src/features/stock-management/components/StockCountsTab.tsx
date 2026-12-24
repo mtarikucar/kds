@@ -57,7 +57,7 @@ const StockCountsTab = () => {
       ) : counts.length === 0 ? (
         <EmptyState title={t('counts.noCounts')} />
       ) : (
-        <div className="card-3d overflow-x-auto">
+        <div className="sheet overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -73,7 +73,7 @@ const StockCountsTab = () => {
                 <tr key={count.id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-medium text-gray-900">{count.name || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[count.status] || ''}`}>
+                    <span className={`px-2 py-1 rounded-chip text-xs font-medium ${statusColors[count.status] || ''}`}>
                       {statusLabel(count.status)}
                     </span>
                   </td>

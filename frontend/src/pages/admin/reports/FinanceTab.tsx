@@ -187,7 +187,7 @@ export default function FinanceTab({ dateRange }: Props) {
                         <td className="py-2 pr-4">
                           {s.staffName}
                           {!s.hasRate && (
-                            <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                            <span className="ml-2 rounded-chip bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
                               {t('finance.noRate')}
                             </span>
                           )}
@@ -248,11 +248,11 @@ export default function FinanceTab({ dateRange }: Props) {
           {summary?.byCategory?.length > 0 && (
             <div className="mb-4 flex flex-wrap gap-2">
               {summary.byCategory.map((c: { category: string; amount: number }) => (
-                <span key={c.category} className="rounded-full bg-slate-100 px-3 py-1 text-xs">
+                <span key={c.category} className="rounded-chip bg-slate-100 px-3 py-1 text-xs">
                   {catLabel(c.category)}: <strong>{fmt(c.amount)}</strong>
                 </span>
               ))}
-              <span className="rounded-full bg-rose-100 px-3 py-1 text-xs">
+              <span className="rounded-chip bg-rose-100 px-3 py-1 text-xs">
                 {t('finance.total')}: <strong>{fmt(summary.total)}</strong>
               </span>
             </div>
@@ -437,7 +437,7 @@ function Metric({
             <p className="text-2xl font-bold tabular-nums">{loading ? '…' : value}</p>
             {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
           </div>
-          <div className={`p-3 rounded-full ${tones[tone]}`}>
+          <div className={`p-3 rounded-chip ${tones[tone]}`}>
             <Icon className="h-6 w-6 text-white" />
           </div>
         </div>

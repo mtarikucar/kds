@@ -150,7 +150,7 @@ export const PaymentTerminalsPanel = () => {
           </div>
         ) : !terminals || terminals.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <div className="rounded-full bg-slate-100 p-3 text-slate-400">
+            <div className="rounded-chip bg-slate-100 p-3 text-slate-400">
               <CreditCard className="h-6 w-6" aria-hidden="true" />
             </div>
             <p className="text-sm text-slate-500">{t('paymentTerminals.empty')}</p>

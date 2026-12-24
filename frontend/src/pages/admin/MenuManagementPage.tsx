@@ -76,7 +76,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import UpgradePrompt from "../../components/subscriptions/UpgradePrompt";
 import { cn } from "../../lib/utils";
 import { useMenuImportStatus } from "../../features/menu/menuApi";
-import { PageActions, PageTitle } from '../../components/layout/PageTitle';
+import PageBand from "../../components/layout/PageBand";
 
 const MenuManagementPage = () => {
   const { t } = useTranslation(["menu", "common", "subscriptions"]);
@@ -387,8 +387,11 @@ const MenuManagementPage = () => {
     // banners are doing (see the page-height contract in Layout.tsx).
     // Below lg it is a plain stacked page that scrolls in <main>.
     <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
-      <PageTitle>{t("menu.title")}</PageTitle>
-      <PageActions>
+      <PageBand
+        at="bar"
+        title={t("menu.title")}
+        actions={
+          <>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               {/* Not gated by canAddProduct: the two AI-backed options below
@@ -469,7 +472,9 @@ const MenuManagementPage = () => {
             <Plus className="mr-1.5 h-4 w-4" />
             {t("menu.addItem", "Yeni ürün")}
           </Button>
-      </PageActions>
+          </>
+        }
+      />
 
       {!canAddProduct && (
         <div className="lg:shrink-0">
@@ -544,7 +549,7 @@ const MenuManagementPage = () => {
                     <button
                       type="button"
                       onClick={closePanel}
-                      className="grid h-10 w-10 place-items-center rounded-full text-slate-700 hover:bg-slate-100"
+                      className="grid h-10 w-10 place-items-center rounded-btn text-slate-700 hover:bg-slate-100"
                       aria-label={t("common:app.back", "Geri")}
                     >
                       <ArrowLeft className="h-5 w-5" />

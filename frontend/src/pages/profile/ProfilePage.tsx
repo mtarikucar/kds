@@ -170,17 +170,17 @@ const ProfilePage = () => {
 
             {/* Status badges */}
             <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-chip text-xs font-medium bg-primary-100 text-primary-800">
                 <Shield className="w-3.5 h-3.5" />
                 {profile?.role}
               </span>
               {profile?.emailVerified ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-chip text-xs font-medium bg-emerald-100 text-emerald-800">
                   <CheckCircle className="w-3.5 h-3.5" />
                   {t('profile.emailVerified')}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-chip text-xs font-medium bg-amber-100 text-amber-800">
                   <AlertCircle className="w-3.5 h-3.5" />
                   {t('profile.emailNotVerified')}
                 </span>

@@ -109,7 +109,7 @@ const DeliveryOrderModerationPanel = ({
                 disabled={busy}
                 onClick={() => setSelectedPrep((cur) => (cur === m ? undefined : m))}
                 className={cn(
-                  'px-2 py-0.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50',
+                  'px-2 py-0.5 rounded-chip text-xs font-semibold border transition-colors disabled:opacity-50',
                   selectedPrep === m
                     ? 'bg-blue-600 text-white border-blue-600'
                     : kiosk

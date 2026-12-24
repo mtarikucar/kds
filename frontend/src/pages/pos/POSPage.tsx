@@ -33,6 +33,9 @@ import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
 import { usePendingOrderAlarm } from '../../features/pos/pendingOrderAlarm';
 import { Product, Table, TableStatus, OrderStatus, PaymentMethod, type Payment, type Order, type ComboSelectionInput, type OrderItem } from '../../types';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import LiveCorner from '../../features/floor-plan/components/LiveCorner';
+import { collectAlerts, firstAlertByTable } from '../../features/floor-plan/venueAlerts';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
 import { useHref, useOutletContext } from 'react-router-dom';
 import type { ShellContext } from '../../components/layout/Layout';
@@ -100,6 +103,9 @@ interface TerminalTarget {
   amount: number;
   paidInFull: boolean;
 }
+
+/** The table's number floats above it: both belong in the strip. */
+const TABLE_INSET = { top: 90 };
 
 const POSPage = () => {
   const { t } = useTranslation('pos');
@@ -173,6 +179,10 @@ const POSPage = () => {
   const useSideBySideLayout =
     typeof width === 'number' ? width >= BREAKPOINTS.md : isDesktop;
 
+  const roomForCorner = useMediaQuery(
+    useSideBySideLayout ? '(min-height: 880px)' : '(min-height: 740px)',
+  );
+
   // Socket.IO for real-time updates
   usePosSocket();
 
@@ -187,6 +197,10 @@ const POSPage = () => {
   usePendingOrderAlarm(pendingOrders.length);
   const { data: waiterRequests = [] } = useWaiterRequests();
   const { data: billRequests = [] } = useBillRequests();
+  const calls = useMemo(
+    () => firstAlertByTable(collectAlerts(pendingOrders, billRequests, waiterRequests)),
+    [pendingOrders, billRequests, waiterRequests],
+  );
 
   const signalsOf = useCallback(
     (tableId: string) => ({
@@ -1227,6 +1241,12 @@ const POSPage = () => {
     />
   );
 
+  /** The table being served, alive, where the screen has room to spare for it. */
+  const tableCorner = (scale: number, className: string) =>
+    selectedTable && roomForCorner ? (
+      <LiveCorner at={{ tableId: selectedTable.id }} scale={scale} inset={TABLE_INSET} alerts={calls} className={className} />
+    ) : null;
+
   const onTables = currentView === 'table-selection' && !isTablelessMode;
   const isPaying = payingOrderId !== null;
   const place = selectedTable
@@ -1285,7 +1305,7 @@ const POSPage = () => {
             onClick={() => setDeliveryMode((v) => !v)}
             aria-pressed={deliveryMode}
             aria-label={t('deliveryOrders:courier.posTitle')}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900"
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-btn px-3 font-medium text-slate-700 hover:bg-slate-100 aria-pressed:bg-primary-100 aria-pressed:text-primary-800"
           >
             <Bike className="h-5 w-5" aria-hidden />
             <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
@@ -1333,8 +1353,9 @@ const POSPage = () => {
               <div className="min-h-0" data-tour="menu-panel">
                 <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
               </div>
-              <div className="min-h-0 overflow-hidden rounded-ss-3xl bg-white shadow-card" data-tour="order-cart">
-                {billPanel()}
+              <div className="flex min-h-0 flex-col overflow-hidden border-s border-slate-200 bg-white" data-tour="order-cart">
+                {tableCorner(0.0115, 'h-40')}
+                <div className="min-h-0 flex-1">{billPanel()}</div>
               </div>
             </div>
           ) : isBillOpen ? (
@@ -1343,26 +1364,27 @@ const POSPage = () => {
             </div>
           ) : (
             <>
+              {tableCorner(0.0135, 'h-36')}
               <div className="min-h-0 flex-1" data-tour="menu-panel">
                 <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
               </div>
               <div
-                className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 rounded-t-3xl bg-white p-2.5 shadow-card"
+                className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-slate-200 bg-white p-2.5"
                 data-tour="order-cart"
               >
                 <button
                   type="button"
                   data-testid="open-bill-panel"
                   onClick={() => setIsBillOpen(true)}
-                  className="min-h-[50px] rounded-2xl bg-slate-100 px-4 text-start leading-tight"
+                  className="min-h-[50px] rounded-btn bg-slate-100 px-4 text-start leading-tight"
                 >
                   <span className="block text-xs text-slate-600">
                     {t('screen.units', { n: cartItems.reduce((n, i) => n + i.quantity, 0) })}
                     {guestOrders.length + requests.length > 0 && (
-                      <span className="ms-1.5 inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />
+                      <span className="ms-1.5 inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
                     )}
                   </span>
-                  <span className="font-bold tabular-nums">{formatPrice(total)}</span>
+                  <span className="font-semibold tabular-nums">{formatPrice(total)}</span>
                 </button>
                 <BillMainButton {...main} compact />
               </div>

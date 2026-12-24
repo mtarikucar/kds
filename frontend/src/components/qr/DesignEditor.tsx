@@ -251,7 +251,7 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="bg-gradient-to-br from-gray-50 to-white p-4 rounded-xl border-2 border-slate-200 shadow-inner text-center">
+                  <div className="bg-white p-4 rounded-xl border-2 border-slate-200 shadow-inner text-center">
                     <QrCodeDisplay
                       qrCode={{
                         id: 'preview',

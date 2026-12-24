@@ -68,7 +68,7 @@ const UpgradePrompt = ({
       }`}
       data-testid="purchase-prompt"
     >
-      <div className="rounded-full bg-amber-100 p-3 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
+      <div className="rounded-chip bg-amber-100 p-3 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
         {isRenewal ? <RefreshCw size={compact ? 18 : 24} /> : <Lock size={compact ? 18 : 24} />}
       </div>
 

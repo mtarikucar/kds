@@ -228,6 +228,7 @@ import StoreHubPage from "./features/store/StoreHubPage";
 import HardwareOrderDetailPage from "./features/hardware-store/HardwareOrderDetailPage";
 import ProductDetailPage from "./features/hardware-store/ProductDetailPage";
 import BecomeScreenPage from "./features/screens/BecomeScreenPage";
+import { usePageLook } from "./lib/look";
 import { useScreenAlive } from "./features/screens/screensApi";
 import GrowPage from "./features/growth/GrowPage";
 import BranchesPage from "./features/branches/BranchesPage";
@@ -275,6 +276,7 @@ function App() {
   // generic "failed" toasts on everything).
   useBranchScopeFallback();
   useScreenAlive();
+  usePageLook();
 
   // Detect subdomain access
   const subdomainInfo = useMemo(() => detectSubdomain(), []);

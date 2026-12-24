@@ -20,7 +20,7 @@ const PlatformStatusBadge = ({
 
   if (isConnecting) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-blue-50 text-blue-700">
         <Loader2 className="h-3 w-3 animate-spin" />
         {t('onlineOrders.status.connecting')}
       </span>
@@ -29,7 +29,7 @@ const PlatformStatusBadge = ({
 
   if (!isEnabled && !hasCredentials) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-500">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-slate-100 text-slate-500">
         <Settings2 className="h-3 w-3" />
         {t('onlineOrders.status.notConfigured')}
       </span>
@@ -38,7 +38,7 @@ const PlatformStatusBadge = ({
 
   if (!isEnabled) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-slate-100 text-slate-600">
         <XCircle className="h-3 w-3" />
         {t('onlineOrders.status.disabled')}
       </span>
@@ -47,7 +47,7 @@ const PlatformStatusBadge = ({
 
   if (!hasCredentials) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-amber-50 text-amber-700">
         <Settings2 className="h-3 w-3" />
         {t('onlineOrders.status.missingCredentials')}
       </span>
@@ -56,7 +56,7 @@ const PlatformStatusBadge = ({
 
   if (errorCount >= 10) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-red-50 text-red-700" title={lastError || undefined}>
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-red-50 text-red-700" title={lastError || undefined}>
         <XCircle className="h-3 w-3" />
         {t('onlineOrders.status.circuitOpen')}
       </span>
@@ -65,7 +65,7 @@ const PlatformStatusBadge = ({
 
   if (errorCount > 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700" title={lastError || undefined}>
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-amber-50 text-amber-700" title={lastError || undefined}>
         <AlertTriangle className="h-3 w-3" />
         {t('onlineOrders.status.errors', { count: errorCount })}
       </span>
@@ -73,7 +73,7 @@ const PlatformStatusBadge = ({
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium bg-emerald-50 text-emerald-700">
       <CheckCircle className="h-3 w-3" />
       {t('onlineOrders.status.connected')}
     </span>

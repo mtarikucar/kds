@@ -119,7 +119,7 @@ export default function StampCardSettingsModal({
                 type="button"
                 aria-pressed={form.categoryIds.includes(c.id)}
                 onClick={() => toggleCat(c.id)}
-                className={`rounded-full border px-3 py-1 text-xs ${form.categoryIds.includes(c.id) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
+                className={`rounded-chip border px-3 py-1 text-xs ${form.categoryIds.includes(c.id) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
               >
                 {c.name}
               </button>
@@ -145,7 +145,7 @@ export default function StampCardSettingsModal({
                           : [...w.daysOfWeek, d],
                       })
                     }
-                    className={`rounded-full border px-2.5 py-1 text-xs ${w.daysOfWeek.includes(d) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
+                    className={`rounded-chip border px-2.5 py-1 text-xs ${w.daysOfWeek.includes(d) ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'}`}
                   >
                     {t(`menu:priceRules.days.${d}`)}
                   </button>

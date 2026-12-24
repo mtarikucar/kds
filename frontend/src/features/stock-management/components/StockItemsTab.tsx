@@ -77,7 +77,7 @@ const StockItemsTab = () => {
       ) : items.length === 0 ? (
         <EmptyState title={t('items.noItems')} />
       ) : (
-        <div className="card-3d overflow-x-auto">
+        <div className="sheet overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>

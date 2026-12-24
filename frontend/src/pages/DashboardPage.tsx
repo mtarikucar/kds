@@ -34,7 +34,7 @@ import { useFormatCurrency } from '../hooks/useFormatCurrency';
 import { useFormatNumber } from '../hooks/useFormatNumber';
 import StageLoading from '../features/floor-plan/components/StageLoading';
 import { PageActions } from '../components/layout/PageTitle';
-import TodaySalesCard from '../features/dashboard/TodaySalesCard';
+import TodaySales from '../features/dashboard/TodaySales';
 import { lazyWithReload } from '../utils/lazyWithReload';
 
 // Brings the drawing libraries along; this page is in the first bundle.
@@ -141,12 +141,10 @@ const DashboardPage = () => {
   );
 
   const takeOrder = primaryAction && (
-    <PageActions>
-      <Link to={primaryAction.to} className="btn-main min-h-12 gap-2 px-6 text-base max-sm:!hidden" data-tour="take-order">
-        <ShoppingCart className="h-5 w-5" aria-hidden />
-        {t('dashboard.takeOrder')}
-      </Link>
-    </PageActions>
+    <Link to={primaryAction.to} className="btn-main h-12 shrink-0 gap-2 px-5" data-tour="take-order">
+      <ShoppingCart className="h-5 w-5" aria-hidden />
+      {t('dashboard.takeOrder')}
+    </Link>
   );
 
   // Whoever cannot use the venue (or has none yet) gets the plain page.
@@ -160,7 +158,7 @@ const DashboardPage = () => {
     <div className="min-h-full flex flex-col" data-tour="dashboard-container">
       {canManage && <TodayKpiStrip />}
       {firstSteps}
-      {takeOrder}
+      {takeOrder && <PageActions>{takeOrder}</PageActions>}
 
       {/* Secondary Actions Grid */}
       {/* Fills the leftover height, but never below one readable tile row:
@@ -180,10 +178,10 @@ const DashboardPage = () => {
             <Link
               key={action.to}
               to={action.to}
-              className="card-3d group flex flex-col justify-center p-4 transition-transform hover:-translate-y-0.5"
+              className="sheet flex flex-col justify-center p-4 hover:shadow-md"
             >
               <Icon className="mb-2 h-6 w-6 text-primary-600" aria-hidden />
-              <h3 className="font-heading text-lg font-extrabold text-slate-900">
+              <h3 className="font-heading text-base font-semibold text-slate-900">
                 {t(action.label)}
               </h3>
               <p className="line-clamp-1 text-sm text-slate-600">
@@ -207,17 +205,15 @@ const DashboardPage = () => {
 
   // The venue itself, live, is the dashboard: it takes the whole content area.
   return (
-    <>
-      {takeOrder}
-      <Suspense fallback={<StageLoading />}>
-        <VenuePanel
-          canEdit={canManage}
-          fallback={plain}
-          numbers={canManage && <TodayKpiStrip compact />}
-          steps={canManage && <StepsChip className="rounded-2xl bg-white shadow-card" />}
-        />
-      </Suspense>
-    </>
+    <Suspense fallback={<StageLoading />}>
+      <VenuePanel
+        canEdit={canManage}
+        fallback={plain}
+        takeOrder={takeOrder}
+        numbers={canManage && <TodayKpiStrip compact />}
+        steps={canManage && <StepsChip />}
+      />
+    </Suspense>
   );
 };
 
@@ -232,7 +228,7 @@ function TodayKpiStrip({ compact = false }: { compact?: boolean }) {
   if (!hasFeature('advancedReports') || (compact && isLoading)) return null;
   // Under the name of one of several branches stands that branch's own money.
   const own = compact && branches && branches.length > 1 ? branchId ?? undefined : undefined;
-  return compact ? <TodaySalesCard branchId={own} /> : <TodayKpiStripInner />;
+  return compact ? <TodaySales branchId={own} /> : <TodayKpiStripInner />;
 }
 
 function TodayKpiStripInner() {
@@ -284,12 +280,12 @@ function KpiPill({
 }) {
   const { formatPercent } = useFormatNumber();
   return (
-    <div className="card-3d flex items-center gap-3 px-5 py-4">
+    <div className="sheet flex items-center gap-3 px-5 py-4">
       <Icon className="h-6 w-6 text-slate-500" />
       <div className="min-w-0">
         <div className="truncate text-sm font-medium text-slate-600">{label}</div>
         <div className="flex items-baseline gap-2">
-          <span className="font-heading text-2xl font-extrabold text-slate-900 tabular-nums">{value}</span>
+          <span className="text-2xl font-semibold text-slate-900 tabular-nums">{value}</span>
           {trend && (
             <span
               className={`text-xs tabular-nums ${

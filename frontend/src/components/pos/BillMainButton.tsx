@@ -57,7 +57,7 @@ const BillMainButton = ({
         aria-busy={isBusy}
         className={`btn-main w-full px-3 text-[17px] disabled:opacity-45 ${
           compact ? "min-h-[50px]" : "min-h-14"
-        } ${isPay ? "bg-teal-700" : ""}`}
+        }`}
       >
         {label}
       </button>
@@ -70,7 +70,7 @@ const BillMainButton = ({
           data-testid="bill-second"
           onClick={extra}
           disabled={isBusy}
-          className="h-11 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45"
+          className="h-11 rounded-btn border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45"
         >
           {t(isPay ? "screen.save" : "screen.sendAndPay")}
         </button>

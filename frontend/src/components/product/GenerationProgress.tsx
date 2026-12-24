@@ -14,7 +14,7 @@ export default function GenerationProgress({ job }: { job: ProductMediaJob }) {
         <Loader2 className="h-4 w-4 animate-spin" />
         {t("media.inQueue", "Sıraya alındı")}
         {job.queuePosition != null && (
-          <span className="rounded-full bg-white px-2 py-0.5 text-xs text-gray-500">
+          <span className="rounded-chip bg-white px-2 py-0.5 text-xs text-gray-500">
             {job.queuePosition}. sıra
           </span>
         )}

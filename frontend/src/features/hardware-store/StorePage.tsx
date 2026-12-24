@@ -590,27 +590,27 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
             {p.brand} · {p.category.replace(/_/g, ' ')}
           </span>
           {showGib && (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+            <span className="rounded-chip bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
               {t('store.card.gibCertified')}
             </span>
           )}
           {mode === 'QUOTE_ONLY' && (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+            <span className="rounded-chip bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
               {t('store.card.quoteOnly')}
             </span>
           )}
           {mode === 'PARTNER_REDIRECT' && (
-            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+            <span className="rounded-chip bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
               {t('store.card.partner')}
             </span>
           )}
           {mode === 'RECOMMENDED_ONLY' && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+            <span className="rounded-chip bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
               {t('store.card.recommended')}
             </span>
           )}
           {showLowStock && mode === 'DIRECT_SALE' && (
-            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
+            <span className="rounded-chip bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
               {t('store.card.lastUnits', { count: p.available })}
             </span>
           )}
@@ -723,14 +723,14 @@ function ServiceCard({ p }: { p: HardwareProduct }) {
         ? t('store.service_.consultation')
         : t('store.service_.onsite');
   return (
-    <article className="overflow-hidden rounded-lg border bg-gradient-to-br from-blue-50/50 to-white">
+    <article className="overflow-hidden rounded-lg border bg-white">
       <div className="p-4">
         <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
-          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+          <span className="rounded-chip bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
             {serviceLabel}
           </span>
           {meta.durationHours && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="rounded-chip bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
               {t('store.service_.hours', { count: meta.durationHours })}
             </span>
           )}

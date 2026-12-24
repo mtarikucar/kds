@@ -103,7 +103,7 @@ const DraggableProductItem: React.FC<DraggableProductItemProps> = ({
                 <span
                   key={a.label}
                   className={cn(
-                    "inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-medium",
+                    "inline-flex items-center rounded-chip px-1.5 py-0.5 text-xs font-medium",
                     a.on
                       ? "bg-green-100 text-green-700"
                       : "border border-dashed border-slate-300 text-slate-400",

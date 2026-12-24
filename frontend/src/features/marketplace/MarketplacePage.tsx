@@ -184,9 +184,9 @@ export default function MarketplacePage({ embedded = false }: { embedded?: boole
               key={key}
               type="button"
               className={
-                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ' +
+                'inline-flex items-center gap-1.5 rounded-btn border px-3.5 py-1.5 text-sm font-medium transition-colors ' +
                 (active
-                  ? 'border-slate-900 bg-slate-900 text-white'
+                  ? 'border-primary-600 bg-primary-50 text-primary-800'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50')
               }
               onClick={() => setKind(k)}

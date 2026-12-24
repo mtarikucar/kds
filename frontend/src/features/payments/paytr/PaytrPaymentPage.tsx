@@ -162,7 +162,7 @@ const PaytrPaymentPage = () => {
           <h1 className="text-lg font-semibold text-slate-900">{t('pay.title')}</h1>
         </div>
         {data.testMode && (
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+          <span className="rounded-chip bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
             {t('pay.testMode')}
           </span>
         )}

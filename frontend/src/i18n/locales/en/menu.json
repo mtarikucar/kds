@@ -197,7 +197,7 @@
       "failedTitle": "Products that could not be added"
     },
     "welcomeImportFree": "Your first menu import is free: upload your menu and check the list before saving.",
-    "drawnPictures": "{{count}} products have no photo. Only you see the drawings, they are not on the guest menu.",
+    "withoutPhoto": "{{count}} products have no photo.",
     "moreTools": "More"
   },
   "media": {

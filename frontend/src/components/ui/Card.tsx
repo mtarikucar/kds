@@ -9,8 +9,8 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, children, variant = 'default', ...props }, ref) => {
     const variants = {
-      default: 'card-3d',
-      elevated: 'card-3d transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md',
+      default: 'sheet',
+      elevated: 'sheet transition-shadow duration-200 hover:shadow-md',
       bordered: 'rounded-2xl border border-slate-200 bg-white',
     };
 
@@ -57,7 +57,7 @@ const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
     return (
       <h3
         ref={ref}
-        className={cn('text-xl font-heading font-bold text-slate-900', className)}
+        className={cn('text-lg font-heading font-semibold text-slate-900', className)}
         {...props}
       >
         {children}
@@ -113,7 +113,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex items-center rounded-b-2xl bg-slate-50 px-5 py-4 sm:px-6', className)}
+        className={cn('flex items-center rounded-b-2xl border-t border-slate-200 px-5 py-4 sm:px-6', className)}
         {...props}
       >
         {children}

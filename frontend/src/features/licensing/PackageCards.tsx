@@ -263,7 +263,7 @@ const PackageCards = ({
           "pro",
           true,
           <>
-            <span className="absolute -top-3 start-5 inline-flex items-center gap-1 rounded-full bg-primary-600 px-3 py-0.5 text-xs font-semibold text-white">
+            <span className="absolute -top-3 start-5 inline-flex items-center gap-1 rounded-chip bg-primary-600 px-3 py-0.5 text-xs font-semibold text-white">
               <Sparkles size={12} />
               {founderLive
                 ? t("licensing:packages.pro.founderBadge")

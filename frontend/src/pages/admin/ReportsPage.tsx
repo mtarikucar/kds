@@ -144,7 +144,7 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={activeTab === tab.id ? 'page' : undefined}
                 className={cn(
-                  'min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-sm',
+                  'min-h-10 shrink-0 whitespace-nowrap rounded-btn px-3 text-sm',
                   activeTab === tab.id ? 'font-bold text-slate-900 underline decoration-primary-600 decoration-[3px] underline-offset-8' : 'font-medium text-slate-700 hover:text-slate-900',
                 )}
               >
@@ -168,7 +168,7 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     reset({ startDate: start, endDate: today });
                     onSubmit({ startDate: start, endDate: today });
                   }}
-                  className={cn('min-h-11 whitespace-nowrap rounded-full px-3 text-sm font-semibold max-sm:flex-auto', on ? 'bg-slate-900 text-white' : 'bg-white/60 text-slate-800 hover:bg-white')}
+                  className={cn('min-h-11 whitespace-nowrap rounded-btn px-3 text-sm font-semibold max-sm:flex-auto', on ? 'bg-primary-100 text-primary-800' : 'text-slate-700 hover:bg-white')}
                 >
                   {days === 1 ? t('reports.today') : t('reports.lastDays', { count: days })}
                 </button>
@@ -179,15 +179,15 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
               aria-expanded={ownDates}
               aria-label={t('reports.dateRange')}
               onClick={() => setOwnDates((o) => !o)}
-              className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 sm:hidden"
+              className="grid h-11 w-11 place-items-center rounded-btn bg-white text-slate-800 sm:hidden"
             >
               <CalendarDays className="h-5 w-5" aria-hidden />
             </button>
-            <span className={cn('flex min-h-11 items-center gap-1 rounded-full bg-white px-3 shadow-card max-sm:w-full', !ownDates && 'max-sm:hidden')}>
+            <span className={cn('flex min-h-11 items-center gap-1 rounded-btn bg-white px-3 shadow-card max-sm:w-full', !ownDates && 'max-sm:hidden')}>
               <input type="date" aria-label={t('reports.from')} className="min-w-0 flex-1 border-0 bg-transparent p-1 text-sm" {...register('startDate')} />
               <span aria-hidden>–</span>
               <input type="date" aria-label={t('reports.to')} className="min-w-0 flex-1 border-0 bg-transparent p-1 text-sm" {...register('endDate')} />
-              <button type="submit" className="ms-1 min-h-9 shrink-0 rounded-full bg-slate-100 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-200">
+              <button type="submit" className="ms-1 min-h-9 shrink-0 rounded-btn bg-slate-100 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-200">
                 {t('common:buttons.apply')}
               </button>
             </span>
@@ -242,7 +242,7 @@ function BranchFilter({ value, onChange }: { value?: string; onChange: (v?: stri
   return (
       <select
         aria-label={t('hummytummy.reportsBranchFilter.label')}
-        className="min-h-11 rounded-full border-0 bg-white py-0 pe-9 ps-4 text-sm font-semibold shadow-card max-sm:w-full"
+        className="min-h-11 rounded-btn border-0 bg-white py-0 pe-9 ps-4 text-sm font-semibold shadow-card max-sm:w-full"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
       >

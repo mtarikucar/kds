@@ -200,19 +200,19 @@ function HardwareDetail({
               <span className="text-xs text-gray-500">{product.brand}</span>
             )}
             {showGib && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
+              <span className="rounded-chip bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                 {t('productDetail.gibCertified')}
               </span>
             )}
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+              className={`rounded-chip px-2 py-0.5 text-xs font-semibold ${
                 isOos ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'
               }`}
             >
               {t(`productDetail.stockStatus.${product.stockStatus}`, STATUS_LABEL_TR[product.stockStatus] ?? product.stockStatus)}
             </span>
             {showLowStock && (
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
+              <span className="rounded-chip bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
                 {t('productDetail.lastUnits', { count: product.available })}
               </span>
             )}
@@ -229,7 +229,7 @@ function HardwareDetail({
 
           {/* Price / CTA branches by regulatory tier (TR law). */}
           {mode === 'DIRECT_SALE' ? (
-            <div className="rounded-xl border bg-gradient-to-br from-slate-50 to-white p-5">
+            <div className="rounded-xl border bg-white p-5">
               <div className="text-3xl font-semibold text-gray-900">{fmt(product.priceCents)}</div>
               <div className="mt-1 text-xs text-gray-500">{t('productDetail.warranty', { count: product.warrantyMonths })}</div>
               <button
@@ -329,7 +329,7 @@ function HardwareDetail({
           <button
             type="button"
             onClick={() => setZoomed(false)}
-            className="absolute right-6 top-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+            className="absolute right-6 top-6 rounded-btn bg-white/10 p-2 text-white hover:bg-white/20"
             aria-label={t('productDetail.close')}
           >
             ✕
@@ -405,18 +405,18 @@ function ServiceDetail({
   return (
     <>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
-        <div className="rounded-2xl border bg-gradient-to-br from-blue-50/50 to-white p-6">
+        <div className="rounded-2xl border bg-white p-6">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+            <span className="rounded-chip bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
               {serviceTypeLabel}
             </span>
             {meta.durationHours && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+              <span className="rounded-chip bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
                 {t('productDetail.service.hours', { count: meta.durationHours })}
               </span>
             )}
             {requiresBranch && (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+              <span className="rounded-chip bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                 {t('productDetail.service.branchRequired')}
               </span>
             )}

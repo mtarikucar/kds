@@ -185,11 +185,17 @@
     "more": "ve {{n}} kalem daha",
     "setStatus": "Durumu değiştir",
     "sample": "Örnek mekan",
-    "sampleTitle": "Mekanınızı bir oyun gibi yönetin",
+    "sampleTitle": "Mekanınız tek bakışta",
     "sampleBody": "Salonunuz burada 3D olarak canlanır: dolu masalar, garson çağrıları ve siparişler masaların üstünde görünür. Mekan türünü ve ölçüyü yazmanız yeterli.",
     "later": "Şimdi değil",
     "toEvening": "Akşam ışığına geç",
-    "toDay": "Gün ışığına geç"
+    "toDay": "Gün ışığına geç",
+    "moreTools": "Diğer",
+    "show2d": "2D plana geç",
+    "show3d": "3D görünüme geç",
+    "moreCalls": "+{{n}} bekleyen",
+    "fewer": "Daralt",
+    "calm": "Bekleyen yok"
   },
   "arrival": {
     "title": "{{name}} mekanına iniş",

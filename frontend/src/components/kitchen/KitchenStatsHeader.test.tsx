@@ -4,6 +4,12 @@ import KitchenStatsHeader from './KitchenStatsHeader';
 
 // Kitchen i18n bundle isn't loaded in the test setup; echo keys so chip
 // titles are stable selectors (kitchen.stats.activeOrders, etc.).
+// Its picture of the venue needs a graphics chip.
+vi.mock('../layout/PageBand', () => ({
+  default: ({ title, summary, actions }: { title: string; summary?: React.ReactNode; actions?: React.ReactNode }) => (
+    <header><h1>{title}</h1>{summary}{actions}</header>
+  ),
+}));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -61,7 +67,7 @@ describe('KitchenStatsHeader', () => {
     expect(screen.getByTitle('kitchen.stats.avgWaitTime')).toHaveTextContent('10:00');
     const urgent = screen.getByTitle('kitchen.stats.urgentOrders');
     expect(urgent).toHaveTextContent('1');
-    expect(urgent.className).toContain('animate-pulse');
+    expect(urgent.className).toContain('bg-pink-600');
   });
 
   it('re-renders the avg-wait chip on the 1s ticker', () => {

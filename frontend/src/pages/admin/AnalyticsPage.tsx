@@ -189,13 +189,11 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
     value,
     subtitle,
     icon: Icon,
-    color,
   }: {
     title: string;
     value: string | number;
     subtitle?: string;
     icon: React.ComponentType<{ className?: string }>;
-    color: string;
   }) => (
     <Card>
       <CardContent className="pt-6">
@@ -205,9 +203,7 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
             <p className="text-2xl font-bold">{value}</p>
             {subtitle && <p className="text-xs text-slate-400 mt-1">{subtitle}</p>}
           </div>
-          <div className={`p-3 rounded-full ${color}`}>
-            <Icon className="h-6 w-6 text-white" />
-          </div>
+          <Icon className="h-5 w-5 shrink-0 text-slate-400" />
         </div>
       </CardContent>
     </Card>
@@ -315,7 +311,6 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     value: tableUtilization?.summary?.totalTables || 0,
                   })}
                   icon={Table2}
-                  color="bg-blue-500"
                 />
                 <StatCard
                   title={t('analytics:stats.totalRevenuePeriod')}
@@ -324,7 +319,6 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     value: tableUtilization?.summary?.totalSessions || 0,
                   })}
                   icon={TrendingUp}
-                  color="bg-green-500"
                 />
                 <StatCard
                   title={t('analytics:stats.congestionScore')}
@@ -337,7 +331,6 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                       : t('analytics:cvDisclosure.requiresCameras')
                   }
                   icon={Activity}
-                  color={!hasCameraData ? 'bg-slate-400' : congestion?.overallScore && congestion.overallScore < 70 ? 'bg-yellow-500' : 'bg-green-500'}
                 />
                 <StatCard
                   title={t('analytics:stats.activeInsights')}
@@ -346,7 +339,6 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     value: insightSummary?.total || 0,
                   })}
                   icon={Lightbulb}
-                  color="bg-purple-500"
                 />
               </div>
 
@@ -467,13 +459,11 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                   title={t('analytics:stats.totalTables')}
                   value={tableUtilization?.summary?.totalTables || 0}
                   icon={Table2}
-                  color="bg-blue-500"
                 />
                 <StatCard
                   title={t('analytics:stats.avgUtilization')}
                   value={`${tableUtilization?.summary?.avgUtilization?.toFixed(1) || 0}%`}
                   icon={BarChart3}
-                  color="bg-green-500"
                 />
                 <StatCard
                   title={t('analytics:stats.peakHour')}
@@ -482,13 +472,11 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     percent: tableUtilization?.summary?.peakOccupancy?.toFixed(0) || 0,
                   })}
                   icon={Clock}
-                  color="bg-purple-500"
                 />
                 <StatCard
                   title={t('analytics:stats.totalSessions')}
                   value={tableUtilization?.summary?.totalSessions || 0}
                   icon={Users}
-                  color="bg-orange-500"
                 />
               </div>
 
@@ -575,21 +563,18 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                   value={hasCameraData ? `${congestion?.overallScore ?? 0}/100` : t('analytics:cvDisclosure.noData')}
                   subtitle={hasCameraData ? t('analytics:stats.higherIsBetter') : t('analytics:cvDisclosure.requiresCameras')}
                   icon={Activity}
-                  color={!hasCameraData ? 'bg-slate-400' : congestion?.overallScore && congestion.overallScore < 70 ? 'bg-yellow-500' : 'bg-green-500'}
                 />
                 <StatCard
                   title={t('analytics:stats.congestionHotspots')}
                   value={congestion?.congestionPoints?.length || 0}
                   subtitle={t('analytics:stats.highTrafficAreas')}
                   icon={Map}
-                  color="bg-red-500"
                 />
                 <StatCard
                   title={t('analytics:stats.recommendations')}
                   value={congestion?.recommendations?.length || 0}
                   subtitle={t('analytics:stats.flowSuggestions')}
                   icon={Lightbulb}
-                  color="bg-blue-500"
                 />
               </div>
 
@@ -653,7 +638,7 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                               </td>
                               <td className="py-3 px-4 text-right">
                                 <span
-                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  className={`px-2 py-1 rounded-chip text-xs font-medium ${
                                     point.severity >= 0.8
                                       ? 'bg-red-100 text-red-800'
                                       : point.severity >= 0.6
@@ -724,7 +709,6 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                     minutes: customerBehavior.avgDiningTime.toFixed(0),
                   })}
                   icon={Clock}
-                  color="bg-blue-500"
                 />
                 <StatCard
                   title={t('analytics:stats.avgIdleTime')}
@@ -737,20 +721,17 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                   }
                   subtitle={hasCameraData ? t('analytics:stats.timeAfterDining') : t('analytics:cvDisclosure.requiresCameras')}
                   icon={Clock}
-                  color={hasCameraData ? 'bg-yellow-500' : 'bg-slate-400'}
                 />
                 <StatCard
                   title={t('analytics:stats.avgPartySize')}
                   value={hasCameraData ? customerBehavior.avgPartySize.toFixed(1) : t('analytics:cvDisclosure.noData')}
                   subtitle={hasCameraData ? undefined : t('analytics:cvDisclosure.requiresCameras')}
                   icon={Users}
-                  color={hasCameraData ? 'bg-green-500' : 'bg-slate-400'}
                 />
                 <StatCard
                   title={t('analytics:stats.avgOrderValue')}
                   value={formatCurrency(customerBehavior.avgOrderValue)}
                   icon={TrendingUp}
-                  color="bg-purple-500"
                 />
               </div>
 
@@ -841,25 +822,21 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                   title={t('analytics:stats.totalInsights')}
                   value={insightSummary?.total || 0}
                   icon={Lightbulb}
-                  color="bg-blue-500"
                 />
                 <StatCard
                   title={t('analytics:stats.new')}
                   value={insightSummary?.byStatus?.NEW || 0}
                   icon={AlertTriangle}
-                  color="bg-yellow-500"
                 />
                 <StatCard
                   title={t('analytics:stats.inProgress')}
                   value={insightSummary?.byStatus?.IN_PROGRESS || 0}
                   icon={Activity}
-                  color="bg-purple-500"
                 />
                 <StatCard
                   title={t('analytics:stats.implemented')}
                   value={insightSummary?.byStatus?.IMPLEMENTED || 0}
                   icon={CheckCircle}
-                  color="bg-green-500"
                 />
               </div>
 
@@ -896,7 +873,7 @@ const AnalyticsPage = ({ embedded = false }: { embedded?: boolean }) => {
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-1">
                                 <h4 className="font-semibold">{insight.title}</h4>
-                                <span className="text-xs px-2 py-0.5 bg-white/50 rounded-full">
+                                <span className="text-xs px-2 py-0.5 bg-white/50 rounded-chip">
                                   {insight.category}
                                 </span>
                               </div>

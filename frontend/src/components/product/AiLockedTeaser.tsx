@@ -32,7 +32,7 @@ export default function AiLockedTeaser({ tools }: Props) {
         {tools.map((tool) => (
           <span
             key={tool}
-            className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-400"
+            className="inline-flex items-center gap-1 rounded-chip border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-400"
           >
             <Sparkles className="h-3 w-3" />
             {tool}

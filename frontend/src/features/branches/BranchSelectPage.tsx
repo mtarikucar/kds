@@ -72,9 +72,7 @@ const BranchSelectPage = () => {
       <div className="w-full max-w-2xl">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20 mb-4">
-            <Building2 className="w-7 h-7 text-white" />
-          </div>
+          <Building2 className="mx-auto mb-3 h-8 w-8 text-primary-600" aria-hidden />
           <h1 className="text-2xl font-heading font-bold text-slate-900">
             {t('branchSelect.title')}
           </h1>

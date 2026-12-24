@@ -452,14 +452,14 @@ export default function FloorPlanEditorPage({
             />
           )}
           {armed && !placeHintDismissed && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full bg-slate-900/85 text-white text-xs shadow-lg whitespace-nowrap">
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-btn bg-slate-900/85 text-white text-xs shadow-lg whitespace-nowrap">
               <MousePointerClick className="w-3.5 h-3.5 shrink-0" />
               <span>{t('floorPlan:placementHint')}</span>
               <button
                 type="button"
                 onClick={() => setPlaceHintDismissed(true)}
                 aria-label={t('common:app.close')}
-                className="p-0.5 rounded-full text-white/70 hover:text-white hover:bg-white/10"
+                className="p-0.5 rounded-btn text-white/70 hover:text-white hover:bg-white/10"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -491,7 +491,7 @@ export default function FloorPlanEditorPage({
                 aria-pressed={whole}
                 className={[
                   'absolute top-3 right-3 h-9 px-3 rounded-lg border shadow-sm text-sm flex items-center gap-1.5',
-                  whole ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
+                  whole ? 'border-primary-600 bg-primary-50 text-primary-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
                 ].join(' ')}
               >
                 <Layers className="w-4 h-4" /> {t('floorPlan:venue.wholeBuilding')}

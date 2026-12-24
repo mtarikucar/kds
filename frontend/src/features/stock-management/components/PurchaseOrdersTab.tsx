@@ -67,7 +67,7 @@ const PurchaseOrdersTab = () => {
       ) : orders.length === 0 ? (
         <EmptyState title={t('purchaseOrders.noPOs')} />
       ) : (
-        <div className="card-3d overflow-x-auto">
+        <div className="sheet overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -85,7 +85,7 @@ const PurchaseOrdersTab = () => {
                   <td className="px-4 py-3 font-medium text-gray-900">{order.orderNumber}</td>
                   <td className="px-4 py-3 text-gray-600">{order.supplier?.name || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColors[order.status] || ''}`}>
+                    <span className={`px-2 py-1 rounded-chip text-xs font-medium ${statusColors[order.status] || ''}`}>
                       {statusLabel(order.status)}
                     </span>
                   </td>

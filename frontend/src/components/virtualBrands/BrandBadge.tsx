@@ -11,7 +11,7 @@ export default function BrandBadge({ brands, className = '' }: Props) {
       {brands.map((b) => (
         <span
           key={b.id}
-          className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700"
+          className="inline-flex items-center gap-1 rounded-chip border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700"
         >
           <span
             className="h-2 w-2 rounded-full"

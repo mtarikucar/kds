@@ -32,8 +32,8 @@ vi.mock('../features/onboarding/FirstStepsChecklist', () => ({ default: () => nu
 vi.mock('../features/growth/GrowthCard', () => ({ default: () => null }));
 let venue = true;
 vi.mock('../features/floor-plan/components/VenuePanel', () => ({
-  default: (p: { numbers: ReactNode; fallback: ReactNode; canEdit: boolean }) =>
-    venue ? <div data-testid="venue" data-edit={p.canEdit}>{p.numbers}</div> : <>{p.fallback}</>,
+  default: (p: { numbers: ReactNode; takeOrder: ReactNode; fallback: ReactNode; canEdit: boolean }) =>
+    venue ? <div data-testid="venue" data-edit={p.canEdit}>{p.numbers}{p.takeOrder}</div> : <>{p.fallback}</>,
 }));
 
 import DashboardPage from './DashboardPage';

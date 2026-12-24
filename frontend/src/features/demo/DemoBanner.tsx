@@ -24,10 +24,10 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="mx-3 mt-2 flex shrink-0 items-center gap-3 rounded-2xl bg-amber-200 py-1.5 pe-1.5 ps-4 text-sm text-slate-900 sm:mx-4 md:mx-6"
+      className="flex shrink-0 items-center gap-3 border-b border-slate-200 bg-amber-50 py-1 pe-1.5 ps-4 text-sm text-slate-800 md:px-6"
     >
-      <span className="shrink-0 flex-1 font-semibold lg:hidden">{t('demo.short', 'Demo')}</span>
-      <span className="hidden min-w-0 truncate flex-1 font-medium lg:block">
+      <span className="flex-1 shrink-0 font-medium lg:hidden">{t('demo.short', 'Demo')}</span>
+      <span className="hidden min-w-0 truncate flex-1 lg:block">
         {t('demo.banner', {
           defaultValue:
             'Demo modundasınız — örnek bir restoranı keşfediyorsunuz. Değişiklikler düzenli olarak sıfırlanır.',
@@ -37,7 +37,7 @@ export function DemoBanner() {
         <button
           type="button"
           onClick={() => startTour()}
-          className="hidden min-h-9 items-center gap-1.5 rounded-full px-3 font-semibold hover:bg-slate-900/10 lg:inline-flex"
+          className="hidden min-h-9 items-center gap-1.5 rounded-btn px-3 font-semibold hover:bg-slate-900/10 lg:inline-flex"
         >
           <PlayCircle className="h-4 w-4" aria-hidden="true" />
           {t('demo.startTour', { defaultValue: 'Tanıtım turunu başlat' })}
@@ -46,7 +46,7 @@ export function DemoBanner() {
           <button
             type="button"
             onClick={() => exitDemo('/register')}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-full bg-slate-900 px-3 font-semibold sm:px-4 text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-btn px-3 font-semibold text-primary-700 hover:bg-slate-900/5 sm:px-4"
           >
             <Rocket className="hidden h-4 w-4 sm:block" aria-hidden="true" />
             {t('demo.signUp', { defaultValue: 'Kendi restoranımı ücretsiz aç' })}
@@ -55,7 +55,7 @@ export function DemoBanner() {
           <button
             type="button"
             onClick={() => exitDemo()}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-full bg-slate-900 px-3 font-semibold sm:px-4 text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-btn px-3 font-semibold text-primary-700 hover:bg-slate-900/5 sm:px-4"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             {t('demo.exit', { defaultValue: 'Hesabıma dön' })}

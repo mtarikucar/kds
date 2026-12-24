@@ -78,7 +78,7 @@ const TransferTableModal = ({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-600">{t('transfer.sourceTable')}</p>
-                <p className="text-2xl font-bold text-blue-600">
+                <p className="text-2xl font-bold text-slate-900">
                   {t('table')} {sourceTable.number}
                 </p>
               </div>
@@ -106,10 +106,10 @@ const TransferTableModal = ({
               {availableTables.map((table) => (
                 <Card
                   key={table.id}
-                  className={`p-4 cursor-pointer transition-all hover:shadow-lg hover:scale-105 ${
+                  className={`p-4 cursor-pointer transition-colors hover:border-primary-600 ${
                     table.status === TableStatus.OCCUPIED
-                      ? 'border-orange-300 bg-orange-50'
-                      : 'border-green-300 bg-green-50'
+                      ? 'border-amber-300'
+                      : ''
                   }`}
                   onClick={() => handleSelectTable(table)}
                 >
@@ -121,7 +121,7 @@ const TransferTableModal = ({
                       {t(`tableGrid.status.${table.status}`)}
                     </Badge>
                     {table.status === TableStatus.OCCUPIED && (
-                      <div className="mt-2 text-xs text-orange-600 font-medium">
+                      <div className="mt-2 text-xs text-amber-800 font-medium">
                         {t('transfer.willMerge')}
                       </div>
                     )}
@@ -145,8 +145,8 @@ const TransferTableModal = ({
           <div className="flex items-center justify-center gap-4 py-4">
             {/* Source */}
             <div className="text-center">
-              <div className="w-20 h-20 rounded-lg bg-blue-100 flex items-center justify-center mb-2">
-                <span className="text-2xl font-bold text-blue-600">{sourceTable.number}</span>
+              <div className="w-20 h-20 rounded-lg bg-slate-100 flex items-center justify-center mb-2">
+                <span className="text-2xl font-bold text-slate-900">{sourceTable.number}</span>
               </div>
               <p className="text-sm text-slate-600">{t('transfer.from')}</p>
             </div>
@@ -158,13 +158,13 @@ const TransferTableModal = ({
             <div className="text-center">
               <div className={`w-20 h-20 rounded-lg flex items-center justify-center mb-2 ${
                 selectedTarget?.status === TableStatus.OCCUPIED
-                  ? 'bg-orange-100'
-                  : 'bg-green-100'
+                  ? 'bg-amber-100'
+                  : 'bg-primary-100'
               }`}>
                 <span className={`text-2xl font-bold ${
                   selectedTarget?.status === TableStatus.OCCUPIED
-                    ? 'text-orange-600'
-                    : 'text-green-600'
+                    ? 'text-amber-800'
+                    : 'text-primary-700'
                 }`}>
                   {selectedTarget?.number}
                 </span>
@@ -183,11 +183,11 @@ const TransferTableModal = ({
 
           {/* Warning for occupied table */}
           {selectedTarget?.status === TableStatus.OCCUPIED && (
-            <div className="flex items-start gap-3 bg-orange-50 border border-orange-200 rounded-lg p-4">
-              <AlertTriangle className="h-5 w-5 text-orange-500 flex-shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg p-4">
+              <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="font-medium text-orange-800">{t('transfer.mergeWarningTitle')}</p>
-                <p className="text-sm text-orange-700">{t('transfer.mergeWarningDescription')}</p>
+                <p className="font-medium text-amber-800">{t('transfer.mergeWarningTitle')}</p>
+                <p className="text-sm text-amber-700">{t('transfer.mergeWarningDescription')}</p>
               </div>
             </div>
           )}

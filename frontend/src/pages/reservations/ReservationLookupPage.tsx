@@ -176,7 +176,7 @@ const ReservationLookupPage: React.FC = () => {
                 </p>
                 <span
                   className={[
-                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium',
+                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium',
                     statusStyle(reservation.status).bg,
                     statusStyle(reservation.status).text,
                   ].join(' ')}

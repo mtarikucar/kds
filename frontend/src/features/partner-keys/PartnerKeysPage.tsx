@@ -96,7 +96,7 @@ export default function PartnerKeysPage() {
                           k.scopes.map((s) => (
                             <span
                               key={s}
-                              className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600"
+                              className="rounded-chip bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600"
                             >
                               {s}
                             </span>
@@ -231,7 +231,7 @@ function CreateKeyModal({
                 key={s}
                 type="button"
                 onClick={() => toggleScope(s)}
-                className={`rounded-full border px-2.5 py-1 font-mono text-xs transition-colors ${
+                className={`rounded-btn border px-2.5 py-1 font-mono text-xs transition-colors ${
                   scopes.includes(s)
                     ? 'border-primary-500 bg-primary-500 text-white'
                     : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -315,7 +315,7 @@ function StatusPill({ status, label }: { status: string; label: string }) {
       : 'bg-slate-100 text-slate-500';
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}
+      className={`inline-flex items-center gap-1 rounded-chip px-2.5 py-0.5 text-xs font-medium ${cls}`}
     >
       {label}
     </span>

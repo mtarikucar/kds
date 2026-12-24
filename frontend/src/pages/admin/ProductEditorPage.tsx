@@ -466,9 +466,9 @@ export default function ProductEditorPage({
                           shouldDirty: true,
                         })
                       }
-                      className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                      className={`rounded-btn px-4 py-2 text-sm font-semibold transition-colors ${
                         productType === pt
-                          ? "bg-slate-900 text-white"
+                          ? "bg-primary-100 text-primary-800"
                           : "text-slate-600 hover:bg-slate-100"
                       }`}
                     >
@@ -775,7 +775,7 @@ export default function ProductEditorPage({
           embedded ? "-mb-4" : "-mb-6"
         }`}
       >
-        <div className="mx-auto mb-3 flex w-[calc(100%-1.5rem)] max-w-xl gap-2 rounded-full bg-white p-2 shadow-xl">
+        <div className="mx-auto mb-3 flex w-[calc(100%-1.5rem)] max-w-xl gap-2 rounded-chip bg-white p-2 shadow-xl">
           <Button
             variant="outline"
             className="flex-1"

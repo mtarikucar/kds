@@ -88,7 +88,7 @@ export default function CustomDomainSettings() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm font-semibold text-slate-900">{data.domain}</span>
             <span
-              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[data.status] ?? ''}`}
+              className={`rounded-chip border px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[data.status] ?? ''}`}
             >
               {t(`customDomain.status.${data.status}`)}
             </span>

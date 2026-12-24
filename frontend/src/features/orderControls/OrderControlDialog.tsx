@@ -75,7 +75,7 @@ export function OrderControlDialog() {
                     key={k}
                     type="button"
                     onClick={() => setReason(label)}
-                    className={`rounded-full border px-3 py-1 text-xs ${
+                    className={`rounded-btn border px-3 py-1 text-xs ${
                       reason === label
                         ? 'border-primary-600 bg-primary-50 text-primary-700'
                         : 'border-slate-300 text-slate-600 hover:bg-slate-50'

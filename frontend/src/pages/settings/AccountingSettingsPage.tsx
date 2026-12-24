@@ -647,7 +647,7 @@ function SyncStatusCard() {
           older deployments simply don't render the badge. */}
       {(data?.stuck ?? 0) > 0 && (
         <div className="mt-2">
-          <span className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
+          <span className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-chip bg-amber-100 text-amber-800">
             {t('accounting.syncStatusCard.stuck', { n: data.stuck })}
           </span>
         </div>

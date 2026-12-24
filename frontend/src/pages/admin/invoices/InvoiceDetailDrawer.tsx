@@ -70,7 +70,7 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
             </h2>
             {invoice?.type === 'REFUND' && (
               <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-700 whitespace-nowrap"
                 title={invoice.originalInvoiceId ?? undefined}
               >
                 <Undo2 className="w-3 h-3" />
@@ -247,23 +247,23 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                   <div className="flex justify-between gap-3 py-1 text-sm">
                     <span className="text-slate-500">{t('accounting.drawer.status')}</span>
                     {invoice.externalStatus === 'CANCEL_PENDING' ? (
-                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800">
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-800">
                         {t('accounting.syncLabel.CANCEL_PENDING')}
                       </span>
                     ) : invoice.externalStatus === 'CANCELLED' ? (
-                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-slate-100 text-slate-600">
                         {t('accounting.syncLabel.CANCELLED')}
                       </span>
                     ) : invoice.syncedAt ? (
-                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-green-100 text-green-700">
                         {t('accounting.syncLabel.SYNCED')}
                       </span>
                     ) : invoice.syncError ? (
-                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700">
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-red-100 text-red-700">
                         {t('accounting.syncLabel.FAILED')}
                       </span>
                     ) : (
-                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                      <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-slate-100 text-slate-600">
                         {t('accounting.syncLabel.notSynced')}
                       </span>
                     )}

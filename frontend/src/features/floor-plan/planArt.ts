@@ -14,12 +14,12 @@ import { guestLook, takenSeats, type Seat } from './venue3d/life';
 type G = CanvasRenderingContext2D;
 
 export const STATUS_TONE: Record<TableStatus, string> = {
-  [TableStatus.AVAILABLE]: '#10b981',
-  [TableStatus.OCCUPIED]: '#ef4444',
-  [TableStatus.RESERVED]: '#f59e0b',
+  [TableStatus.AVAILABLE]: '#4f8460',
+  [TableStatus.OCCUPIED]: '#b0603a',
+  [TableStatus.RESERVED]: '#b98a2f',
 };
-export const SELECTED_TONE = '#0ea5e9';
-export const INK = '#2c1226';
+export const SELECTED_TONE = '#1f2923';
+export const INK = '#1f2923';
 const CHINA = '#fbf8f2';
 /** Joinery, steel and enamel, as in the 3D view. */
 const FRAME = '#fbfaf7';
@@ -133,18 +133,14 @@ function plate(g: G, u: number, n: number) {
   line(g, '#ffffff', 0.008 * u, 0.8);
 }
 
-/** Light around a table: its status, and whether it is the chosen one. */
+/** The line around a table: its status, and whether it is the chosen one. */
 function ring(g: G, w: number, h: number, round: boolean, u: number, tone: string, strength: number) {
   const pad = 0.46 * u;
   const shape = (grow: number) => (round ? disc(g, w / 2, h / 2, Math.min(w, h) / 2 + pad + grow) : box(g, -pad - grow, -pad - grow, w + 2 * (pad + grow), h + 2 * (pad + grow), 0.34 * u + grow));
-  for (const [grow, alpha] of [[0.16, 0.08], [0.09, 0.12], [0.04, 0.16]] as const) {
-    shape(grow * u);
-    fill(g, tone, alpha * (0.35 + strength));
-  }
   shape(0);
-  fill(g, tone, 0.05 + 0.32 * strength);
+  fill(g, tone, 0.04 + 0.12 * strength);
   shape(-0.025 * u);
-  line(g, tone, 0.05 * u, 0.95);
+  line(g, tone, 0.035 * u, 0.8);
 }
 
 export function drawTable(g: G, table: FloorPlanTable, u: number, p: FurniturePalette, selected: boolean) {

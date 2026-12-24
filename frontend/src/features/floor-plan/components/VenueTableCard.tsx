@@ -68,17 +68,17 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
   return (
     <section
       aria-label={t('floorPlan:panel.table', { number: table.number })}
-      className="absolute z-30 inset-x-2 bottom-2 sm:right-auto sm:left-3 sm:bottom-[var(--stage-bar)] sm:w-80 max-h-[calc(100%-1rem)] sm:max-h-[calc(100%-var(--stage-bar)-7rem)] overflow-y-auto rounded-3xl bg-white shadow-[0_18px_50px_-12px_rgba(44,18,38,.5)] p-4 text-sm"
+      className="absolute inset-x-2.5 bottom-2.5 z-30 max-h-[calc(100%-1.25rem)] overflow-y-auto rounded-3xl bg-white p-4 text-[0.9375rem] shadow-lg sm:inset-x-auto sm:bottom-auto sm:end-6 sm:top-[4.25rem] sm:max-h-[calc(100%-5.5rem)] sm:w-[20.5rem]"
     >
       <header className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-bold text-slate-900 truncate">{t('floorPlan:panel.table', { number: table.number })}</h3>
+          <h3 className="truncate text-xl font-semibold leading-tight text-slate-900">{t('floorPlan:panel.table', { number: table.number })}</h3>
           <p className="flex items-center gap-1.5 text-slate-500">
             <Users className="w-4 h-4 shrink-0" /> {table.capacity}
             {zoneName && <span className="truncate">· {zoneName}</span>}
           </p>
         </div>
-        <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${status.chip}`}>{getTableStatusLabel(table.status, t)}</span>
+        <span className={`rounded-chip border px-2.5 py-0.5 text-xs font-medium ${status.chip}`}>{getTableStatusLabel(table.status, t)}</span>
         <button type="button" onClick={onClose} aria-label={t('common:app.close')} className="p-1 -mr-1 rounded-lg text-slate-400 hover:bg-slate-100">
           <X className="w-5 h-5" />
         </button>
@@ -87,9 +87,9 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
       {alerts.map((a) => {
         const Icon = ALERT_ICON[a.kind];
         return (
-          <div key={a.id} className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 pl-3 pr-1.5 py-1.5">
-            <Icon className="w-4 h-4 text-amber-700 shrink-0" />
-            <span className="flex-1 min-w-0 text-amber-900 font-medium">
+          <div key={a.id} className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 py-1.5 pe-1.5 ps-3">
+            <Icon className="h-4 w-4 shrink-0 text-slate-600" />
+            <span className="flex-1 min-w-0 font-medium text-slate-900">
               {t(`floorPlan:panel.calls.${a.kind}`)}{' '}
               <span className="font-normal whitespace-nowrap">{t('floorPlan:panel.minutes', { n: minutesSince(a.since, now) })}</span>
             </span>
@@ -97,7 +97,7 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
               type="button"
               disabled={settle[a.kind].isPending}
               onClick={() => settle[a.kind].mutate(a.id)}
-              className="h-9 px-3 rounded-lg bg-amber-300 text-slate-900 font-medium hover:bg-amber-400 disabled:opacity-50"
+              className="h-10 rounded-lg bg-white px-3 font-semibold text-primary-700 shadow hover:bg-slate-50 disabled:opacity-50"
             >
               {t(a.kind === 'order' ? 'floorPlan:panel.approve' : 'floorPlan:panel.done')}
             </button>
@@ -130,7 +130,7 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
       <button
         type="button"
         onClick={() => navigate(`/pos?table=${encodeURIComponent(table.id)}`)}
-        className="btn-main mt-3 w-full h-11 gap-2"
+        className="btn-main mt-3 h-12 w-full gap-2"
       >
         <ShoppingCart className="w-4 h-4" /> {t(busy ? 'floorPlan:panel.openOrder' : 'floorPlan:panel.newOrder')}
       </button>

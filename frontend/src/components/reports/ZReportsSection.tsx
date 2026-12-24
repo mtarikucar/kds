@@ -219,12 +219,12 @@ const ZReportsSection = () => {
                       <td className="py-3 px-4 text-right">{report.totalOrders}</td>
                       <td className="py-3 px-4 text-center">
                         {report.pdfExported ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-chip text-xs font-medium bg-green-100 text-green-800">
                             <CheckCircle className="w-3 h-3 mr-1" />
                             {t('zReports.finalized', 'Finalized')}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-chip text-xs font-medium bg-yellow-100 text-yellow-800">
                             <AlertCircle className="w-3 h-3 mr-1" />
                             {t('zReports.open', 'Open')}
                           </span>

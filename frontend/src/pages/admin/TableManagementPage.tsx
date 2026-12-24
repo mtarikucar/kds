@@ -67,7 +67,7 @@ const TableStatsStrip = ({
       items={[
         { label: t('admin.totalTables'), value: stats.total },
         { label: t('admin.available'), value: stats.available, dot: 'bg-emerald-500' },
-        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-red-500' },
+        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-orange-500' },
         { label: t('admin.reserved'), value: stats.reserved, dot: 'bg-amber-500' },
         { label: t('admin.occupancy'), value: `${stats.occupancyPct}%` },
       ]}
@@ -420,7 +420,7 @@ const TableManagementPage = () => {
             return (
               <div
                 key={table.id}
-                className="card-3d p-4"
+                className="sheet p-4"
               >
                 <div className={`mb-4 flex items-center justify-between gap-2 rounded-xl px-4 py-3 ${statusConfig.chip}`}>
                   <span className="font-heading text-4xl font-extrabold leading-none tabular-nums">{table.number}</span>
@@ -441,7 +441,7 @@ const TableManagementPage = () => {
                     so staff can flip status instantly without opening the
                     edit modal. Active segment uses the shared palette. */}
                 <div
-                  className="mb-4 grid grid-cols-3 gap-1 rounded-full bg-slate-100 p-1"
+                  className="mb-4 grid grid-cols-3 gap-1 rounded-chip bg-slate-100 p-1"
                   role="group"
                   aria-label={t('admin.status')}
                 >
@@ -458,7 +458,7 @@ const TableManagementPage = () => {
                           if (isActive) return;
                           updateTableStatus({ id: table.id, status });
                         }}
-                        className={`truncate rounded-full px-1 py-2 text-xs font-semibold transition-all ${
+                        className={`truncate rounded-btn px-1 py-2 text-xs font-semibold transition-all ${
                           isActive
                             ? cfg.solid
                             : 'text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50'
