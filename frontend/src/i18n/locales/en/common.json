@@ -112,7 +112,8 @@
     "deliveryOrders": "Delivery Orders",
     "devices": "Devices",
     "branches": "Branches",
-    "devicesNetwork": "Devices & Network",
+    "devicesNetwork": "Branch & devices",
+    "grow": "Grow your business",
     "health": "Branch Health",
     "marketplace": "Marketplace",
     "store": "Hardware Store",
@@ -432,17 +433,6 @@
       },
       "view": "View",
       "unmatched": "unmatched"
-    },
-    "setupChecklist": {
-      "title": "Grow your business (optional)",
-      "items": {
-        "branch": "Create at least one branch",
-        "kds": "Pair a Kitchen Display Screen",
-        "tablet": "Pair at least one waiter tablet",
-        "bridge": "Bring a Local Bridge online (HummyBox)",
-        "fiscal": "Connect a fiscal provider"
-      },
-      "goTo": "Go to {{label}} →"
     },
     "reportsBranchFilter": {
       "label": "Branch",

@@ -1,0 +1,182 @@
+{
+  "back": "Filiallar",
+  "hq": "Bosh filial",
+  "noAddress": "Manzil kiritilmagan",
+  "notFound": "Filial topilmadi yoki uni ko‘rishga ruxsatingiz yo‘q.",
+  "openAnother": "Yana filial ochish",
+  "health": "Ulangan qurilmalar holati",
+  "healthScore": "Qurilmalar holati {{score}}/100",
+  "status": {
+    "active": "Ochiq",
+    "suspended": "To‘xtatilgan",
+    "archived": "Yopilgan"
+  },
+  "tabs": {
+    "overview": "Umumiy",
+    "screens": "Oshxona va ofitsiantlar",
+    "printers": "Printerlar",
+    "terminals": "To‘lov terminallari",
+    "fiscal": "Hisob-faktura va kassa",
+    "network": "Mahalliy tarmoq"
+  },
+  "switch": {
+    "hint": "Bu sozlamalar siz ishlayotgan filialga yoziladi. {{name}} uchun o‘zgartirish uchun avval o‘sha filialga o‘ting.",
+    "go": "Bu filialga o‘tish"
+  },
+  "about": {
+    "printers": "Chek va oshxona cheki printerini bir marta sozlang; sozlama shu kompyuterda qoladi.",
+    "terminals": "Karta qabul qiladigan terminallaringizni qo‘shing; kassa qaysi biridan to‘langanini yozib boradi.",
+    "network": "Faqat printer yoki kassani HummyBox orqali ulaydigan restoranlar uchun. HummyBox bo‘lmasa, bu yerda hech narsa qilish shart emas.",
+    "devices": "HummyBox ortidagi printerlar, terminallar va skanerlar. Oshxona ekrani va ofitsiant planshetlari o‘z bo‘limida."
+  },
+  "fiscal": {
+    "invoiceTitle": "Elektron hisob-fakturalar",
+    "invoiceText": "O‘z elektron hisob-faktura operatoringiz ma’lumotlarini kiriting; hujjatlar sizning hisobingizdan chiqariladi.",
+    "invoiceGo": "Hisob-faktura sozlamalari",
+    "deviceTitle": "Kassa apparati",
+    "deviceLocked": "Kassa apparatini ulash hozirgi paketingizga kirmaydi. Uni hozirgidek alohida ishlataverishingiz mumkin.",
+    "packages": "Paketlarni ko‘rish"
+  },
+  "list": {
+    "subtitle": "Filialni oching: kunlik holati, ekranlari, printerlari va terminallari o‘sha yerda.",
+    "noDevices": "Hali ulangan qurilma yo‘q",
+    "devices": "Qurilmalar: {{count}}, yoqilgan: {{online}}",
+    "usage": "Filiallar: {{current}}/{{max}}",
+    "created": "Filial ochildi",
+    "createFailed": "Filialni ochib bo‘lmadi"
+  },
+  "overview": {
+    "failed": "Kunlik xulosani yuklab bo‘lmadi.",
+    "sales": "Bugungi savdo",
+    "paidOrders": "To‘langan buyurtmalar: {{count}}",
+    "open": "Ochiq buyurtmalar",
+    "toPos": "Kassani ochish",
+    "tables": "Stollar",
+    "occupied": "Hozir band: {{count}}",
+    "team": "Jamoa",
+    "toTeam": "Jamoani boshqarish"
+  },
+  "info": {
+    "title": "Filial ma’lumotlari",
+    "edit": "Tahrirlash",
+    "address": "Manzil",
+    "phone": "Telefon",
+    "map": "Xaritadagi joyi",
+    "onMap": "Belgilangan",
+    "moveMap": "O‘zgartirish",
+    "setMap": "Belgilash",
+    "timezone": "Vaqt mintaqasi",
+    "missing": "Kiritilmagan"
+  },
+  "setup": {
+    "title": "Filialda yetishmayotganlar",
+    "hide": "Yashirish",
+    "done": {
+      "tables": "Stollar qo‘shildi",
+      "team": "Jamoa qo‘shildi",
+      "kitchen": "Oshxona ekrani ulandi",
+      "address": "Manzil kiritildi",
+      "map": "Xaritada belgilangan"
+    },
+    "todo": {
+      "tables": "Stollaringizni qo‘shing",
+      "team": "Jamoangizni qo‘shing",
+      "kitchen": "Oshxonaga ekran ulang",
+      "address": "Filial manzilini kiriting",
+      "map": "Filialni xaritada belgilang"
+    },
+    "why": {
+      "tables": "Har bir stol uchun QR kod o‘zi tayyorlanadi.",
+      "team": "Ofitsiant va oshxona o‘z hisobi bilan kiradi, kim nima qilgani ko‘rinadi.",
+      "kitchen": "Istalgan planshet, telefon yoki televizor bo‘ladi; bitta kod yetarli.",
+      "address": "Filiallarni ajratishga yordam beradi.",
+      "map": "Boshqaruv paneli joyingizni o‘z mahallasida ko‘rsatadi."
+    }
+  },
+  "edit": {
+    "title": "Filial ma’lumotlarini tahrirlash",
+    "name": "Filial nomi",
+    "address": "Manzil",
+    "addressHint": "Navoiy ko‘chasi, 12",
+    "district": "Tuman",
+    "city": "Shahar",
+    "phone": "Telefon",
+    "code": "Qisqa kod",
+    "timezone": "Vaqt mintaqasi",
+    "saved": "Filial ma’lumotlari saqlandi",
+    "failed": "Saqlab bo‘lmadi, qayta urinib ko‘ring"
+  },
+  "screens": {
+    "kind": {
+      "kds_screen": "Oshxona ekrani",
+      "tablet_waiter": "Ofitsiant plansheti"
+    },
+    "title": {
+      "kds_screen": "Oshxona ekranlari",
+      "tablet_waiter": "Ofitsiant planshetlari"
+    },
+    "about": {
+      "kds_screen": "Buyurtmalar oshxonadagi planshet yoki televizorda darhol chiqadi.",
+      "tablet_waiter": "Zaldagi umumiy planshet; ofitsiant buyurtmani stol yonida kiritadi."
+    },
+    "none": {
+      "kds_screen": "Ulangan oshxona ekrani yo‘q",
+      "tablet_waiter": "Ulangan planshet yo‘q"
+    },
+    "add": {
+      "kds_screen": "Oshxona ekranini ulash",
+      "tablet_waiter": "Planshet ulash"
+    },
+    "openHere": "Shu qurilmada ochish",
+    "ownPhone": "Ofitsiantlar o‘z telefonidan ham ishlashi mumkin.",
+    "ownPhoneLink": "Ofitsiant hisobini qo‘shing",
+    "on": "Yoqilgan",
+    "off": "O‘chirilgan",
+    "offSince": "O‘chirilgan, oxirgi marta {{at}}",
+    "remove": "Olib tashlash",
+    "removeSure": "Ha, olib tashlansin",
+    "removeNamed": "Olib tashlash: {{name}}",
+    "removed": "Olib tashlandi",
+    "addFailed": "Qo‘shib bo‘lmadi, qayta urinib ko‘ring",
+    "removeFailed": "Olib tashlab bo‘lmadi, qayta urinib ko‘ring"
+  },
+  "connect": {
+    "title": {
+      "kds_screen": "Oshxona ekranini ulash",
+      "tablet_waiter": "Ofitsiant planshetini ulash"
+    },
+    "intro": {
+      "kds_screen": "Oshxonada turadigan planshet, telefon yoki televizorni tayyorlang. Internetli brauzer yetarli, dastur o‘rnatilmaydi.",
+      "tablet_waiter": "Zal uchun planshetni tayyorlang. Internetli brauzer yetarli, dastur o‘rnatilmaydi."
+    },
+    "name": "Nomi",
+    "here": "Kodsiz shu qurilmada ochish",
+    "getCode": "Kod olish",
+    "step1": "Boshqa qurilma kamerasi bilan shu kvadratni skanerlang. Kamera yo‘qmi? Davom eting.",
+    "step2": "Brauzerda shu manzilni oching:",
+    "step3": "Shu kodni yozing:",
+    "copied": "Manzil nusxalandi",
+    "waiting": "Qurilma kutilmoqda, kod yana {{time}} amal qiladi",
+    "expired": "Kod muddati tugadi.",
+    "newCode": "Yangi kod olish",
+    "done": "{{name}} ulandi",
+    "doneHint": {
+      "kds_screen": "Endi yangi buyurtmalar bu ekranda o‘zi chiqadi.",
+      "tablet_waiter": "Ofitsiantlar bu planshetda stol tanlab buyurtma kiritishi mumkin."
+    },
+    "close": "Tayyor"
+  },
+  "become": {
+    "title": "Bu qurilmani ulang",
+    "intro": "Bu qurilma oshxona ekrani yoki ofitsiant plansheti bo‘ladi. Rahbaringiz bergan 6 belgili kodni yozing.",
+    "code": "Kod",
+    "connect": "Ulash",
+    "replaces": "Bu brauzerda {{name}} hisobi ochiq. Ulasangiz, u bu yerda yopiladi.",
+    "badCode": "Kod noto‘g‘ri yoki muddati tugagan. Rahbaringizdan yangisini so‘rang.",
+    "tooMany": "Juda ko‘p urinish. Bir daqiqadan so‘ng qayta urining.",
+    "failed": "Ulanmadi. Internetni tekshirib, qayta urining.",
+    "where": "Kod panelda olinadi: Filial va qurilmalar, Oshxona va ofitsiantlar bo‘limi.",
+    "login": "Hisobingiz bilan kiring",
+    "fromLogin": "Oshxona ekrani yoki ofitsiant planshetimi? Kod bilan ulang"
+  }
+}

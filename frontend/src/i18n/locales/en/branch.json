@@ -1,0 +1,182 @@
+{
+  "back": "Branches",
+  "hq": "Head branch",
+  "noAddress": "No address yet",
+  "notFound": "This branch was not found, or you may not see it.",
+  "openAnother": "Open another branch",
+  "health": "State of the connected devices",
+  "healthScore": "Device health {{score}}/100",
+  "status": {
+    "active": "Open",
+    "suspended": "Paused",
+    "archived": "Closed"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "screens": "Kitchen and waiters",
+    "printers": "Printers",
+    "terminals": "Card terminals",
+    "fiscal": "Invoices and cash register",
+    "network": "Local network"
+  },
+  "switch": {
+    "hint": "These settings are saved to the branch you are working in. Switch to {{name}} to edit them here.",
+    "go": "Switch to this branch"
+  },
+  "about": {
+    "printers": "Set up the receipt and kitchen ticket printer once; the setting stays on this computer.",
+    "terminals": "Add the card terminals you take payments with; the till then records which one was used.",
+    "network": "Only for restaurants that connect a printer or cash register through a HummyBox. Without one there is nothing to do here.",
+    "devices": "Printers, terminals and scanners behind the HummyBox. Kitchen screens and waiter tablets have their own tab."
+  },
+  "fiscal": {
+    "invoiceTitle": "E-invoices",
+    "invoiceText": "Enter the details of the e-invoice provider you work with; invoices are issued from your own account.",
+    "invoiceGo": "Open invoice settings",
+    "deviceTitle": "Cash register",
+    "deviceLocked": "Connecting a cash register is not part of your current package. You can keep using yours separately, as today.",
+    "packages": "See packages"
+  },
+  "list": {
+    "subtitle": "Open a branch to see its day, screens, printers and card terminals.",
+    "noDevices": "No devices connected yet",
+    "devices": "Devices: {{count}}, on: {{online}}",
+    "usage": "Branches used: {{current}}/{{max}}",
+    "created": "Branch opened",
+    "createFailed": "The branch could not be opened"
+  },
+  "overview": {
+    "failed": "Today’s summary could not be loaded.",
+    "sales": "Sales today",
+    "paidOrders": "Paid orders: {{count}}",
+    "open": "Open orders",
+    "toPos": "Open the till",
+    "tables": "Tables",
+    "occupied": "Taken now: {{count}}",
+    "team": "Team",
+    "toTeam": "Manage the team"
+  },
+  "info": {
+    "title": "Branch details",
+    "edit": "Edit",
+    "address": "Address",
+    "phone": "Phone",
+    "map": "Place on the map",
+    "onMap": "Marked",
+    "moveMap": "Move it",
+    "setMap": "Mark it",
+    "timezone": "Time zone",
+    "missing": "Not entered"
+  },
+  "setup": {
+    "title": "Still missing in this branch",
+    "hide": "Hide",
+    "done": {
+      "tables": "Tables added",
+      "team": "Team added",
+      "kitchen": "Kitchen screen connected",
+      "address": "Address entered",
+      "map": "Marked on the map"
+    },
+    "todo": {
+      "tables": "Add your tables",
+      "team": "Add your team",
+      "kitchen": "Connect a screen in the kitchen",
+      "address": "Enter the address",
+      "map": "Mark the branch on the map"
+    },
+    "why": {
+      "tables": "Each table gets its QR code by itself.",
+      "team": "Waiters and kitchen sign in as themselves, so you see who did what.",
+      "kitchen": "Any tablet, phone or TV will do; one code is enough.",
+      "address": "Helps you tell the branches apart.",
+      "map": "The dashboard then shows your place in its own neighbourhood."
+    }
+  },
+  "edit": {
+    "title": "Edit branch details",
+    "name": "Branch name",
+    "address": "Street address",
+    "addressHint": "12 High Street",
+    "district": "District",
+    "city": "City",
+    "phone": "Phone",
+    "code": "Short code",
+    "timezone": "Time zone",
+    "saved": "Branch details saved",
+    "failed": "Could not save, try again"
+  },
+  "screens": {
+    "kind": {
+      "kds_screen": "Kitchen screen",
+      "tablet_waiter": "Waiter tablet"
+    },
+    "title": {
+      "kds_screen": "Kitchen screens",
+      "tablet_waiter": "Waiter tablets"
+    },
+    "about": {
+      "kds_screen": "Orders appear at once on a tablet or TV in the kitchen.",
+      "tablet_waiter": "A tablet shared in the dining room; waiters order at the table."
+    },
+    "none": {
+      "kds_screen": "No kitchen screen connected",
+      "tablet_waiter": "No waiter tablet connected"
+    },
+    "add": {
+      "kds_screen": "Connect a kitchen screen",
+      "tablet_waiter": "Connect a waiter tablet"
+    },
+    "openHere": "Open on this device",
+    "ownPhone": "Waiters can also use their own phones.",
+    "ownPhoneLink": "Add a waiter account",
+    "on": "On",
+    "off": "Off",
+    "offSince": "Off, last seen {{at}}",
+    "remove": "Remove",
+    "removeSure": "Yes, remove",
+    "removeNamed": "Remove {{name}}",
+    "removed": "Removed",
+    "addFailed": "Could not add it, try again",
+    "removeFailed": "Could not remove it, try again"
+  },
+  "connect": {
+    "title": {
+      "kds_screen": "Connect a kitchen screen",
+      "tablet_waiter": "Connect a waiter tablet"
+    },
+    "intro": {
+      "kds_screen": "Have the tablet, phone or TV for the kitchen ready. A browser with internet is enough; nothing to install.",
+      "tablet_waiter": "Have the dining room tablet ready. A browser with internet is enough; nothing to install."
+    },
+    "name": "Name",
+    "here": "Open on this device without a code",
+    "getCode": "Get a code",
+    "step1": "Scan this square with the other device’s camera. No camera? Go on.",
+    "step2": "Open this address in its browser:",
+    "step3": "Type this code:",
+    "copied": "Address copied",
+    "waiting": "Waiting for the device, code valid for {{time}}",
+    "expired": "The code has run out.",
+    "newCode": "Get a new code",
+    "done": "{{name}} is connected",
+    "doneHint": {
+      "kds_screen": "New orders now appear on this screen by themselves.",
+      "tablet_waiter": "Waiters can now pick a table and order on this tablet."
+    },
+    "close": "Done"
+  },
+  "become": {
+    "title": "Connect this device",
+    "intro": "This device will be a kitchen screen or waiter tablet. Type the 6-character code from your manager.",
+    "code": "Code",
+    "connect": "Connect",
+    "replaces": "{{name}} is signed in on this browser. Connecting signs them out here.",
+    "badCode": "This code is wrong or has run out. Ask your manager for a new one.",
+    "tooMany": "Too many tries. Try again in a minute.",
+    "failed": "Could not connect. Check the internet and try again.",
+    "where": "The code comes from the panel: Branch & devices, Kitchen and waiters tab.",
+    "login": "Sign in with your account",
+    "fromLogin": "Kitchen screen or waiter tablet? Connect it with a code"
+  }
+}

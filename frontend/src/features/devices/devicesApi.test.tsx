@@ -81,7 +81,6 @@ describe('devicesApi hooks', () => {
     await result.current.mutateAsync({ kind: 'kds_screen' });
     expect(h.post).toHaveBeenCalledWith('/v1/devices', { kind: 'kds_screen' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: deviceKeys.all });
-    expect(h.toastSuccess).toHaveBeenCalled();
   });
 
   it('useCreateDeviceSlot toasts the fallback message on error', async () => {
@@ -90,7 +89,7 @@ describe('devicesApi hooks', () => {
     await result.current
       .mutateAsync({ kind: 'kds_screen' })
       .catch(() => undefined);
-    expect(h.toastError).toHaveBeenCalledWith('Failed to create slot');
+    expect(h.toastError).toHaveBeenCalledWith('branch:screens.addFailed');
   });
 
   it('useRetireDevice DELETEs by id', async () => {

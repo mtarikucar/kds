@@ -112,7 +112,8 @@
     "deliveryOrders": "Paket Siparişleri",
     "devices": "Cihazlar",
     "branches": "Şubeler",
-    "devicesNetwork": "Cihazlar & Ağ",
+    "devicesNetwork": "Şube & cihazlar",
+    "grow": "İşletmenizi büyütün",
     "health": "Şube Sağlığı",
     "marketplace": "Eklenti Pazarı",
     "store": "Donanım Mağazası",
@@ -432,17 +433,6 @@
       },
       "view": "Görüntüle",
       "unmatched": "eşleşmedi"
-    },
-    "setupChecklist": {
-      "title": "İşletmenizi büyütün (isteğe bağlı)",
-      "items": {
-        "branch": "En az bir şube oluşturun",
-        "kds": "Bir mutfak ekranı eşleştirin",
-        "tablet": "En az bir garson tableti eşleştirin",
-        "bridge": "Bir Yerel Köprü (HummyBox) bağlayın",
-        "fiscal": "Bir mali sağlayıcı bağlayın"
-      },
-      "goTo": "{{label}} sayfasına git →"
     },
     "reportsBranchFilter": {
       "label": "Şube",

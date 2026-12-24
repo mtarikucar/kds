@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   posSettings: { data: undefined as any, isLoading: false },
@@ -86,12 +87,12 @@ beforeEach(() => {
 describe('QRMenuSettingsPage', () => {
   it('shows the loading state', () => {
     h.posSettings.isLoading = true;
-    render(<QRMenuSettingsPage />);
+    render(<QRMenuSettingsPage />, { wrapper: MemoryRouter });
     expect(screen.getByText('posSettings.loading')).toBeInTheDocument();
   });
 
   it('renders the heading and child panels', () => {
-    render(<QRMenuSettingsPage />);
+    render(<QRMenuSettingsPage />, { wrapper: MemoryRouter });
     expect(
       screen.getByRole('heading', { name: 'qrMenuSettings.title' }),
     ).toBeInTheDocument();
@@ -100,7 +101,7 @@ describe('QRMenuSettingsPage', () => {
   });
 
   it('auto-enables two-step checkout and saves when customer ordering is turned on', () => {
-    render(<QRMenuSettingsPage />);
+    render(<QRMenuSettingsPage />, { wrapper: MemoryRouter });
     const toggle = screen.getByRole('checkbox', {
       name: 'enableCustomerOrdering.title',
     });

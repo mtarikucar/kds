@@ -1,3 +1,6 @@
+import { ScreenController } from "./screens/screen.controller";
+import { ScreenService } from "./screens/screen.service";
+import { DemoGuardModule } from "../demo/demo-guard.module";
 import { TwoFactorService } from "./two-factor/two-factor.service";
 import { TwoFactorController } from "./two-factor/two-factor.controller";
 import { Module, forwardRef } from "@nestjs/common";
@@ -26,6 +29,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 @Module({
   imports: [
     PassportModule,
+    DemoGuardModule,
     forwardRef(() => NotificationsModule),
     // DemoService comps the demo tenant's licence + integrations through the
     // real purchase path, so the marketplace service must resolve here.
@@ -42,9 +46,10 @@ import { NotificationsModule } from "../notifications/notifications.module";
       inject: [ConfigService],
     }),
   ],
-  controllers: [AuthController, TwoFactorController],
+  controllers: [AuthController, TwoFactorController, ScreenController],
   providers: [
     AuthService,
+    ScreenService,
     TwoFactorService,
     // Extracted auth sub-services. TokenService + PasswordService take
     // @Optional MetricsService; EmailVerificationService is wired through

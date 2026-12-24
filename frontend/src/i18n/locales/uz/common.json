@@ -112,7 +112,8 @@
     "deliveryOrders": "Yetkazib berish buyurtmalari",
     "devices": "Qurilmalar",
     "branches": "Filiallar",
-    "devicesNetwork": "Qurilmalar va tarmoq",
+    "devicesNetwork": "Filial va qurilmalar",
+    "grow": "Biznesni rivojlantirish",
     "health": "Filial salomatligi",
     "marketplace": "Bozor",
     "store": "Jihozlar do'koni",
@@ -432,17 +433,6 @@
       },
       "view": "Ko'rish",
       "unmatched": "moslanmagan"
-    },
-    "setupChecklist": {
-      "title": "Biznesingizni rivojlantiring (ixtiyoriy)",
-      "items": {
-        "branch": "Kamida bitta filial yarating",
-        "kds": "Oshxona displeyini ulang",
-        "tablet": "Kamida bitta ofitsiant planshetini ulang",
-        "bridge": "Mahalliy ko'prikni (HummyBox) onlayn qiling",
-        "fiscal": "Fiskal provayderni ulang"
-      },
-      "goTo": "{{label}} sahifasiga o'tish →"
     },
     "reportsBranchFilter": {
       "label": "Filial",

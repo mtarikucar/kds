@@ -8,6 +8,7 @@ import { CloudflareRegistrarClient } from "./custom-domain/cloudflare-registrar.
 import { DomainRegistrationService } from "./custom-domain/domain-registration.service";
 import { SetupProgressController } from "./setup-progress/setup-progress.controller";
 import { SetupProgressService } from "./setup-progress/setup-progress.service";
+import { GrowthService } from "./growth/growth.service";
 import { TenantsService } from "./tenants.service";
 import { TenantsController } from "./tenants.controller";
 import { PrismaModule } from "../../prisma/prisma.module";
@@ -25,6 +26,7 @@ import { EntitlementsModule } from "../entitlements/entitlements.module";
     SetupReminderService,
     TrialReminderService,
     SetupProgressService,
+    GrowthService,
     CustomDomainService,
     CloudflareSaasClient,
     CloudflareRegistrarClient,

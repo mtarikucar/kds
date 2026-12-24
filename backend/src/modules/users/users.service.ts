@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from "../../common/constants/device-account";
 import {
   Injectable,
   Logger,
@@ -181,7 +182,7 @@ export class UsersService {
         );
         if (effectiveMax !== -1) {
           const activeCount = await tx.user.count({
-            where: { tenantId, status: "ACTIVE" },
+            where: { tenantId, status: "ACTIVE", ...PEOPLE_ONLY },
           });
           if (activeCount >= effectiveMax) {
             throw new ForbiddenException(
@@ -312,7 +313,7 @@ export class UsersService {
       );
     }
 
-    const where: Prisma.UserWhereInput = { tenantId };
+    const where: Prisma.UserWhereInput = { tenantId, ...PEOPLE_ONLY };
     if (filters.status) where.status = filters.status;
     if (filters.role) where.role = filters.role;
     if (filters.search) {
@@ -739,7 +740,7 @@ export class UsersService {
       }
       if (effectiveMax !== null && effectiveMax !== -1) {
         const activeCount = await tx.user.count({
-          where: { tenantId, status: "ACTIVE" },
+          where: { tenantId, status: "ACTIVE", ...PEOPLE_ONLY },
         });
         if (activeCount >= effectiveMax) {
           throw new ForbiddenException(
@@ -802,7 +803,7 @@ export class UsersService {
       );
       if (effectiveMax !== -1) {
         const activeCount = await tx.user.count({
-          where: { tenantId, status: "ACTIVE" },
+          where: { tenantId, status: "ACTIVE", ...PEOPLE_ONLY },
         });
         if (activeCount >= effectiveMax) {
           throw new ForbiddenException(

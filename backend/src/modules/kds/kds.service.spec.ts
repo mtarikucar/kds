@@ -53,6 +53,14 @@ describe("KdsService branch scope", () => {
     expect(where.tenantId).toBe("t-1");
   });
 
+  it("getKitchenOrders brings the chosen extras along", async () => {
+    (prisma.order.findMany as any).mockResolvedValue([]);
+    await svc.getKitchenOrders(scope);
+    const { include } = (prisma.order.findMany as any).mock.calls[0][0];
+    expect(include.orderItems.include.modifiers).toBeTruthy();
+    expect(include.payments).toBeUndefined();
+  });
+
   it("updateOrderStatus scopes the lookup AND the compound updateMany claim by branchId", async () => {
     (prisma.order.findFirst as any).mockResolvedValue({
       id: "o-1",

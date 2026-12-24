@@ -523,6 +523,21 @@ describe("DeviceService slot lifecycle + tallies (branch hub)", () => {
     expect(whereArg.pairCodeExpiresAt.lt).toBeInstanceOf(Date);
   });
 
+  it("retire signs a connected screen out and leaves other devices alone", async () => {
+    prisma.device.updateMany.mockResolvedValue({ count: 1 } as any);
+    prisma.device.findFirstOrThrow.mockResolvedValue({ id: "d1" } as any);
+    prisma.device.findFirst.mockResolvedValue({ id: "d1", userId: "u1" } as any);
+    await svc.retire("t1", "d1");
+    const { where, data } = (prisma.user.updateMany as any).mock.calls[0][0];
+    expect(where).toEqual({ id: "u1", tenantId: "t1", authProvider: "device" });
+    expect(data).toEqual({ status: "INACTIVE", tokenVersion: { increment: 1 } });
+    expect(prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1);
+
+    prisma.device.findFirst.mockResolvedValue({ id: "d2", userId: null } as any);
+    await svc.retire("t1", "d2");
+    expect(prisma.user.updateMany).toHaveBeenCalledTimes(1);
+  });
+
   it("countsByBranch splits real (online/total) from pending and ignores retired", async () => {
     (prisma.device.groupBy as any).mockResolvedValue([
       { branchId: "b1", status: "online", _count: { _all: 2 } },

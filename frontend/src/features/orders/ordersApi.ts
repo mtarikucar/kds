@@ -62,6 +62,20 @@ export const useOrders = (filters?: OrderFilters, options?: UseOrdersOptions) =>
   });
 };
 
+/**
+ * What the kitchen has to cook in its branch. Its own address: a kitchen
+ * account may not read the orders list, which carries the payments.
+ */
+export const useKitchenOrders = (options?: Pick<UseOrdersOptions, 'refetchInterval'>) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery({
+    queryKey: ['orders', 'kitchen', branchId],
+    queryFn: async (): Promise<Order[]> => (await api.get<Order[]>('/kds/orders')).data,
+    refetchInterval: options?.refetchInterval ?? false,
+    placeholderData: keepPreviousData,
+  });
+};
+
 export const useOrder = (id: string) => {
   const branchId = useBranchScopeStore((s) => s.branchId);
   return useQuery({

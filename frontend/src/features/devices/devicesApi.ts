@@ -22,6 +22,8 @@ export interface Device {
   tenantId: string;
   branchId: string | null;
   kind: DeviceKind;
+  /** What the restaurant calls it. */
+  name?: string | null;
   capabilities: string[];
   status: string;
   lastSeenAt: string | null;
@@ -51,20 +53,23 @@ export const deviceKeys = {
   commands: (deviceId: string) => [...deviceKeys.all, deviceId, 'commands'] as const,
 };
 
-export const useListDevices = (filters: { branchId?: string; kind?: string; status?: string } = {}) =>
+export const useListDevices = (
+  filters: { branchId?: string; kind?: string; status?: string } = {},
+  { every = 15_000 }: { every?: number } = {},
+) =>
   useQuery({
     queryKey: deviceKeys.list(filters),
     queryFn: async (): Promise<Device[]> => {
       const r = await api.get('/v1/devices', { params: filters });
       return r.data;
     },
-    refetchInterval: 15_000,  // poll for status changes
+    refetchInterval: every, // poll for status changes
   });
 
 export const useCreateDeviceSlot = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { kind: DeviceKind; branchId?: string; capabilities?: string[]; model?: string }): Promise<Device> => {
+    mutationFn: async (input: { kind: DeviceKind; branchId?: string; capabilities?: string[]; model?: string; name?: string }): Promise<Device> => {
       const r = await api.post('/v1/devices', input);
       return r.data;
     },
@@ -72,17 +77,12 @@ export const useCreateDeviceSlot = () => {
       qc.invalidateQueries({ queryKey: deviceKeys.all });
       // Refresh the branch hub tallies + per-branch network topology.
       qc.invalidateQueries({ queryKey: ['branches'] });
-      toast.success(
-        i18n.t('devices:slot.created', {
-          defaultValue: 'Device slot created. Use the pair code on the device.',
-        }),
-      );
     },
     onError: (e) =>
       toast.error(
         getApiErrorMessage(
           e,
-          i18n.t('devices:slot.createFailed', { defaultValue: 'Failed to create slot' }),
+          i18n.t('branch:screens.addFailed'),
         ),
       ),
   });
@@ -98,15 +98,13 @@ export const useRetireDevice = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: deviceKeys.all });
       qc.invalidateQueries({ queryKey: ['branches'] });
-      toast.success(
-        i18n.t('devices:retired', { defaultValue: 'Device retired' }),
-      );
+      toast.success(i18n.t('branch:screens.removed'));
     },
     onError: (e) =>
       toast.error(
         getApiErrorMessage(
           e,
-          i18n.t('devices:retireFailed', { defaultValue: 'Failed to retire device' }),
+          i18n.t('branch:screens.removeFailed'),
         ),
       ),
   });

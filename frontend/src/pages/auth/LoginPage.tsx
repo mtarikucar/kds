@@ -40,7 +40,7 @@ function readAndClearReturnPath(): string | null {
 }
 
 const LoginPage = () => {
-  const { t } = useTranslation(["auth", "validation"]);
+  const { t } = useTranslation(["auth", "validation", "branch"]);
   const [rememberMe, setRememberMe] = useState(false);
   // Shown after a failed sign-in. The most common cause of "my password
   // doesn't work" is an account created via Google (no password set), so the
@@ -391,6 +391,9 @@ const LoginPage = () => {
                 className="text-primary-600 hover:text-primary-700 font-semibold transition-colors"
               >
                 {t("auth:login.register")}
+              </Link>
+              <Link to="/ekran" className="mt-3 block text-slate-500 hover:text-slate-800 hover:underline">
+                {t("branch:become.fromLogin")}
               </Link>
             </motion.div>
           </motion.form>

@@ -28,6 +28,7 @@ import {
   Download,
   CreditCard,
   Sparkles,
+  TrendingUp,
 } from 'lucide-react';
 import { UserRole, PlanFeatures } from '../../types';
 import { useAuthStore } from '../../store/authStore';
@@ -114,6 +115,13 @@ const SECTIONS: NavSection[] = [
         icon: ChefHat,
         labelKey: 'navigation.kitchen',
         roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.KITCHEN],
+      },
+      {
+        to: '/admin/grow',
+        icon: TrendingUp,
+        labelKey: 'navigation.grow',
+        labelFallback: 'İşletmenizi büyütün',
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
       {
         to: '/customers',
@@ -241,7 +249,7 @@ const SECTIONS: NavSection[] = [
         to: '/admin/branches',
         icon: Network,
         labelKey: 'navigation.devicesNetwork',
-        labelFallback: 'Cihazlar & Ağ',
+        labelFallback: 'Şube & cihazlar',
         roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
       {

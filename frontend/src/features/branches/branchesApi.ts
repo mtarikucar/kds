@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
+import i18n from '../../i18n/config';
 
 export interface Branch {
   id: string;
@@ -53,9 +54,22 @@ export interface BranchNetwork {
   cloudDirect: BranchNetworkDevice[];
 }
 
+/** The branch at a glance: today, the team and the equipment. */
+export interface BranchSummary {
+  today: { sales: number; orders: number; openOrders: number };
+  tables: { total: number; occupied: number };
+  /** Without owners and without the screens' own accounts. */
+  staff: number;
+  kitchenScreens: { total: number; online: number };
+  waiterTablets: { total: number; online: number };
+  paymentTerminals: number;
+  fiscalDevices: number;
+}
+
 export const branchKeys = {
   all: ['branches'] as const,
   overview: ['branches', 'overview'] as const,
+  summary: (id: string) => ['branches', id, 'summary'] as const,
   network: (id: string) => ['branches', id, 'network'] as const,
 };
 
@@ -77,9 +91,9 @@ export const useCreateBranch = () => {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: branchKeys.all });
-      toast.success('Branch created.');
+      toast.success(i18n.t('branch:list.created'));
     },
-    onError: (e) => toast.error(getApiErrorMessage(e, 'Failed')),
+    onError: (e) => toast.error(getApiErrorMessage(e, i18n.t('branch:list.createFailed'))),
   });
 };
 
@@ -88,7 +102,7 @@ export const useUpdateBranch = () => {
   return useMutation({
     mutationFn: async (vars: {
       id: string;
-      input: { name?: string; code?: string; timezone?: string; status?: string; latitude?: number | null; longitude?: number | null };
+      input: { name?: string; code?: string; timezone?: string; address?: Record<string, unknown>; status?: string; latitude?: number | null; longitude?: number | null };
     }): Promise<Branch> => {
       const r = await api.patch(`/v1/branches/${vars.id}`, vars.input);
       return r.data;
@@ -131,4 +145,12 @@ export const useGetBranch = (branchId: string | undefined) =>
       const r = await api.get(`/v1/branches/${branchId}`);
       return r.data;
     },
+  });
+
+export const useBranchSummary = (branchId: string | undefined) =>
+  useQuery({
+    queryKey: branchKeys.summary(branchId ?? ''),
+    enabled: !!branchId,
+    queryFn: async (): Promise<BranchSummary> => (await api.get(`/v1/branches/${branchId}/summary`)).data,
+    refetchInterval: 30_000,
   });

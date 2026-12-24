@@ -23,7 +23,7 @@ vi.mock('../../features/virtualBrands/virtualBrandsApi', () => ({
   useCategoryBrandMap: () => new Map(),
 }));
 vi.mock('../../features/orders/ordersApi', () => ({
-  useOrders: () => ({ data: ordersData, refetch, isLoading: false }),
+  useKitchenOrders: () => ({ data: ordersData, refetch, isLoading: false }),
   useUpdateOrderStatus: () => ({ mutate: updateOrderStatus }),
   useCancelKdsOrder: () => ({ mutate: cancelOrder }),
 }));

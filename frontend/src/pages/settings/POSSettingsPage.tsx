@@ -12,6 +12,7 @@ import MerchantGatewayCard from '../../features/merchantGateway/MerchantGatewayC
 import { useMerchantGateway } from '../../features/merchantGateway/merchantGatewayApi';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types';
+import Anchor from '../../components/ui/Anchor';
 import OnlineOrderSettings from '../../components/settings/OnlineOrderSettings';
 import ReviewQrSettings from '../../components/settings/ReviewQrSettings';
 import MealCardSettings from '../../components/settings/MealCardSettings';
@@ -252,14 +253,16 @@ const POSSettingsPage = () => {
           </SettingsGroup>
         </SettingsSection>
 
-        <div className="mt-6" />
-        <OnlineOrderSettings />
+        <Anchor id="online-orders" className="mt-6">
+          <OnlineOrderSettings />
+        </Anchor>
 
         <div className="mt-6" />
         <MealCardSettings />
 
-        <div className="mt-6" />
-        <ReviewQrSettings />
+        <Anchor id="google-reviews" className="mt-6">
+          <ReviewQrSettings />
+        </Anchor>
 
         <div className="mt-6" />
         <SettingsSection

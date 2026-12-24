@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from "../../../common/constants/device-account";
 import {
   BadRequestException,
   ConflictException,
@@ -242,7 +243,7 @@ export class CardShiftService {
 
   async list(tenantId: string): Promise<CardAssignmentView[]> {
     const rows = await this.prisma.user.findMany({
-      where: { tenantId, status: "ACTIVE" },
+      where: { tenantId, status: "ACTIVE", ...PEOPLE_ONLY },
       // staffCardUidHash / staffCardUidEnc are NOT selected. They must not be
       // able to reach a response by accident.
       select: {

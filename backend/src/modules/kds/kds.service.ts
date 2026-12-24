@@ -1,3 +1,4 @@
+import { ORDER_DETAIL_INCLUDE } from "../orders/services/order-query.builder";
 import {
   Injectable,
   NotFoundException,
@@ -110,18 +111,8 @@ export class KdsService {
         },
       },
       include: {
-        orderItems: {
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                image: true,
-                categoryId: true,
-              },
-            },
-          },
-        },
+        // With the chosen extras: the cook has to see "no onions".
+        orderItems: ORDER_DETAIL_INCLUDE.orderItems,
         table: {
           select: {
             id: true,

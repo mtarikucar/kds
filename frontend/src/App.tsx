@@ -227,6 +227,9 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import StoreHubPage from "./features/store/StoreHubPage";
 import HardwareOrderDetailPage from "./features/hardware-store/HardwareOrderDetailPage";
 import ProductDetailPage from "./features/hardware-store/ProductDetailPage";
+import BecomeScreenPage from "./features/screens/BecomeScreenPage";
+import { useScreenAlive } from "./features/screens/screensApi";
+import GrowPage from "./features/growth/GrowPage";
 import BranchesPage from "./features/branches/BranchesPage";
 import BranchDetailPage from "./features/branches/BranchDetailPage";
 import HealthPage from "./features/health/HealthPage";
@@ -271,6 +274,7 @@ function App() {
   // api-client never hard-rejects every branch-scoped request (blank KDS /
   // generic "failed" toasts on everything).
   useBranchScopeFallback();
+  useScreenAlive();
 
   // Detect subdomain access
   const subdomainInfo = useMemo(() => detectSubdomain(), []);
@@ -354,6 +358,8 @@ function App() {
           <Route path="/entegrasyonlar" element={<IntegrationsPage />} />
           <Route path="/kurumsal" element={<CorporatePage />} />
           <Route path="/login" element={<LoginPage />} />
+          {/* Opened on a tablet or TV to make it a kitchen screen / waiter tablet. */}
+          <Route path="/ekran" element={<BecomeScreenPage />} />
           {/* Customer-facing second screen; fed by the POS over a
           BroadcastChannel in the same browser/app, so it needs no login. */}
           <Route path="/customer-display" element={<CustomerDisplayPage />} />
@@ -836,7 +842,7 @@ function App() {
                 }
               />
               {/* Cihaz yönetimi şube hub'ına taşındı (Şubeler → şube → sekmeler). */}
-              <Route path="payment-terminals" element={<Navigate to="/admin/branches" replace />} />
+              <Route path="payment-terminals" element={<Navigate to="/admin/branches?tab=terminals" replace />} />
               <Route
                 path="accounting"
                 element={
@@ -889,11 +895,11 @@ function App() {
             so the old flat pages redirect there. */}
             <Route
               path="/admin/devices"
-              element={<Navigate to="/admin/branches" replace />}
+              element={<Navigate to="/admin/branches?tab=screens" replace />}
             />
             <Route
               path="/admin/bridges"
-              element={<Navigate to="/admin/branches" replace />}
+              element={<Navigate to="/admin/branches?tab=network" replace />}
             />
             {/* Consolidated "Mağaza" hub (add-ons + hardware + orders) reached from
             the top-bar store icon. The old flat routes redirect into its tabs. */}
@@ -920,6 +926,7 @@ function App() {
             {/* The branch hub is the device/network management home for EVERY
             tenant (single-location included), so it is NOT multiLocation-gated.
             Creating a 2nd branch is still server-gated (@RequiresFeature). */}
+            <Route path="/admin/grow" element={<GrowPage />} />
             <Route path="/admin/branches" element={<BranchesPage />} />
             <Route path="/admin/branches/:id" element={<BranchDetailPage />} />
             <Route path="/admin/health" element={<HealthPage />} />

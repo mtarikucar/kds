@@ -332,7 +332,7 @@ model User {
   // Social Authentication
   googleId     String? @unique
   appleId      String? @unique
-  authProvider String  @default("local") // local, google, apple
+  authProvider String  @default("local") // local, google, apple, device
 
   // Onboarding data (persisted for cross-device sync)
   onboardingData Json? // { hasSeenWelcome, tourProgress, skipAllTours }
@@ -364,6 +364,7 @@ model User {
 
   // Relations
   refreshTokens               RefreshToken[]
+  screenDevice                Device?
   orders                      Order[]
   approvedOrders              Order[]                @relation("ApprovedOrders")
   courierOrders               Order[]                @relation("CourierOrders")
@@ -5629,6 +5630,13 @@ model Device {
   tokenExpiresAt    DateTime?
   // Free-form provisioning config — e.g. printer width, kitchen station id.
   config            Json?
+  // What the restaurant calls it ("Mutfak ekranı", "Bahçe tableti").
+  name              String?           @db.VarChar(60)
+  // A kitchen screen or waiter tablet that runs in the browser signs in with
+  // an account of its own (User.authProvider = 'device'), created when its
+  // pair code is used and shut off when the device is removed.
+  userId            String?           @unique
+  user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 

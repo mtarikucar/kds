@@ -20,7 +20,12 @@ import { RegisterDto } from "./dto/register.dto";
 import { CompleteProfileDto } from "./dto/complete-profile.dto";
 import { LoginDto } from "./dto/login.dto";
 import { GoogleAuthDto, AppleAuthDto } from "./dto/social-auth.dto";
-import { AuthResponseDto } from "./dto/auth-response.dto";
+import {
+  REFRESH_COOKIE,
+  clearRefreshCookie,
+  setRefreshCookie,
+  stripRefresh,
+} from "./refresh-cookie";
 import {
   ForgotPasswordDto,
   ResetPasswordDto,
@@ -58,44 +63,6 @@ const REFRESH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 // LOGIN_THROTTLE — a legitimate user changing their password retries
 // at most a couple of times before they get it right.
 const CHANGE_PASSWORD_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
-
-// Refresh-token cookie. `/api/auth` path scopes it to refresh + logout;
-// httpOnly blocks JS access (XSS mitigation), sameSite: strict blocks
-// CSRF. Secure is on outside development.
-const REFRESH_COOKIE = "refreshToken";
-const REFRESH_COOKIE_OPTS = (maxAgeMs: number) => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "strict" as const,
-  path: "/api/auth",
-  maxAge: maxAgeMs,
-});
-// Default 30 days — service-side lifetime still governed by JWT exp.
-const REFRESH_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
-
-function setRefreshCookie(res: Response, token: string) {
-  res.cookie(
-    REFRESH_COOKIE,
-    token,
-    REFRESH_COOKIE_OPTS(REFRESH_COOKIE_MAX_AGE_MS),
-  );
-}
-
-function clearRefreshCookie(res: Response) {
-  res.clearCookie(REFRESH_COOKIE, { path: "/api/auth" });
-}
-
-/**
- * Strip the refresh token from the response body so the only channel it
- * travels in is the httpOnly cookie (not readable by JS; not persisted
- * in localStorage).
- */
-function stripRefresh(
-  result: AuthResponseDto,
-): Omit<AuthResponseDto, "refreshToken"> {
-  const { refreshToken: _r, ...rest } = result;
-  return rest;
-}
 
 @ApiTags("auth")
 @Controller("auth")

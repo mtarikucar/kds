@@ -2,7 +2,7 @@ import { useState, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { AlertTriangle } from 'lucide-react';
-import { useOrders, useUpdateOrderStatus, useCancelKdsOrder } from '../../features/orders/ordersApi';
+import { useKitchenOrders, useUpdateOrderStatus, useCancelKdsOrder } from '../../features/orders/ordersApi';
 import { useKitchenSocket } from '../../features/kds/useKitchenSocket';
 import { useKioskMode } from '../../hooks/useKioskMode';
 import OrderQueue from '../../components/kitchen/OrderQueue';
@@ -35,15 +35,7 @@ const KitchenDisplayPage = () => {
     isLoading,
     isError,
     dataUpdatedAt,
-  } = useOrders(
-    {
-      status: [OrderStatus.PENDING, OrderStatus.PREPARING, OrderStatus.READY].join(',') as any,
-    },
-    {
-      refetchInterval: isConnected ? false : 10_000,
-      keepPreviousData: true,
-    }
-  );
+  } = useKitchenOrders({ refetchInterval: isConnected ? false : 10_000 });
 
   const { mutate: updateOrderStatus } = useUpdateOrderStatus();
   const { mutate: cancelOrder } = useCancelKdsOrder();

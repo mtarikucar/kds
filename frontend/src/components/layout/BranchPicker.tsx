@@ -48,6 +48,8 @@ export default function BranchPicker() {
   const active = visibleBranches.find((b) => b.id === branchId) ?? null;
   const label = active?.name ?? t('branchPicker.activeBranch', { defaultValue: 'Aktif şube seçin' });
 
+  // Waiters and the kitchen may not list the branches: nothing to name.
+  if (isPinned && !active) return null;
   if (isPinned) {
     return (
       <div

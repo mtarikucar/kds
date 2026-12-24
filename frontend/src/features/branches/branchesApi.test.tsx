@@ -54,7 +54,7 @@ describe('branchesApi', () => {
     await result.current.mutateAsync({ name: 'New branch' });
     expect(h.post).toHaveBeenCalledWith('/v1/branches', { name: 'New branch' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: branchKeys.all });
-    expect(h.toastSuccess).toHaveBeenCalledWith('Branch created.');
+    expect(h.toastSuccess).toHaveBeenCalledWith('Branch opened');
   });
 
   it('useCreateBranch surfaces a server error via toast', async () => {
