@@ -32,7 +32,7 @@ describe("CreditService", () => {
     (prisma.$transaction as any).mockImplementation(async (fn: any) =>
       fn(prisma),
     );
-    (prisma.$queryRaw as any).mockResolvedValue([]);
+    (prisma.$executeRaw as any).mockResolvedValue(1);
     (prisma.creditLot.findFirst as any).mockResolvedValue({ id: "lot-1" });
     (prisma.creditLedger.create as any).mockResolvedValue({ id: "led-1" });
   });
@@ -66,8 +66,8 @@ describe("CreditService", () => {
       stubBalance(100, 0);
       await svc.claim(TENANT, "PHOTO", 1);
 
-      expect(prisma.$queryRaw).toHaveBeenCalled();
-      const sql = (prisma.$queryRaw as any).mock.calls[0][0].join("");
+      expect(prisma.$executeRaw).toHaveBeenCalled();
+      const sql = (prisma.$executeRaw as any).mock.calls[0][0].join("");
       expect(sql).toContain("pg_advisory_xact_lock");
     });
 

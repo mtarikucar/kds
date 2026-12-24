@@ -83,7 +83,8 @@ export class BranchesService {
     // for. The advisory lock + count + insert inside one transaction is the
     // same shape the AI credit claim uses, for the same reason.
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`branch-cap:${tenantId}`}, 0))`;
+      // $executeRaw: the lock returns `void`, which $queryRaw cannot read.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`branch-cap:${tenantId}`}, 0))`;
 
       const set = await this.entitlements.getForTenant(tenantId, null);
       const cap = set?.limits?.["limit.maxBranches"] ?? 1;
