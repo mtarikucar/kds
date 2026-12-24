@@ -21,7 +21,8 @@
     "signUp": "Open my own restaurant: 14 days free",
     "publicFailed": "The demo could not be opened right now.",
     "retry": "Try again",
-    "opening": "Opening the demo restaurant…"
+    "opening": "Opening the demo restaurant…",
+    "short": "Demo"
   },
   "actionableErrors": {
     "saveAndContinue": "Save & continue",

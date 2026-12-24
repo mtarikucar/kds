@@ -21,7 +21,8 @@
     "signUp": "O'z restoranimni ochish: 14 kun bepul",
     "publicFailed": "Demoni hozir ochib bo'lmadi.",
     "retry": "Qayta urinish",
-    "opening": "Demo restoran ochilmoqda…"
+    "opening": "Demo restoran ochilmoqda…",
+    "short": "Demo"
   },
   "actionableErrors": {
     "saveAndContinue": "Saqlash va davom etish",

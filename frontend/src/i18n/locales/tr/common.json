@@ -21,7 +21,8 @@
     "signUp": "Kendi restoranımı aç: 14 gün ücretsiz",
     "publicFailed": "Demo şu an açılamadı.",
     "retry": "Tekrar dene",
-    "opening": "Demo restoran açılıyor…"
+    "opening": "Demo restoran açılıyor…",
+    "short": "Demo"
   },
   "actionableErrors": {
     "saveAndContinue": "Kaydet ve devam et",
