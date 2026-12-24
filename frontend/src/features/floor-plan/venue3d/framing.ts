@@ -68,8 +68,14 @@ export const WORDS_BELOW = 0.025;
 const NUMBER = { beside: 30, above: 30, lift: 0 };
 const WORDS = { beside: 44, above: 38, lift: 0.7 };
 
-/** How far to the right the venue has to go, and may go, so that no table and nothing written over it lies under a panel. */
-function leeway({ tables, direction }: Subject, view: View, distance: number, y: number, panels: Panels): { least: number; most: number } {
+const HALVES = [-0.5, 0.5];
+
+/**
+ * How far to the right the venue has to go, and may go, so that no table and
+ * nothing written over it lies under a panel. `whole`: and so that none of its
+ * corners leaves the picture.
+ */
+function leeway({ size, tables, direction }: Subject, view: View, distance: number, y: number, panels: Panels, whole: boolean): { least: number; most: number } {
   const forward = direction.clone().normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(forward).normalize();
   const up = forward.clone().cross(right);
@@ -77,14 +83,23 @@ function leeway({ tables, direction }: Subject, view: View, distance: number, y:
   const { beside, above, lift } = distance / focal < WORDS_BELOW ? WORDS : NUMBER;
   let least = -Infinity;
   let most = Infinity;
+  const inside = (at: number, room: number) => {
+    least = Math.max(least, room - at);
+    most = Math.min(most, view.width - room - at);
+  };
   for (const t of tables) {
     const scale = focal / (distance - t.dot(forward));
     const at = view.width / 2 + t.dot(right) * scale;
     const down = view.height / 2 + y - (t.dot(up) + lift * up.y) * scale;
-    least = Math.max(least, beside - at);
-    most = Math.min(most, view.width - beside - at);
+    inside(at, beside);
     for (const p of panels.left) if (down < p.down + above) least = Math.max(least, p.across + beside - at);
     for (const p of panels.right) if (down < p.down + above) most = Math.min(most, view.width - p.across - beside - at);
+  }
+  if (whole) {
+    for (const x of HALVES) for (const h of HALVES) for (const z of HALVES) {
+      const corner = new THREE.Vector3(x, h, z).multiply(size);
+      inside(view.width / 2 + (corner.dot(right) * focal) / (distance - corner.dot(forward)), 0);
+    }
   }
   return { least, most };
 }
@@ -101,13 +116,15 @@ export function frameVenue(subject: Subject, view: View, inset: Edges, margin: n
   const free = (Math.atan(Math.tan((view.fov * Math.PI) / 360) * (h / view.height)) * 360) / Math.PI;
   const x = (inset.left - inset.right) / 2;
   const y = (inset.top - inset.bottom) / 2;
-  let distance = fitDistance(subject.size, subject.direction, free, w / h) * margin;
-  if (!panels) return { distance, x, y };
-  for (let step = 0; ; step++) {
-    const { least, most } = leeway(subject, view, distance, y, panels);
-    if (least <= most) return { distance, x: Math.min(most, Math.max(least, x)), y };
-    // On a small screen something has to give: a third smaller, no less.
-    if (step === 6) return { distance, x: (least + most) / 2, y };
-    distance *= 1.05;
-  }
+  const nearest = fitDistance(subject.size, subject.direction, free, w / h) * margin;
+  if (!panels) return { distance: nearest, x, y };
+  const stepBack = (steps: number, whole: boolean): Framing | null => {
+    for (let step = 0, distance = nearest; ; step++, distance *= 1.05) {
+      const { least, most } = leeway(subject, view, distance, y, panels, whole);
+      if (least <= most) return { distance, x: Math.min(most, Math.max(least, x)), y };
+      if (step === steps) return whole ? null : { distance, x: (least + most) / 2, y };
+    }
+  };
+  // A little smaller, and all of it is in the picture. Where that is not enough the tables count: a third smaller, no less.
+  return stepBack(3, true) ?? stepBack(6, false)!;
 }

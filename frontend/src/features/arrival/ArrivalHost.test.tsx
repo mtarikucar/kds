@@ -1,17 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
+import { toast } from 'sonner';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import floorPlan from '../../i18n/locales/en/floorPlan.json';
+import { captureMessage } from '../../sentry.config';
 import ArrivalHost from './ArrivalHost';
 import { useArrivalStore } from './arrivalStore';
 
 type Landed = () => void;
 const world = vi.hoisted(() => ({
-  voyages: [] as { o: { from?: unknown; patient?: boolean }; skip: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[],
+  voyages: [] as { o: { from?: unknown; patient?: boolean; tired: (ms: number) => void }; skip: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }[],
   fly: vi.fn(),
   town: vi.fn(),
 }));
 vi.mock('./towns', () => ({ townOf: world.town }));
+vi.mock('../../sentry.config', () => ({ captureMessage: vi.fn() }));
 vi.mock('../floor-plan/venue3d/world/stage', () => ({ flyStage: world.fly }));
 vi.mock('./town/voyage', () => ({
   Voyage: class {
@@ -66,6 +69,25 @@ describe('ArrivalHost', () => {
     expect(useArrivalStore.getState().flight).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(world.voyages[0].dispose).toHaveBeenCalled();
+  });
+
+  it('clears away the welcome message, which lies over the name on a phone', () => {
+    const dismiss = vi.spyOn(toast, 'dismiss');
+    render(<ArrivalHost />);
+    expect(dismiss).not.toHaveBeenCalled();
+    start({ from: null, to: karakoy });
+    expect(dismiss).toHaveBeenCalledWith();
+    dismiss.mockRestore();
+  });
+
+  it('leaves a device alone that cannot keep up, and tells us', async () => {
+    render(<ArrivalHost />);
+    start({ from: null, to: karakoy });
+    await taken();
+    world.voyages[0].o.tired(71.6);
+    expect(Number(localStorage.getItem('arrival.tired'))).toBeGreaterThan(Date.now());
+    expect(captureMessage).toHaveBeenCalledWith('Landing given up: 72 ms a frame');
+    localStorage.clear();
   });
 
   it('says where it goes and how far that is when the branch changes', async () => {

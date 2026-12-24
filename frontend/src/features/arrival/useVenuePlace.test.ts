@@ -1,10 +1,16 @@
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useBranchScopeStore } from '../../store/branchScopeStore';
 import type { Branch } from '../branches/branchesApi';
-import { canFly, resetEntry, restFromFlying, takeEntry } from './arrivalStore';
-import { placeOf } from './useVenuePlace';
+import { canFly, entryLeft, resetEntry, restFromFlying, takeEntry, useArrivalStore } from './arrivalStore';
+import { placeOf, useLandOnEntry } from './useVenuePlace';
 
 const drawnBy = vi.hoisted(() => ({ now: 'chip' }));
 vi.mock('../floor-plan/venue3d/graphics', () => ({ graphics: () => drawnBy.now }));
+/** What the server has answered so far. */
+const told = vi.hoisted(() => ({ branches: undefined as unknown, restaurant: undefined as unknown }));
+vi.mock('../branches/branchesApi', () => ({ useListBranches: () => ({ data: told.branches }) }));
+vi.mock('../../hooks/useCurrency', () => ({ useGetTenantSettings: () => ({ data: told.restaurant, isError: false }) }));
 
 const branch = (o: Partial<Branch>) => ({ id: 'a', name: 'Main', isHeadquarters: false, latitude: null, longitude: null, ...o }) as Branch;
 const restaurant = { name: 'Lokanta', latitude: 39.9, longitude: 32.8 };
@@ -48,6 +54,26 @@ describe('when to fly', () => {
     expect(takeEntry()).toBe(true);
   });
 
+  it('lands again the next day in a tab that stays signed in, and not in the middle of a night of work', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 9) });
+    expect(takeEntry()).toBe(true);
+    vi.setSystemTime(new Date(2026, 11, 25, 2));
+    expect(entryLeft()).toBe(false);
+    vi.setSystemTime(new Date(2026, 11, 25, 9));
+    expect(takeEntry()).toBe(true);
+    expect(takeEntry()).toBe(false);
+  });
+
+  it('flies for whoever asks for it, unless the device cannot', () => {
+    localStorage.setItem('dashboard.venueView', '2d');
+    restFromFlying();
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion') }));
+    expect(canFly()).toBe(false);
+    expect(canFly(true)).toBe(true);
+    drawnBy.now = 'software';
+    expect(canFly(true)).toBe(false);
+  });
+
   it('stays on the ground for people who work in 2D', () => {
     expect(canFly()).toBe(true);
     localStorage.setItem('dashboard.venueView', '2d');
@@ -86,5 +112,64 @@ describe('when to fly', () => {
     // Somebody has set the clock back by a year since.
     localStorage.setItem('arrival.tired', String(Date.now() + 365 * 24 * 3600_000));
     expect(canFly()).toBe(true);
+  });
+});
+
+describe('useLandOnEntry', () => {
+  const answers = (o: Partial<Branch> = {}) => {
+    told.branches = [branch(o)];
+    told.restaurant = { name: 'Lokanta' };
+  };
+  const flight = () => useArrivalStore.getState().flight;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    sessionStorage.clear();
+    drawnBy.now = 'chip';
+    told.branches = told.restaurant = undefined;
+    useArrivalStore.getState().end();
+    useBranchScopeStore.setState({ branchId: 'a' });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('waits for the place, and lands there once', () => {
+    const { result, rerender, unmount } = renderHook(() => useLandOnEntry(true));
+    expect(result.current).toBe(true);
+    // A phone that has just signed in.
+    act(() => vi.advanceTimersByTime(3000));
+    expect(result.current).toBe(true);
+    answers({ latitude: 41, longitude: 29 });
+    rerender();
+    expect(result.current).toBe(false);
+    expect(flight()).toEqual({ from: null, to: { name: 'Lokanta', lat: 41, lng: 29 } });
+
+    unmount();
+    useArrivalStore.getState().end();
+    renderHook(() => useLandOnEntry(true));
+    expect(flight()).toBeNull();
+  });
+
+  it('keeps the landing for later as long as the restaurant is not on the map', () => {
+    answers();
+    const { result } = renderHook(() => useLandOnEntry(true));
+    expect(result.current).toBe(false);
+    expect(flight()).toBeNull();
+    expect(entryLeft()).toBe(true);
+  });
+
+  it('opens the dashboard without an answer, and keeps the landing', () => {
+    const { result } = renderHook(() => useLandOnEntry(true));
+    act(() => vi.advanceTimersByTime(4100));
+    expect(result.current).toBe(false);
+    expect(flight()).toBeNull();
+    expect(entryLeft()).toBe(true);
+  });
+
+  it('never keeps waiters waiting, who are not told where the branches are', () => {
+    const { result } = renderHook(() => useLandOnEntry(false));
+    expect(result.current).toBe(false);
   });
 });

@@ -52,6 +52,16 @@ describe('AuthController per-endpoint throttle wiring (iter-82)', () => {
     expect(throttleMeta(method('login'))).toBeDefined();
   });
 
+  // They used to share the budget of new accounts, three an hour for a whole
+  // address: the fourth sign-in of a restaurant was refused.
+  it('/google and /apple allow as many sign-ins as a password does', () => {
+    const budget = (name: keyof AuthController) =>
+      ['LIMIT', 'TTL'].map((k) => Reflect.getMetadata(`THROTTLER:${k}default`, method(name)));
+    expect(budget('login')).toEqual([expect.any(Number), expect.any(Number)]);
+    expect(budget('googleAuth')).toEqual(budget('login'));
+    expect(budget('appleAuth')).toEqual(budget('login'));
+  });
+
   it('/logout intentionally has no @Throttle (auth-gated session terminator)', () => {
     // Logout is JwtAuthGuard-protected and only revokes the user's
     // own refresh tokens — no abuse leverage on rate limiting.

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SkipForward } from 'lucide-react';
+import { toast } from 'sonner';
+import { captureMessage } from '../../sentry.config';
 import { BACKDROP, EVENING_BACKDROP } from '../floor-plan/palette';
 import { eveningAt } from '../floor-plan/venue3d/daylight';
 import { restFromFlying, useArrivalStore, type Flight, type Place } from './arrivalStore';
@@ -21,6 +23,12 @@ const wayTo = (from: Place, to: Place): [number, number] => [
   (to.lng - from.lng) * Math.cos((from.lat * Math.PI) / 180) * KM,
   (from.lat - to.lat) * KM,
 ];
+
+/** Which devices cannot do it is only to be learned from them. */
+const giveUp = (ms: number) => {
+  restFromFlying();
+  captureMessage(`Landing given up: ${Math.round(ms)} ms a frame`);
+};
 
 /** A pin drops in and bounces. */
 const DROP: Keyframe[] = [
@@ -55,6 +63,8 @@ function Air({ flight }: { flight: Flight }) {
 
   useEffect(() => {
     const { land, end } = useArrivalStore.getState();
+    // On a phone the welcome message would lie over the name of the place.
+    toast.dismiss();
     const root = box.current!;
     const part = (name: string) => root.querySelector<HTMLElement>(`[data-part=${name}]`)!;
     const [screen, veil, dusk, title, foot, pin] = ['screen', 'veil', 'dusk', 'title', 'foot', 'pin'].map(part);
@@ -109,7 +119,7 @@ function Air({ flight }: { flight: Flight }) {
       voyage = new Way(screen, {
         file: files[0],
         from: from && files[1] ? { file: files[1], way: wayTo(from, to) } : undefined,
-        fine: !small, patient: fresh, tell, last, tired: restFromFlying,
+        fine: !small, patient: fresh, tell, last, tired: giveUp,
       });
       flyStage(voyage, !!from, landed);
     }).catch(landed);
@@ -185,7 +195,8 @@ function Air({ flight }: { flight: Flight }) {
 /** A pin whose tip stands in the corner of the screen, until the flight puts it somewhere. */
 function Marker({ part, className = '' }: { part: string; className?: string }) {
   return (
-    <div data-part={part} className="pointer-events-none absolute left-0 top-0 h-0 w-0" style={{ opacity: 0 }}>
+    // Not `left-0`: right-to-left pages turn that into the other corner.
+    <div data-part={part} className="pointer-events-none absolute h-0 w-0" style={{ left: 0, top: 0, opacity: 0 }}>
       <svg viewBox="0 0 44 58" className={`absolute -left-[22px] -top-[56px] h-[58px] w-11 origin-bottom drop-shadow-[0_5px_7px_rgba(44,18,38,.33)] ${className}`} aria-hidden>
         <path d="M22 57C20 50 2 38 2 21.5A20 20 0 0 1 42 21.5C42 38 24 50 22 57Z" fill="#e8622a" stroke="#fff" strokeWidth="2.5" />
         <path

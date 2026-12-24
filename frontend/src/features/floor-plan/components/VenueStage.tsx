@@ -38,6 +38,8 @@ interface Props {
   hud: ReactNode;
   /** Along the bottom. */
   dock: ReactNode;
+  /** A line above the dock; it may be empty. */
+  note?: ReactNode;
   /** Small buttons next to the view switch. */
   tools?: ReactNode;
   /** The card of the selected table. */
@@ -61,12 +63,13 @@ const chosen = 'bg-[#2c1226] text-white';
  * The venue across the whole dashboard: the live scene fills the page and
  * everything else floats on top of it, the way a game shows its world.
  */
-export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, dock, tools, children }: Props) {
+export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, dock, note, tools, children }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
   const { ref: hudRef, panels: left } = useColumnReach('left', EDGE);
   const { ref: railRef, panels: right } = useColumnReach('right', EDGE);
+  const { ref: noteRef, size: noteSize } = useElementSize();
   // Next to an open side menu a tablet leaves no more room than a phone has.
   const narrow = size.width > 0 ? size.width < NARROW : phone;
   const levels = useMemo(() => [...new Set(zones.map((z) => z.level))].sort((a, b) => b - a), [zones]);
@@ -112,7 +115,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const words = useLabelWords();
   // Nothing may lie over the venue: it goes beside the panels or below them, the row of calls included.
   const underPanels = Math.min(236, size.height * 0.37);
-  const overBar = narrow && zones.length > 1 ? 136 : 84;
+  const overBar = (narrow && zones.length > 1 ? 136 : 84) + (noteSize.height && noteSize.height + 8);
   // One below the other there is no room for panels, a table and its card: the panels are away as long as the card is there.
   const away = narrow && !!selectedId;
   const inset = away ? { top: EDGE, bottom: 330 } : { top: narrow ? underPanels : 44, bottom: overBar };
@@ -242,6 +245,7 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
       {no3d && <No3DNote reason={no3d} onClose={dismiss} className={narrow ? 'bottom-36' : 'bottom-28'} />}
       {/* The version badge of the shell sits in the corner on wide screens. */}
       <div className="absolute z-10 inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-3 md:pr-32 pointer-events-none [&>*]:pointer-events-auto">
+        <div ref={noteRef} className="max-w-full empty:hidden">{!away && !no3d && note}</div>
         {narrow && floors}
         {dock}
       </div>

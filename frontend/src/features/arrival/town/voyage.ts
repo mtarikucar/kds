@@ -88,8 +88,8 @@ export interface VoyageOptions {
   tell: (signs: Signs) => void;
   /** It ends before it is at the venue: this was the last picture. */
   last: (picture: HTMLCanvasElement) => void;
-  /** It is too much for this device. */
-  tired?: () => void;
+  /** It is too much for this device: so many milliseconds for a frame. */
+  tired?: (ms: number) => void;
 }
 
 type Leg = 'wait' | 'up' | 'around' | 'over' | 'down';
@@ -509,7 +509,7 @@ export class Voyage implements Approach {
     this.pace = [];
     if (usual > LATE_MS && this.dots > 1) this.dots = 1;
     else if (usual > TOO_LATE_MS) {
-      this.o.tired?.();
+      this.o.tired?.(usual);
       this.skip();
     }
   }
