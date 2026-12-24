@@ -95,7 +95,7 @@ function MoreTab({ fmt }: { fmt: Fmt }) {
               placeholder="Barkod okut / yaz"
               className="flex-1 rounded-md border-slate-300 text-sm"
             />
-            <button onClick={onLookup} className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+            <button onClick={onLookup} className="btn-main min-h-11 gap-1 px-5 text-sm">
               <ScanLine className="h-4 w-4" /> Ara
             </button>
           </div>

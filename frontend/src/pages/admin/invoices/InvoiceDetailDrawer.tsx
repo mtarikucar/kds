@@ -14,7 +14,7 @@ interface Props {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">{title}</h3>
+      <h3 className="text-xs font-semibold text-slate-500 mb-2">{title}</h3>
       {children}
     </div>
   );

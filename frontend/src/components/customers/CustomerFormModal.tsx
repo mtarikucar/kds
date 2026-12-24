@@ -7,7 +7,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import PhoneInput from '../ui/PhoneInput';
-import { Customer, CreateCustomerDto } from '../../types';
+import { Customer } from '../../types';
 import { useCreateCustomer, useUpdateCustomer } from '../../features/customers/customersApi';
 
 interface CustomerFormModalProps {
@@ -197,7 +197,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
               value={tagInput}
               onChange={(e) => setTagInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
               placeholder={t('customers.tagsPlaceholder')}
             />
             <Button type="button" size="sm" onClick={handleAddTag}>
@@ -232,7 +232,7 @@ const CustomerFormModal: React.FC<CustomerFormModalProps> = ({
           <textarea
             {...register('notes')}
             rows={3}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none"
             placeholder={t('customers.notes')}
           />
         </div>

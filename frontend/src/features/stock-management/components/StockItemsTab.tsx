@@ -1,8 +1,9 @@
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Search, Edit2, Trash2, AlertTriangle } from 'lucide-react';
 import { useStockItems, useStockCategories, useCreateStockItem, useUpdateStockItem, useDeleteStockItem } from '../stockManagementApi';
-import { StockUnit, type StockItem } from '../types';
+import { type StockItem } from '../types';
 import StockItemForm from './StockItemForm';
 import { isLowStock } from './isLowStock';
 
@@ -47,13 +48,13 @@ const StockItemsTab = () => {
               placeholder={t('items.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             />
           </div>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary-500"
           >
             <option value="">{t('common.all')}</option>
             {categories.map((cat) => (
@@ -63,7 +64,7 @@ const StockItemsTab = () => {
         </div>
         <button
           onClick={() => { setEditItem(null); setShowForm(true); }}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700"
+          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('items.create')}
@@ -74,11 +75,11 @@ const StockItemsTab = () => {
       {isLoading ? (
         <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
       ) : items.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">{t('items.noItems')}</div>
+        <EmptyState title={t('items.noItems')} />
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
+        <div className="card-3d overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead>
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('items.name')}</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('items.sku')}</th>

@@ -9,9 +9,9 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ className, children, variant = 'default', ...props }, ref) => {
     const variants = {
-      default: 'bg-white border border-slate-200/60 rounded-xl shadow-sm',
-      elevated: 'bg-white border border-slate-200/60 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200',
-      bordered: 'bg-white border border-slate-200 rounded-xl',
+      default: 'card-3d',
+      elevated: 'card-3d transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-md',
+      bordered: 'rounded-2xl border border-slate-200 bg-white',
     };
 
     return (
@@ -37,7 +37,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, CardHeaderProps>(
     return (
       <div
         ref={ref}
-        className={cn('px-6 py-5 border-b border-slate-100', className)}
+        className={cn('px-5 pb-1 pt-5 sm:px-6', className)}
         {...props}
       >
         {children}
@@ -57,7 +57,7 @@ const CardTitle = React.forwardRef<HTMLHeadingElement, CardTitleProps>(
     return (
       <h3
         ref={ref}
-        className={cn('text-lg font-heading font-semibold text-slate-900', className)}
+        className={cn('text-xl font-heading font-bold text-slate-900', className)}
         {...props}
       >
         {children}
@@ -75,7 +75,7 @@ interface CardContentProps extends React.HTMLAttributes<HTMLDivElement> {
 const CardContent = React.forwardRef<HTMLDivElement, CardContentProps>(
   ({ className, children, ...props }, ref) => {
     return (
-      <div ref={ref} className={cn('px-6 py-5', className)} {...props}>
+      <div ref={ref} className={cn('px-5 py-5 sm:px-6', className)} {...props}>
         {children}
       </div>
     );
@@ -93,7 +93,7 @@ const CardDescription = React.forwardRef<HTMLParagraphElement, CardDescriptionPr
     return (
       <p
         ref={ref}
-        className={cn('text-sm text-slate-500 mt-1', className)}
+        className={cn('text-sm text-slate-500 mt-0.5', className)}
         {...props}
       >
         {children}
@@ -113,7 +113,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex items-center px-6 py-4 border-t border-slate-100 bg-slate-50/50', className)}
+        className={cn('flex items-center rounded-b-2xl bg-slate-50 px-5 py-4 sm:px-6', className)}
         {...props}
       >
         {children}

@@ -4,7 +4,7 @@ import { Order } from '../../types';
 import { calculateAverageWaitTime, countUrgentOrders, formatWaitTime, cn } from '../../lib/utils';
 import Button from '../ui/Button';
 import { useState, useEffect } from 'react';
-import { kioskHeadingText } from './kioskTheme';
+import { PageTitle } from '../layout/PageTitle';
 
 interface KitchenStatsHeaderProps {
   orders: Order[];
@@ -34,7 +34,7 @@ const KitchenMetaChips = ({ orders, kiosk }: { orders: Order[]; kiosk: boolean }
 
   const baseChip = cn(
     'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs md:text-sm font-medium',
-    kiosk ? 'bg-neutral-800 text-neutral-200' : 'bg-slate-100 text-slate-600'
+    kiosk ? 'bg-neutral-800 text-neutral-200' : 'bg-white text-slate-700'
   );
 
   return (
@@ -55,7 +55,7 @@ const KitchenMetaChips = ({ orders, kiosk }: { orders: Order[]; kiosk: boolean }
         <span
           className={cn(
             'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs md:text-sm font-medium animate-pulse',
-            kiosk ? 'bg-red-500/20 text-red-300' : 'bg-red-100 text-red-700'
+            kiosk ? 'bg-pink-600 text-white' : 'bg-pink-600 text-white'
           )}
           title={t('kitchen.stats.urgentOrders')}
         >
@@ -104,11 +104,9 @@ const KitchenStatsHeader = ({
       )}
 
       {/* Single compact row: title + live meta chips left, controls right */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3 flex-wrap min-w-0">
-          <h1 className={kioskHeadingText(kiosk)}>
-            {t('kitchen.title')}
-          </h1>
+          <PageTitle>{t('kitchen.title')}</PageTitle>
           <KitchenMetaChips orders={orders} kiosk={kiosk} />
         </div>
 

@@ -67,7 +67,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
       <>
         {/* Backdrop */}
         <div
-          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-50 bg-slate-900/50"
           onClick={() => onOpenChange(false)}
         />
 
@@ -76,7 +76,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           <div
             ref={ref}
             className={cn(
-              'relative bg-white rounded-xl shadow-2xl w-full max-w-sm sm:max-w-md md:max-w-lg',
+              'relative bg-white rounded-2xl shadow-2xl w-full max-w-sm sm:max-w-md md:max-w-lg',
               'max-h-[90vh] flex flex-col',
               'animate-in fade-in-0 zoom-in-95 duration-200',
               className
@@ -153,7 +153,7 @@ const DialogTitle = React.forwardRef<HTMLHeadingElement, DialogTitleProps>(
     return (
       <h2
         ref={ref}
-        className={cn('text-base sm:text-lg font-heading font-semibold leading-none tracking-tight text-slate-900 pr-8', className)}
+        className={cn('text-xl sm:text-2xl font-heading font-bold leading-none tracking-tight text-slate-900 pr-8', className)}
         {...props}
       >
         {children}

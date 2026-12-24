@@ -12,6 +12,7 @@ import { Customer } from '../../types';
 // deep-review FM6: TRY-only currency regression — money fields hard-coded '$'.
 import { useCurrency } from '../../hooks/useCurrency';
 import { formatCurrency } from '../../lib/utils';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const CustomerDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -58,7 +59,7 @@ const CustomerDetailPage = () => {
           <Button variant="outline" size="sm" onClick={() => navigate('/customers')}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <h1 className="text-2xl md:text-3xl font-bold">{typedCustomer.name}</h1>
+          <PageTitle>{typedCustomer.name}</PageTitle>
           {typedCustomer.loyaltyTier && (
             <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded font-medium">
               {typedCustomer.loyaltyTier}

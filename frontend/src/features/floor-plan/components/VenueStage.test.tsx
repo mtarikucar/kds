@@ -59,7 +59,7 @@ interface Shown {
 const last3d = () => seen3d.mock.lastCall![0] as Shown;
 const last2d = () => seen2d.mock.lastCall![0] as { zone: FloorZone; insets: Inset[] };
 const stage = (p: Partial<Parameters<typeof VenueStage>[0]> = {}) => (
-  <VenueStage zones={zones} selectedId={null} onTableClick={vi.fn()} hud={<p>hud</p>} dock={<p>dock</p>} {...p} />
+  <VenueStage zones={zones} selectedId={null} onTableClick={vi.fn()} hud={<p>hud</p>} {...p} />
 );
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
 
@@ -153,10 +153,9 @@ describe('VenueStage', () => {
     width = 560;
     render(stage({ hud }));
     expect(last2d().insets.every((i) => i.left === 0 && i.right === 0 && i.top > 0)).toBe(true);
-    // The floors lie along the bottom there, on top of the ways to other pages.
-    const floors = screen.getByRole('navigation');
-    expect(floors.compareDocumentPosition(screen.getByText('dock')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(last2d().insets[0].bottom).toBeGreaterThan(120);
+    // The floors lie along the bottom there.
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    expect(last2d().insets[0].bottom).toBeGreaterThan(60);
   });
 
   it('makes way for a chosen table on a phone, which stands between the top and its card', () => {

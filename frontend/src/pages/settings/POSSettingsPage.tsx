@@ -16,6 +16,7 @@ import Anchor from '../../components/ui/Anchor';
 import OnlineOrderSettings from '../../components/settings/OnlineOrderSettings';
 import ReviewQrSettings from '../../components/settings/ReviewQrSettings';
 import MealCardSettings from '../../components/settings/MealCardSettings';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface PosSettingsState {
   enableTablelessMode: boolean;
@@ -161,15 +162,8 @@ const POSSettingsPage = () => {
   }
 
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('posSettings.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('posSettings.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('posSettings.title')}</PageTitle>
 
       <div className="max-w-3xl">
         <SettingsSection

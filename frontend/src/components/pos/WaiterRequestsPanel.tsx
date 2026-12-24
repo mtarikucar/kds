@@ -150,7 +150,7 @@ const WaiterRequestsPanel = ({ isOpen, onClose }: WaiterRequestsPanelProps) => {
                       <button
                         onClick={() => handleAcknowledge(request.id)}
                         disabled={acknowledgeRequest.isPending}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-xl hover:bg-blue-600 font-semibold transition-all duration-200 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-main flex-1 gap-2 px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                       >
                         {acknowledgeRequest.isPending ? (
                           <Spinner size="sm" color="white" />
@@ -165,7 +165,7 @@ const WaiterRequestsPanel = ({ isOpen, onClose }: WaiterRequestsPanelProps) => {
                       <button
                         onClick={() => handleComplete(request.id)}
                         disabled={completeRequest.isPending}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 font-semibold transition-all duration-200 shadow-sm hover:shadow disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-main flex-1 gap-2 px-4 py-3 disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                       >
                         {completeRequest.isPending ? (
                           <Spinner size="sm" color="white" />

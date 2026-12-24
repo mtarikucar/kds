@@ -22,6 +22,7 @@ import FloorCanvas from '../../features/floor-plan/components/FloorCanvas';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import { FloorElementType, TableShape } from '../../types';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * The floor-plan editor: the plan is drawn in 2D and shown in 3D, both from the
@@ -367,7 +368,7 @@ export default function FloorPlanEditorPage({
         // and renewal banners, and on mobile measured a viewport taller
         // than the one the user can actually see.
         embedded
-          ? 'relative flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200/60 bg-white overflow-hidden'
+          ? 'relative flex min-h-0 flex-1 flex-col rounded-2xl bg-white shadow-card overflow-hidden'
           : // Standalone the canvas bleeds over <main>'s padding, so its height
             // is that padding back on top of the content box — the negative
             // margins then pull it flush to all four edges.
@@ -378,13 +379,7 @@ export default function FloorPlanEditorPage({
           own header + mode switcher). */}
       {!embedded && (
         <div className="flex items-center gap-3 px-4 py-3 bg-white border-b border-slate-200">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow">
-            <MapIcon className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="font-heading font-bold text-slate-900 text-xl">{t('floorPlan:title')}</h1>
-            <p className="text-slate-500 text-sm">{t('floorPlan:subtitle')}</p>
-          </div>
+          <PageTitle>{t('floorPlan:title')}</PageTitle>
         </div>
       )}
 

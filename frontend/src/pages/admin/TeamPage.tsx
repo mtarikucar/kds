@@ -9,6 +9,7 @@ import AttendanceTab from '../../components/personnel/AttendanceTab';
 import CardShiftTab from '../../components/personnel/CardShiftTab';
 import OrderControlsTab from '../../features/orderControls/OrderControlsTab';
 import { useAuthStore } from '../../store/authStore';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Ekip (Team) — the merged Users + Personnel section. "Kullanıcılar" holds the
@@ -70,22 +71,12 @@ const TeamPage = () => {
   return (
     <div className="space-y-6">
       {/* Ekip header */}
-      <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-          <UsersRound className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-slate-900">
-            {t('navigation.team', 'Ekip')}
-          </h1>
-          <p className="text-slate-500 mt-0.5">{t('admin.manageStaff')}</p>
-        </div>
-      </div>
+      <PageTitle>{t('navigation.team', 'Ekip')}</PageTitle>
 
       {/* Tabs */}
       {tabs.length > 1 && (
-        <div className="border-b border-slate-200 overflow-x-auto">
-          <nav className="flex gap-4 min-w-max">
+        <div>
+          <nav className="tab-strip">
             {tabs.map((tb) => {
               const Icon = tb.icon;
               return (
@@ -93,10 +84,10 @@ const TeamPage = () => {
                   key={tb.id}
                   onClick={() => setTab(tb.id)}
                   className={cn(
-                    'flex items-center gap-2 px-1 py-3 border-b-2 text-sm font-medium transition-colors',
+                    'tab',
                     tab === tb.id
-                      ? 'border-primary-500 text-primary-600'
-                      : 'border-transparent text-slate-500 hover:text-slate-700',
+                      ? 'tab-on'
+                      : '',
                   )}
                 >
                   <Icon className="h-4 w-4" />

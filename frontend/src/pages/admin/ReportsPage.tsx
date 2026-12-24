@@ -2,14 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { format, subDays } from 'date-fns';
-import { toast } from 'sonner';
-import {
-  useSalesReport,
-  useTopProducts,
-  useSalesComparison,
-  metricTrend,
-  downloadSalesCsv,
-} from '../../features/reports/reportsApi';
+import SalesOverview from './reports/SalesOverview';
 import FinanceTab from './reports/FinanceTab';
 import {
   BudgetTab,
@@ -19,24 +12,12 @@ import {
 import { useListBranches } from '../../features/branches/branchesApi';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { cn } from '../../lib/utils';
-import { paymentMethodLabel } from '../../lib/mealCards';
-import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
-import Button from '../../components/ui/Button';
-import Input from '../../components/ui/Input';
-import Spinner from '../../components/ui/Spinner';
-import StatCard from '../../components/ui/StatCard';
 import HourlyOrdersChart from '../../components/reports/HourlyOrdersChart';
 import CustomerAnalyticsSection from '../../components/reports/CustomerAnalyticsSection';
 import InventorySection from '../../components/reports/InventorySection';
 import StaffPerformanceSection from '../../components/reports/StaffPerformanceSection';
-import BrandSalesSection from '../../components/reports/BrandSalesSection';
-import { useFormatCurrency } from '../../hooks/useFormatCurrency';
-import { useFormatDate } from '../../hooks/useFormatDate';
 import {
-  DollarSign,
-  ShoppingCart,
   TrendingUp,
-  CreditCard,
   BarChart3,
   Wallet,
   Clock,
@@ -45,9 +26,10 @@ import {
   UserCog,
   PiggyBank,
   Building2,
-  Download,
   LayoutGrid,
+  CalendarDays,
 } from 'lucide-react';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface DateRangeForm {
   startDate: string;
@@ -67,14 +49,18 @@ const THEME_TABS: Record<Theme, TabType[]> = {
   operation: ['customers', 'inventory', 'staff'],
 };
 
+/** The reports that follow the chosen days. */
+const DATED: TabType[] = ['sales', 'finance', 'hourly', 'customers', 'staff'];
+const PRESETS = [1, 7, 30];
+const daysBack = (n: number) => format(subDays(new Date(), n), 'yyyy-MM-dd');
+
 const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
   const { t } = useTranslation(['reports', 'pos']);
-  const formatCurrency = useFormatCurrency();
-  const { formatDate } = useFormatDate();
   const today = format(new Date(), 'yyyy-MM-dd');
-  const lastWeek = format(subDays(new Date(), 7), 'yyyy-MM-dd');
+  const lastWeek = daysBack(6);
 
   const [activeTab, setActiveTab] = useState<TabType>('sales');
+  const [ownDates, setOwnDates] = useState(false);
   const [theme, setTheme] = useState<Theme>('sales');
   // dateRange carries branchId too — undefined means "all branches" which
   // matches the backend's tenant-wide default.
@@ -83,34 +69,15 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
     endDate: today,
   });
 
-  const { register, handleSubmit } = useForm<DateRangeForm>({
+  const { register, handleSubmit, reset } = useForm<DateRangeForm>({
     defaultValues: {
       startDate: lastWeek,
       endDate: today,
     },
   });
 
-  const { data: salesReport, isLoading: salesLoading } = useSalesReport(dateRange);
-  const { data: topProducts, isLoading: productsLoading } = useTopProducts(dateRange);
-  // Period-over-period trends for the headline cards. Decorative enhancement:
-  // while loading (or on failure) the cards simply render without a trend
-  // badge — the absolute numbers must never be blocked by the comparison call.
-  const { data: comparison } = useSalesComparison(dateRange);
-
   const onSubmit = (data: DateRangeForm) => {
     setDateRange((prev) => ({ ...prev, ...data }));
-  };
-
-  const [csvDownloading, setCsvDownloading] = useState(false);
-  const onDownloadCsv = async () => {
-    setCsvDownloading(true);
-    try {
-      await downloadSalesCsv(dateRange);
-    } catch {
-      toast.error(t('reports.csvDownloadError'));
-    } finally {
-      setCsvDownloading(false);
-    }
   };
 
   // v2.8.91: inventory + staff tabs are feature-gated server-side (the
@@ -153,276 +120,84 @@ const ReportsPage = ({ embedded = false }: { embedded?: boolean }) => {
 
   return (
     <div>
-      {!embedded && (
-        <div className="mb-8">
-          <h1 className="text-2xl font-heading font-bold text-slate-900">{t('reports.title')}</h1>
-          <p className="text-slate-500 mt-1">{t('reports.viewReports')}</p>
-        </div>
-      )}
+      {!embedded && <PageTitle>{t('reports.title')}</PageTitle>}
 
-      {/* Theme pills */}
-      <div className="mb-4 inline-flex rounded-xl bg-slate-100 p-1">
-        {themes.map((th) => {
-          const { label, icon: Icon } = themeMeta[th];
-          return (
-            <button
-              key={th}
-              onClick={() => switchTheme(th)}
-              className={cn(
-                'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-colors',
-                theme === th
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tabs */}
-      <div className="mb-4 md:mb-6 border-b border-slate-200/60 overflow-x-auto">
-        <nav className="flex space-x-4 min-w-max" aria-label="Report tabs">
-          {themeTabs.map((tab) => {
-            const Icon = tab.icon;
+      <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="tab-strip">
+          {themes.map((th) => {
+            const { label, icon: Icon } = themeMeta[th];
             return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-                }`}
-              >
+              <button key={th} type="button" onClick={() => switchTheme(th)} className={cn('tab', theme === th && 'tab-on')}>
                 <Icon className="h-4 w-4" />
-                {tab.label}
+                {label}
               </button>
             );
           })}
-        </nav>
+        </div>
+
+        {themeTabs.length > 1 && (
+          <nav className="scrollbar-hide flex max-w-full gap-1 overflow-x-auto" aria-label="Report tabs">
+            {themeTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                className={cn(
+                  'min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-sm',
+                  activeTab === tab.id ? 'font-bold text-slate-900 underline decoration-primary-600 decoration-[3px] underline-offset-8' : 'font-medium text-slate-700 hover:text-slate-900',
+                )}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {DATED.includes(activeTab) && (
+          <form onSubmit={handleSubmit(onSubmit)} className="ms-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+            {PRESETS.map((days) => {
+              const start = daysBack(days - 1);
+              const on = dateRange.endDate === today && dateRange.startDate === start;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    reset({ startDate: start, endDate: today });
+                    onSubmit({ startDate: start, endDate: today });
+                  }}
+                  className={cn('min-h-11 whitespace-nowrap rounded-full px-3 text-sm font-semibold max-sm:flex-auto', on ? 'bg-slate-900 text-white' : 'bg-white/60 text-slate-800 hover:bg-white')}
+                >
+                  {days === 1 ? t('reports.today') : t('reports.lastDays', { count: days })}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-expanded={ownDates}
+              aria-label={t('reports.dateRange')}
+              onClick={() => setOwnDates((o) => !o)}
+              className="grid h-11 w-11 place-items-center rounded-full bg-white/60 text-slate-800 sm:hidden"
+            >
+              <CalendarDays className="h-5 w-5" aria-hidden />
+            </button>
+            <span className={cn('flex min-h-11 items-center gap-1 rounded-full bg-white px-3 shadow-card max-sm:w-full', !ownDates && 'max-sm:hidden')}>
+              <input type="date" aria-label={t('reports.from')} className="min-w-0 flex-1 border-0 bg-transparent p-1 text-sm" {...register('startDate')} />
+              <span aria-hidden>–</span>
+              <input type="date" aria-label={t('reports.to')} className="min-w-0 flex-1 border-0 bg-transparent p-1 text-sm" {...register('endDate')} />
+              <button type="submit" className="ms-1 min-h-9 shrink-0 rounded-full bg-slate-100 px-3 text-sm font-semibold text-slate-900 hover:bg-slate-200">
+                {t('common:buttons.apply')}
+              </button>
+            </span>
+            <BranchFilter value={dateRange.branchId} onChange={(branchId) => setDateRange((d) => ({ ...d, branchId }))} />
+          </form>
+        )}
       </div>
 
-      {/* Date Range Filter - shown for sales, finance, hourly, customers, and staff tabs */}
-      {(activeTab === 'sales' || activeTab === 'finance' || activeTab === 'hourly' || activeTab === 'customers' || activeTab === 'staff') && (
-        <Card className="mb-4 md:mb-6">
-          <CardContent className="pt-4 md:pt-6">
-            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-end">
-              <div className="flex-1">
-                <Input
-                  label={t('reports.from')}
-                  type="date"
-                  {...register('startDate')}
-                />
-              </div>
-              <div className="flex-1">
-                <Input
-                  label={t('reports.to')}
-                  type="date"
-                  {...register('endDate')}
-                />
-              </div>
-              <BranchFilter
-                value={dateRange.branchId}
-                onChange={(branchId) => setDateRange((d) => ({ ...d, branchId }))}
-              />
-              <Button type="submit" className="w-full sm:w-auto">{t('common:buttons.apply')}</Button>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Tab Content */}
-      {activeTab === 'sales' && (
-        <>
-          {salesLoading ? (
-            <Spinner />
-          ) : (
-            <>
-              {/* Stats Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 lg:gap-6 mb-4 md:mb-6">
-                <StatCard
-                  title={t('reports.totalSales')}
-                  value={formatCurrency(salesReport?.totalSales || 0)}
-                  icon={DollarSign}
-                  color="bg-green-500"
-                  trend={metricTrend(comparison, 'totalSales')}
-                  trendLabel={t('reports.vsPreviousPeriod')}
-                />
-                <StatCard
-                  title={t('reports.totalOrders')}
-                  value={salesReport?.totalOrders || 0}
-                  icon={ShoppingCart}
-                  color="bg-blue-500"
-                  trend={metricTrend(comparison, 'totalOrders')}
-                  trendLabel={t('reports.vsPreviousPeriod')}
-                />
-                <StatCard
-                  title={t('reports.averageOrderValue')}
-                  value={formatCurrency(salesReport?.averageOrderValue || 0)}
-                  icon={TrendingUp}
-                  color="bg-purple-500"
-                  trend={metricTrend(comparison, 'averageOrderValue')}
-                  trendLabel={t('reports.vsPreviousPeriod')}
-                />
-                <StatCard
-                  title={t('reports.totalDiscounts')}
-                  value={formatCurrency(salesReport?.totalDiscount || 0)}
-                  icon={CreditCard}
-                  color="bg-orange-500"
-                />
-              </div>
-
-              {/* Payment Methods Breakdown */}
-              <Card className="mb-4 md:mb-6">
-                <CardHeader>
-                  <CardTitle>{t('reports.salesByPaymentMethod')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {salesReport?.paymentMethodBreakdown?.map((method) => (
-                      <div
-                        key={method.method}
-                        className="flex items-center justify-between p-4 bg-slate-50 rounded-xl"
-                      >
-                        <div>
-                          <p className="font-semibold">{paymentMethodLabel(method.method, t)}</p>
-                          <p className="text-sm text-slate-500">
-                            {method.count} {t('reports.transactions')}
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-lg font-bold text-blue-600">
-                            {formatCurrency(method.total)}
-                          </p>
-                          <p className="text-sm text-slate-500">
-                            {salesReport?.totalSales
-                              ? (
-                                  (method.total / salesReport.totalSales) *
-                                  100
-                                ).toFixed(1)
-                              : 0}
-                            %
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Daily Sales Chart */}
-              <Card className="mb-4 md:mb-6">
-                <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>{t('reports.dailyBreakdown')}</CardTitle>
-                  {/* CSV of exactly these daily rows (GET /reports/sales.csv) —
-                      accountant export for the selected window/branch. */}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onDownloadCsv}
-                    disabled={csvDownloading}
-                    className="flex items-center gap-1.5"
-                  >
-                    <Download className="h-4 w-4" />
-                    {csvDownloading ? t('reports.downloading') : t('reports.downloadCsv')}
-                  </Button>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-2">
-                    {salesReport?.dailySales?.map((day) => (
-                      <div
-                        key={day.date}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-slate-50 rounded gap-2"
-                      >
-                        <div>
-                          <p className="font-medium text-sm sm:text-base">
-                            {formatDate(day.date, 'PP')}
-                          </p>
-                          <p className="text-xs sm:text-sm text-slate-500">
-                            {day.orders} {t('reports.orders')}
-                          </p>
-                        </div>
-                        <div className="sm:text-right">
-                          <p className="font-bold text-blue-600">
-                            {formatCurrency(day.sales)}
-                          </p>
-                          <div className="w-full sm:w-32 md:w-48 bg-slate-200 rounded-full h-2 mt-1">
-                            <div
-                              className="bg-blue-600 h-2 rounded-full"
-                              style={{
-                                width: `${
-                                  salesReport?.totalSales
-                                    ? (day.sales / salesReport.totalSales) * 100
-                                    : 0
-                                }%`,
-                              }}
-                            ></div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Top Products */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>{t('reports.topSellingProducts')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {productsLoading ? (
-                    <Spinner />
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="border-b">
-                            <th className="text-left py-3 px-4">{t('reports.rank')}</th>
-                            <th className="text-left py-3 px-4">{t('reports.product')}</th>
-                            <th className="text-left py-3 px-4">{t('reports.category')}</th>
-                            <th className="text-right py-3 px-4">{t('reports.quantitySold')}</th>
-                            <th className="text-right py-3 px-4">{t('reports.revenue')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {topProducts?.map((product, index) => (
-                            <tr key={product.productId} className="border-b">
-                              <td className="py-3 px-4">
-                                <span className="font-bold text-blue-600">
-                                  #{index + 1}
-                                </span>
-                              </td>
-                              <td className="py-3 px-4 font-medium">
-                                {product.productName}
-                              </td>
-                              <td className="py-3 px-4 text-slate-600">
-                                {product.categoryName}
-                              </td>
-                              <td className="py-3 px-4 text-right">
-                                {product.quantitySold}
-                              </td>
-                              <td className="py-3 px-4 text-right font-semibold text-green-600">
-                                {formatCurrency(product.revenue)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-              <BrandSalesSection dateRange={dateRange} />
-            </>
-          )}
-        </>
-      )}
-
+      {activeTab === 'sales' && <SalesOverview dateRange={dateRange} />}
       {activeTab === 'finance' && <FinanceTab dateRange={dateRange} />}
       {activeTab === 'budget' && <BudgetTab />}
       {activeTab === 'consolidated' && <ConsolidatedTab />}
@@ -465,10 +240,9 @@ function BranchFilter({ value, onChange }: { value?: string; onChange: (v?: stri
   const { data: branches = [] } = useListBranches();
   if (branches.length <= 1) return null;
   return (
-    <div className="flex-1">
-      <label className="block text-sm font-medium mb-1">{t('hummytummy.reportsBranchFilter.label')}</label>
       <select
-        className="w-full rounded border px-2 py-2 text-sm"
+        aria-label={t('hummytummy.reportsBranchFilter.label')}
+        className="min-h-11 rounded-full border-0 bg-white py-0 pe-9 ps-4 text-sm font-semibold shadow-card max-sm:w-full"
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value || undefined)}
       >
@@ -477,7 +251,6 @@ function BranchFilter({ value, onChange }: { value?: string; onChange: (v?: stri
           <option key={b.id} value={b.id}>{b.name}</option>
         ))}
       </select>
-    </div>
   );
 }
 

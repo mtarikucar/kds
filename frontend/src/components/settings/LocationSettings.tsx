@@ -183,7 +183,7 @@ export default function LocationSettings({ compact = false }: LocationSettingsPr
       );
     }
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+      <div className="bg-white shadow-card rounded-2xl p-6">
         <div className="flex items-center justify-center py-8">
           <Loader2 className="w-6 h-6 animate-spin text-indigo-600" />
         </div>
@@ -256,7 +256,7 @@ export default function LocationSettings({ compact = false }: LocationSettingsPr
           type="button"
           onClick={handleUseMyLocation}
           disabled={geoLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="btn-main gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {geoLoading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -351,7 +351,7 @@ export default function LocationSettings({ compact = false }: LocationSettingsPr
           type="button"
           onClick={handleSave}
           disabled={updateSettings.isPending || !hasChanges}
-          className="flex items-center gap-1.5 px-4 py-1.5 text-sm bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="btn-main gap-1.5 px-4 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {updateSettings.isPending ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -369,7 +369,7 @@ export default function LocationSettings({ compact = false }: LocationSettingsPr
   }
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+    <div className="bg-white shadow-card rounded-2xl p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="p-2 bg-indigo-100 rounded-lg">
           <MapPin className="w-5 h-5 text-indigo-600" />

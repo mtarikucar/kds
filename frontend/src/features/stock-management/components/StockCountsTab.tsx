@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Eye, CheckCircle, XCircle, X } from 'lucide-react';
@@ -44,7 +45,7 @@ const StockCountsTab = () => {
         </select>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700"
+          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('counts.create')}
@@ -54,11 +55,11 @@ const StockCountsTab = () => {
       {isLoading ? (
         <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
       ) : counts.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">{t('counts.noCounts')}</div>
+        <EmptyState title={t('counts.noCounts')} />
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
+        <div className="card-3d overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead>
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('counts.name')}</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('counts.status')}</th>
@@ -154,7 +155,7 @@ function CreateCountForm({ onSave, onClose, isLoading, t }: any) {
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">{t('counts.create')}</button>
+            <button type="submit" disabled={isLoading} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">{t('counts.create')}</button>
           </div>
         </form>
     </Modal>
@@ -197,7 +198,7 @@ function StockCountSession({ countId, onClose }: { countId: string; onClose: () 
                 // deep-review FL4: confirm + pending-guard the session-modal finalize too
                 onClick={() => { if (window.confirm(t('counts.confirmFinalize', { defaultValue: 'Finalize this stock count? Counted quantities will be committed as inventory adjustments and this cannot be undone.' }))) { finalizeMutation.mutate(countId); onClose(); } }}
                 disabled={finalizeMutation.isPending}
-                className="px-3 py-1.5 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                className="btn-main px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {t('counts.finalize')}
               </button>
@@ -207,7 +208,7 @@ function StockCountSession({ countId, onClose }: { countId: string; onClose: () 
         </div>
         <div className="p-6">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead>
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('movements.item')}</th>
                 <th className="text-right px-4 py-3 font-medium text-gray-500">{t('counts.expectedQty')}</th>

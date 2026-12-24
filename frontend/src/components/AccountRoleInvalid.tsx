@@ -27,7 +27,7 @@ const AccountRoleInvalid = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
-      <div className="max-w-md w-full text-center bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+      <div className="max-w-md w-full text-center bg-white shadow-card rounded-2xl p-8">
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-amber-100">
           <AlertTriangle className="h-8 w-8 text-amber-600" aria-hidden="true" />
         </div>

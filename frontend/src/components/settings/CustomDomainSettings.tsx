@@ -75,7 +75,7 @@ export default function CustomDomainSettings() {
               placeholder="menu.restoraniniz.com"
               autoCapitalize="none"
               spellCheck={false}
-              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
             />
             <Button onClick={() => void save()} disabled={!input.trim() || setDomain.isPending}>
               {t('customDomain.connect')}

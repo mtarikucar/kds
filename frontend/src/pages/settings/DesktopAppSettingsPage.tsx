@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Monitor, CheckCircle, AlertCircle, Clock, ExternalLink, Loader2 } from 'lucide-react';
 import { useLatestRelease, getPlatformInfo, trackDownload } from '../../features/desktop-app/desktopAppApi';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const DesktopAppSettingsPage = () => {
   const { t } = useTranslation('settings');
@@ -62,7 +63,7 @@ const DesktopAppSettingsPage = () => {
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-2">
           <Monitor className="h-8 w-8 text-blue-600" />
-          <h1 className="text-3xl font-bold text-slate-900">{t('desktopApp')}</h1>
+          <PageTitle>{t('desktopApp')}</PageTitle>
         </div>
         <p className="text-slate-600">{t('desktopAppDesc')}</p>
       </div>
@@ -118,7 +119,7 @@ const DesktopAppSettingsPage = () => {
                     e.stopPropagation();
                     handleDownload(platform);
                   }}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+                  className="btn-main px-4 py-2 gap-2 min-h-11"
                 >
                   <Download className="h-4 w-4" />
                   {t('downloadBtn')}
@@ -165,21 +166,21 @@ const DesktopAppSettingsPage = () => {
 
       {/* Features & Benefits */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white rounded-xl p-6 border border-slate-200">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <div className="h-12 w-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
             <Monitor className="h-6 w-6 text-blue-600" />
           </div>
           <h4 className="font-semibold text-slate-900 mb-2">{t('offlineMode')}</h4>
           <p className="text-sm text-slate-600">{t('offlineModeDesc')}</p>
         </div>
-        <div className="bg-white rounded-xl p-6 border border-slate-200">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <div className="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
             <CheckCircle className="h-6 w-6 text-green-600" />
           </div>
           <h4 className="font-semibold text-slate-900 mb-2">{t('autoUpdates')}</h4>
           <p className="text-sm text-slate-600">{t('autoUpdatesDesc')}</p>
         </div>
-        <div className="bg-white rounded-xl p-6 border border-slate-200">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <div className="h-12 w-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
             <Clock className="h-6 w-6 text-purple-600" />
           </div>
@@ -190,7 +191,7 @@ const DesktopAppSettingsPage = () => {
 
       {/* Release Notes */}
       {latestRelease && (
-        <div className="bg-white rounded-xl p-6 border border-slate-200">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
             <ExternalLink className="h-5 w-5 text-slate-600" />
             {t('releaseNotes')}

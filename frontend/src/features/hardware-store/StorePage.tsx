@@ -29,6 +29,7 @@ import CheckoutConsent, { useConsentComplete } from '../legal/CheckoutConsent';
 import { isPrint3dSku } from '../print3d/print3dSkus';
 import Print3dStoreCard from '../print3d/Print3dStoreCard';
 import BringYourOwnDevice from './BringYourOwnDevice';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Renders a product image but hides itself when the file is missing (404).
@@ -307,14 +308,14 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
   }
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       {/* Kendi cihazını getir — uyumlu cihaz listesi. Kapatılabilir. */}
       {!byoDismissed && <BringYourOwnDevice onDismiss={dismissByo} />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           <header className="flex items-center justify-between gap-4 flex-wrap">
-            {!embedded && <h1 className="text-2xl font-semibold">{t('store.title')}</h1>}
+            {!embedded && <PageTitle>{t('store.title')}</PageTitle>}
             <select
               className="rounded border px-2 py-1 text-sm"
               value={category}
@@ -390,7 +391,7 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
           )}
         </div>
 
-        <aside className="space-y-4 rounded-lg border bg-white p-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-4 rounded-2xl bg-white shadow-card p-4 lg:sticky lg:top-6 lg:self-start">
           <h2 className="text-lg font-semibold">{t('store.cart')}</h2>
           {lines.length === 0 ? (
             <p className="text-sm text-gray-500">{t('store.cartEmpty')}</p>
@@ -436,7 +437,7 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
                           <span className="text-gray-500">× {l.qty}</span>
                         )}
                         {l.type === 'service' && (
-                          <div className="text-[11px] text-gray-500">
+                          <div className="text-xs text-gray-500">
                             {t('store.service')}
                             {l.branchId ? t('store.serviceBranchAssigned') : ''}
                           </div>
@@ -494,7 +495,7 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
                 </div>
               )}
               <button
-                className="w-full rounded bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-main w-full px-3 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                 onClick={() => setCheckoutOpen(true)}
                 // Locked until a live quote exists for the CURRENT cart —
                 // `currentQuote` is cleared by the effect above the moment
@@ -541,7 +542,7 @@ export default function StorePage({ embedded = false }: { embedded?: boolean } =
           disabled={!consentGiven}
           submitLabel={t('store.payWithPaytr')}
         />
-        <p className="mt-3 text-[11px] text-gray-500">
+        <p className="mt-3 text-xs text-gray-500">
           {t('store.paytrNote')}
         </p>
       </Modal>
@@ -581,7 +582,7 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
   const partnerUrl =
     rawPartnerUrl && /^https?:\/\//i.test(rawPartnerUrl) ? rawPartnerUrl : undefined;
   return (
-    <article className="overflow-hidden rounded-lg border bg-white">
+    <article className="overflow-hidden rounded-2xl bg-white shadow-card">
       {p.images?.[0] && <ProductImage src={p.images[0]} alt={p.name} />}
       <div className="p-4">
         <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
@@ -589,27 +590,27 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
             {p.brand} · {p.category.replace(/_/g, ' ')}
           </span>
           {showGib && (
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
               {t('store.card.gibCertified')}
             </span>
           )}
           {mode === 'QUOTE_ONLY' && (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
               {t('store.card.quoteOnly')}
             </span>
           )}
           {mode === 'PARTNER_REDIRECT' && (
-            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+            <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">
               {t('store.card.partner')}
             </span>
           )}
           {mode === 'RECOMMENDED_ONLY' && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
               {t('store.card.recommended')}
             </span>
           )}
           {showLowStock && mode === 'DIRECT_SALE' && (
-            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-700">
+            <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-700">
               {t('store.card.lastUnits', { count: p.available })}
             </span>
           )}
@@ -620,7 +621,7 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
             {headline.map((h, i) => (
               <span
                 key={i}
-                className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-700"
+                className="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700"
               >
                 {h}
               </span>
@@ -648,7 +649,7 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
               quote form) or out to a licensed bank/PSP. */}
           {mode === 'DIRECT_SALE' ? (
             <button
-              className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-main px-3 py-1.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={isOos}
               onClick={onAdd}
             >
@@ -661,7 +662,7 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
           ) : mode === 'QUOTE_ONLY' ? (
             <Link
               to={detailHref}
-              className="rounded bg-amber-600 px-3 py-1.5 text-sm text-white hover:bg-amber-700"
+              className="rounded bg-amber-300 px-3 py-1.5 text-sm text-slate-900 hover:bg-amber-400"
             >
               {t('store.card.getQuote')}
             </Link>
@@ -671,14 +672,14 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
                 href={partnerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700"
+                className="btn-main px-3 py-1.5 text-sm"
               >
                 {t('store.card.goToProvider')}
               </a>
             ) : (
               <Link
                 to={detailHref}
-                className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700"
+                className="btn-main px-3 py-1.5 text-sm"
               >
                 {t('store.card.details')}
               </Link>
@@ -690,12 +691,12 @@ function HardwareCard({ p, onAdd }: { p: HardwareProduct; onAdd: () => void }) {
           )}
         </div>
         {mode === 'QUOTE_ONLY' && (
-          <p className="mt-2 text-[11px] leading-snug text-amber-700">
+          <p className="mt-2 text-xs leading-snug text-amber-700">
             {quoteDisclaimerTr(p.category)}
           </p>
         )}
         {mode === 'PARTNER_REDIRECT' && (
-          <p className="mt-2 text-[11px] leading-snug text-indigo-700">
+          <p className="mt-2 text-xs leading-snug text-indigo-700">
             {SALE_MODE_DISCLAIMER_TR.PARTNER_REDIRECT}
           </p>
         )}
@@ -725,11 +726,11 @@ function ServiceCard({ p }: { p: HardwareProduct }) {
     <article className="overflow-hidden rounded-lg border bg-gradient-to-br from-blue-50/50 to-white">
       <div className="p-4">
         <div className="flex items-center gap-2 flex-wrap text-xs text-gray-500">
-          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-blue-700">
+          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
             {serviceLabel}
           </span>
           {meta.durationHours && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
               {t('store.service_.hours', { count: meta.durationHours })}
             </span>
           )}

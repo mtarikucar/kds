@@ -282,7 +282,7 @@ export default function MenuImportTab({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-gray-200 bg-white p-5">
+      <div className="rounded-2xl bg-white shadow-card p-5">
         <div className="mb-1 flex items-center gap-2 text-lg font-semibold text-gray-900">
           <Sparkles className="h-5 w-5 text-primary-600" />
           {t("menu:import.title", "Fotoğraftan menü oluştur")}

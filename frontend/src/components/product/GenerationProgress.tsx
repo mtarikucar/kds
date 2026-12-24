@@ -51,7 +51,7 @@ export default function GenerationProgress({ job }: { job: ProductMediaJob }) {
         )}
       </div>
       {job.lastLog && (
-        <p className="truncate font-mono text-[10px] text-gray-400">
+        <p className="truncate font-mono text-xs text-gray-400">
           {job.lastLog}
         </p>
       )}

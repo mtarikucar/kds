@@ -172,7 +172,7 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
               {hasDelivery && (
                 <section className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-bold text-slate-500">
                       {td('title')}
                     </h3>
                   </div>
@@ -215,7 +215,7 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
                     deliveryOrders.map((order) => (
                       <div
                         key={order.id}
-                        className="bg-white rounded-xl border border-slate-200/60 shadow-sm overflow-hidden"
+                        className="bg-white shadow-card rounded-2xl overflow-hidden"
                       >
                         <div className="px-4 py-3 border-b border-slate-100 flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap min-w-0">
@@ -290,14 +290,14 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
               {internalPending.length > 0 && (
                 <section className="space-y-3">
                   {hasDelivery && (
-                    <h3 className="text-sm font-bold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-bold text-slate-500">
                       {t('pendingOrders.title')}
                     </h3>
                   )}
                   {internalPending.map((order) => (
                     <div
                       key={order.id}
-                      className="bg-white rounded-xl border border-amber-200/60 shadow-sm overflow-hidden"
+                      className="bg-white shadow-card rounded-2xl ring-1 ring-amber-200 overflow-hidden"
                     >
                       <div className="bg-amber-50/80 px-5 py-4 border-b border-amber-100">
                         <div className="flex items-center justify-between mb-2">
@@ -401,7 +401,7 @@ const PendingOrdersPanel = ({ isOpen, onClose }: PendingOrdersPanelProps) => {
                         <button
                           onClick={() => handleApprove(order.id)}
                           disabled={approveOrder.isPending}
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 font-semibold transition-all shadow-sm disabled:opacity-50"
+                          className="btn-main flex-1 gap-2 px-4 py-3 disabled:opacity-50 min-h-11"
                         >
                           {approveOrder.isPending ? (
                             <Spinner size="sm" color="white" />

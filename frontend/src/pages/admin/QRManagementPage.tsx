@@ -16,6 +16,7 @@ import {
 } from '../../features/qr-menu/qrImage';
 import { useAuthStore } from '../../store/authStore';
 import type { QrCodeData, UpdateQrSettingsDto } from '../../types';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /** prisma `QrMenuSettings.tableQRMessage` @default — never chosen by the operator. */
 const LEGACY_DEFAULT_TABLE_QR_MESSAGE = 'Scan to view our menu';
@@ -244,19 +245,11 @@ const QRManagementPage = () => {
   return (
     <div className="space-y-6" data-tour="qr-management">
       {/* Page Header */}
-      <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-          <QrCode className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-heading font-bold text-slate-900">{t('admin.qrCodeManagement')}</h1>
-          <p className="text-slate-500 mt-0.5">{t('admin.generateCustomizeQR')}</p>
-        </div>
-      </div>
+      <PageTitle>{t('admin.qrCodeManagement')}</PageTitle>
 
       {/* Tabs */}
-      <div className="border-b border-slate-200/60">
-        <nav className="-mb-px flex gap-6 overflow-x-auto sm:gap-8">
+      <div>
+        <nav className="tab-strip">
           {(
             [
               ['codes', QrCode, t('admin.qrCodes')],
@@ -268,10 +261,10 @@ const QRManagementPage = () => {
               key={id}
               onClick={() => setActiveTab(id)}
               aria-current={activeTab === id ? 'page' : undefined}
-              className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-1 py-4 text-sm font-medium ${
+              className={`tab ${
                 activeTab === id
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
+                  ? 'tab-on'
+                  : ''
               }`}
             >
               <Icon className="h-5 w-5" />
@@ -325,7 +318,7 @@ const QRManagementPage = () => {
 
           {/* Per-table QR codes */}
           {showTablePane && (
-            <section className="bg-white rounded-2xl border border-slate-200/60 overflow-hidden">
+            <section className="bg-white shadow-card rounded-2xl overflow-hidden">
               <div className="px-5 md:px-6 pt-5 pb-4 border-b border-slate-100 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">

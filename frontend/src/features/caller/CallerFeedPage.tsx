@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useListCallerEvents, type CallerEvent } from './callerApi';
 import CallerSetupCard from './CallerSetupCard';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Recent inbound calls feed.
@@ -16,9 +17,9 @@ export default function CallerFeedPage() {
   const { data: events = [], isLoading } = useListCallerEvents(100);
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-semibold">{t('hummytummy.callerFeed.title')}</h1>
+        <PageTitle>{t('hummytummy.callerFeed.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('hummytummy.callerFeed.subtitle')}</p>
       </header>
 

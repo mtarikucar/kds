@@ -56,9 +56,9 @@ interface BillPanelProps {
 }
 
 const secondary =
-  "inline-flex h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45";
+  "inline-flex h-11 items-center justify-center rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45";
 const lineAction =
-  "inline-flex h-11 items-center justify-center rounded-lg bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900";
+  "inline-flex h-11 items-center justify-center rounded-full bg-white/10 px-3 text-sm font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900";
 
 /** The bill: what is new, what the kitchen has, what it costs, what comes next. */
 const BillPanel = ({
@@ -190,7 +190,7 @@ const BillPanel = ({
         </button>
         <button
           type="button"
-          className="inline-flex h-11 items-center rounded-lg bg-rose-500/25 px-3 text-sm font-medium text-rose-100 hover:bg-rose-500/40"
+          className="inline-flex h-11 items-center rounded-full bg-rose-500/25 px-3 text-sm font-medium text-rose-100 hover:bg-rose-500/40"
           aria-label={`${t("removeItem")}: ${line.name}`}
           onClick={() => {
             // Only the new part goes; what the kitchen has is taken off from
@@ -270,7 +270,7 @@ const BillPanel = ({
             {line.name}
             {small.length > 0 && (
               <span
-                className={`block text-[13px] ${hasEditor ? "text-slate-300" : "text-slate-600"}`}
+                className={`block text-xs ${hasEditor ? "text-slate-300" : "text-slate-600"}`}
               >
                 {small.join(" · ")}
               </span>
@@ -294,7 +294,7 @@ const BillPanel = ({
     sections[kind].length > 0 && (
       <section aria-label={title} data-testid={`bill-${kind}`}>
         <div
-          className={`flex min-h-9 items-center justify-between gap-2 px-3 pt-1 text-[13px] font-semibold ${className}`}
+          className={`flex min-h-9 items-center justify-between gap-2 px-3 pt-1 text-xs font-semibold ${className}`}
         >
           <h3>{title}</h3>
           {action ?? (
@@ -345,7 +345,7 @@ const BillPanel = ({
             <button
               type="button"
               onClick={r.onDone}
-              className="h-9 shrink-0 rounded-md bg-white px-3 text-slate-900"
+              className="h-9 shrink-0 rounded-full bg-white px-3 text-slate-900"
             >
               {t("screen.taken")}
             </button>
@@ -362,7 +362,7 @@ const BillPanel = ({
             data-testid="guest-order"
             className="border-b border-blue-200 bg-blue-50 pb-3"
           >
-            <h3 className="px-3 pb-1 pt-2.5 text-[13px] font-semibold text-blue-800">
+            <h3 className="px-3 pb-1 pt-2.5 text-xs font-semibold text-blue-800">
               {t("screen.guestOrder")}
             </h3>
             <ul className="px-3 text-slate-900">
@@ -379,7 +379,7 @@ const BillPanel = ({
                     <span className="leading-tight">
                       {i.product?.name}
                       {(!!i.modifiers?.length || i.notes) && (
-                        <span className="block text-[13px] text-slate-600">
+                        <span className="block text-xs text-slate-600">
                           {[
                             ...(i.modifiers ?? []).map((m) => m.modifier?.name),
                             i.notes,
@@ -411,7 +411,7 @@ const BillPanel = ({
                 type="button"
                 disabled={guestOrdersBusy}
                 onClick={() => onApprove(order.id)}
-                className="h-11 rounded-lg bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45"
+                className="h-11 rounded-full bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-45"
               >
                 {t("screen.approveAndSend")}
               </button>
@@ -436,7 +436,7 @@ const BillPanel = ({
               disabled={held.busy || held.disabled}
               title={held.disabled ? t("hold.saveFirst") : undefined}
               data-testid="fire-held"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-amber-100 px-3 text-amber-900 hover:bg-amber-200 disabled:opacity-45"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-100 px-3 text-amber-900 hover:bg-amber-200 disabled:opacity-45"
             >
               <Flame className="h-4 w-4" aria-hidden />
               {t("hold.fireButton")} ({held.count})
@@ -551,7 +551,7 @@ const BillPanel = ({
           <span className="text-slate-600">
             {t(partPaid ? "billSplit.remaining" : "total")}
           </span>
-          <span className="text-[27px] font-bold leading-none tabular-nums text-slate-900">
+          <span className="font-heading text-[28px] font-extrabold leading-none tabular-nums text-slate-900">
             {formatPrice(partPaid ? amountDue : total)}
           </span>
         </div>

@@ -17,7 +17,6 @@ describe('onboarding barrel exports', () => {
     expect(onboarding.WelcomeModal).toBeTypeOf('function');
     expect(onboarding.TourTooltip).toBeTypeOf('function');
     expect(onboarding.Mascot).toBeTypeOf('function');
-    expect(onboarding.MascotButton).toBeTypeOf('function');
     expect(onboarding.useOnboarding).toBeTypeOf('function');
     expect(onboarding.useTourSteps).toBeTypeOf('function');
   });

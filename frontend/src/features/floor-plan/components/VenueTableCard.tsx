@@ -97,7 +97,7 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
               type="button"
               disabled={settle[a.kind].isPending}
               onClick={() => settle[a.kind].mutate(a.id)}
-              className="h-9 px-3 rounded-lg bg-amber-600 text-white font-medium hover:bg-amber-700 disabled:opacity-50"
+              className="h-9 px-3 rounded-lg bg-amber-300 text-slate-900 font-medium hover:bg-amber-400 disabled:opacity-50"
             >
               {t(a.kind === 'order' ? 'floorPlan:panel.approve' : 'floorPlan:panel.done')}
             </button>
@@ -130,7 +130,7 @@ export default function VenueTableCard({ table, zoneName, alerts, onClose }: Pro
       <button
         type="button"
         onClick={() => navigate(`/pos?table=${encodeURIComponent(table.id)}`)}
-        className="mt-3 w-full h-11 rounded-xl bg-primary-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-primary-700"
+        className="btn-main mt-3 w-full h-11 gap-2"
       >
         <ShoppingCart className="w-4 h-4" /> {t(busy ? 'floorPlan:panel.openOrder' : 'floorPlan:panel.newOrder')}
       </button>

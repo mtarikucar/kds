@@ -34,7 +34,7 @@ export default function DemoEntryPage() {
                 setFailed(false);
                 void enterDemo({ replace: true }).then((ok) => setFailed(!ok));
               }}
-              className="rounded-lg bg-primary-600 px-4 py-2 font-medium text-white hover:bg-primary-700"
+              className="btn-main px-4 py-2 min-h-11"
             >
               {t('demo.retry', 'Try again')}
             </button>

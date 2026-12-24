@@ -7,6 +7,7 @@ import { useCategories, useProducts } from '../../features/menu/menuApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import type { Product } from '../../types';
+import { foodPicture } from '../../lib/foodPicture';
 import Spinner from '../ui/Spinner';
 
 interface MenuPanelProps {
@@ -63,7 +64,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
       ),
     [products, query, categoryId],
   );
-  const anyImage = showImages && shown.some((p) => imageOf(p));
+  const anyImage = showImages && shown.some((p) => imageOf(p) ?? foodPicture(p.name));
 
   if (categoriesLoading || productsLoading) {
     return (
@@ -87,13 +88,13 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link
               to="/setup"
-              className="inline-flex h-11 items-center rounded-lg bg-slate-900 px-4 font-medium text-white"
+              className="btn-main h-11 px-5"
             >
               {t('menu.emptyMenuQuickSetup')}
             </Link>
             <Link
               to="/admin/menu"
-              className="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 font-medium text-slate-800"
+              className="inline-flex h-11 items-center rounded-full bg-white px-5 shadow-card font-medium text-slate-800"
             >
               {t('menu.emptyMenuAdd')}
             </Link>
@@ -107,7 +108,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
     <div className="flex h-full min-h-0 flex-col md:flex-row">
       <nav
         aria-label={t('screen.categories')}
-        className="flex shrink-0 gap-1.5 overflow-auto border-b border-slate-200 bg-white p-2 [scrollbar-width:none] md:w-32 md:flex-col md:border-b-0 md:border-e"
+        className="flex shrink-0 gap-1.5 overflow-auto p-2 [scrollbar-width:none] md:w-32 md:flex-col"
       >
         {[{ id: '', name: t('menu.all') }, ...(categories ?? [])].map((c) => {
           const active = !query && categoryId === c.id;
@@ -120,10 +121,10 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                 setCategoryId(c.id);
                 setSearch('');
               }}
-              className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-start text-[15px] leading-tight md:min-h-[50px] md:w-full md:whitespace-normal md:break-words md:px-2.5 ${
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-2xl px-3 text-start text-[15px] leading-tight md:min-h-[50px] md:w-full md:whitespace-normal md:break-words md:px-2.5 ${
                 active
                   ? 'bg-slate-900 font-medium text-white'
-                  : 'text-slate-800 hover:bg-slate-100 max-md:border max-md:border-slate-200'
+                  : 'font-medium text-slate-800 hover:bg-white/60 max-md:bg-white/60'
               }`}
             >
               {c.name}
@@ -144,7 +145,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('menu.searchProducts')}
             aria-label={t('menu.searchProducts')}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-white pe-11 ps-9 text-base text-slate-900 placeholder:text-slate-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
+            className="search-pill pe-11 ps-9"
           />
           {search && (
             <button
@@ -180,7 +181,8 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                 const stock = stockOf(product);
                 const soldOut = stock !== null && stock <= 0;
                 const isNew = newQuantities[product.id] ?? 0;
-                const image = showImages ? imageOf(product) : null;
+                const photo = showImages ? imageOf(product) : null;
+                const image = photo ?? (showImages ? foodPicture(product.name) : null);
                 return (
                   <button
                     key={product.id}
@@ -188,8 +190,8 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                     data-testid="product-tile"
                     disabled={soldOut}
                     onClick={() => onAddItem(product)}
-                    className={`relative flex h-[5.125rem] gap-2 rounded-lg border bg-white p-2 text-start leading-tight hover:border-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 active:bg-orange-50 disabled:opacity-60 ${
-                      isNew > 0 ? 'border-orange-500' : 'border-slate-200'
+                    className={`relative flex h-[5.125rem] gap-2 rounded-2xl border-2 bg-white p-2 text-start leading-tight shadow-card hover:border-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 active:bg-orange-50 disabled:opacity-60 ${
+                      isNew > 0 ? 'border-orange-500' : 'border-transparent'
                     }`}
                   >
                     {image && (
@@ -197,7 +199,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                         src={image}
                         alt=""
                         loading="lazy"
-                        className="h-full w-14 shrink-0 rounded-md object-cover"
+                        className={`h-full w-14 shrink-0 ${photo ? 'rounded-xl object-cover' : 'object-contain'}`}
                       />
                     )}
                     <span className="flex h-full min-w-0 flex-1 flex-col justify-between">
@@ -225,7 +227,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                       </span>
                     )}
                     {isNew > 0 && (
-                      <span className="absolute bottom-1.5 end-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-orange-700 px-1.5 text-[13px] font-bold tabular-nums text-white">
+                      <span className="absolute -end-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-orange-700 px-1.5 text-xs font-bold tabular-nums text-white">
                         {isNew}
                       </span>
                     )}

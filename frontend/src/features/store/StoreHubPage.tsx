@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Store, Puzzle, Cpu, Truck, ShieldCheck } from 'lucide-react';
+import { Puzzle, Cpu, Truck, ShieldCheck } from 'lucide-react';
 import CatalogStore from '../licensing/CatalogStore';
 import StorePage from '../hardware-store/StorePage';
 import HardwareOrdersListPage from '../hardware-store/HardwareOrdersListPage';
 import LicensePage from '../licensing/LicensePage';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 type Tab = 'catalog' | 'plan' | 'hardware' | 'orders';
 const TABS: Tab[] = ['catalog', 'plan', 'hardware', 'orders'];
@@ -58,26 +59,12 @@ export default function StoreHubPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
+    <div className="max-w-6xl space-y-5">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-          <Store className="h-6 w-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">
-            {t('hummytummy.storeHub.title', { defaultValue: 'Mağaza' })}
-          </h1>
-          <p className="text-sm text-slate-500">
-            {t('hummytummy.storeHub.subtitle', {
-              defaultValue: 'Paketiniz, ek modüller, donanım ve siparişleriniz tek yerde.',
-            })}
-          </p>
-        </div>
-      </div>
+      <PageTitle>{t('hummytummy.storeHub.title', { defaultValue: 'Mağaza' })}</PageTitle>
 
       {/* Tabs */}
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="tab-strip">
         {TABS.map((key) => {
           const Icon = TAB_ICON[key];
           const active = tab === key;
@@ -86,10 +73,10 @@ export default function StoreHubPage() {
               key={key}
               onClick={() => setTab(key)}
               className={
-                'inline-flex flex-shrink-0 items-center gap-1.5 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ' +
+                'tab ' +
                 (active
-                  ? 'border-primary-500 text-primary-700'
-                  : 'border-transparent text-slate-500 hover:text-slate-700')
+                  ? 'tab-on'
+                  : '')
               }
             >
               <Icon className="h-4 w-4" />

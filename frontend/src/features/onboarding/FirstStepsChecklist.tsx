@@ -106,7 +106,7 @@ export default function FirstStepsChecklist() {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
+    <section className="rounded-2xl bg-white shadow-card p-4 sm:p-5">
       <div className="flex flex-col gap-5 lg:flex-row">
         <div className="flex-1">
           <header className="flex items-start justify-between gap-3">
@@ -153,7 +153,7 @@ export default function FirstStepsChecklist() {
                     <Link
                       to={item.cta.to}
                       className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${
-                        isNext ? 'bg-primary-600 text-white hover:bg-primary-700' : 'text-primary-700 hover:bg-primary-50'
+                        isNext ? 'btn-main' : 'text-primary-700 hover:bg-primary-50'
                       }`}
                     >
                       {item.cta.label}
@@ -164,7 +164,7 @@ export default function FirstStepsChecklist() {
                       type="button"
                       onClick={item.action}
                       className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium ${
-                        isNext ? 'bg-primary-600 text-white hover:bg-primary-700' : 'text-primary-700 hover:bg-primary-50'
+                        isNext ? 'btn-main' : 'text-primary-700 hover:bg-primary-50'
                       }`}
                     >
                       {item.actionLabel}

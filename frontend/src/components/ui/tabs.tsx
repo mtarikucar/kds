@@ -58,7 +58,7 @@ const TabsList = React.forwardRef<HTMLDivElement, TabsListProps>(
       <div
         ref={ref}
         className={cn(
-          'inline-flex h-11 items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 text-slate-500',
+          'inline-flex h-11 items-center justify-center gap-1 rounded-full bg-slate-900/[.07] p-1 text-slate-600',
           className
         )}
         {...props}
@@ -89,12 +89,12 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         aria-selected={isActive}
         data-state={isActive ? 'active' : 'inactive'}
         className={cn(
-          'inline-flex items-center justify-center whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ring-offset-white transition-all duration-200',
+          'inline-flex items-center justify-center whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold ring-offset-white transition-all duration-200',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:ring-offset-2',
           'disabled:pointer-events-none disabled:opacity-50',
           isActive
-            ? 'bg-white text-slate-900 shadow-sm'
-            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/80',
+            ? 'bg-slate-900 text-white shadow-sm'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-white/60',
           className
         )}
         onClick={() => onValueChange(triggerValue)}

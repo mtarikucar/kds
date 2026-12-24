@@ -8,13 +8,17 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import Modal from '../../components/ui/Modal';
 import CustomerFormModal from '../../components/customers/CustomerFormModal';
 import { Customer } from '../../types';
-import { Users, DollarSign, ShoppingBag, Star, AlertTriangle, Plus, Gift, Stamp, Disc3, BellRing } from 'lucide-react';
+import { Wallet, ShoppingBag, Star, AlertTriangle, Plus, Gift, Stamp, Disc3, BellRing, MoreHorizontal } from 'lucide-react';
 import LoyaltySettingsModal from '../../components/customers/LoyaltySettingsModal';
 import StampCardSettingsModal from '../../components/stampCard/StampCardSettingsModal';
 import WheelSettingsModal from '../../components/stampCard/WheelSettingsModal';
 import PushCampaignsModal from '../../components/push/PushCampaignsModal';
 import { useAuthStore } from '../../store/authStore';
 import { useCurrency, SUPPORTED_CURRENCIES } from '../../hooks/useCurrency';
+import { Tally } from '../../components/ui/Tally';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
+import { PageTitle, PageActions } from '../../components/layout/PageTitle';
 
 const CustomersPage = () => {
   const { t } = useTranslation('customers');
@@ -113,144 +117,86 @@ const CustomersPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center shadow-lg shadow-primary-500/20">
-            <Users className="w-7 h-7 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-heading font-bold text-slate-900">{t('customers.title')}</h1>
-            <p className="text-slate-500 mt-0.5">{t('customers.manageCustomers')}</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-        {isAdmin && (
-          <Button variant="outline" onClick={() => setLoyaltyOpen(true)}>
-            <Gift className="h-4 w-4 mr-2" />
-            {t('loyaltySettings.open')}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="outline" onClick={() => setStampOpen(true)}>
-            <Stamp className="h-4 w-4 mr-2" />
-            {t('stampCard.open')}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="outline" onClick={() => setWheelOpen(true)}>
-            <Disc3 className="h-4 w-4 mr-2" />
-            {t('wheel.open')}
-          </Button>
-        )}
-        {isAdmin && (
-          <Button variant="outline" onClick={() => setPushOpen(true)}>
-            <BellRing className="h-4 w-4 mr-2" />
-            {t('push.open')}
-          </Button>
-        )}
+      <PageTitle>{t('customers.title')}</PageTitle>
+      <PageActions>
         <Button onClick={handleAddCustomer}>
           <Plus className="h-4 w-4 mr-2" />
           {t('customers.addCustomer')}
         </Button>
-        </div>
-      </div>
+        {isAdmin && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" aria-label={t('customers.rewards')} title={t('customers.rewards')}>
+                <MoreHorizontal className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setLoyaltyOpen(true)}>
+                <Gift className="h-4 w-4 mr-2" />
+                {t('loyaltySettings.open')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setStampOpen(true)}>
+                <Stamp className="h-4 w-4 mr-2" />
+                {t('stampCard.open')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setWheelOpen(true)}>
+                <Disc3 className="h-4 w-4 mr-2" />
+                {t('wheel.open')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPushOpen(true)}>
+                <BellRing className="h-4 w-4 mr-2" />
+                {t('push.open')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </PageActions>
 
-      {/* Statistics Overview */}
       {customers.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {/* Total Customers */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center">
-              <Users className="w-6 h-6 text-slate-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{stats.totalCustomers}</p>
-              <p className="text-sm text-slate-500">{t('customers.title')}</p>
-            </div>
-          </div>
-
-          {/* Total Spent */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
-              <DollarSign className="w-6 h-6 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-emerald-600">{formatCurrency(stats.totalSpent)}</p>
-              <p className="text-sm text-slate-500">{t('customers.totalSpent')}</p>
-            </div>
-          </div>
-
-          {/* Total Orders */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary-100 flex items-center justify-center">
-              <ShoppingBag className="w-6 h-6 text-primary-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-primary-600">{stats.totalOrders}</p>
-              <p className="text-sm text-slate-500">{t('customers.totalOrders')}</p>
-            </div>
-          </div>
-
-          {/* Total Points */}
-          <div className="bg-white rounded-xl border border-slate-200/60 p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
-              <Star className="w-6 h-6 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-purple-600">{stats.totalPoints}</p>
-              <p className="text-sm text-slate-500">{t('customers.loyaltyPoints')}</p>
-            </div>
-          </div>
-        </div>
+        <>
+          <Tally
+            items={[
+              { label: t('customers.title'), value: stats.totalCustomers },
+              { label: t('customers.totalSpent'), value: formatCurrency(stats.totalSpent) },
+              { label: t('customers.totalOrders'), value: stats.totalOrders },
+              { label: t('customers.loyaltyPoints'), value: stats.totalPoints },
+            ]}
+          />
+          <input
+            type="search"
+            placeholder={t('customers.search')}
+            aria-label={t('customers.search')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-pill"
+          />
+        </>
       )}
-
-      {/* Search */}
-      <div className="bg-white rounded-xl border border-slate-200/60 p-4">
-        <input
-          type="text"
-          placeholder={t('customers.search')}
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-colors"
-        />
-      </div>
 
       {/* Customer List */}
       <div className="grid gap-4">
         {filteredCustomers.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/60 py-16 text-center">
-            <div className="mx-auto w-20 h-20 rounded-2xl bg-slate-100 flex items-center justify-center mb-4">
-              <Users className="w-10 h-10 text-slate-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-slate-900">
-              {searchTerm ? t('customers.noSearchResults') : t('customers.noCustomers')}
-            </h3>
-            <p className="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
-              {searchTerm ? t('customers.noSearchResultsDescription') : t('customers.noCustomersDescription')}
-            </p>
-            {!searchTerm && (
-              <Button className="mt-6" onClick={handleAddCustomer}>
-                <Plus className="h-4 w-4 mr-2" />
-                {t('customers.addFirstCustomer')}
-              </Button>
-            )}
-          </div>
+          <EmptyState
+            title={searchTerm ? t('customers.noSearchResults') : t('customers.noCustomers')}
+            description={searchTerm ? t('customers.noSearchResultsDescription') : t('customers.noCustomersDescription')}
+            actionLabel={searchTerm ? undefined : t('customers.addFirstCustomer')}
+            onAction={handleAddCustomer}
+          />
         ) : (
           filteredCustomers.map((customer: Customer) => (
             <div
               key={customer.id}
-              className="group bg-white rounded-xl border border-slate-200/60 p-4 hover:shadow-lg hover:border-primary-200 transition-all duration-300"
+              className="group card-3d p-4 sm:px-5"
             >
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0 w-full sm:w-auto">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-primary-600 flex items-center justify-center text-white font-semibold text-sm">
+                    <div className="avatar h-12 w-12 text-lg">
                       {customer.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold text-base text-slate-900 truncate">{customer.name}</h3>
-                      <div className="flex flex-col sm:flex-row sm:gap-4 text-xs text-slate-500 mt-0.5">
+                      <h3 className="font-heading text-lg font-bold text-slate-900 truncate">{customer.name}</h3>
+                      <div className="flex flex-col sm:flex-row sm:gap-4 text-sm text-slate-500">
                         {customer.email && <span className="truncate">{customer.email}</span>}
                         {customer.phone && <span>{customer.phone}</span>}
                       </div>
@@ -265,11 +211,11 @@ const CustomersPage = () => {
                       <span className="text-slate-400">{t('customers.orders')}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <DollarSign className="w-4 h-4 text-emerald-500" />
+                      <Wallet className="w-4 h-4 text-slate-400" />
                       <span className="text-slate-600 font-medium">{formatCurrency(Number(customer.totalSpent) || 0)}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Star className="w-4 h-4 text-amber-500" />
+                      <Star className="w-4 h-4 text-slate-400" />
                       <span className="text-slate-600">{customer.loyaltyPoints || 0}</span>
                       <span className="text-slate-400">{t('customers.points')}</span>
                     </div>
@@ -286,7 +232,7 @@ const CustomersPage = () => {
                       {customer.tags.map((tag: string) => (
                         <span
                           key={tag}
-                          className="px-2 py-1 text-xs font-medium bg-primary-100 text-primary-800 rounded-full"
+                          className="px-2 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full"
                         >
                           {tag}
                         </span>
@@ -296,7 +242,7 @@ const CustomersPage = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="flex gap-2 w-full sm:w-auto opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
+                <div className="flex gap-2 w-full sm:w-auto">
                   <Button
                     size="sm"
                     variant="outline"

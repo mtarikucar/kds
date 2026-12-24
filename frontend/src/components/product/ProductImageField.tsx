@@ -126,7 +126,7 @@ export default function ProductImageField({
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {images.map((image, index) => (
               <div key={image.id} className="group relative">
-                <div className="aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <div className="aspect-square overflow-hidden rounded-2xl bg-white shadow-card">
                   <img
                     src={getImageUrl(image.url)}
                     alt={image.filename}
@@ -134,7 +134,7 @@ export default function ProductImageField({
                   />
                 </div>
                 {index === 0 ? (
-                  <span className="absolute left-1 top-1 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                  <span className="absolute left-1 top-1 rounded bg-amber-300 px-1.5 py-0.5 text-xs font-medium text-slate-900">
                     {t('menu.primary')}
                   </span>
                 ) : (
@@ -169,7 +169,7 @@ export default function ProductImageField({
               ) : (
                 <Upload className="h-5 w-5" />
               )}
-              <span className="text-[11px]">{t('menu.addPhoto', { defaultValue: 'Ekle' })}</span>
+              <span className="text-xs">{t('menu.addPhoto', { defaultValue: 'Ekle' })}</span>
             </button>
           </div>
         ) : legacyImageUrl ? (

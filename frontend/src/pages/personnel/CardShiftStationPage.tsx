@@ -106,7 +106,7 @@ const CardShiftStationPage = () => {
 
   return (
     <div
-      className="relative flex min-h-[70vh] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8"
+      className="relative flex min-h-[70vh] flex-col items-center justify-center rounded-2xl bg-white shadow-card p-8"
       onMouseMove={resetIdle}
       onKeyDown={resetIdle}
     >

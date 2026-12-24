@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Settings, Monitor, Plug, Webhook, Menu, X, QrCode, FileText, Palette, CalendarClock, Truck, MessageSquare, KeyRound, Clock, CalendarDays, Database } from 'lucide-react';
+import { Settings, Monitor, Plug, Webhook, ChevronsUpDown, X, QrCode, FileText, Palette, CalendarClock, Truck, MessageSquare, KeyRound, Clock, CalendarDays, Database } from 'lucide-react';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import type { PlanFeatures } from '../../types';
 
@@ -29,7 +29,7 @@ interface SettingsNavItem {
 }
 
 const SettingsLayout = () => {
-  const { t } = useTranslation('settings');
+  const { t } = useTranslation(['settings', 'common']);
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { hasFeature, hasIntegration } = useSubscription();
@@ -136,102 +136,88 @@ const SettingsLayout = () => {
   };
 
   // `tourAnchor`: whether this copy carries data-tour="settings-nav".
-  // SidebarContent renders TWICE (always-mounted mobile drawer + desktop
+  // SettingsNav renders TWICE (always-mounted mobile drawer + desktop
   // sidebar). react-joyride resolves its target via the FIRST querySelector
   // match and requires it to be visible — when the drawer copy (display:none
   // on ≥lg) carried the attribute too, the admin tour's settings step hit
   // TARGET_NOT_FOUND forever. Only the desktop copy may carry the anchor.
-  const SidebarContent = ({ tourAnchor = false }: { tourAnchor?: boolean }) => (
-    <>
-      <div className="mb-4">
-        <div className="flex items-center gap-2">
-          <Settings className="h-5 w-5 text-slate-600" />
-          <h2 className="text-base font-heading font-semibold text-slate-900">{t('title')}</h2>
-        </div>
-      </div>
-
-      <nav className="space-y-0.5" data-tour={tourAnchor ? 'settings-nav' : undefined}>
-        {settingsNavItems.map((item) => {
-          const isActive = location.pathname === item.to ||
-            (item.to !== '/admin/settings/subscription' && location.pathname.startsWith(item.to));
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={handleNavClick}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
-                isActive
-                  ? 'bg-primary-50 text-primary-700 font-medium'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              <item.icon className={`h-4 w-4 flex-shrink-0 ${
-                isActive ? 'text-primary-600' : 'text-slate-400'
-              }`} />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-    </>
+  const SettingsNav = ({ tourAnchor = false }: { tourAnchor?: boolean }) => (
+    <nav className="space-y-1" data-tour={tourAnchor ? 'settings-nav' : undefined}>
+      {settingsNavItems.map((item) => {
+        const isActive = location.pathname === item.to || location.pathname.startsWith(item.to);
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            onClick={handleNavClick}
+            className={`flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors ${
+              isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            <item.icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-primary-400' : 'text-slate-500'}`} />
+            <span>{item.label}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 
   // Find current page label for mobile header
   const currentPage = settingsNavItems.find(item => location.pathname === item.to);
+  const CurrentIcon = currentPage?.icon ?? Settings;
 
   return (
-    <div className="h-full flex flex-col lg:flex-row">
-      {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 border-b border-slate-200/60 bg-white">
-        <div className="flex items-center gap-2">
-          <Settings className="h-5 w-5 text-slate-700" />
-          <span className="font-semibold text-slate-900">
-            {currentPage?.label || t('title')}
-          </span>
-        </div>
-        <button
-          onClick={() => setIsMobileMenuOpen(true)}
-          className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-        >
-          <Menu className="h-6 w-6" />
-        </button>
-      </div>
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+      {/* The open section, and the way to the others, on a narrow screen */}
+      <button
+        type="button"
+        onClick={() => setIsMobileMenuOpen(true)}
+        className="card-3d flex min-h-12 shrink-0 items-center justify-between gap-3 px-4 font-semibold text-slate-900 lg:hidden"
+      >
+        <span className="flex items-center gap-3">
+          <CurrentIcon className="h-5 w-5 text-slate-500" />
+          {currentPage?.label || t('title')}
+        </span>
+        <ChevronsUpDown className="h-5 w-5 text-slate-500" />
+      </button>
 
       {/* Mobile Drawer Overlay */}
       {isMobileMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40"
+          className="lg:hidden fixed inset-0 bg-slate-900/60 z-40"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
 
       {/* Mobile Drawer */}
       <div
-        className={`lg:hidden fixed inset-y-0 left-0 w-80 max-w-[85vw] bg-slate-50 z-50 transform transition-transform duration-300 ease-out ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`lg:hidden fixed inset-y-0 left-0 w-80 max-w-[85vw] rounded-r-3xl bg-white z-50 transform transition-transform duration-300 ease-out ${
+          isMobileMenuOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between p-4 border-b border-slate-200/60">
-          <span className="font-semibold text-slate-900">{t('title')}</span>
+        <div className="flex items-center justify-between p-4">
+          <span className="font-heading text-xl font-extrabold text-slate-900">{t('title')}</span>
           <button
+            type="button"
+            aria-label={t('common:app.close')}
             onClick={() => setIsMobileMenuOpen(false)}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="p-4 overflow-y-auto h-[calc(100%-60px)]">
-          <SidebarContent />
+        <div className="h-[calc(100%-72px)] overflow-y-auto px-3 pb-4">
+          <SettingsNav />
         </div>
       </div>
 
-      {/* Desktop Sidebar — the only copy carrying the tour anchor */}
-      <div className="hidden lg:block w-52 bg-slate-50/50 border-r border-slate-200/60 p-4 flex-shrink-0">
-        <SidebarContent tourAnchor />
+      {/* Desktop list — the only copy carrying the tour anchor */}
+      <div className="card-3d sticky top-0 hidden w-60 shrink-0 p-2 lg:block">
+        <SettingsNav tourAnchor />
       </div>
 
       {/* Settings Content */}
-      <div className="flex-1 overflow-y-auto bg-white">
+      <div className="min-w-0 flex-1">
         <Outlet />
       </div>
     </div>

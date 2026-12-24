@@ -47,8 +47,8 @@
         "content": "Burası kontrol merkeziniz. Tüm özelliklere buradan hızlıca erişebilir ve restoranınızın performansını takip edebilirsiniz."
       },
       "quickActions": {
-        "title": "Hızlı Erişim",
-        "content": "Bu kartları kullanarak POS açma, siparişleri kontrol etme veya menüyü yönetme gibi en sık kullanılan işlemlere hızlıca erişebilirsiniz."
+        "title": "Sipariş alma",
+        "content": "Bu düğme sizi doğrudan masalara götürür. Masaya dokunup siparişi girersiniz."
       }
     },
     "pos": {

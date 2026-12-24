@@ -14,6 +14,7 @@ import { useListBranches } from '../branches/branchesApi';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Tenant-facing Partner Display API key management.
@@ -40,18 +41,10 @@ export default function PartnerKeysPage() {
   const visible = keys; // backend already excludes nothing sensitive; show all
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+    <div className="max-w-5xl space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <KeyRound className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">{t('page.title')}</h1>
-            <p className="text-sm text-slate-500">{t('page.subtitle')}</p>
-          </div>
-        </div>
+        <PageTitle>{t('page.title')}</PageTitle>
         <Button variant="primary" onClick={() => setCreateOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" />
           {t('create.button')}
@@ -80,7 +73,7 @@ export default function PartnerKeysPage() {
         <Card variant="bordered" className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">{t('list.col.name')}</th>
                   <th className="px-4 py-3 font-medium">{t('list.col.keyId')}</th>

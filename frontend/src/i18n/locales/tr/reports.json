@@ -60,7 +60,9 @@
       "mainBrand": "Ana marka",
       "empty": "Bu dönemde ödenmiş satış yok.",
       "note": "İki markadan ürün içeren sipariş iki markada da sayılır; ciro ürün bazında ayrılır."
-    }
+    },
+    "today": "Bugün",
+    "lastDays": "Son {{count}} gün"
   },
   "zReports": {
     "title": "Z-Raporları",

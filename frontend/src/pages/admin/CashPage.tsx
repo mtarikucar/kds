@@ -21,6 +21,7 @@ import {
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import type { PlanFeatures } from '../../types';
 import ZReportsSection from '../../components/reports/ZReportsSection';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 type Tab = 'sessions' | 'safe' | 'tips' | 'dayend';
 
@@ -37,20 +38,17 @@ export default function CashPage({ embedded = false }: { embedded?: boolean }) {
   ];
   const tabs = allTabs.filter((tb) => !tb.gate || hasFeature(tb.gate));
   return (
-    <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
+    <div className={embedded ? 'space-y-6' : 'space-y-6'}>
       {!embedded && (
-        <div>
-          <h1 className="text-2xl font-bold">{t('cash.title')}</h1>
-          <p className="text-sm text-slate-500">{t('cash.subtitle')}</p>
-        </div>
+        <PageTitle>{t('cash.title')}</PageTitle>
       )}
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="tab-strip">
         {tabs.map((tb) => {
           const Icon = tb.icon;
           return (
             <button key={tb.id} onClick={() => setTab(tb.id)}
-              className={`flex items-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-                tab === tb.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+              className={`tab ${
+                tab === tb.id ? 'tab-on' : ''}`}>
               <Icon className="h-4 w-4" />{tb.label}
             </button>
           );
@@ -151,7 +149,7 @@ function SafeTab({ fmt }: { fmt: Fmt }) {
           </select>
           <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" placeholder={t('cash.safe.amount')} className="rounded-md border-slate-300 text-sm" />
           <input {...register('reason')} placeholder={t('cash.safe.reason')} className="rounded-md border-slate-300 text-sm" />
-          <button type="submit" disabled={create.isPending} className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+          <button type="submit" disabled={create.isPending} className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11">
             {create.isPending ? t('cash.safe.saving') : t('cash.safe.save')}
           </button>
         </form>

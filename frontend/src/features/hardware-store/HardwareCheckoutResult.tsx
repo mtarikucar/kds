@@ -97,7 +97,7 @@ export default function HardwareCheckoutResult({
           <div className="mt-6 flex flex-col items-center gap-2">
             <Link
               to={`/admin/hardware-orders/${matchedOrder!.id}`}
-              className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              className="btn-main px-4 py-2 text-sm min-h-11"
             >
               {t('store.checkoutResult.viewOrder')}
             </Link>
@@ -124,7 +124,7 @@ export default function HardwareCheckoutResult({
           <button
             type="button"
             onClick={onContinue}
-            className="mt-6 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="btn-main mt-6 px-4 py-2 text-sm min-h-11"
           >
             {t('store.checkoutResult.tryAgain')}
           </button>

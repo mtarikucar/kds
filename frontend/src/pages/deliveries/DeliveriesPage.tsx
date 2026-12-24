@@ -25,6 +25,7 @@ import {
   useVirtualBrands,
 } from '../../features/virtualBrands/virtualBrandsApi';
 import BrandBadge from '../../components/virtualBrands/BrandBadge';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const courierName = (c: { firstName: string | null; lastName: string | null } | null) =>
   c ? `${c.firstName ?? ''} ${c.lastName ?? ''}`.trim() : '';
@@ -67,10 +68,7 @@ function BoardView({ role }: { role?: string }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-heading font-bold text-slate-900 flex items-center gap-2">
-          <Bike className="h-7 w-7 text-primary-600" />
-          {t('courier.title')}
-        </h1>
+        <PageTitle>{t('courier.title')}</PageTitle>
         <p className="text-sm text-slate-500 mt-1">{t('courier.description')}</p>
         {brands.length > 0 && (
           <label className="mt-3 inline-flex items-center gap-2 text-sm text-slate-700">
@@ -327,9 +325,7 @@ function CourierView() {
 
   return (
     <div className="space-y-4 max-w-xl mx-auto">
-      <h1 className="text-2xl font-heading font-bold text-slate-900 flex items-center gap-2">
-        <Bike className="h-7 w-7 text-primary-600" /> {t('courier.myRuns')}
-      </h1>
+      <PageTitle><Bike className="h-7 w-7 text-primary-600" /> {t('courier.myRuns')}</PageTitle>
       {isLoading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : open.length === 0 ? (

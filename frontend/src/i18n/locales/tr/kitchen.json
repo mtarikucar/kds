@@ -1,6 +1,6 @@
 {
   "kitchen": {
-    "title": "Mutfak Ekran Sistemi",
+    "title": "Mutfak",
     "orders": "Siparişler",
     "newOrders": "Yeni Siparişler",
     "inProgress": "Devam Ediyor",

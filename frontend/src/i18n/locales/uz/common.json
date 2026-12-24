@@ -37,6 +37,7 @@
     "country": "Mamlakat kodi"
   },
   "app": {
+    "account": "Hisobim",
     "name": "HummyTummy",
     "loading": "Yuklanmoqda...",
     "error": "Xatolik yuz berdi",
@@ -84,6 +85,13 @@
     "backHome": "Bosh sahifaga"
   },
   "navigation": {
+    "all": "Barchasi",
+    "main": "Asosiy menyu",
+    "short": {
+      "dashboard": "Panel",
+      "kitchen": "Oshxona",
+      "reservations": "Bronlar"
+    },
     "dashboard": "Boshqaruv paneli",
     "pos": "Kassa",
     "kitchen": "Oshxona displeyi",
@@ -779,7 +787,10 @@
     "profileDescription": "Hisob ma'lumotlarini ko'rish",
     "helpTitle": "Yordam",
     "helpDescription": "Qo'llanmalar va yordam",
-    "qtySold": "{{count}} dona"
+    "qtySold": "{{count}} dona",
+    "takeOrder": "Buyurtma olish",
+    "moreThanYesterday": "Kechagidan {{value}} ko‘p",
+    "lessThanYesterday": "Kechagidan {{value}} kam"
   },
   "admin": {
     "userManagement": "Foydalanuvchilarni boshqarish",

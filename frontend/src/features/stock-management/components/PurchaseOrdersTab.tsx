@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -54,7 +55,7 @@ const PurchaseOrdersTab = () => {
         </select>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700"
+          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('purchaseOrders.create')}
@@ -64,11 +65,11 @@ const PurchaseOrdersTab = () => {
       {isLoading ? (
         <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
       ) : orders.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">{t('purchaseOrders.noPOs')}</div>
+        <EmptyState title={t('purchaseOrders.noPOs')} />
       ) : (
-        <div className="bg-white border border-gray-200 rounded-lg overflow-x-auto">
+        <div className="card-3d overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50">
+            <thead>
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('purchaseOrders.orderNumber')}</th>
                 <th className="text-left px-4 py-3 font-medium text-gray-500">{t('purchaseOrders.supplier')}</th>
@@ -178,7 +179,7 @@ const PurchaseOrdersTab = () => {
               {viewOrder.notes && <p><span className="text-gray-500">{t('suppliers.notes')}:</span> {viewOrder.notes}</p>}
             </div>
             <table className="w-full text-sm">
-              <thead className="bg-gray-50">
+              <thead>
                 <tr>
                   <th className="text-left px-3 py-2 font-medium text-gray-500">{t('movements.item')}</th>
                   <th className="text-right px-3 py-2 font-medium text-gray-500">{t('purchaseOrders.quantityOrdered')}</th>
@@ -263,7 +264,7 @@ function LandedCostForm({ order, onSave, onClose, isLoading, t }: any) {
         ))}
         <div className="flex justify-end gap-3 pt-2">
           <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-          <button type="submit" disabled={isLoading || total <= 0} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">
+          <button type="submit" disabled={isLoading || total <= 0} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">
             {t('purchaseOrders.landedCostApply')}
           </button>
         </div>
@@ -343,7 +344,7 @@ function CreatePOForm({ suppliers, stockItems, onSave, onClose, isLoading, t }: 
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">{t('common.save')}</button>
+            <button type="submit" disabled={isLoading} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">{t('common.save')}</button>
           </div>
         </form>
     </Modal>
@@ -404,7 +405,7 @@ function ReceivePOForm({ order, onSave, onClose, isLoading, t }: any) {
           ))}
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">{t('purchaseOrders.receive')}</button>
+            <button type="submit" disabled={isLoading} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">{t('purchaseOrders.receive')}</button>
           </div>
         </form>
     </Modal>

@@ -557,7 +557,7 @@ const ZReportsSection = () => {
               {t('zReports.notes', 'Notes')}
             </label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
               rows={3}
               value={generateForm.notes}
               onChange={(e) =>
@@ -610,7 +610,7 @@ const ZReportsSection = () => {
               {t('zReports.emailRecipients', 'Email Recipients')}
             </label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
               rows={3}
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}

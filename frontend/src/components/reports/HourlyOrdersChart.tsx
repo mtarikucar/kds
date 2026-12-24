@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import Spinner from '../ui/Spinner';
 import { ErrorState } from '../ui/ErrorState';
 import { useOrdersByHour, HourlyData } from '../../api/enhancedReportsApi';
+import HourBars from './HourBars';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useDateTimeFormat } from '../../hooks/useLocale';
 
@@ -48,8 +49,6 @@ const HourlyOrdersChart = ({ date }: HourlyOrdersChartProps) => {
     );
   }
 
-  const maxOrders = Math.max(...data.hourlyData.map((h: HourlyData) => h.orderCount), 1);
-
   const formatHour = (hour: number): string =>
     hourFormatter.format(new Date(2000, 0, 1, hour));
 
@@ -59,8 +58,9 @@ const HourlyOrdersChart = ({ date }: HourlyOrdersChartProps) => {
         <CardTitle>{t('reports.hourlyBreakdown')}</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-2">
-          {data.hourlyData.map((hourData: HourlyData) => (
+        <HourBars hours={data.hourlyData} amounts className="mb-8 h-56" />
+        <div className="space-y-1">
+          {data.hourlyData.filter((h: HourlyData) => h.orderCount > 0).map((hourData: HourlyData) => (
             <div
               key={hourData.hour}
               className="flex items-center gap-3 p-2 rounded hover:bg-slate-50"
@@ -68,22 +68,8 @@ const HourlyOrdersChart = ({ date }: HourlyOrdersChartProps) => {
               <div className="w-16 text-sm text-slate-600 font-medium">
                 {formatHour(hourData.hour)}
               </div>
-              <div className="flex-1">
-                <div className="relative h-6 bg-slate-100 rounded overflow-hidden">
-                  <div
-                    className="absolute inset-y-0 left-0 bg-blue-500 rounded transition-all duration-300"
-                    style={{
-                      width: `${(hourData.orderCount / maxOrders) * 100}%`,
-                    }}
-                  />
-                  <div className="absolute inset-0 flex items-center px-2">
-                    <span className="text-xs font-medium text-slate-700">
-                      {t('reports.ordersCount', { count: hourData.orderCount })}
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div className="w-24 text-right text-sm font-semibold text-green-600">
+              <div className="flex-1 text-sm text-slate-700">{t('reports.ordersCount', { count: hourData.orderCount })}</div>
+              <div className="w-24 text-right text-sm font-semibold text-slate-900">
                 {formatCurrency(hourData.totalSales)}
               </div>
             </div>
@@ -100,7 +86,7 @@ const HourlyOrdersChart = ({ date }: HourlyOrdersChartProps) => {
           </div>
           <div>
             <span className="text-slate-600">{t('reports.totalSales')}: </span>
-            <span className="font-bold text-green-600">
+            <span className="font-bold text-slate-900">
               {formatCurrency(
                 data.hourlyData.reduce((sum: number, h: HourlyData) => sum + h.totalSales, 0)
               )}

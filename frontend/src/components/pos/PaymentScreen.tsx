@@ -278,7 +278,7 @@ const PaymentScreen = ({
           aria-pressed={b.id === activeId}
           disabled={paying}
           onClick={() => onSelectBill(b.id)}
-          className={`h-11 shrink-0 rounded-lg border px-3 text-sm font-medium ${
+          className={`h-11 shrink-0 rounded-full border px-3 text-sm font-medium ${
             b.id === activeId
               ? "border-slate-900 bg-slate-900 text-white"
               : "border-slate-200 bg-white text-slate-700"
@@ -303,7 +303,7 @@ const PaymentScreen = ({
             type="button"
             disabled={closing}
             onClick={() => (bill ? onCloseBill(bill.id) : onDone())}
-            className="min-h-12 rounded-lg bg-teal-700 px-6 font-semibold text-white hover:bg-teal-800 disabled:opacity-45"
+            className="btn-main min-h-12 bg-teal-700 px-6 disabled:opacity-45"
           >
             {t(bill ? "bills.close" : "screen.ok")}
           </button>
@@ -324,7 +324,7 @@ const PaymentScreen = ({
       <span className="min-w-0 break-words leading-tight">
         {name}
         {detail && (
-          <span className="block text-[13px] text-slate-600">{detail}</span>
+          <span className="block text-xs text-slate-600">{detail}</span>
         )}
       </span>
       <span className="flex items-center gap-1.5 tabular-nums">
@@ -391,7 +391,7 @@ const PaymentScreen = ({
               >
                 <span className="min-w-0 flex-1 break-words leading-tight">
                   {name}
-                  <span className="block text-[13px] text-slate-600">
+                  <span className="block text-xs text-slate-600">
                     {[detail, formatPrice(Number(item.unitTotal))]
                       .filter(Boolean)
                       .join(" · ")}
@@ -402,7 +402,7 @@ const PaymentScreen = ({
                   aria-label={`- ${name}`}
                   disabled={picked === 0}
                   onClick={() => step(-1)}
-                  className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 bg-white disabled:opacity-30"
+                  className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white disabled:opacity-30"
                 >
                   <Minus className="h-4 w-4" aria-hidden />
                 </button>
@@ -414,7 +414,7 @@ const PaymentScreen = ({
                   aria-label={`+ ${name}`}
                   disabled={picked >= item.remainingQuantity}
                   onClick={() => step(1)}
-                  className="grid h-11 w-11 place-items-center rounded-lg bg-slate-900 text-white disabled:opacity-30"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-slate-900 text-white disabled:opacity-30"
                 >
                   <Plus className="h-4 w-4" aria-hidden />
                 </button>
@@ -455,7 +455,7 @@ const PaymentScreen = ({
               // Part of a bill can only be taken with the server there to agree.
               disabled={paying || (m !== "all" && !payable)}
               onClick={() => chooseMode(m)}
-              className={`h-12 rounded-lg border px-2 text-sm font-semibold disabled:opacity-40 ${
+              className={`h-12 rounded-full border px-2 text-sm font-semibold disabled:opacity-40 ${
                 mode === m
                   ? "border-slate-900 bg-slate-900 text-white"
                   : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
@@ -467,7 +467,7 @@ const PaymentScreen = ({
         </div>
 
         {mode === "people" && (
-          <div className="flex shrink-0 items-center justify-between gap-3 rounded-lg bg-slate-100 px-3 py-2">
+          <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl bg-slate-100 px-3 py-2">
             <span className="font-medium text-slate-900">
               {people.left === people.all
                 ? t("screen.payment.howManyPeople")
@@ -485,7 +485,7 @@ const PaymentScreen = ({
                   onClick={() =>
                     setPeople({ all: people.all - 1, left: people.all - 1 })
                   }
-                  className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                  className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white disabled:opacity-40"
                 >
                   <Minus className="h-4 w-4" aria-hidden />
                 </button>
@@ -499,7 +499,7 @@ const PaymentScreen = ({
                   onClick={() =>
                     setPeople({ all: people.all + 1, left: people.all + 1 })
                   }
-                  className="grid h-11 w-11 place-items-center rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                  className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 bg-white disabled:opacity-40"
                 >
                   <Plus className="h-4 w-4" aria-hidden />
                 </button>
@@ -517,7 +517,7 @@ const PaymentScreen = ({
               aria-label={t("screen.payment.mode.amount")}
               aria-invalid={typedTooMuch}
               placeholder={bill.due.toFixed(2)}
-              className="h-14 rounded-lg border-2 border-slate-200 bg-white px-3 text-end text-2xl font-bold tabular-nums"
+              className="h-14 rounded-2xl border-2 border-slate-200 bg-white px-3 text-end text-2xl font-bold tabular-nums"
             />
             {typedTooMuch && (
               <p role="alert" className="text-sm text-rose-700">
@@ -614,7 +614,7 @@ const PaymentScreen = ({
                     setMethod(value);
                     setTendered("");
                   }}
-                  className={`flex h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-1 text-sm font-semibold leading-tight disabled:opacity-35 ${
+                  className={`flex h-[3.75rem] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1 text-sm font-semibold leading-tight disabled:opacity-35 ${
                     method === value
                       ? "border-teal-700 bg-teal-50 text-teal-900"
                       : "border-slate-200 bg-white text-slate-800 hover:border-slate-300"
@@ -638,7 +638,7 @@ const PaymentScreen = ({
                     key={note}
                     type="button"
                     onClick={() => setTendered(String(note))}
-                    className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold tabular-nums hover:border-slate-300"
+                    className="h-11 rounded-full border border-slate-200 bg-white px-3 text-sm font-semibold tabular-nums hover:border-slate-300"
                   >
                     {formatPrice(note)}
                   </button>
@@ -663,7 +663,7 @@ const PaymentScreen = ({
                   />
                 </>
               )}
-              <p className="text-[13px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 {t("payment.mealCard.note")}
               </p>
               {mode !== "amount" && payable && (
@@ -688,13 +688,13 @@ const PaymentScreen = ({
             <div className="grid gap-1.5">
               <p className={heading}>{t("payment.room.pick")}</p>
               <RoomGuestPicker value={room} onChange={setRoom} />
-              <p className="text-[13px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 {t("payment.room.note")}
               </p>
             </div>
           )}
           {method === PaymentMethod.CARD && (
-            <p className="text-[13px] text-slate-600">
+            <p className="text-xs text-slate-600">
               {t(
                 terminalActive && mode !== "items"
                   ? "screen.payment.cardOnTerminal"
@@ -718,7 +718,7 @@ const PaymentScreen = ({
             />
           )}
           {showDetails ? (
-            <div className="grid gap-3 rounded-lg border border-slate-200 p-3">
+            <div className="grid gap-3 rounded-2xl border border-slate-200 p-3">
               <PhoneInput
                 value={details.phone}
                 onChange={(phone) => setDetails((d) => ({ ...d, phone }))}
@@ -749,7 +749,7 @@ const PaymentScreen = ({
             <button
               type="button"
               onClick={() => setShowDetails(true)}
-              className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-start text-sm font-medium text-slate-800 hover:bg-slate-50"
+              className="h-11 rounded-full border border-slate-200 bg-white px-3 text-start text-sm font-medium text-slate-800 hover:bg-slate-50"
             >
               {t("screen.payment.details")}
             </button>
@@ -804,7 +804,7 @@ const PaymentScreen = ({
             onClick={() => void collect()}
             disabled={!ready || paying}
             aria-busy={paying}
-            className="min-h-14 rounded-lg bg-teal-700 px-3 text-lg font-bold text-white hover:bg-teal-800 disabled:opacity-45"
+            className="btn-main min-h-14 bg-teal-700 px-3 text-lg disabled:opacity-45"
           >
             {amountKurus === 0
               ? t(

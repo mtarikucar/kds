@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useCreateWebhook, useListWebhooks, useRevokeWebhook, type WebhookSubscription } from './webhooksApi';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Tenant page for managing outbound webhook subscriptions.
@@ -48,8 +49,8 @@ export default function WebhooksPage() {
   }
 
   return (
-    <div className="space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">{t('page.title')}</h1>
+    <div className="space-y-4">
+      <PageTitle>{t('page.title')}</PageTitle>
       <p className="text-sm text-gray-600">{t('page.intro')}</p>
 
       {justCreated && justCreated.secret && (
@@ -79,7 +80,7 @@ export default function WebhooksPage() {
           ))}
         </div>
         <button
-          className="mt-3 rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+          className="btn-main mt-3 px-3 py-1.5 text-sm disabled:opacity-50"
           disabled={!draft.url || create.isPending}
           onClick={submit}
         >

@@ -38,19 +38,19 @@ export function SettingsSection({
   // 'Save' default leaked raw English into every non-en locale).
   const { t } = useTranslation('common');
   return (
-    <section className={cn('bg-white rounded-xl border border-slate-200', className)}>
+    <section className={cn('card-3d', className)}>
       {/* Header */}
-      <div className="flex items-start justify-between px-5 py-4 border-b border-slate-100">
+      <div className="flex items-start justify-between px-5 pt-5">
         <div className="flex items-start gap-3">
           {icon && (
-            <div className="flex-shrink-0 p-2 bg-slate-100 rounded-lg text-slate-600">
+            <div className="mt-0.5 flex-shrink-0 text-slate-500">
               {icon}
             </div>
           )}
           <div>
-            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+            <h3 className="font-heading text-xl font-bold text-slate-900">{title}</h3>
             {description && (
-              <p className="text-sm text-slate-500 mt-0.5">{description}</p>
+              <p className="mt-0.5 text-base text-slate-600">{description}</p>
             )}
           </div>
         </div>
@@ -68,7 +68,7 @@ export function SettingsSection({
 
       {/* Manual save footer */}
       {requireManualSave && onSave && (
-        <div className="flex items-center justify-between px-5 py-3 bg-slate-50 border-t border-slate-100 rounded-b-xl">
+        <div className="flex items-center justify-between px-5 pb-5">
           <div className="flex items-center gap-2">
             {saveStatus && (
               <SaveStatusIndicator status={saveStatus} onRetry={onRetry} />

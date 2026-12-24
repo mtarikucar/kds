@@ -146,7 +146,7 @@ const RecipeForm = ({ recipe, onSave, onClose, isLoading }: Props) => {
 
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">{t('common.save')}</button>
+            <button type="submit" disabled={isLoading} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">{t('common.save')}</button>
           </div>
         </form>
     </Modal>

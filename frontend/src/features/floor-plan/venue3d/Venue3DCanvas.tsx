@@ -91,8 +91,12 @@ export default function Venue3DCanvas({ alive = false, inPlace = false, focusLev
   });
 
   return (
-    <div className="relative h-full w-full overflow-hidden" style={{ background: BACKDROP }}>
-      <div className="absolute inset-0" style={{ background: EVENING_BACKDROP, opacity: evening }} />
+    // In place it stands on the floor of the page itself, without an edge; the evening comes up from below.
+    <div className="relative h-full w-full overflow-hidden" style={{ background: inPlace ? undefined : BACKDROP }}>
+      <div
+        className={`absolute inset-0 ${inPlace ? '[mask-image:linear-gradient(transparent,#000_7rem)]' : ''}`}
+        style={{ background: EVENING_BACKDROP, opacity: evening }}
+      />
       <div ref={host} className="absolute inset-0" style={{ opacity: ready ? 1 : 0, transition: 'opacity .5s ease-out' }} />
     </div>
   );

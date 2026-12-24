@@ -2,24 +2,30 @@ import { useTranslation } from 'react-i18next';
 import { Globe } from 'lucide-react';
 import { useState } from 'react';
 
+export const LANGUAGES = [
+  { code: 'en', name: 'English', flag: '🇬🇧' },
+  { code: 'tr', name: 'Türkçe', flag: '🇹🇷' },
+  { code: 'ru', name: 'Русский', flag: '🇷🇺' },
+  { code: 'uz', name: "O'zbek", flag: '🇺🇿' },
+  { code: 'ar', name: 'العربية', flag: '🇸🇦' },
+];
+
+
+export function changeLanguage(i18n: { changeLanguage: (code: string) => unknown }, code: string) {
+  i18n.changeLanguage(code);
+  localStorage.setItem('i18n_language', code);
+  document.documentElement.lang = code;
+}
+
 const LanguageSwitcher = () => {
   const { i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
-  const languages = [
-    { code: 'en', name: 'English', flag: '🇬🇧' },
-    { code: 'tr', name: 'Türkçe', flag: '🇹🇷' },
-    { code: 'ru', name: 'Русский', flag: '🇷🇺' },
-    { code: 'uz', name: "O'zbek", flag: '🇺🇿' },
-    { code: 'ar', name: 'العربية', flag: '🇸🇦' },
-  ];
 
-  const currentLanguage = languages.find((lang) => lang.code === i18n.language);
+  const currentLanguage = LANGUAGES.find((lang) => lang.code === i18n.language);
 
   const handleLanguageChange = (languageCode: string) => {
-    i18n.changeLanguage(languageCode);
-    localStorage.setItem('i18n_language', languageCode);
-    document.documentElement.lang = languageCode;
+    changeLanguage(i18n, languageCode);
     setIsOpen(false);
   };
 
@@ -47,9 +53,9 @@ const LanguageSwitcher = () => {
 
       {/* Language Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-200 z-50">
+        <div className="absolute end-0 z-50 mt-2 w-48 rounded-2xl bg-white shadow-lg">
           <div className="p-2">
-            {languages.map((language) => (
+            {LANGUAGES.map((language) => (
               <button
                 key={language.code}
                 onClick={() => handleLanguageChange(language.code)}

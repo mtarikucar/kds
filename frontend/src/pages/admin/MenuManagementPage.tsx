@@ -8,7 +8,7 @@ import {
   Clock,
   Link2,
   ListPlus,
-  Package,
+  MoreHorizontal,
   Plus,
   Sparkles,
   Store,
@@ -62,6 +62,7 @@ import {
   createCategorySchema,
   type CategoryFormData,
 } from "./menuManagement/menuSchemas";
+import MenuShelves from "./menuManagement/MenuShelves";
 import MenuTree from "./menuManagement/MenuTree";
 import HappyHoursModal from "../../components/priceRules/HappyHoursModal";
 import VirtualBrandsModal from "../../components/virtualBrands/VirtualBrandsModal";
@@ -75,6 +76,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import UpgradePrompt from "../../components/subscriptions/UpgradePrompt";
 import { cn } from "../../lib/utils";
 import { useMenuImportStatus } from "../../features/menu/menuApi";
+import { PageActions, PageTitle } from '../../components/layout/PageTitle';
 
 const MenuManagementPage = () => {
   const { t } = useTranslation(["menu", "common", "subscriptions"]);
@@ -385,17 +387,8 @@ const MenuManagementPage = () => {
     // banners are doing (see the page-height contract in Layout.tsx).
     // Below lg it is a plain stacked page that scrolls in <main>.
     <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
-      <div className="flex flex-wrap items-end justify-between gap-3 lg:shrink-0">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-slate-900">
-            {t("menu.title")}
-          </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
-            {t("menu.manageCategoriesAndProducts")}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <PageTitle>{t("menu.title")}</PageTitle>
+      <PageActions>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               {/* Not gated by canAddProduct: the two AI-backed options below
@@ -439,28 +432,36 @@ const MenuManagementPage = () => {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {menuImportStatus?.configured !== false && (
-            <Button
-              variant="outline"
-              onClick={() => autoTranslate.mutate({})}
-              disabled={autoTranslate.isPending || !(products ?? []).length}
-              title={t("translations.autoHint")}
-            >
-              <Languages className="mr-1.5 h-4 w-4" />
-              {autoTranslate.isPending
-                ? t("translations.autoRunning")
-                : t("translations.autoButton")}
-            </Button>
-          )}
           <BulkAiPhotosButton />
-          <Button variant="outline" onClick={() => setHappyOpen(true)}>
-            <Clock className="mr-1.5 h-4 w-4" />
-            {t("priceRules.happyOpen")}
-          </Button>
-          <Button variant="outline" onClick={() => setBrandsOpen(true)}>
-            <Store className="mr-1.5 h-4 w-4" />
-            {t("brands.open")}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" aria-label={t("menu.moreTools")} title={t("menu.moreTools")} className="px-3.5 max-sm:!flex-none">
+                <MoreHorizontal className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {menuImportStatus?.configured !== false && (
+                <DropdownMenuItem
+                  onClick={() => autoTranslate.mutate({})}
+                  disabled={autoTranslate.isPending || !(products ?? []).length}
+                  title={t("translations.autoHint")}
+                >
+                  <Languages className="me-2 h-4 w-4" />
+                  {autoTranslate.isPending
+                    ? t("translations.autoRunning")
+                    : t("translations.autoButton")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => setHappyOpen(true)}>
+                <Clock className="me-2 h-4 w-4" />
+                {t("priceRules.happyOpen")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setBrandsOpen(true)}>
+                <Store className="me-2 h-4 w-4" />
+                {t("brands.open")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             onClick={() => setSelection({ type: "new" })}
             disabled={!canAddProduct}
@@ -468,8 +469,7 @@ const MenuManagementPage = () => {
             <Plus className="mr-1.5 h-4 w-4" />
             {t("menu.addItem", "Yeni ürün")}
           </Button>
-        </div>
-      </div>
+      </PageActions>
 
       {!canAddProduct && (
         <div className="lg:shrink-0">
@@ -495,7 +495,7 @@ const MenuManagementPage = () => {
           }}
         />
       ) : (
-        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="grid gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-[19rem_minmax(0,1fr)]">
           {/* The spine. Hidden on a phone once something is open: two panes
               side by side at 390px is neither.
               lg:h-full — not max-h plus a 100vh guess — is what makes
@@ -506,7 +506,7 @@ const MenuManagementPage = () => {
               1280x720, with no scrollbar anywhere to reveal them. */}
           <aside
             className={cn(
-              "overflow-hidden rounded-xl border border-slate-200 bg-white lg:h-full lg:min-h-0",
+              "overflow-hidden rounded-2xl bg-white shadow-card lg:h-full lg:min-h-0",
               selection ? "hidden lg:block" : "block",
             )}
           >
@@ -531,24 +531,25 @@ const MenuManagementPage = () => {
 
           <section
             className={cn(
-              "rounded-xl border border-slate-200 bg-white",
-              "lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden",
-              selection ? "block" : "hidden lg:flex",
+              "lg:flex lg:h-full lg:min-h-0 lg:flex-col",
+              selection
+                ? "block rounded-2xl bg-white shadow-card lg:overflow-hidden"
+                : "hidden lg:-m-2 lg:block lg:h-[calc(100%+1rem)] lg:overflow-y-auto lg:p-2",
             )}
           >
             {selection ? (
               <>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 lg:shrink-0">
+                <div className="flex items-center justify-between gap-2 px-4 pt-3 lg:shrink-0">
                   <div className="flex min-w-0 items-center gap-2">
                     <button
                       type="button"
                       onClick={closePanel}
-                      className="rounded p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
+                      className="grid h-10 w-10 place-items-center rounded-full text-slate-700 hover:bg-slate-100"
                       aria-label={t("common:app.back", "Geri")}
                     >
-                      <ArrowLeft className="h-4 w-4" />
+                      <ArrowLeft className="h-5 w-5" />
                     </button>
-                    <h2 className="truncate text-sm font-semibold text-slate-900">
+                    <h2 className="truncate text-xl font-extrabold text-slate-900">
                       {selection.type === "new"
                         ? t("menu.addItem", "Yeni ürün")
                         : selectedProduct?.name ?? ""}
@@ -591,18 +592,17 @@ const MenuManagementPage = () => {
                 </div>
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center px-6 py-20 text-center lg:min-h-0 lg:flex-1">
-                <Package className="h-10 w-10 text-slate-300" />
-                <h2 className="mt-3 text-sm font-semibold text-slate-900">
-                  {t("menu.pickProduct", "Soldan bir ürün seçin")}
-                </h2>
-                <p className="mt-1 max-w-sm text-sm text-slate-500">
-                  {t(
-                    "menu.pickProductHint",
-                    "Fotoğraf, seçenekler, koleksiyonlar ve fiyat — hepsi bu panelde, aynı yerde düzenlenir.",
-                  )}
-                </p>
-              </div>
+              <MenuShelves
+                categories={categories ?? []}
+                products={products ?? []}
+                onSelectProduct={(product) =>
+                  setSelection({ type: "product", id: product.id })
+                }
+                onAddProduct={(categoryId) =>
+                  setSelection({ type: "new", categoryId })
+                }
+                canAddProduct={canAddProduct}
+              />
             )}
           </section>
         </div>

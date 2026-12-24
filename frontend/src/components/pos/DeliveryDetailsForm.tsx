@@ -46,7 +46,7 @@ export default function DeliveryDetailsForm({
   const field = 'w-full rounded-lg border border-slate-200 bg-white pl-8 pr-2 py-1.5 text-sm';
   return (
     <div className="space-y-2" data-testid="delivery-details">
-      <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">
+      <p className="text-xs font-semibold text-primary-700">
         {t('courier.posTitle')}
       </p>
       <div className="relative">

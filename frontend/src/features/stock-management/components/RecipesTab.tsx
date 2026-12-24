@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Edit2, Trash2, CheckCircle } from 'lucide-react';
@@ -45,7 +46,7 @@ const RecipesTab = () => {
         <h2 className="text-lg font-semibold">{t('recipes.title')}</h2>
         <button
           onClick={() => { setEditRecipe(null); setShowForm(true); }}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700"
+          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('recipes.create')}
@@ -55,11 +56,11 @@ const RecipesTab = () => {
       {isLoading ? (
         <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
       ) : recipes.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">{t('recipes.noRecipes')}</div>
+        <EmptyState title={t('recipes.noRecipes')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {recipes.map((recipe) => (
-            <div key={recipe.id} className="bg-white border border-gray-200 rounded-lg p-4">
+            <div key={recipe.id} className="bg-white shadow-card rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="font-semibold text-gray-900">{recipe.name || recipe.product?.name}</h3>

@@ -108,7 +108,7 @@ const LoyaltySection = ({ orderId, total, onPaid }: Props) => {
         />
       </div>
       {search && (
-        <ul className="max-h-40 divide-y divide-violet-100 overflow-y-auto rounded-lg border border-violet-200 bg-white">
+        <ul className="max-h-40 divide-y divide-violet-100 overflow-y-auto rounded-2xl ring-1 ring-violet-200 bg-white shadow-card">
           {isLoading && <li className="px-3 py-2 text-sm text-slate-500">…</li>}
           {!isLoading && customers.length === 0 && (
             <li className="px-3 py-2 text-sm text-slate-500">{t('payment.loyalty.none')}</li>

@@ -51,7 +51,7 @@ const ColorPickerButton = ({
           className="fixed inset-0"
           onClick={onClose}
         />
-        <div className="relative bg-white p-3 rounded-lg shadow-lg border border-slate-200">
+        <div className="relative bg-white shadow-card p-3 rounded-2xl">
           <HexColorPicker
             color={value}
             onChange={onChange}

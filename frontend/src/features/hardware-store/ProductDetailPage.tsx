@@ -16,6 +16,7 @@ import { useAuthStore } from '../../store/authStore';
 import { prettyKey, prettyValue, localizeDetails } from './productDetailHelpers';
 import PhoneInput from '../../components/ui/PhoneInput';
 import { isPrint3dSku } from '../print3d/print3dSkus';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 // Mirrors the language resolution that localizeDetails used to do
 // internally (document.documentElement.lang with a TR fallback). Kept at
@@ -84,7 +85,7 @@ export default function ProductDetailPage() {
   }
   if (error || !product) {
     return (
-      <div className="space-y-3 p-6">
+      <div className="space-y-3">
         <div className="rounded border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           {t('productDetail.notFound')}
         </div>
@@ -96,7 +97,7 @@ export default function ProductDetailPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <Link to="/admin/store?tab=hardware" className="inline-block text-sm text-blue-600 hover:underline">
         {t('productDetail.backToStore')}
       </Link>
@@ -176,7 +177,7 @@ function HardwareDetail({
             <button
               type="button"
               onClick={() => setZoomed(true)}
-              className="block w-full cursor-zoom-in overflow-hidden rounded-xl border bg-white"
+              className="block w-full cursor-zoom-in overflow-hidden rounded-2xl bg-white shadow-card"
               aria-label={t('productDetail.zoomImage')}
             >
               <img
@@ -196,28 +197,28 @@ function HardwareDetail({
         <aside className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {product.brand && (
-              <span className="text-xs uppercase tracking-wide text-gray-500">{product.brand}</span>
+              <span className="text-xs text-gray-500">{product.brand}</span>
             )}
             {showGib && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">
                 {t('productDetail.gibCertified')}
               </span>
             )}
             <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                 isOos ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'
               }`}
             >
               {t(`productDetail.stockStatus.${product.stockStatus}`, STATUS_LABEL_TR[product.stockStatus] ?? product.stockStatus)}
             </span>
             {showLowStock && (
-              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-orange-700">
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
                 {t('productDetail.lastUnits', { count: product.available })}
               </span>
             )}
           </div>
 
-          <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
+          <PageTitle>{product.name}</PageTitle>
           {product.description && <p className="text-sm text-gray-700">{product.description}</p>}
 
           {/* Task 11: the Buy/Rent acquisition toggle was removed here —
@@ -235,7 +236,7 @@ function HardwareDetail({
                 type="button"
                 onClick={add}
                 disabled={isOos}
-                className="mt-4 w-full rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-main mt-4 w-full px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 min-h-11"
               >
                 {isOos ? t('productDetail.outOfStock') : t('productDetail.addToCart')}
               </button>
@@ -261,7 +262,7 @@ function HardwareDetail({
                   href={safePartnerUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block w-full rounded-md bg-indigo-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-indigo-700"
+                  className="btn-main block w-full px-3 py-2 text-center text-sm min-h-11"
                 >
                   {partner?.partnerName
                     ? t('productDetail.partnerContinueWith', { name: partner.partnerName })
@@ -406,21 +407,21 @@ function ServiceDetail({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_400px]">
         <div className="rounded-2xl border bg-gradient-to-br from-blue-50/50 to-white p-6">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">
+            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
               {serviceTypeLabel}
             </span>
             {meta.durationHours && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-700">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
                 {t('productDetail.service.hours', { count: meta.durationHours })}
               </span>
             )}
             {requiresBranch && (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                 {t('productDetail.service.branchRequired')}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
+          <PageTitle>{product.name}</PageTitle>
           {product.description && <p className="mt-3 text-gray-700">{product.description}</p>}
           {meta.geoCoverage && meta.geoCoverage.length > 0 && (
             <div className="mt-4 rounded-lg bg-white/70 p-3 text-sm">
@@ -438,7 +439,7 @@ function ServiceDetail({
             <QuoteRequestForm sku={product.sku} />
           </div>
           ) : (
-          <div className="rounded-xl border bg-white p-5">
+          <div className="rounded-2xl bg-white shadow-card p-5">
             <div className="text-3xl font-semibold text-gray-900">{fmt(product.priceCents)}</div>
             <div className="mt-1 text-xs text-gray-500">{t('productDetail.service.oneTimeInclVat')}</div>
 
@@ -485,7 +486,7 @@ function ServiceDetail({
                     className="rounded border px-2 py-1.5 text-xs"
                   />
                 </div>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-xs text-gray-500">
                   {t('productDetail.service.preferredDatesNote')}
                 </p>
               </div>
@@ -507,7 +508,7 @@ function ServiceDetail({
               type="button"
               onClick={add}
               disabled={!branchValid}
-              className="mt-4 w-full rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-main mt-4 w-full px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 min-h-11"
             >
               {t('productDetail.service.addToCart')}
             </button>
@@ -558,9 +559,9 @@ function Tabs({
               key={tab.key}
               type="button"
               onClick={() => onChange(tab.key)}
-              className={`whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+              className={`tab ${
                 active === tab.key
-                  ? 'border-blue-600 text-blue-700'
+                  ? 'tab-on'
                   : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
               }`}
             >
@@ -651,7 +652,7 @@ function CompatBlock({ compat }: { compat: Record<string, unknown> | null }) {
     <dl className="space-y-3">
       {entries.map(([k, v]) => (
         <div key={k} className="rounded-lg border p-4">
-          <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{k}</dt>
+          <dt className="text-xs font-medium text-gray-500">{k}</dt>
           <dd className="mt-1 text-sm text-gray-900">{prettyValue(v)}</dd>
         </div>
       ))}
@@ -751,7 +752,7 @@ function QuoteRequestForm({ sku }: { sku: string }) {
       <button
         type="submit"
         disabled={requestQuote.isPending}
-        className="w-full rounded-md bg-amber-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-md bg-amber-300 px-3 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {requestQuote.isPending ? t('productDetail.quoteForm.sending') : t('productDetail.quoteForm.getQuote')}
       </button>

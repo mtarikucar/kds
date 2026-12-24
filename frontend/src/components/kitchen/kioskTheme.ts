@@ -2,8 +2,7 @@
  * Class-set helpers for the KDS kiosk (dark, high-contrast) theme.
  *
  * Every component threads a `kiosk` boolean and asks these helpers for the
- * right class string. When `kiosk` is false the returned classes reproduce
- * the existing light look EXACTLY, so the default board is untouched.
+ * right class string.
  */
 
 /** Page-level background + base text. */
@@ -17,42 +16,38 @@ export function kioskPage(kiosk: boolean): string {
 export function kioskColumnShell(kiosk: boolean, lightBg: string): string {
   return kiosk
     ? 'rounded-xl border border-neutral-800 bg-neutral-900 h-full flex flex-col min-h-0'
-    : `rounded-xl border border-slate-200/60 h-full flex flex-col min-h-0 ${lightBg}`;
+    : `rounded-2xl h-full flex flex-col min-h-0 ${lightBg}`;
 }
 
-/** Column header bar background. */
-export function kioskColumnHeader(kiosk: boolean, lightHeaderBg: string): string {
-  // In kiosk mode the saturated accent is kept (emerald/amber/red) but the
-  // light pastel column bodies switch to near-black.
-  return kiosk
-    ? `flex items-center justify-between px-4 py-3 rounded-t-xl ${lightHeaderBg}`
-    : `flex items-center justify-between px-4 py-3 rounded-t-xl ${lightHeaderBg}`;
+/** Column header: quiet, so that the late tickets are the loudest thing on the board. */
+export function kioskColumnHeader(kiosk: boolean): string {
+  return `flex items-center justify-between px-4 pb-1 pt-4 ${kiosk ? 'text-white' : 'text-slate-900'}`;
 }
 
 /** Order card shell. */
 export function kioskCardShell(kiosk: boolean): string {
   return kiosk
-    ? 'bg-neutral-900 rounded-xl shadow-sm border-l-4 transition-all'
-    : 'bg-white rounded-xl shadow-sm border-l-4 transition-all hover:shadow-md';
+    ? 'bg-neutral-900 rounded-xl shadow-sm transition-all'
+    : 'bg-white rounded-2xl shadow-card transition-all';
 }
 
 /** Primary order-number text. */
 export function kioskTitleText(kiosk: boolean): string {
   return kiosk
-    ? 'text-2xl md:text-3xl font-bold text-white'
-    : 'text-xl md:text-2xl font-bold text-slate-900';
+    ? 'text-2xl md:text-3xl font-heading font-extrabold leading-tight text-white'
+    : 'text-2xl font-heading font-extrabold leading-tight text-slate-900';
 }
 
 /** Item name text. */
 export function kioskItemNameText(kiosk: boolean): string {
-  return kiosk ? 'font-semibold text-white truncate text-base' : 'font-medium text-slate-900 truncate';
+  return kiosk ? 'font-semibold text-white text-lg leading-snug' : 'font-semibold text-slate-900 text-base leading-snug';
 }
 
 /** Item quantity text. */
 export function kioskQtyText(kiosk: boolean): string {
   return kiosk
-    ? 'font-bold text-white ml-2 tabular-nums text-base'
-    : 'font-bold text-slate-900 ml-2 tabular-nums';
+    ? 'font-heading font-extrabold text-white tabular-nums text-xl leading-snug'
+    : 'font-heading font-extrabold text-slate-900 tabular-nums text-lg leading-snug';
 }
 
 /** Stats header heading color. */

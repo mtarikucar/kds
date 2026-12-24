@@ -19,6 +19,7 @@ import Button from '../../components/ui/Button';
 import { useAuthStore } from '../../store/authStore';
 import { UserRole } from '../../types';
 import AutoRenewCard from './AutoRenewCard';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * "Lisans & Erişim" — what the tenant owns, when it renews, and what it costs.
@@ -105,16 +106,9 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
   const creditRows = Object.entries(credits).filter(([, v]) => v > 0);
 
   return (
-    <div className={embedded ? 'space-y-6' : 'space-y-6 p-4 md:p-6'}>
+    <div className={embedded ? 'space-y-6' : 'space-y-6'}>
       {!embedded && (
-      <header>
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-          {t('licensing:page.title')}
-        </h1>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          {t('licensing:page.subtitle')}
-        </p>
-      </header>
+      <PageTitle>{t('licensing:page.title')}</PageTitle>
       )}
 
       {snapshot?.trial && (
@@ -153,7 +147,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
       )}
 
       {/* Licence */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl bg-white shadow-card p-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             {license.status === 'active' ? (
@@ -204,7 +198,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
       {isAdmin && <AutoRenewCard />}
 
       {/* Owned products */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl bg-white shadow-card p-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="mb-3 flex items-center gap-2">
           <Package size={18} className="text-gray-500" />
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">
@@ -219,7 +213,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[32rem] text-left">
               <thead>
-                <tr className="border-b border-gray-200 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-700">
+                <tr className="border-b border-gray-200 text-xs text-gray-500 dark:border-gray-700">
                   <th className="pb-2 pr-4 font-medium">{t('licensing:owned.col.product')}</th>
                   <th className="pb-2 pr-4 font-medium">{t('licensing:owned.col.until')}</th>
                   <th className="pb-2 pr-4 font-medium">{t('licensing:owned.col.status')}</th>
@@ -243,7 +237,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
       </section>
 
       {/* Credits */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl bg-white shadow-card p-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="mb-3 flex items-center gap-2">
           <Coins size={18} className="text-gray-500" />
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">
@@ -261,7 +255,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
                 key={kind}
                 className="rounded-lg border border-gray-200 p-3 dark:border-gray-700"
               >
-                <div className="text-xs uppercase tracking-wide text-gray-500">
+                <div className="text-xs text-gray-500">
                   {t(`licensing:credits.kind.${kind}`)}
                 </div>
                 <div className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
@@ -277,7 +271,7 @@ const LicensePage = ({ embedded = false }: { embedded?: boolean }) => {
       {/* Invoices. A customer who has paid must be able to see what for —
           the à-la-carte invoice is itemized, so this links to the detail
           rather than restating a single total. */}
-      <section className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-2xl bg-white shadow-card p-5 dark:border-gray-800 dark:bg-gray-900">
         <div className="mb-3 flex items-center gap-2">
           <FileText size={18} className="text-gray-500" />
           <h2 className="font-semibold text-gray-900 dark:text-gray-100">

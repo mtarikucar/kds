@@ -32,7 +32,7 @@ export default function Print3dStoreCard() {
       <div className="p-4">
         <div className="flex items-center gap-2 text-xs text-gray-500">
           <Boxes className="h-4 w-4 text-violet-600" aria-hidden="true" />
-          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700">
+          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700">
             {t('print3d.card.title')}
           </span>
         </div>
@@ -48,7 +48,7 @@ export default function Print3dStoreCard() {
           <PartnerBadge url={offer.partnerUrl} />
           <Link
             to="/admin/store/print3d"
-            className="rounded bg-violet-600 px-3 py-1.5 text-sm text-white hover:bg-violet-700"
+            className="btn-main px-3 py-1.5 text-sm"
           >
             {t('print3d.card.cta')}
           </Link>

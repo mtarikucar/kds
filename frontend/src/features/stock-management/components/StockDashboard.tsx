@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Package, AlertTriangle, Clock, DollarSign, TrendingDown, ShoppingCart } from 'lucide-react';
+import { Package, AlertTriangle, Clock, TrendingDown, ShoppingCart } from 'lucide-react';
 import { useStockDashboard } from '../stockManagementApi';
 
 const StockDashboard = () => {
@@ -23,7 +23,7 @@ const StockDashboard = () => {
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-white rounded-lg border border-gray-200 p-4">
+          <div key={stat.label} className="bg-white shadow-card rounded-2xl p-4">
             <div className="flex items-center gap-3">
               <div className={`p-2 rounded-lg ${stat.color}`}>
                 <stat.icon className="h-4 w-4" />
@@ -39,7 +39,7 @@ const StockDashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Low Stock Alerts */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-red-500" />
             {t('dashboard.lowStock')}
@@ -61,7 +61,7 @@ const StockDashboard = () => {
         </div>
 
         {/* Recent Movements */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-4">{t('dashboard.recentMovements')}</h3>
           {dashboard.recentMovements.length === 0 ? (
             <p className="text-sm text-gray-500">{t('common.noData')}</p>
@@ -85,7 +85,7 @@ const StockDashboard = () => {
 
       {/* Expiring Batches */}
       {dashboard.expiringBatches.length > 0 && (
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white shadow-card rounded-2xl p-6">
           <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
             <Clock className="h-5 w-5 text-yellow-500" />
             {t('dashboard.expiringSoon')}

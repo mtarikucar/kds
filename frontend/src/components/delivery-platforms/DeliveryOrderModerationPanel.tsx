@@ -171,7 +171,7 @@ const DeliveryOrderModerationPanel = ({
                 placeholder={t('moderation.minutesPlaceholder')}
                 disabled={busy}
                 className={cn(
-                  'w-full pl-8 pr-2 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50',
+                  'w-full pl-8 pr-2 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-50',
                   kiosk
                     ? 'bg-neutral-800 border-neutral-700 text-neutral-100 placeholder:text-neutral-500'
                     : 'bg-white border-slate-200 text-slate-900',

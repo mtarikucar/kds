@@ -335,7 +335,7 @@ export function getUrgencyStyles(urgency: UrgencyLevel): UrgencyStyles {
     case 'fresh':
       return {
         border: 'border-l-emerald-400',
-        badge: 'bg-emerald-100 text-emerald-700',
+        badge: 'bg-slate-100 text-slate-700',
         text: 'text-emerald-600',
         bg: 'bg-emerald-50',
       };
@@ -356,7 +356,7 @@ export function getUrgencyStyles(urgency: UrgencyLevel): UrgencyStyles {
     case 'critical':
       return {
         border: 'border-l-red-500',
-        badge: 'bg-red-100 text-red-700',
+        badge: 'bg-pink-600 text-white',
         text: 'text-red-600',
         bg: 'bg-red-50',
       };
@@ -406,14 +406,8 @@ export function calculateAverageWaitTime(orders: Array<{ createdAt: string }>): 
  * Format milliseconds to display string (e.g., "5m 23s")
  */
 export function formatWaitTime(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  if (minutes > 0) {
-    return `${minutes}m ${seconds.toString().padStart(2, '0')}s`;
-  }
-  return `${seconds}s`;
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(totalSeconds / 60)}:${(totalSeconds % 60).toString().padStart(2, '0')}`;
 }
 
 /**

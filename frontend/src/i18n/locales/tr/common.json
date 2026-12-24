@@ -37,6 +37,7 @@
     "country": "Ülke kodu"
   },
   "app": {
+    "account": "Hesabım",
     "name": "HummyTummy",
     "loading": "Yükleniyor...",
     "error": "Bir hata oluştu",
@@ -84,6 +85,13 @@
     "backHome": "Ana sayfaya dön"
   },
   "navigation": {
+    "all": "Tümü",
+    "main": "Ana menü",
+    "short": {
+      "dashboard": "Panel",
+      "kitchen": "Mutfak",
+      "reservations": "Rezervasyon"
+    },
     "dashboard": "Kontrol Paneli",
     "pos": "POS",
     "kitchen": "Mutfak Ekranı",
@@ -715,7 +723,7 @@
     "welcomeBack": "Tekrar hoş geldin, {{name}}!",
     "whatToDo": "Bugün ne yapmak istersin?",
     "openNow": "Şimdi aç",
-    "todaysSales": "Bugünün Satışları",
+    "todaysSales": "Bugünkü satış",
     "todaysOrders": "Bugün ödenen siparişler",
     "activeOrders": "Aktif Siparişler",
     "availableTables": "Uygun Masalar",
@@ -779,7 +787,10 @@
     "profileDescription": "Hesap bilgilerini görüntüle",
     "helpTitle": "Yardım",
     "helpDescription": "Kullanım kılavuzu ve destek",
-    "qtySold": "{{count}} adet"
+    "qtySold": "{{count}} adet",
+    "takeOrder": "Sipariş al",
+    "moreThanYesterday": "Dünden {{value}} fazla",
+    "lessThanYesterday": "Dünden {{value}} az"
   },
   "admin": {
     "userManagement": "Kullanıcı Yönetimi",

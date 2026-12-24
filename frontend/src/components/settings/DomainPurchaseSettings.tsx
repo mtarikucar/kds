@@ -168,7 +168,7 @@ export default function DomainPurchaseSettings() {
                   placeholder={t('domainPurchase.searchPlaceholder')}
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                 />
                 <Button onClick={() => void runSearch()} disabled={q.trim().length < 2 || search.isPending}>
                   <Search className="mr-1.5 h-4 w-4" />

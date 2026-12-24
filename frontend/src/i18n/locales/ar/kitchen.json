@@ -1,6 +1,6 @@
 {
   "kitchen": {
-    "title": "نظام شاشة المطبخ",
+    "title": "المطبخ",
     "orders": "الطلبات",
     "newOrders": "طلبات جديدة",
     "inProgress": "قيد التحضير",

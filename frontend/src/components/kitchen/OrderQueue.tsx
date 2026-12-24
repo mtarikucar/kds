@@ -10,11 +10,11 @@ import {
   formatWaitTime,
   cn,
 } from '../../lib/utils';
-import { kioskColumnShell } from './kioskTheme';
+import { kioskColumnHeader, kioskColumnShell } from './kioskTheme';
 
 // Live average wait of the column's orders. The 1s ticker is isolated here so
 // only this chip re-renders every second, never the order cards below.
-const ColumnWaitChip = ({ orders }: { orders: Order[] }) => {
+const ColumnWaitChip = ({ orders, kiosk }: { orders: Order[]; kiosk: boolean }) => {
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ const ColumnWaitChip = ({ orders }: { orders: Order[] }) => {
   }, []);
 
   return (
-    <span className="flex items-center gap-1 px-2 py-0.5 text-xs font-bold bg-white/20 text-white rounded-full">
+    <span className={cn('flex items-center gap-1 text-sm font-medium', kiosk ? 'text-neutral-400' : 'text-slate-500')}>
       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
       <span className="tabular-nums">{formatWaitTime(calculateAverageWaitTime(orders))}</span>
     </span>
@@ -66,36 +66,24 @@ const OrderQueue = ({
     switch (status) {
       case OrderStatus.PENDING:
         return {
-          bg: 'bg-amber-50/80',
-          headerBg: 'bg-amber-500',
-          headerIcon: Clock,
           emptyIcon: Clock,
           emptyTitle: t('kitchen.empty.pendingTitle'),
           emptyDescription: t('kitchen.empty.pendingDescription'),
         };
       case OrderStatus.PREPARING:
         return {
-          bg: 'bg-blue-50/80',
-          headerBg: 'bg-blue-500',
-          headerIcon: ChefHat,
           emptyIcon: ChefHat,
           emptyTitle: t('kitchen.empty.preparingTitle'),
           emptyDescription: t('kitchen.empty.preparingDescription'),
         };
       case OrderStatus.READY:
         return {
-          bg: 'bg-emerald-50/80',
-          headerBg: 'bg-emerald-500',
-          headerIcon: CheckCircle2,
           emptyIcon: CheckCircle2,
           emptyTitle: t('kitchen.empty.readyTitle'),
           emptyDescription: t('kitchen.empty.readyDescription'),
         };
       default:
         return {
-          bg: 'bg-slate-50/80',
-          headerBg: 'bg-slate-500',
-          headerIcon: Clock,
           emptyIcon: Clock,
           emptyTitle: t('kitchen.noOrders'),
           emptyDescription: '',
@@ -104,32 +92,32 @@ const OrderQueue = ({
   };
 
   const config = getColumnConfig(status);
-  const HeaderIcon = config.headerIcon;
   const EmptyIcon = config.emptyIcon;
 
   return (
-    <div className={kioskColumnShell(kiosk, config.bg)} data-tour={dataTour}>
+    <div className={kioskColumnShell(kiosk, 'bg-white/45')} data-tour={dataTour}>
       {/* Column Header */}
-      <div className={cn('flex items-center justify-between px-4 py-3 rounded-t-xl', config.headerBg)}>
-        <div className="flex items-center gap-2">
-          <HeaderIcon className="h-5 w-5 text-white" />
-          <h2 className="text-base md:text-lg font-heading font-bold text-white">
-            {title}
-          </h2>
-        </div>
+      <div className={kioskColumnHeader(kiosk)}>
+        <h2 className="flex items-center gap-2.5 font-heading text-xl font-extrabold">
+          {title}
+          <span
+            className={cn(
+              'grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-bold tabular-nums',
+              kiosk ? 'bg-neutral-800' : 'bg-white',
+            )}
+          >
+            {filteredOrders.length}
+          </span>
+        </h2>
         <div className="flex items-center gap-2">
           {/* Urgent Badge */}
           {urgentCount > 0 && status === OrderStatus.PENDING && (
-            <span className="px-2 py-0.5 text-xs font-bold bg-red-100 text-red-700 rounded-full animate-pulse">
+            <span className="whitespace-nowrap px-2 py-0.5 text-xs font-bold bg-pink-600 text-white rounded-full">
               {urgentCount} {t('kitchen.stats.urgent')}
             </span>
           )}
           {/* Live Average Wait */}
-          {filteredOrders.length > 0 && <ColumnWaitChip orders={filteredOrders} />}
-          {/* Count Badge */}
-          <span className="px-2.5 py-0.5 text-sm font-bold bg-white/20 text-white rounded-full">
-            {filteredOrders.length}
-          </span>
+          {filteredOrders.length > 0 && <ColumnWaitChip orders={filteredOrders} kiosk={kiosk} />}
         </div>
       </div>
 

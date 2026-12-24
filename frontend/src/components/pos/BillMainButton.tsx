@@ -55,9 +55,9 @@ const BillMainButton = ({
           isBusy || action === "none" || (action === "pay" && payDisabled)
         }
         aria-busy={isBusy}
-        className={`w-full rounded-lg px-3 text-[17px] font-semibold text-white disabled:opacity-45 ${
+        className={`btn-main w-full px-3 text-[17px] disabled:opacity-45 ${
           compact ? "min-h-[50px]" : "min-h-14"
-        } ${isPay ? "bg-teal-700 hover:bg-teal-800" : "bg-orange-700 hover:bg-orange-800"}`}
+        } ${isPay ? "bg-teal-700" : ""}`}
       >
         {label}
       </button>
@@ -70,7 +70,7 @@ const BillMainButton = ({
           data-testid="bill-second"
           onClick={extra}
           disabled={isBusy}
-          className="h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45"
+          className="h-11 rounded-full border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-45"
         >
           {t(isPay ? "screen.save" : "screen.sendAndPay")}
         </button>

@@ -42,7 +42,7 @@ function GeoField({
   };
   return (
     <label className="block">
-      <span className="text-[11px] text-slate-500 mb-0.5 block">{label}</span>
+      <span className="text-xs text-slate-500 mb-0.5 block">{label}</span>
       <input
         type="number"
         step="any"
@@ -126,7 +126,7 @@ export default function InspectorPanel({
     return (
       <div className="p-4 space-y-4">
         <div>
-          <div className="text-xs text-slate-400 uppercase tracking-wide">{t('floorPlan:inspector.table')}</div>
+          <div className="text-xs text-slate-400 ">{t('floorPlan:inspector.table')}</div>
           <div className="text-lg font-semibold text-slate-900">#{table.number}</div>
           <div className="text-sm text-slate-500">{t('floorPlan:inspector.seats', { count: table.capacity })}</div>
         </div>
@@ -177,7 +177,7 @@ export default function InspectorPanel({
         <button type="button" onClick={onDeleteSelected} className="w-full h-9 rounded-lg border border-amber-200 text-amber-700 text-sm flex items-center justify-center gap-2 hover:bg-amber-50">
           <Trash2 className="w-4 h-4" /> {t('floorPlan:inspector.unplaceTable')}
         </button>
-        <p className="text-[11px] text-slate-400">{t('floorPlan:inspector.unplaceHint')}</p>
+        <p className="text-xs text-slate-400">{t('floorPlan:inspector.unplaceHint')}</p>
       </div>
     );
   }
@@ -188,7 +188,7 @@ export default function InspectorPanel({
   return (
     <div className="p-4 space-y-4">
       <div>
-        <div className="text-xs text-slate-400 uppercase tracking-wide">{t('floorPlan:inspector.element')}</div>
+        <div className="text-xs text-slate-400 ">{t('floorPlan:inspector.element')}</div>
         <div className="text-lg font-semibold text-slate-900">{t(`floorPlan:elements.${el.type.toLowerCase()}`)}</div>
       </div>
       {labelable && (

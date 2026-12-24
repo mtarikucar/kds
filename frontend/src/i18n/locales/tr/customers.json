@@ -85,7 +85,8 @@
         "CARD": "Kart",
         "DIGITAL": "Dijital"
       }
-    }
+    },
+    "rewards": "Puan, damga, çark ve bildirim"
   },
   "loyaltySettings": {
     "open": "Sadakat kuralları",

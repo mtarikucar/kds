@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import QueryStateGate from '../../components/ui/QueryStateGate';
 import { useGetHealthOverview } from './healthApi';
 import { pillClass, formatAge } from './healthFormat';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * Tenant-wide health dashboard. One card per branch with the composite
@@ -14,9 +15,9 @@ export default function HealthPage() {
   const { data: branches = [] } = overviewQuery;
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <header>
-        <h1 className="text-2xl font-semibold">{t('hummytummy.health.title')}</h1>
+        <PageTitle>{t('hummytummy.health.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('hummytummy.health.subtitle')}</p>
       </header>
 
@@ -32,14 +33,14 @@ export default function HealthPage() {
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {branches.map((b) => (
-            <article key={b.id} className="rounded-lg border bg-white p-4">
+            <article key={b.id} className="rounded-2xl bg-white shadow-card p-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold">{b.name}</h3>
                 <span className={pillClass(b.health.pill)}>
                   {t(`hummytummy.health.pill.${b.health.pill}`, { defaultValue: b.health.pill })}
                 </span>
               </div>
-              <div className="my-3 text-4xl font-light tabular-nums">
+              <div className="my-3 font-heading text-5xl font-extrabold leading-none tabular-nums">
                 {b.health.score}
                 <span className="text-base text-gray-500"> / 100</span>
               </div>

@@ -98,7 +98,7 @@ export default function VendorBillsTab() {
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          className="btn-main min-h-11 gap-1 px-5 text-sm"
         >
           <Plus className="h-4 w-4" /> {t('vendorBills.new')}
         </button>
@@ -142,7 +142,7 @@ export default function VendorBillsTab() {
                 <p className="text-slate-400">{t('vendorBills.empty')}</p>
                 <button
                   onClick={() => setShowForm(true)}
-                  className="mt-3 inline-flex items-center gap-1 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                  className="mt-3 btn-main min-h-11 gap-1 px-5 text-sm"
                 >
                   <Plus className="h-4 w-4" /> {t('vendorBills.createCta')}
                 </button>
@@ -487,7 +487,7 @@ function VendorBillForm({
               <button
                 type="submit"
                 disabled={create.isPending}
-                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11"
               >
                 {create.isPending ? '…' : t('vendorBills.form.submit')}
               </button>

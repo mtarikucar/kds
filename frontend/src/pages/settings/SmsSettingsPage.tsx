@@ -7,6 +7,7 @@ import { useAutoSave } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
 import { SettingsToggle } from '../../components/settings/SettingsToggle';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface SmsSettingsState {
   isEnabled: boolean;
@@ -111,15 +112,8 @@ const SmsSettingsPage = () => {
   }
 
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('sms.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('sms.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('sms.title')}</PageTitle>
 
       <div className="max-w-3xl space-y-6">
         {/* Master Toggle */}

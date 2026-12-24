@@ -27,11 +27,11 @@ interface TableBoardProps {
 
 const TONES: Record<TableTone, { tile: string; small: string }> = {
   empty: {
-    tile: "border-dashed border-slate-300 text-slate-700",
-    small: "text-slate-500",
+    tile: "border-dashed border-slate-400/60 text-slate-700",
+    small: "text-slate-600",
   },
   open: {
-    tile: "border-orange-300 bg-orange-50 text-slate-900",
+    tile: "border-transparent bg-white text-slate-900 shadow-card ring-2 ring-inset ring-orange-300",
     small: "text-slate-600",
   },
   bill: {
@@ -49,10 +49,10 @@ const TONES: Record<TableTone, { tile: string; small: string }> = {
 };
 
 const chip = (on: boolean) =>
-  `h-11 shrink-0 whitespace-nowrap rounded-lg border px-3.5 text-sm font-medium ${
+  `h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold ${
     on
-      ? "border-slate-900 bg-slate-900 text-white"
-      : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+      ? "bg-slate-900 text-white"
+      : "bg-white/70 text-slate-700 hover:bg-white"
   }`;
 
 /** Every table by area: who is there, since when, for how much, what they want. */
@@ -140,7 +140,7 @@ const TableBoard = ({
               </button>
             ))}
         </div>
-        <div className="flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5">
+        <div className="flex shrink-0 rounded-full bg-white/70 p-0.5">
           {[
             {
               map: false,
@@ -156,7 +156,7 @@ const TableBoard = ({
               aria-pressed={asMap === map}
               aria-label={label}
               title={label}
-              className={`grid h-10 w-11 place-items-center rounded-md ${
+              className={`grid h-10 w-11 place-items-center rounded-full ${
                 asMap === map
                   ? "bg-slate-900 text-white"
                   : "text-slate-500 hover:text-slate-800"
@@ -169,7 +169,7 @@ const TableBoard = ({
       </div>
 
       {asMap ? (
-        <div className="m-3 min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="m-3 min-h-0 flex-1 overflow-hidden rounded-2xl bg-white shadow-card">
           <LiveFloorMap
             onTableClick={(tapped) => {
               const table = tables?.find((tb) => tb.id === tapped.id);
@@ -193,7 +193,7 @@ const TableBoard = ({
                 (role === "ADMIN" || role === "MANAGER") && (
                   <Link
                     to="/admin/tables"
-                    className="mt-4 inline-flex h-11 items-center rounded-lg bg-slate-900 px-4 font-medium text-white"
+                    className="mt-4 inline-flex h-11 items-center rounded-full bg-slate-900 px-5 font-medium text-white"
                   >
                     {t("screen.addTables")}
                   </Link>
@@ -215,14 +215,14 @@ const TableBoard = ({
                       type="button"
                       onClick={() => onSelect(table)}
                       data-tone={tone}
-                      className={`flex h-[5.75rem] flex-col justify-between rounded-lg border-2 px-3 py-2 text-start transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${TONES[tone].tile}`}
+                      className={`flex h-[5.75rem] flex-col justify-between rounded-2xl border-2 px-3 py-2 text-start transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${TONES[tone].tile}`}
                     >
                       <span className="flex w-full items-center justify-between gap-1">
-                        <span className="truncate text-2xl font-bold leading-none">
+                        <span className="truncate font-heading text-3xl font-extrabold leading-none">
                           {table.number}
                         </span>
                         <span
-                          className={`flex shrink-0 items-center gap-1 text-[13px] ${TONES[tone].small}`}
+                          className={`flex shrink-0 items-center gap-1 text-xs ${TONES[tone].small}`}
                         >
                           {table.groupId && (
                             <Combine
@@ -257,7 +257,7 @@ const TableBoard = ({
                             : ""}
                         </span>
                         <span
-                          className={`block truncate text-[13px] ${TONES[tone].small}`}
+                          className={`block truncate text-xs ${TONES[tone].small}`}
                         >
                           {caption(table, tone)}
                         </span>

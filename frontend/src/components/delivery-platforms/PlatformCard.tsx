@@ -591,7 +591,7 @@ const PlatformCard = ({ platform, config }: PlatformCardProps) => {
               <button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50"
+                className="btn-main gap-1.5 px-3 py-1.5 text-sm disabled:opacity-50"
               >
                 {isSaving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

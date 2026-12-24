@@ -97,7 +97,7 @@ export function TourTooltip({
           {continuous && (
             <button
               {...primaryProps}
-              className="inline-flex items-center gap-1 px-4 py-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+              className="btn-main min-h-10 gap-1 px-4 text-sm"
             >
               {isLastStep ? (
                 <>

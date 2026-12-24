@@ -8,6 +8,7 @@ import { useCountryProfile, isValidTaxId, taxIdMaxLength } from '../../hooks/use
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
 import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
 import { SettingsToggle, SettingsSelect, SettingsInput } from '../../components/settings/SettingsToggle';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 interface AccountingSettingsState {
   autoGenerateInvoice: boolean;
@@ -589,7 +590,7 @@ export const AccountingSettingsPanel = () => {
                   <button
                     onClick={handleTestConnection}
                     disabled={isTesting || saveStatus === 'saving'}
-                    className="px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn-main px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed min-h-11"
                   >
                     {isTesting || saveStatus === 'saving' ? '...' : t('accounting.testConnection')}
                   </button>
@@ -606,15 +607,8 @@ export const AccountingSettingsPanel = () => {
 const AccountingSettingsPage = () => {
   const { t } = useTranslation('settings');
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('accounting.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('accounting.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('accounting.title')}</PageTitle>
       <AccountingSettingsPanel />
     </div>
   );

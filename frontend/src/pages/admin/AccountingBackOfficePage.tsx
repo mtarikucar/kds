@@ -17,6 +17,7 @@ import { InvoicesPanel } from './invoices/InvoicesPage';
 import { AccountingSettingsPanel } from '../settings/AccountingSettingsPage';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import FiscalRecoveryPage from '../../features/fiscal/FiscalRecoveryPage';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 type Tab = 'invoices' | 'edoc' | 'settings';
 const VALID_TABS: readonly Tab[] = ['invoices', 'edoc', 'settings'];
@@ -55,24 +56,21 @@ export default function AccountingBackOfficePage({
     { id: 'settings', label: t('accounting.backoffice.tabSettings'), icon: Settings2 },
   ];
   return (
-    <div className={embedded ? 'space-y-6' : 'p-4 sm:p-6 space-y-6'}>
+    <div className={embedded ? 'space-y-6' : 'space-y-6'}>
       {!embedded && (
-        <div>
-          <h1 className="text-2xl font-bold">{t('accounting.backoffice.title')}</h1>
-          <p className="text-sm text-slate-500">{t('accounting.backoffice.subtitle')}</p>
-        </div>
+        <PageTitle>{t('accounting.backoffice.title')}</PageTitle>
       )}
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="tab-strip">
         {tabs.map((tb) => {
           const Icon = tb.icon;
           return (
             <button
               key={tb.id}
               onClick={() => setTab(tb.id)}
-              className={`flex items-center gap-2 whitespace-nowrap px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
+              className={`tab ${
                 tab === tb.id
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700'
+                  ? 'tab-on'
+                  : ''
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -136,7 +134,7 @@ function EDocTab() {
             <button
               onClick={() => resync.mutate()}
               disabled={resync.isPending}
-              className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn-main gap-2 px-3 py-2 text-sm disabled:opacity-50 min-h-11"
             >
               <RefreshCw
                 className={`h-4 w-4 ${resync.isPending ? 'animate-spin' : ''}`}

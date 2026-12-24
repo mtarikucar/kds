@@ -1,572 +1,256 @@
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import {
-  LayoutDashboard,
-  ShoppingCart,
-  ChefHat,
-  Bike,
-  UtensilsCrossed,
-  Table,
-  BarChart3,
-  Settings,
-  QrCode,
-  MonitorSmartphone,
-  UserCircle,
-  ChevronRight,
-  ChevronLeft,
-  ChevronDown,
-  X,
-  CalendarCheck,
-  UsersRound,
-  Package,
-  Wallet,
-  LogOut,
-  User,
-  Stethoscope,
-  Network,
-  PhoneIncoming,
-  Download,
-  CreditCard,
-  Sparkles,
-  TrendingUp,
-} from 'lucide-react';
-import { UserRole, PlanFeatures } from '../../types';
+import { ChefHat, LayoutGrid, LogOut, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { UserRole } from '../../types';
 import { useAuthStore } from '../../store/authStore';
-import { useUiStore } from '../../store/uiStore';
-import { useSetupProgress } from '../../features/onboarding/setupApi';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useLogout } from '../../features/auth/authApi';
 import { useEnterDemo } from '../../features/demo';
 import { usePendingReservationCount } from '../../features/reservations/reservationsApi';
-import { RTL_LANGUAGES } from '../../i18n/config';
+import { cn } from '../../lib/utils';
+import { activeItem, useNavigation, type NavItem } from './navItems';
 
 const RESERVATIONS_PATH = '/admin/reservations';
 
-/**
- * v2.8.88 — typed grouped sidebar.
- *
- * Pre-v2.8.88 Sidebar.tsx rendered 25 flat nav items in a single list.
- * It worked when there were 8; at 25 it's tiring to scan and the
- * Activity / Package icons repeat enough to defeat their cue value.
- *
- * Now: 6 named sections, each with a collapse chevron, persisted per
- * section in `uiStore.collapsedSections`. Rail mode
- * (`isSidebarCollapsed=true`) hides section headers entirely — icons
- * stack with the icon-only style they had before.
- *
- * Gating: each item carries `roles?` and `gate?: { feature?,
- * integration?: { domain, vendor? } }`. The filter hides — never
- * 403s. If every item in a section is hidden, the section header
- * doesn't render either.
- */
-
-interface NavItem {
-  to: string;
-  icon: React.ComponentType<{ className?: string }>;
-  labelKey: string;
-  labelFallback?: string;
-  roles: UserRole[];
-  gate?: {
-    feature?: keyof PlanFeatures;
-    integration?: { domain: string; vendor?: string };
-  };
+function usePendingReservations() {
+  const role = useAuthStore((state) => state.user?.role);
+  const { hasFeature } = useSubscription();
+  // Only poll for accounts that can see the item, so waiters and the kitchen
+  // never fire the request.
+  const enabled =
+    (role === UserRole.ADMIN || role === UserRole.MANAGER) && hasFeature('reservationSystem');
+  return usePendingReservationCount({ enabled }).data?.count ?? 0;
 }
 
-interface NavSection {
-  id: string;
-  labelKey: string;
-  labelFallback: string;
-  items: NavItem[];
-  /** Reserved for sections that should never collapse (e.g. İşletme). */
-  alwaysOpen?: boolean;
+function PendingBadge({ item, className }: { item: NavItem; className: string }) {
+  const { t } = useTranslation('common');
+  const count = usePendingReservations();
+  if (item.to !== RESERVATIONS_PATH || count === 0) return null;
+  return (
+    <span
+      className={cn(
+        'grid h-6 min-w-6 place-items-center rounded-full bg-amber-300 px-1.5 text-xs font-bold text-slate-900',
+        className,
+      )}
+      aria-label={t('navigation.pendingReservations', {
+        defaultValue: '{{count}} pending',
+        count,
+      })}
+    >
+      {count}
+    </span>
+  );
 }
 
-const SECTIONS: NavSection[] = [
-  {
-    id: 'business',
-    labelKey: 'navigation.sections.business',
-    labelFallback: 'İşletme',
-    alwaysOpen: true,
-    items: [
-      {
-        to: '/dashboard',
-        icon: LayoutDashboard,
-        labelKey: 'navigation.dashboard',
-        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER, UserRole.KITCHEN, UserRole.COURIER],
-      },
-      {
-        to: '/pos',
-        icon: ShoppingCart,
-        labelKey: 'navigation.pos',
-        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER],
-        // v3.0.0 — hide POS for FREE plans (post-trial fallback). The
-        // route itself is also wrapped in <FeatureGate feature="posAccess">;
-        // hiding the nav prevents the dead-end click.
-        gate: { feature: 'posAccess' },
-      },
-      {
-        to: '/deliveries',
-        icon: Bike,
-        labelKey: 'navigation.deliveries',
-        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER, UserRole.COURIER],
-      },
-      {
-        to: '/kitchen',
-        icon: ChefHat,
-        labelKey: 'navigation.kitchen',
-        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.KITCHEN],
-      },
-      {
-        to: '/admin/grow',
-        icon: TrendingUp,
-        labelKey: 'navigation.grow',
-        labelFallback: 'İşletmenizi büyütün',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/customers',
-        icon: UserCircle,
-        labelKey: 'navigation.customers',
-        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER],
-      },
-    ],
-  },
-  {
-    id: 'menuAndTables',
-    labelKey: 'navigation.sections.menuAndTables',
-    labelFallback: 'Menü & Masa',
-    items: [
-      {
-        to: '/admin/menu',
-        icon: UtensilsCrossed,
-        labelKey: 'navigation.menu',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        // Salon planı (canlı harita + düzenleyici) artık Masalar sayfasının
-        // içinde bir mod — ayrı /admin/floor-plan sekmesi kaldırıldı.
-        to: '/admin/tables',
-        icon: Table,
-        labelKey: 'navigation.tables',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/qr-codes',
-        icon: QrCode,
-        labelKey: 'navigation.qrCodes',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/kiosk',
-        icon: MonitorSmartphone,
-        labelKey: 'navigation.kiosk',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/reservations',
-        icon: CalendarCheck,
-        labelKey: 'navigation.reservations',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        gate: { feature: 'reservationSystem' },
-      },
-    ],
-  },
-  {
-    id: 'operation',
-    labelKey: 'navigation.sections.operation',
-    labelFallback: 'Operasyon',
-    items: [
-      {
-        // Ekip: merged Users + Personnel. User-account management is available
-        // to all plans; the personnel surfaces (Puantaj tab, performance in the
-        // users table) gate themselves inside the page on personnelManagement.
-        to: '/admin/team',
-        icon: UsersRound,
-        labelKey: 'navigation.team',
-        labelFallback: 'Ekip',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        // The station tablet's ONLY navigation entry. The sidebar is the app's
-        // single navigation record; without this line the kiosk is reachable
-        // only by typing the URL.
-        to: '/card-shift',
-        icon: CreditCard,
-        labelKey: 'navigation.cardShift',
-        labelFallback: 'Kartlı Vardiya',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        gate: { feature: 'cardShift' },
-      },
-      {
-        to: '/admin/stock',
-        icon: Package,
-        labelKey: 'navigation.stock',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        gate: { feature: 'inventoryTracking' },
-      },
-      {
-        // Analitik & Raporlar birleşik bölümü — Raporlar + Analitik tek sayfada
-        // grup anahtarıyla (bkz. ReportsAnalyticsPage).
-        to: '/admin/reports',
-        icon: BarChart3,
-        labelKey: 'navigation.reportsAnalytics',
-        labelFallback: 'Analitik & Raporlar',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        gate: { feature: 'advancedReports' },
-      },
-      {
-        // Finans: Nakit & ÖKC + Muhasebe + Fiş Kurtarma tek çatı (FinancePage).
-        // Gate yok — kasa + fatura kesme yasal çekirdek, her planda.
-        to: '/admin/finance',
-        icon: Wallet,
-        labelKey: 'navigation.finance',
-        labelFallback: 'Finans',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      // Analitik: artık Raporlar ile birleşti (/admin/reports) — ayrı nav yok.
-      // Paket Siparişleri: folded into the POS screen's "Paket Siparişleri"
-      // panel — no separate nav entry.
-      // Faturalar is now the "Faturalar" tab inside Muhasebe — no separate nav.
-    ],
-  },
-  // 'Şubeler' left the sidebar (2026-07-22): switching lives on the
-  // full-screen /branch-select (navbar "Şube değiştir" button), and the
-  // device/network hub (/admin/branches) is linked from that screen.
-  // 'Sistem Sağlığı' moved into the Ayarlar & Erişim group below.
-  // 'Pazaryeri' moved out of the sidebar → top-bar "Mağaza" icon (Header.tsx)
-  // → consolidated /admin/store hub (add-ons + hardware + orders tabs).
-  {
-    id: 'planAndAccess',
-    labelKey: 'navigation.sections.planAndAccess',
-    labelFallback: 'Ayarlar & Erişim',
-    items: [
-      {
-        // Branch SWITCHING left the sidebar, but /admin/branches is also the
-        // device + local-network hub — and it is NOT multiLocation-gated, so a
-        // single-location tenant provisions its devices/bridges here. Keep a
-        // device-focused entry (the multi-branch "Şubeleri Yönet" link on
-        // /branch-select can't be reached by single-branch tenants).
-        to: '/admin/branches',
-        icon: Network,
-        labelKey: 'navigation.devicesNetwork',
-        labelFallback: 'Şube & cihazlar',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/health',
-        icon: Stethoscope,
-        labelKey: 'navigation.health',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/plan',
-        icon: CreditCard,
-        labelKey: 'navigation.planAndAccess',
-        labelFallback: 'Plan & Erişim',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        // v3.0.6: Desktop app promoted from a buried Settings sub-tab to a
-        // first-class sidebar destination (standalone /admin/desktop), sitting
-        // next to Plan & Erişim. Webhooks moved the other way → Settings tab.
-        to: '/admin/desktop',
-        icon: Download,
-        labelKey: 'navigation.desktopApp',
-        labelFallback: 'Masaüstü Uygulaması',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/settings',
-        icon: Settings,
-        labelKey: 'navigation.settings',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
-      {
-        to: '/admin/caller-feed',
-        icon: PhoneIncoming,
-        labelKey: 'navigation.callerFeed',
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        gate: { integration: { domain: 'caller' } },
-      },
-    ],
-  },
-];
+const useLabels = () => {
+  const { t } = useTranslation('common');
+  const full = (item: NavItem) => t(item.labelKey, { defaultValue: item.labelFallback ?? item.labelKey });
+  return { full, short: (item: NavItem) => (item.shortKey ? t(item.shortKey, { defaultValue: full(item) }) : full(item)) };
+};
+
+/** The docked column: the screens of a working day, and a way to all the others. */
+export const Rail = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
+  const { t } = useTranslation('common');
+  const { rail } = useNavigation();
+  const { short } = useLabels();
+  const elsewhere = !activeItem(rail, useLocation().pathname);
+  const tile = (active: boolean) =>
+    cn(
+      'relative flex min-h-[3.75rem] w-full max-h-[4.75rem] flex-1 [@media(max-height:820px)]:min-h-[3.1rem] shrink-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] px-0 py-1.5 text-center text-xs font-medium leading-tight transition-colors',
+      active
+        ? 'bg-white font-bold text-slate-900 shadow-lg [&>svg]:text-primary-600'
+        : 'text-white/80 hover:bg-white/10 hover:text-white',
+    );
+
+  return (
+    <div className="z-20 hidden shrink-0 py-4 ps-4 md:flex">
+      <div className="flex w-[7.25rem] flex-col rounded-[1.875rem] bg-gradient-to-b from-[#3a1a32] to-slate-900 p-2.5 text-white shadow-[inset_0_1px_#ffffff26,0_26px_44px_-18px_#2c122699]">
+        <Link
+          to="/dashboard"
+          aria-label={t('app.name')}
+          className="mx-auto mb-2 mt-1 grid h-12 w-12 shrink-0 place-items-center rounded-[1.125rem] bg-primary-600 shadow-[inset_0_2px_#ffffff40]"
+        >
+          <ChefHat className="h-6 w-6" aria-hidden />
+        </Link>
+        <nav className="scrollbar-hide flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+          {rail.map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => tile(isActive)}>
+              <item.icon className="h-5 w-5" aria-hidden />
+              <span className="max-w-full break-words">{short(item)}</span>
+              <PendingBadge item={item} className="absolute end-2 top-1" />
+            </NavLink>
+          ))}
+        </nav>
+        <button type="button" onClick={onOpenMenu} className={cn(tile(elsewhere), 'mt-1 flex-none')}>
+          <LayoutGrid className="h-5 w-5" aria-hidden />
+          {t('navigation.all', 'Tümü')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/** The phone's bar: what a thumb needs during service. */
+export const TabBar = ({ onOpenMenu }: { onOpenMenu: () => void }) => {
+  const { t } = useTranslation('common');
+  const { tabs } = useNavigation();
+  const { short } = useLabels();
+  const elsewhere = !activeItem(tabs, useLocation().pathname);
+  const tab = (active: boolean) =>
+    cn(
+      'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 text-xs font-medium',
+      active ? 'bg-white font-bold text-slate-900 [&>svg]:text-primary-600' : 'text-white/80',
+    );
+
+  return (
+    <nav
+      aria-label={t('navigation.main', 'Ana menü')}
+      className="z-20 mx-2 mb-[max(0.5rem,env(safe-area-inset-bottom))] flex shrink-0 gap-1 rounded-[1.625rem] bg-gradient-to-b from-[#3a1a32] to-slate-900 p-1.5 shadow-xl md:hidden"
+    >
+      {tabs.map((item) => (
+        <NavLink key={item.to} to={item.to} className={({ isActive }) => tab(isActive)}>
+          <item.icon className="h-5 w-5" aria-hidden />
+          <span className="max-w-full truncate">{short(item)}</span>
+        </NavLink>
+      ))}
+      <button type="button" onClick={onOpenMenu} className={tab(elsewhere)}>
+        <LayoutGrid className="h-5 w-5" aria-hidden />
+        <span className="max-w-full truncate">{t('navigation.all', 'Tümü')}</span>
+      </button>
+    </nav>
+  );
+};
 
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  isRTL?: boolean;
-  /** Never docked: a drawer at every width, for screens that need all of it. */
-  overlay?: boolean;
 }
 
-const NEW_TENANT_FOLDED_SECTIONS = ['operation', 'planAndAccess'];
-
-const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp, overlay = false }: SidebarProps) => {
-  const { t, i18n } = useTranslation('common');
+/** Everything there is, grouped. A drawer at every width. */
+const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
+  const { t } = useTranslation('common');
   const user = useAuthStore((state) => state.user);
-  const {
-    isSidebarCollapsed: collapsedWhenDocked,
-    toggleSidebar,
-    collapsedSections,
-    setSectionCollapsed,
-  } = useUiStore();
-  const isSidebarCollapsed = collapsedWhenDocked && !overlay;
-  // A restaurant that hasn't taken its first order yet sees the advanced
-  // sections folded by default, so the menu shows what matters on day one
-  // (orders, menu, tables). Any explicit open/close by the user wins.
-  const { data: setupProgress } = useSetupProgress();
-  const foldAdvanced = !!setupProgress && !setupProgress.ready;
-  const { hasFeature, hasIntegration } = useSubscription();
-  const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const demoMode = useAuthStore((state) => state.demoMode);
+  const { sections } = useNavigation();
+  const { full } = useLabels();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
   const { enterDemo, isPending: isEnteringDemo } = useEnterDemo();
-  const isRTL = isRTLProp ?? RTL_LANGUAGES.includes(i18n.language);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   // "Explore the demo" is offered to owners/managers (the accounts that get the
   // full app) and hidden once already in demo (the banner owns the exit there).
   const canExploreDemo =
-    !demoMode &&
-    (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER);
-
-  // Pending-reservation badge on the Rezervasyonlar nav item. Only poll for
-  // accounts that can actually see the item (ADMIN/MANAGER + the feature), so
-  // waiters/kitchen never fire the request.
-  const canSeeReservations =
-    (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER) &&
-    hasFeature('reservationSystem');
-  const { data: pendingReservationData } = usePendingReservationCount({
-    enabled: canSeeReservations,
-  });
-  const pendingReservationCount = pendingReservationData?.count ?? 0;
-
-  const handleLogout = () => {
-    if (overlay || window.innerWidth < 768) {
-      onClose();
-    }
-    logout();
-  };
-
-  const handleExploreDemo = () => {
-    if (overlay || window.innerWidth < 768) {
-      onClose();
-    }
-    enterDemo();
-  };
-
-  const handleNavClick = () => {
-    if (overlay || window.innerWidth < 768) {
-      onClose();
-    }
-  };
-
-  function itemVisible(item: NavItem): boolean {
-    if (!user?.role || !item.roles.includes(user.role as UserRole)) return false;
-    if (item.gate?.feature && !hasFeature(item.gate.feature)) return false;
-    if (
-      item.gate?.integration &&
-      !hasIntegration(item.gate.integration.domain, item.gate.integration.vendor)
-    ) {
-      return false;
-    }
-    return true;
-  }
-
-  // Filter every section's items, then drop sections that have nothing
-  // left. This collapses-by-hide rather than 403'ing on click.
-  const visibleSections = SECTIONS.map((section) => ({
-    ...section,
-    visibleItems: section.items.filter(itemVisible),
-  })).filter((section) => section.visibleItems.length > 0);
+    !demoMode && (user?.role === UserRole.ADMIN || user?.role === UserRole.MANAGER);
 
   return (
     <aside
-      className={`fixed inset-y-0 z-50 start-0 ${
-        overlay ? '' : `md:static md:h-auto md:min-h-full ${isRTL ? 'md:order-2' : ''}`
-      } bg-slate-900 text-white h-dvh flex flex-col transform transition-all duration-300 ease-in-out ${
-        isOpen
-          ? 'translate-x-0'
-          : overlay
-            ? // Off screen, and out of the tab order with it.
-              `invisible ${isRTL ? 'translate-x-full' : '-translate-x-full'}`
-            : isRTL
-              ? 'max-md:translate-x-full'
-              : 'max-md:-translate-x-full'
-      } ${isSidebarCollapsed ? 'md:w-16' : 'md:w-64'} w-64`}
+      className={cn(
+        'fixed inset-y-0 start-0 z-50 flex h-dvh w-[min(27rem,100vw)] flex-col bg-gradient-to-b from-[#3a1a32] to-slate-900 text-white shadow-2xl transition-all duration-300 ease-out sm:rounded-e-[2rem]',
+        // Off screen, and out of the tab order with it.
+        !isOpen && 'invisible ltr:-translate-x-full rtl:translate-x-full',
+      )}
     >
-      {/* Header */}
-      <div className="px-5 py-6 flex items-center justify-between border-b border-slate-800/50 flex-shrink-0">
-        {!isSidebarCollapsed && (
-          <h2 className="text-xl font-heading font-bold bg-gradient-to-r from-primary-400 to-primary-300 bg-clip-text text-transparent">
-            HummyTummy
-          </h2>
-        )}
-        {isSidebarCollapsed && <div className="w-full" />}
-
-        {/* Mobile close button */}
+      <div className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-5">
+        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-600 shadow-[inset_0_2px_#ffffff40]">
+          <ChefHat className="h-6 w-6" aria-hidden />
+        </span>
+        <span className="font-heading text-2xl font-extrabold">{t('app.name')}</span>
         <button
+          ref={closeRef}
+          type="button"
           onClick={onClose}
-          className={`${overlay ? '' : 'md:hidden'} text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all`}
-          aria-label="Close menu"
+          className="ms-auto grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+          aria-label={t('app.close')}
         >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Desktop collapse toggle button */}
-        <button
-          onClick={toggleSidebar}
-          className={`hidden ${overlay ? '' : 'md:flex'} items-center justify-center w-8 h-8 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all`}
-          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isSidebarCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
-        >
-          {isSidebarCollapsed
-            ? (isRTL ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />)
-            : (isRTL ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />)
-          }
+          <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="px-3 py-4 flex-1 overflow-y-auto">
+      <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4">
+        {sections.map((section) => (
+          <div key={section.id}>
+            <h2 className="mb-2 px-2 text-base font-bold text-white/70">
+              {t(section.labelKey, { defaultValue: section.labelFallback })}
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+              {section.visibleItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    cn(
+                      'relative flex min-h-14 items-center gap-2.5 rounded-[1.25rem] px-3.5 py-2 text-sm font-medium leading-tight transition-colors',
+                      isActive
+                        ? 'bg-white font-bold text-slate-900 [&>svg]:text-primary-600'
+                        : 'bg-white/[.07] hover:bg-white/15',
+                    )
+                  }
+                >
+                  <item.icon className="h-5 w-5 shrink-0" aria-hidden />
+                  <span className="min-w-0 break-words">{full(item)}</span>
+                  <PendingBadge item={item} className="ms-auto" />
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="flex shrink-0 flex-wrap gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         {canExploreDemo && (
           <button
             type="button"
-            onClick={handleExploreDemo}
+            onClick={() => {
+              onClose();
+              enterDemo();
+            }}
             disabled={isEnteringDemo}
-            className={`mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-gradient-to-r from-amber-500/20 to-amber-400/10 text-amber-200 ring-1 ring-amber-400/30 transition-all duration-150 hover:from-amber-500/30 hover:to-amber-400/20 hover:text-amber-100 disabled:opacity-60 disabled:cursor-not-allowed ${
-              isSidebarCollapsed ? 'md:justify-center' : ''
-            }`}
-            title={isSidebarCollapsed ? t('demo.enter', { defaultValue: "Demo'yu keşfet" }) : undefined}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-amber-300 px-4 font-semibold text-slate-900 hover:bg-amber-200 disabled:opacity-60"
           >
-            <Sparkles className="h-5 w-5 flex-shrink-0" />
-            <span className={`text-sm font-semibold ${isSidebarCollapsed ? 'md:hidden' : ''}`}>
-              {t('demo.enter', { defaultValue: "Demo'yu keşfet" })}
-            </span>
+            <Sparkles className="h-5 w-5" aria-hidden />
+            {t('demo.enter', { defaultValue: "Demo'yu keşfet" })}
           </button>
         )}
-        <div className="space-y-4">
-          {visibleSections.map((section) => {
-            const sectionCollapsed =
-              collapsedSections[section.id] ??
-              (foldAdvanced && NEW_TENANT_FOLDED_SECTIONS.includes(section.id));
-            const isCollapsed = !section.alwaysOpen && !isSidebarCollapsed && sectionCollapsed;
-            const showHeader = !isSidebarCollapsed && !section.alwaysOpen;
-
-            return (
-              <div key={section.id} className="space-y-1">
-                {showHeader && (
-                  <button
-                    type="button"
-                    onClick={() => setSectionCollapsed(section.id, !sectionCollapsed)}
-                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 transition-colors"
-                    aria-expanded={!isCollapsed}
-                  >
-                    <span>
-                      {t(section.labelKey, { defaultValue: section.labelFallback })}
-                    </span>
-                    <ChevronDown
-                      className={`h-3 w-3 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
-                    />
-                  </button>
-                )}
-                {!isCollapsed && (
-                  <div className="space-y-1">
-                    {section.visibleItems.map((item) => {
-                      const label = t(item.labelKey, {
-                        defaultValue: item.labelFallback ?? item.labelKey,
-                      });
-                      const showPendingBadge =
-                        item.to === RESERVATIONS_PATH && pendingReservationCount > 0;
-                      return (
-                        <NavLink
-                          key={item.to}
-                          to={item.to}
-                          onClick={handleNavClick}
-                          className={({ isActive }) =>
-                            `relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 ${
-                              isActive
-                                ? 'bg-white/10 text-white font-medium'
-                                : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
-                            } ${isSidebarCollapsed ? 'md:justify-center' : ''}`
-                          }
-                          title={isSidebarCollapsed ? label : undefined}
-                        >
-                          <item.icon className="h-5 w-5 flex-shrink-0" />
-                          <span
-                            className={`text-sm ${isSidebarCollapsed ? 'md:hidden' : ''}`}
-                          >
-                            {label}
-                          </span>
-                          {showPendingBadge && (
-                            <span
-                              className={`inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold ${
-                                isSidebarCollapsed
-                                  ? 'md:absolute md:top-1 md:end-1 md:min-w-0 md:h-4 md:w-4 md:p-0 md:text-[10px]'
-                                  : 'ms-auto'
-                              }`}
-                              aria-label={t('navigation.pendingReservations', {
-                                defaultValue: '{{count}} pending',
-                                count: pendingReservationCount,
-                              })}
-                            >
-                              {pendingReservationCount}
-                            </span>
-                          )}
-                        </NavLink>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Footer: user info + logout. Always visible on mobile so users can
-          sign out from the slide-in menu; on desktop it complements the
-          header's logout button. */}
-      <div className="flex-shrink-0 border-t border-slate-800/50 px-3 py-3 space-y-1">
         <NavLink
           to="/profile"
-          onClick={handleNavClick}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 ${
-              isActive
-                ? 'bg-white/10 text-white font-medium'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
-            } ${isSidebarCollapsed ? 'md:justify-center' : ''}`
-          }
-          title={isSidebarCollapsed ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() : undefined}
+          onClick={onClose}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-white/10 px-2 pe-4 hover:bg-white/20"
         >
-          <div className="w-8 h-8 rounded-lg bg-white/10 ring-1 ring-white/10 flex items-center justify-center flex-shrink-0">
-            <User className="h-4 w-4" />
-          </div>
-          <div className={`min-w-0 ${isSidebarCollapsed ? 'md:hidden' : ''}`}>
-            <p className="text-sm font-medium truncate">
-              {user?.firstName} {user?.lastName}
-            </p>
-            <p className="text-xs text-slate-400 capitalize truncate">
-              {user?.role?.replace('_', ' ')}
-            </p>
-          </div>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-300 font-heading font-extrabold uppercase text-slate-900">
+            {user?.firstName?.[0]}
+            {user?.lastName?.[0]}
+          </span>
+          <span className="truncate font-medium">
+            {user?.firstName} {user?.lastName}
+          </span>
         </NavLink>
-
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => {
+            onClose();
+            logout();
+          }}
           disabled={isLoggingOut}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 text-slate-300 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-60 disabled:cursor-not-allowed ${
-            isSidebarCollapsed ? 'md:justify-center' : ''
-          }`}
-          title={isSidebarCollapsed ? t('app.logout') : undefined}
-          aria-label={t('app.logout')}
+          className="flex min-h-12 items-center gap-2 rounded-full bg-white/10 px-4 font-medium hover:bg-white/20 disabled:opacity-60"
         >
-          <LogOut className="h-5 w-5 flex-shrink-0" />
-          <span className={`text-sm font-medium ${isSidebarCollapsed ? 'md:hidden' : ''}`}>
-            {t('app.logout')}
-          </span>
+          <LogOut className="h-5 w-5" aria-hidden />
+          {t('app.logout')}
         </button>
+        {import.meta.env.VITE_APP_VERSION && (
+          <p className="w-full text-center text-xs text-white/60">
+            v{import.meta.env.VITE_APP_VERSION.replace('v', '')}
+          </p>
+        )}
       </div>
     </aside>
   );

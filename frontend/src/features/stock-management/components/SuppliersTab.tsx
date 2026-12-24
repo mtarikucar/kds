@@ -1,3 +1,4 @@
+import { EmptyState } from '../../../components/ui/EmptyState';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Edit2, Trash2, Phone, Mail } from 'lucide-react';
@@ -75,7 +76,7 @@ const SupplierForm = ({ supplier, onSave, onClose, isLoading }: SupplierFormProp
           )}
           <div className="flex justify-end gap-3 pt-4">
             <button type="button" onClick={onClose} className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">{t('common.cancel')}</button>
-            <button type="submit" disabled={isLoading} className="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">{t('common.save')}</button>
+            <button type="submit" disabled={isLoading} className="btn-main px-4 py-2 text-sm disabled:opacity-50 min-h-11">{t('common.save')}</button>
           </div>
         </form>
     </Modal>
@@ -114,7 +115,7 @@ const SuppliersTab = () => {
         <h2 className="text-lg font-semibold">{t('suppliers.title')}</h2>
         <button
           onClick={() => { setEditSupplier(null); setShowForm(true); }}
-          className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700"
+          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
         >
           <Plus className="h-4 w-4" />
           {t('suppliers.create')}
@@ -124,11 +125,11 @@ const SuppliersTab = () => {
       {isLoading ? (
         <div className="text-center py-12 text-gray-500">{t('common.loading')}</div>
       ) : suppliers.length === 0 ? (
-        <div className="text-center py-12 text-gray-500">{t('suppliers.noSuppliers')}</div>
+        <EmptyState title={t('suppliers.noSuppliers')} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {suppliers.map((supplier) => (
-            <div key={supplier.id} className="bg-white border border-gray-200 rounded-lg p-4">
+            <div key={supplier.id} className="bg-white shadow-card rounded-2xl p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="font-semibold text-gray-900">{supplier.name}</h3>

@@ -4,56 +4,56 @@
 
 @layer base {
   :root {
-    /* Modern SaaS Design System - Slate + Orange */
+    /* "Salon": warm paper, aubergine ink, one orange. Scales live in tailwind.config.js. */
 
     /* Background & Foreground */
-    --background: 210 40% 98%;           /* slate-50 */
-    --foreground: 222 47% 11%;           /* slate-900 */
+    --background: 18 27% 90%; /* #ede4e0 */
+    --foreground: 314 42% 12%; /* #2c1226 */
 
     /* Card */
     --card: 0 0% 100%;                   /* white */
-    --card-foreground: 222 47% 11%;      /* slate-900 */
+    --card-foreground: 314 42% 12%; /* #2c1226 */
 
     /* Popover */
     --popover: 0 0% 100%;                /* white */
-    --popover-foreground: 222 47% 11%;   /* slate-900 */
+    --popover-foreground: 314 42% 12%; /* #2c1226 */
 
     /* Primary - Orange accent */
-    --primary: 25 95% 53%;               /* orange-500 (#f97316) */
+    --primary: 19 91% 44%; /* #d4490a */
     --primary-foreground: 0 0% 100%;     /* white */
-    --primary-hover: 21 90% 48%;         /* orange-600 (#ea580c) */
+    --primary-hover: 18 93% 39%; /* #c23f07 */
 
     /* Secondary */
-    --secondary: 210 40% 96%;            /* slate-100 */
-    --secondary-foreground: 222 47% 11%; /* slate-900 */
+    --secondary: 18 29% 93%; /* #f3ece9 */
+    --secondary-foreground: 314 42% 12%; /* #2c1226 */
 
     /* Muted */
-    --muted: 210 40% 96%;                /* slate-100 */
-    --muted-foreground: 215 16% 47%;     /* slate-500 */
+    --muted: 18 29% 93%; /* #f3ece9 */
+    --muted-foreground: 327 11% 38%; /* #6b5561 */
 
     /* Accent */
-    --accent: 210 40% 96%;               /* slate-100 */
-    --accent-foreground: 222 47% 11%;    /* slate-900 */
+    --accent: 18 29% 93%; /* #f3ece9 */
+    --accent-foreground: 314 42% 12%; /* #2c1226 */
 
     /* Destructive */
-    --destructive: 0 84% 60%;            /* red-500 */
+    --destructive: 4 72% 45%; /* #c42a20 */
     --destructive-foreground: 0 0% 100%; /* white */
 
     /* Success */
-    --success: 142 76% 36%;              /* green-600 */
+    --success: 160 78% 27%; /* #0f7c57 */
     --success-foreground: 0 0% 100%;     /* white */
 
     /* Warning */
-    --warning: 45 93% 47%;               /* yellow-500 */
-    --warning-foreground: 26 83% 14%;    /* amber-900 */
+    --warning: 46 100% 62%; /* #ffd23f */
+    --warning-foreground: 314 42% 12%; /* #2c1226 */
 
     /* Border & Input */
-    --border: 214 32% 91%;               /* slate-200 */
-    --input: 214 32% 91%;                /* slate-200 */
-    --ring: 25 95% 53%;                  /* orange-500 */
+    --border: 20 23% 87%; /* #e6dcd7 */
+    --input: 20 23% 87%; /* #e6dcd7 */
+    --ring: 19 91% 44%; /* #d4490a */
 
     /* Border Radius */
-    --radius: 0.5rem;
+    --radius: 0.875rem;
   }
 }
 
@@ -67,36 +67,110 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  /* The browser paints an unstyled select grey. */
+  select {
+    @apply bg-white;
+  }
+
+  /* Titles speak in the restaurant's voice, text stays plain. */
+  h1, h2, h3 {
+    @apply font-heading;
+  }
+
   /* Smooth transitions for interactive elements */
   button, a, input, select, textarea {
     @apply transition-colors duration-200;
   }
 }
 
-/* Custom scrollbar - Modern SaaS style */
+@layer components {
+  /* The one main button of a screen. Size and spacing come from utilities. */
+  .btn-main {
+    @apply inline-flex items-center justify-center rounded-full bg-primary-600 font-semibold text-white;
+    /* A sheen, not a colour, so a screen may still set its own bg-*. */
+    background-image: linear-gradient(#ffffff24, #0000000a);
+    box-shadow: inset 0 1px #ffffff4d, inset 0 -3px #0000001f, 0 12px 20px -14px #5a2f3a;
+    transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
+  }
+  .btn-main:hover:not(:disabled) {
+    background-image: linear-gradient(#ffffff0a, #0000001a);
+  }
+  .btn-main:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 5px #0004;
+  }
+
+  .page-title {
+    @apply line-clamp-2 font-heading text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:line-clamp-1 sm:text-3xl lg:text-4xl;
+  }
+
+  /* The floor of the room everything stands on. */
+  .ground {
+    background: radial-gradient(120% 90% at 30% 10%, #ebe2dd, #ddd1cc 55%, #cdc0ba);
+  }
+
+  /* One way to switch between parts of a page. */
+  .tab-strip {
+    @apply inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-slate-900/[.07] p-1;
+    scrollbar-width: none;
+  }
+  .tab {
+    @apply flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-slate-700 hover:bg-white/60;
+  }
+  .tab-on,
+  .tab-on:hover {
+    @apply bg-slate-900 text-white;
+  }
+
+  .search-pill {
+    @apply h-11 w-full rounded-full bg-white px-4 text-base text-slate-900 shadow-card placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40;
+  }
+
+  /* A person, by initials. */
+  .avatar {
+    @apply flex shrink-0 items-center justify-center rounded-full bg-amber-300 font-heading font-extrabold text-slate-900;
+  }
+
+  /* A light list table: no boxes, no rules, rows you can follow with a finger. */
+  .table-plain th {
+    @apply px-4 py-2 text-start text-sm font-medium text-slate-500;
+  }
+  .table-plain td {
+    @apply px-4 py-2.5;
+  }
+  .table-plain tbody tr {
+    @apply border-0 hover:bg-slate-50;
+  }
+
+  .card-3d {
+    @apply rounded-2xl bg-white shadow-card;
+  }
+}
+
+/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background-color: #f1f5f9; /* slate-100 */
+  background-color: transparent;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1; /* slate-300 */
+  background-color: #cbbfba;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #94a3b8; /* slate-400 */
+  background-color: #a3938d;
 }
 
 /* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f1f5f9;
+  scrollbar-color: #cbbfba transparent;
 }
 
 /* Hide scrollbar utility */
@@ -620,7 +694,7 @@
 .drag-indicator {
   width: 48px;
   height: 6px;
-  background-color: #cbd5e1;
+  background-color: #cbbfba;
   border-radius: 9999px;
   margin: 12px auto 8px;
 }

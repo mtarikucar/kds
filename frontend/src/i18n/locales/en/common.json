@@ -37,6 +37,7 @@
     "country": "Country code"
   },
   "app": {
+    "account": "My account",
     "name": "HummyTummy",
     "loading": "Loading...",
     "error": "An error occurred",
@@ -84,6 +85,13 @@
     "backHome": "Back home"
   },
   "navigation": {
+    "all": "All",
+    "main": "Main menu",
+    "short": {
+      "dashboard": "Dashboard",
+      "kitchen": "Kitchen",
+      "reservations": "Bookings"
+    },
     "dashboard": "Dashboard",
     "pos": "POS",
     "kitchen": "Kitchen Display",
@@ -715,7 +723,7 @@
     "welcomeBack": "Welcome back, {{name}}!",
     "whatToDo": "What would you like to do today?",
     "openNow": "Open now",
-    "todaysSales": "Today's Sales",
+    "todaysSales": "Sales today",
     "todaysOrders": "Paid orders today",
     "activeOrders": "Active Orders",
     "availableTables": "Available Tables",
@@ -779,7 +787,10 @@
     "profileDescription": "View your account",
     "helpTitle": "Help",
     "helpDescription": "Guides and support",
-    "qtySold": "{{count}} sold"
+    "qtySold": "{{count}} sold",
+    "takeOrder": "Take an order",
+    "moreThanYesterday": "{{value}} more than yesterday",
+    "lessThanYesterday": "{{value}} less than yesterday"
   },
   "admin": {
     "userManagement": "User Management",

@@ -5,12 +5,13 @@ import { QrCode } from 'lucide-react';
 import { useGetPosSettings, useUpdatePosSettings } from '../../features/pos/posApi';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
-import { SettingsSection, SettingsDivider, SettingsGroup } from '../../components/settings/SettingsSection';
+import { SettingsSection, SettingsGroup } from '../../components/settings/SettingsSection';
 import { SettingsToggle } from '../../components/settings/SettingsToggle';
 import Anchor from '../../components/ui/Anchor';
 import CustomerAppSettings from '../../components/settings/CustomerAppSettings';
 import LocationSettings from '../../components/settings/LocationSettings';
 import WifiSocialSettings from '../../components/settings/WifiSocialSettings';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 const QRMenuSettingsPage = () => {
   const { t } = useTranslation('settings');
@@ -79,15 +80,8 @@ const QRMenuSettingsPage = () => {
   }
 
   return (
-    <div className="h-full p-4 md:p-6 overflow-auto">
-      <div className="mb-6">
-        <h1 className="text-xl font-heading font-bold text-slate-900">
-          {t('qrMenuSettings.title')}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {t('qrMenuSettings.description')}
-        </p>
-      </div>
+    <div className="pb-4">
+      <PageTitle>{t('qrMenuSettings.title')}</PageTitle>
 
       <div className="max-w-3xl space-y-4">
         {/* Customer Ordering Toggle */}

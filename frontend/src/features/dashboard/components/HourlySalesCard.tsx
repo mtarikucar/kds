@@ -71,7 +71,7 @@ function HourlySalesCardInner() {
                     style={{ height: `${Math.max(h.totalSales > 0 ? 6 : 2, Math.round((h.totalSales / maxSales) * 100))}%` }}
                   />
                 </div>
-                <span className="text-[10px] text-slate-400 tabular-nums">{h.hour}</span>
+                <span className="text-xs text-slate-400 tabular-nums">{h.hour}</span>
               </div>
             ))}
           </div>

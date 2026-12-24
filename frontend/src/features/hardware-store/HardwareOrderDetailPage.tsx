@@ -4,6 +4,7 @@ import { useGetHardwareOrder, type ShippingAddress } from './storeApi';
 import { formatAddress } from './formatAddress';
 import PartnerBadge from '../print3d/PartnerBadge';
 import { formatCurrency } from '../../lib/utils';
+import { PageTitle } from '../../components/layout/PageTitle';
 
 /**
  * v2.8.84 — single hardware order view.
@@ -44,7 +45,7 @@ export default function HardwareOrderDetailPage() {
   const date = new Date(order.createdAt).toLocaleString('tr-TR');
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       <Link
         to="/admin/store?tab=orders"
         className="inline-block text-sm text-blue-600 hover:underline"
@@ -54,7 +55,7 @@ export default function HardwareOrderDetailPage() {
 
       <header className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">{t('orderDetail.orderNo', { id: order.id.slice(0, 8) })}</h1>
+          <PageTitle>{t('orderDetail.orderNo', { id: order.id.slice(0, 8) })}</PageTitle>
           <p className="mt-1 text-sm text-gray-500">{date}</p>
           {order.paymentRef && (
             <p className="mt-1 text-xs text-gray-500">

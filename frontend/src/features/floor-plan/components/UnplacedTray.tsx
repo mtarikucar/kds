@@ -17,7 +17,7 @@ export default function UnplacedTray({ tables, onPlace }: Props) {
 
   return (
     <div className="border-t border-slate-200 bg-white px-3 py-2">
-      <div className="text-xs font-medium text-slate-400 uppercase tracking-wide mb-1.5">
+      <div className="text-xs font-medium text-slate-400 mb-1.5">
         {t('floorPlan:unplaced', { count: tables.length })}
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -31,7 +31,7 @@ export default function UnplacedTray({ tables, onPlace }: Props) {
           >
             <PlusCircle className="w-4 h-4" />
             #{tbl.number}
-            <span className="text-[11px] text-slate-400">· {tbl.capacity}</span>
+            <span className="text-xs text-slate-400">· {tbl.capacity}</span>
           </button>
         ))}
       </div>

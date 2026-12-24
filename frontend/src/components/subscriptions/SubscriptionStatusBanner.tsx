@@ -37,7 +37,7 @@ const RenewalBanner = () => {
     return (
       <button
         onClick={() => navigate(`/admin/license/renewal/${renewal.cycleId}`)}
-        className="flex w-full items-center gap-2 bg-amber-500 px-4 py-2 text-sm font-medium text-white"
+        className="flex w-full items-center gap-2 bg-amber-300 px-4 py-2 text-sm font-medium text-slate-900"
       >
         <CalendarClock size={16} />
         {t('renewal.body', {
@@ -67,7 +67,7 @@ const RenewalBanner = () => {
         <button
           data-testid="trial-ending-banner"
           onClick={() => navigate('/admin/store')}
-          className="flex w-full items-center gap-2 bg-amber-500 px-4 py-2 text-sm font-medium text-white"
+          className="flex w-full items-center gap-2 bg-amber-300 px-4 py-2 text-sm font-medium text-slate-900"
         >
           <CalendarClock size={16} />
           {t('packages.trialEndingBanner', { count: trial.daysLeft })}

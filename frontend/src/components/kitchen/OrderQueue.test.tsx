@@ -69,22 +69,20 @@ describe('OrderQueue', () => {
   });
 
   it('renders the live wait chip with the column average for a non-empty column', () => {
-    // 4 min + 6 min → 5 min average. formatWaitTime pads seconds ('5m 00s'),
-    // so this cannot collide with a card's elapsed-time badge ('4m 0s').
+    // 4 min + 6 min → 5 min average, which no card's own time says.
     renderQueue(OrderStatus.PENDING, [
       orderAgedMinutes(4, { id: 'p1' }),
       orderAgedMinutes(6, { id: 'p2' }),
     ]);
 
-    expect(screen.getByText('5m 00s')).toBeInTheDocument();
+    expect(screen.getByText('5:00')).toBeInTheDocument();
   });
 
   it('omits the wait chip when the column is empty', () => {
     renderQueue(OrderStatus.READY, [orderAgedMinutes(4, { status: OrderStatus.PENDING })]);
 
     expect(screen.getByText('0')).toBeInTheDocument();
-    expect(screen.queryByText(/^\d+m \d{2}s$/)).toBeNull();
-    expect(screen.queryByText(/^\d+s$/)).toBeNull();
+    expect(screen.queryByText(/^\d+:\d{2}$/)).toBeNull();
   });
 
   it('shows the urgent badge only on the PENDING column', () => {

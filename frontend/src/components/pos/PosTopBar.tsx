@@ -24,7 +24,7 @@ interface PosTopBarProps {
 }
 
 const button =
-  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 font-medium text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
+  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 font-medium text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
 
 /** The one bar of the POS: where you are, what waits, and everything else. */
 const PosTopBar = ({
@@ -71,7 +71,7 @@ const PosTopBar = ({
           <Menu className="h-5 w-5" aria-hidden />
         </button>
       )}
-      <h1 className="min-w-0 truncate px-1 text-lg font-bold md:shrink-0">
+      <h1 className="min-w-0 truncate px-1 font-heading text-xl font-extrabold md:shrink-0">
         {title}
       </h1>
       <p className="hidden min-w-0 truncate text-sm text-slate-300 md:block">
@@ -120,7 +120,7 @@ const PosTopBar = ({
               <button
                 key={k.key}
                 type="button"
-                className="flex min-h-12 items-center justify-between rounded-lg border border-slate-200 px-4 text-start font-medium text-slate-900 hover:bg-slate-50"
+                className="flex min-h-12 items-center justify-between rounded-2xl bg-slate-100 px-4 text-start font-medium text-slate-900 hover:bg-slate-200"
                 onClick={() => {
                   setChoosing(false);
                   k.show();

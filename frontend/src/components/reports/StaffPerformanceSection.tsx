@@ -161,7 +161,7 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                     <tr key={staff.userId} className="border-b hover:bg-slate-50">
                       <td className="py-3 px-4">
                         {index === 0 ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-yellow-500 text-white text-sm font-bold">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300 text-slate-900 text-sm font-bold">
                             1
                           </span>
                         ) : index === 1 ? (
@@ -169,7 +169,7 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                             2
                           </span>
                         ) : index === 2 ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-600 text-white text-sm font-bold">
+                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-300 text-slate-900 text-sm font-bold">
                             3
                           </span>
                         ) : (
