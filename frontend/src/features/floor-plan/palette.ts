@@ -45,5 +45,5 @@ export const WALL_COLORS = [DEFAULT_WALL, '#e0d0ba', '#d9ba7e', '#b3bda6', '#a9b
 export const GREENS = ['#4b7d38', '#5f8f3c', '#6a9a45', '#3c6a30'];
 
 /** What a venue stands in front of: a photographer's plain backdrop, by day and in the evening. */
-export const BACKDROP = 'linear-gradient(180deg, #bfb4ae, #ccc0ba 52%, #d9ceca)';
-export const EVENING_BACKDROP = 'linear-gradient(180deg, #40373f, #4e434b 52%, #5f5157)';
+export const BACKDROP = 'linear-gradient(180deg, #d5dad3, #e1e5df 52%, #eceee9)';
+export const EVENING_BACKDROP = 'linear-gradient(180deg, #2b3631, #36433d 52%, #47554e)';

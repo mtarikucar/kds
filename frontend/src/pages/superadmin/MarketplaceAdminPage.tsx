@@ -46,7 +46,7 @@ export default function MarketplaceAdminPage() {
             <button
               key={tabKey}
               onClick={() => setTab(tabKey)}
-              className={`rounded-full px-3 py-1 text-sm ${
+              className={`rounded-btn px-3 py-1 text-sm ${
                 tab === tabKey ? 'bg-gray-900 text-white' : 'border bg-white hover:bg-gray-50'
               }`}
             >

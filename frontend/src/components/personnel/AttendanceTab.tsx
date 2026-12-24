@@ -89,7 +89,7 @@ const AttendanceTab = () => {
         </h3>
 
         <div className="flex items-center gap-4 mb-4">
-          <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium ${
+          <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-btn text-sm font-medium ${
             myStatusValue === 'CLOCKED_IN' ? 'bg-green-100 text-green-700' :
             myStatusValue === 'ON_BREAK' ? 'bg-yellow-100 text-yellow-700' :
             myStatusValue === 'CLOCKED_OUT' ? 'bg-gray-100 text-gray-700' :
@@ -217,7 +217,7 @@ const AttendanceTab = () => {
                             {a.user?.firstName} {a.user?.lastName}
                           </td>
                           <td className="px-4 py-3">
-                            <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${
+                            <span className={`inline-flex px-2 py-1 rounded-chip text-xs font-medium ${
                               a.status === 'CLOCKED_IN' ? 'bg-green-100 text-green-700' :
                               a.status === 'ON_BREAK' ? 'bg-yellow-100 text-yellow-700' :
                               'bg-gray-100 text-gray-700'

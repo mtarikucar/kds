@@ -104,7 +104,7 @@ const ShiftTemplatesTab = () => {
                   <div className="w-4 h-4 rounded-full" style={{ backgroundColor: template.color }} />
                   <h4 className="font-semibold text-gray-900">{template.name}</h4>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                <span className={`px-2 py-0.5 rounded-chip text-xs font-medium ${
                   template.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
                 }`}>
                   {template.isActive ? t('shifts.active') : t('shifts.inactive')}

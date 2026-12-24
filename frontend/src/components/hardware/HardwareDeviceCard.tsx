@@ -165,7 +165,7 @@ export function HardwareDeviceCard({
               {device.name}
               {isDefaultReceipt && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                  className="inline-flex items-center gap-1 rounded-chip bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
                   title={t('settings.hardware.defaultReceiptBadge', { defaultValue: 'Default receipt printer' })}
                 >
                   <Star className="h-3 w-3 fill-current" />
@@ -174,7 +174,7 @@ export function HardwareDeviceCard({
               )}
               {isDefaultKitchen && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800"
+                  className="inline-flex items-center gap-1 rounded-chip bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800"
                   title={t('settings.hardware.defaultKitchenBadge', { defaultValue: 'Default kitchen printer' })}
                 >
                   <ChefHat className="h-3 w-3" />

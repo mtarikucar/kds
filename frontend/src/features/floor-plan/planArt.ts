@@ -19,7 +19,7 @@ export const STATUS_TONE: Record<TableStatus, string> = {
   [TableStatus.RESERVED]: '#f59e0b',
 };
 export const SELECTED_TONE = '#0ea5e9';
-export const INK = '#2c1226';
+export const INK = '#1f2923';
 const CHINA = '#fbf8f2';
 /** Joinery, steel and enamel, as in the 3D view. */
 const FRAME = '#fbfaf7';

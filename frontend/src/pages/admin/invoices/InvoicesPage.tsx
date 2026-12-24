@@ -293,7 +293,7 @@ export const InvoicesPanel = () => {
                       <span className="inline-flex items-center gap-2">
                         {inv.invoiceNumber}
                         {inv.type === 'REFUND' && (
-                          <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-700">
+                          <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-700">
                             {t('accounting.refundType')}
                           </span>
                         )}
@@ -310,32 +310,32 @@ export const InvoicesPanel = () => {
                       {formatCurrency(inv.taxAmount, inv.currency)}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${statusColors[inv.status] || 'bg-slate-100 text-slate-700'}`}>
+                      <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-chip ${statusColors[inv.status] || 'bg-slate-100 text-slate-700'}`}>
                         {t(`accounting.invoiceStatus.${inv.status}` as any) || inv.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
                       {inv.externalStatus === 'CANCEL_PENDING' ? (
                         <span
-                          className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-800"
+                          className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-800"
                           title={t('accounting.cancelManualHint', { provider: inv.externalProvider ?? '' })}
                         >
                           {t('accounting.syncLabel.CANCEL_PENDING')}
                         </span>
                       ) : inv.externalStatus === 'CANCELLED' ? (
-                        <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                        <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-slate-100 text-slate-600">
                           {t('accounting.syncLabel.CANCELLED')}
                         </span>
                       ) : inv.syncedAt ? (
-                        <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${syncColors.SYNCED}`}>
+                        <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-chip ${syncColors.SYNCED}`}>
                           {t('accounting.syncLabel.SYNCED')}
                         </span>
                       ) : inv.syncError ? (
-                        <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${syncColors.FAILED}`} title={inv.syncError}>
+                        <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-chip ${syncColors.FAILED}`} title={inv.syncError}>
                           {t('accounting.syncLabel.FAILED')}
                         </span>
                       ) : (
-                        <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+                        <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-slate-100 text-slate-600">
                           {t('accounting.syncLabel.notSynced')}
                         </span>
                       )}

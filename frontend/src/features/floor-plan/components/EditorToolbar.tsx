@@ -131,7 +131,7 @@ export default function EditorToolbar({
         <Grid3x3 className="w-4 h-4" />
       </TbBtn>
       {dirty && !saving && (
-        <span className="text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+        <span className="text-xs px-2 py-1 rounded-chip bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
           {t('floorPlan:unsavedChanges')}
         </span>
       )}
@@ -140,7 +140,7 @@ export default function EditorToolbar({
         onClick={onSave}
         disabled={!dirty || saving}
         className={[
-          'h-10 px-5 rounded-full text-sm font-medium flex items-center gap-2 transition-colors',
+          'h-10 px-5 rounded-btn text-sm font-medium flex items-center gap-2 transition-colors',
           dirty && !saving ? 'btn-main' : 'bg-slate-100 text-slate-400 cursor-not-allowed',
         ].join(' ')}
       >

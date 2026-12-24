@@ -185,11 +185,17 @@
     "more": "and {{n}} more",
     "setStatus": "Change status",
     "sample": "Sample venue",
-    "sampleTitle": "Run your venue like a game",
+    "sampleTitle": "Your venue at a glance",
     "sampleBody": "Your dining room comes alive here in 3D: busy tables, waiter calls and orders appear right above the tables. Just enter the kind of place and its size.",
     "later": "Not now",
     "toEvening": "Switch to evening light",
-    "toDay": "Switch to daylight"
+    "toDay": "Switch to daylight",
+    "moreTools": "More",
+    "show2d": "Switch to the 2D plan",
+    "show3d": "Switch to 3D",
+    "moreCalls": "+{{n}} waiting",
+    "fewer": "Show less",
+    "calm": "Nobody is waiting"
   },
   "arrival": {
     "title": "Landing at {{name}}",

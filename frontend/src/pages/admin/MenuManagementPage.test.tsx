@@ -21,6 +21,12 @@ const h = vi.hoisted(() => ({
   checkLimitAllowed: true,
 }));
 
+// Its picture of the venue needs a graphics chip.
+vi.mock('../../components/layout/PageBand', () => ({
+  default: ({ title, summary, actions }: { title: string; summary?: React.ReactNode; actions?: React.ReactNode }) => (
+    <header><h1>{title}</h1>{summary}{actions}</header>
+  ),
+}));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (k: string, d?: any) => (typeof d === "string" ? d : d?.defaultValue ?? k),

@@ -46,9 +46,9 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         {Icon ? (
           <Icon className="h-8 w-8 text-slate-400" aria-hidden="true" />
         ) : (
-          <img src={room} alt="" className="w-72 max-w-full" />
+          <img src={room} alt="" className="w-60 max-w-full" />
         )}
-        <h3 className={cn('font-heading font-extrabold text-slate-900', Icon ? 'mt-3 text-lg' : 'mt-5 text-2xl')}>
+        <h3 className={cn('font-heading font-semibold text-slate-900', Icon ? 'mt-3 text-base' : 'mt-4 text-xl')}>
           {title}
         </h3>
         {description && (

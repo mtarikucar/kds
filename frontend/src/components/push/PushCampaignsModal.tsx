@@ -114,8 +114,8 @@ export default function PushCampaignsModal({ isOpen, onClose }: { isOpen: boolea
                     key={w}
                     type="button"
                     onClick={() => setWhen(w)}
-                    className={`rounded-full border px-3 py-1 ${
-                      when === w ? 'border-orange-500 bg-orange-50 text-orange-700' : 'border-slate-300 text-slate-600'
+                    className={`rounded-chip border px-3 py-1 ${
+                      when === w ? 'border-primary-600 bg-primary-50 text-primary-700' : 'border-slate-300 text-slate-600'
                     }`}
                   >
                     {t(`push.when_${w}`)}
@@ -133,7 +133,7 @@ export default function PushCampaignsModal({ isOpen, onClose }: { isOpen: boolea
                           type="button"
                           onClick={() => setSlot(s)}
                           className={`rounded-lg border px-3 py-1.5 text-left ${
-                            slot === s ? 'border-orange-500 bg-orange-50' : 'border-slate-300'
+                            slot === s ? 'border-primary-600 bg-primary-50' : 'border-slate-300'
                           }`}
                         >
                           <span className="block font-medium capitalize text-slate-800">

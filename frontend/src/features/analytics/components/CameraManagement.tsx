@@ -160,9 +160,7 @@ const CameraManagement = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-slate-500">
-                  <Video className="h-5 w-5 text-white" />
-                </div>
+                <Video className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
                 <div>
                   <p className="text-xs text-slate-500">{t('analytics:cameras.health.total')}</p>
                   <p className="text-xl font-bold">{health.total}</p>
@@ -173,9 +171,7 @@ const CameraManagement = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-green-500">
-                  <Wifi className="h-5 w-5 text-white" />
-                </div>
+                <Wifi className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
                 <div>
                   <p className="text-xs text-slate-500">{t('analytics:cameras.health.online')}</p>
                   <p className="text-xl font-bold">{health.online}</p>
@@ -186,7 +182,7 @@ const CameraManagement = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-slate-400">
+                <div className="p-2.5 rounded-chip bg-slate-400">
                   <WifiOff className="h-5 w-5 text-white" />
                 </div>
                 <div>
@@ -199,9 +195,7 @@ const CameraManagement = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-red-500">
-                  <AlertTriangle className="h-5 w-5 text-white" />
-                </div>
+                <AlertTriangle className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
                 <div>
                   <p className="text-xs text-slate-500">{t('analytics:cameras.health.error')}</p>
                   <p className="text-xl font-bold">{health.error}</p>
@@ -212,9 +206,7 @@ const CameraManagement = () => {
           <Card>
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-blue-500">
-                  <Loader2 className="h-5 w-5 text-white" />
-                </div>
+                <Loader2 className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
                 <div>
                   <p className="text-xs text-slate-500">{t('analytics:cameras.health.calibrating')}</p>
                   <p className="text-xl font-bold">{health.calibrating}</p>
@@ -269,7 +261,7 @@ const CameraManagement = () => {
                       <td className="py-3 px-4 text-slate-500">{camera.description || '-'}</td>
                       <td className="py-3 px-4">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`px-2 py-1 rounded-chip text-xs font-medium ${
                             STATUS_STYLES[camera.status] ?? STATUS_STYLES[CameraStatus.OFFLINE]
                           }`}
                         >

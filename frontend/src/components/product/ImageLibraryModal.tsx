@@ -182,7 +182,7 @@ const ImageLibraryModal: React.FC<ImageLibraryModalProps> = ({
                     <button
                       onClick={(e) => handleDelete(image.id, e)}
                       disabled={deleteMutation.isPending}
-                      className="absolute top-2 right-2 z-10 bg-red-600 text-white p-1.5 rounded-full hover:bg-red-700 transition-all opacity-0 group-hover:opacity-100"
+                      className="absolute top-2 right-2 z-10 bg-red-600 text-white p-1.5 rounded-btn hover:bg-red-700 transition-all opacity-0 group-hover:opacity-100"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>

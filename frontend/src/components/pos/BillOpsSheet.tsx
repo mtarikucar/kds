@@ -163,7 +163,7 @@ const BillOpsSheet = ({
         <button
           type="button"
           onClick={onClose}
-          className="h-12 rounded-lg bg-slate-900 font-semibold text-white"
+          className="btn-main h-12"
         >
           {t("screen.ok")}
         </button>

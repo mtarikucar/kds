@@ -26,7 +26,7 @@ describe('Badge', () => {
     );
     const badge = screen.getByTestId('badge');
     expect(badge.className).toContain('custom-class');
-    expect(badge.className).toContain('rounded-full');
+    expect(badge.className).toContain('rounded-chip');
   });
 
   it('forwards a ref to the underlying span', () => {

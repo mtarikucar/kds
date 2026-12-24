@@ -493,12 +493,12 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   {isValidUserRole(user.role) ? (
-                    <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${getRoleBadgeColor(user.role as UserRole)}`}>
+                    <span className={`px-2.5 py-1 text-xs font-semibold rounded-chip ${getRoleBadgeColor(user.role as UserRole)}`}>
                       {t(`admin.roles.${user.role.toLowerCase()}`)}
                     </span>
                   ) : (
                     <span
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800 border border-red-300"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-chip bg-red-100 text-red-800 border border-red-300"
                       title={t('admin.unknownRole')}
                     >
                       <AlertTriangle className="h-3 w-3" aria-hidden="true" />
@@ -507,7 +507,7 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
                   )}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${getStatusBadgeColor(user.status)}`}>
+                  <span className={`px-2.5 py-1 text-xs font-semibold rounded-chip ${getStatusBadgeColor(user.status)}`}>
                     {user.status === 'PENDING_APPROVAL' ? t('admin.pendingApproval') : t(`statuses.${user.status.toLowerCase()}`)}
                   </span>
                 </td>
@@ -523,7 +523,7 @@ const UserManagementPage = ({ embedded = false }: UserManagementPageProps) => {
                         className="inline-flex items-center gap-1.5"
                         title={t('personnel:performance.viewDetail', 'Detayı gör')}
                       >
-                        <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${scoreColor(perf.performanceScore)}`}>
+                        <span className={`px-2.5 py-1 text-xs font-bold rounded-chip ${scoreColor(perf.performanceScore)}`}>
                           {perf.performanceScore}
                         </span>
                         {isExpanded ? (

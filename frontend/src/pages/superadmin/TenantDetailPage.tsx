@@ -568,7 +568,7 @@ export default function TenantDetailPage() {
                         <td className="px-4 py-2.5 text-center">
                           <button
                             onClick={() => cycleFeatureState(key)}
-                            className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
+                            className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-btn border transition-colors ${
                               state === 'default'
                                 ? 'bg-zinc-50 text-zinc-500 border-zinc-200 hover:bg-zinc-100'
                                 : state === 'on'

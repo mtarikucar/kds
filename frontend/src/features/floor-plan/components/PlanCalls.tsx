@@ -55,7 +55,7 @@ export default function PlanCalls({ tables, alerts, unit, zoom }: Props) {
             {/* The tip points at the number, which is about as high as the font. */}
             <Label y={-Math.max(0.24 * unit, 14 / zoom)}>
               <Tag fill={tone.fill} cornerRadius={font * 0.85} pointerDirection="down" pointerWidth={font * 0.9} pointerHeight={font * 0.55} stroke="#ffffff" strokeWidth={1.5 / zoom} />
-              <Text text={t(`floorPlan:panel.calls.${alerts.get(tb.id)!}`)} fontSize={font} fontStyle="800" fontFamily="Gabarito, system-ui, sans-serif" fill={tone.ink} padding={font * 0.55} />
+              <Text text={t(`floorPlan:panel.calls.${alerts.get(tb.id)!}`)} fontSize={font} fontStyle="800" fontFamily="Onest, system-ui, sans-serif" fill={tone.ink} padding={font * 0.55} />
             </Label>
           </Group>
         );

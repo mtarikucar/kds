@@ -7,7 +7,6 @@ import { useCategories, useProducts } from '../../features/menu/menuApi';
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import type { Product } from '../../types';
-import { foodPicture } from '../../lib/foodPicture';
 import Spinner from '../ui/Spinner';
 
 interface MenuPanelProps {
@@ -64,7 +63,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
       ),
     [products, query, categoryId],
   );
-  const anyImage = showImages && shown.some((p) => imageOf(p) ?? foodPicture(p.name));
+  const anyImage = showImages && shown.some((p) => imageOf(p));
 
   if (categoriesLoading || productsLoading) {
     return (
@@ -94,7 +93,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
             </Link>
             <Link
               to="/admin/menu"
-              className="inline-flex h-11 items-center rounded-full bg-white px-5 shadow-card font-medium text-slate-800"
+              className="inline-flex h-11 items-center rounded-btn bg-white px-5 shadow-card font-medium text-slate-800"
             >
               {t('menu.emptyMenuAdd')}
             </Link>
@@ -121,10 +120,10 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                 setCategoryId(c.id);
                 setSearch('');
               }}
-              className={`min-h-11 shrink-0 whitespace-nowrap rounded-2xl px-3 text-start text-[15px] leading-tight md:min-h-[50px] md:w-full md:whitespace-normal md:break-words md:px-2.5 ${
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-start text-[15px] leading-tight md:min-h-[50px] md:w-full md:whitespace-normal md:break-words md:px-2.5 ${
                 active
-                  ? 'bg-slate-900 font-medium text-white'
-                  : 'font-medium text-slate-800 hover:bg-white/60 max-md:bg-white/60'
+                  ? 'bg-white font-semibold text-primary-700'
+                  : 'font-medium text-slate-600 hover:bg-white/60'
               }`}
             >
               {c.name}
@@ -182,7 +181,6 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                 const soldOut = stock !== null && stock <= 0;
                 const isNew = newQuantities[product.id] ?? 0;
                 const photo = showImages ? imageOf(product) : null;
-                const image = photo ?? (showImages ? foodPicture(product.name) : null);
                 return (
                   <button
                     key={product.id}
@@ -190,16 +188,16 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                     data-testid="product-tile"
                     disabled={soldOut}
                     onClick={() => onAddItem(product)}
-                    className={`relative flex h-[5.125rem] gap-2 rounded-2xl border-2 bg-white p-2 text-start leading-tight shadow-card hover:border-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500 active:bg-orange-50 disabled:opacity-60 ${
-                      isNew > 0 ? 'border-orange-500' : 'border-transparent'
+                    className={`relative flex h-[5.125rem] gap-2 rounded-lg border-2 bg-white p-2 text-start leading-tight hover:border-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600 active:bg-primary-50 disabled:opacity-60 ${
+                      isNew > 0 ? 'border-primary-600' : 'border-transparent'
                     }`}
                   >
-                    {image && (
+                    {photo && (
                       <img
-                        src={image}
+                        src={photo}
                         alt=""
                         loading="lazy"
-                        className={`h-full w-14 shrink-0 ${photo ? 'rounded-xl object-cover' : 'object-contain'}`}
+                        className="h-full w-14 shrink-0 rounded-lg object-cover"
                       />
                     )}
                     <span className="flex h-full min-w-0 flex-1 flex-col justify-between">
@@ -227,7 +225,7 @@ const MenuPanel = ({ onAddItem, newQuantities = {} }: MenuPanelProps) => {
                       </span>
                     )}
                     {isNew > 0 && (
-                      <span className="absolute -end-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full bg-orange-700 px-1.5 text-xs font-bold tabular-nums text-white">
+                      <span className="absolute -end-1 -top-1 grid h-6 min-w-6 place-items-center rounded-chip bg-primary-600 px-1.5 text-xs font-bold tabular-nums text-white">
                         {isNew}
                       </span>
                     )}

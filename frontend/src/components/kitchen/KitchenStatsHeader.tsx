@@ -4,6 +4,7 @@ import { Order } from '../../types';
 import { calculateAverageWaitTime, countUrgentOrders, formatWaitTime, cn } from '../../lib/utils';
 import Button from '../ui/Button';
 import { useState, useEffect } from 'react';
+import PageBand from '../layout/PageBand';
 import { PageTitle } from '../layout/PageTitle';
 
 interface KitchenStatsHeaderProps {
@@ -32,36 +33,31 @@ const KitchenMetaChips = ({ orders, kiosk }: { orders: Order[]; kiosk: boolean }
   const avgWait = formatWaitTime(calculateAverageWaitTime(orders));
   const urgentCount = countUrgentOrders(orders);
 
-  const baseChip = cn(
-    'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs md:text-sm font-medium',
-    kiosk ? 'bg-neutral-800 text-neutral-200' : 'bg-white text-slate-700'
-  );
+  const fact = 'inline-flex items-center gap-1.5 font-medium';
+  const icon = 'h-4 w-4 opacity-70';
 
   return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      <span className={baseChip} title={t('kitchen.stats.activeOrders')}>
-        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm', kiosk && 'text-neutral-200')}>
+      <span className={fact} title={t('kitchen.stats.activeOrders')}>
+        <Users className={icon} aria-hidden="true" />
         <span className="sr-only">{t('kitchen.stats.activeOrders')}: </span>
-        <span className="tabular-nums font-bold">{orders.length}</span>
+        <span className="tabular-nums">{orders.length}</span>
       </span>
       {orders.length > 0 && (
-        <span className={baseChip} title={t('kitchen.stats.avgWaitTime')}>
-          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className={fact} title={t('kitchen.stats.avgWaitTime')}>
+          <Clock className={icon} aria-hidden="true" />
           <span className="sr-only">{t('kitchen.stats.avgWaitTime')}: </span>
-          <span className="tabular-nums font-bold">{avgWait}</span>
+          <span className="tabular-nums">{avgWait}</span>
         </span>
       )}
       {urgentCount > 0 && (
         <span
-          className={cn(
-            'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs md:text-sm font-medium animate-pulse',
-            kiosk ? 'bg-pink-600 text-white' : 'bg-pink-600 text-white'
-          )}
+          className="inline-flex items-center gap-1 rounded-chip bg-pink-600 px-2 py-0.5 font-semibold text-white"
           title={t('kitchen.stats.urgentOrders')}
         >
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="sr-only">{t('kitchen.stats.urgentOrders')}: </span>
-          <span className="tabular-nums font-bold">{urgentCount}</span>
+          <span className="tabular-nums">{urgentCount}</span>
         </span>
       )}
     </div>
@@ -78,8 +74,75 @@ const KitchenStatsHeader = ({
 }: KitchenStatsHeaderProps) => {
   const { t } = useTranslation('kitchen');
 
+  const controls = (
+    <>
+      <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium">
+        {isConnected ? <Wifi className="h-4 w-4 opacity-70" aria-hidden /> : <WifiOff className="h-4 w-4" aria-hidden />}
+        <span className="max-sm:sr-only">
+          {isConnected ? t('kitchen.connected') : t('kitchen.disconnected')}
+        </span>
+      </span>
+
+      {/* Refresh Button */}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRefresh}
+        isLoading={isLoading}
+        className="gap-1.5"
+      >
+        <RefreshCw className="h-4 w-4" />
+        <span className="hidden md:inline">{t('common:buttons.refresh')}</span>
+      </Button>
+
+      {/* Kiosk-mode Toggle */}
+      {onToggleKiosk && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onToggleKiosk}
+          className="gap-1.5"
+          aria-label={
+            kiosk
+              ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
+              : t('kitchen.enterKiosk', 'Kiosk modu')
+          }
+          title={
+            kiosk
+              ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
+              : t('kitchen.enterKiosk', 'Kiosk modu')
+          }
+        >
+          {kiosk ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+          <span className="hidden md:inline">
+            {kiosk
+              ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
+              : t('kitchen.enterKiosk', 'Kiosk modu')}
+          </span>
+        </Button>
+      )}
+    </>
+  );
+
   return (
-    <div className="mb-3 md:mb-4 flex-shrink-0">
+    <div className={cn('flex-shrink-0', kiosk && 'mb-3 md:mb-4')}>
+      {kiosk ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <PageTitle>{t('kitchen.title')}</PageTitle>
+            <KitchenMetaChips orders={orders} kiosk />
+          </div>
+          <div className="flex items-center gap-2 md:gap-3">{controls}</div>
+        </div>
+      ) : (
+        <PageBand
+          at="kitchen"
+          title={t('kitchen.title')}
+          summary={<KitchenMetaChips orders={orders} kiosk={false} />}
+          actions={controls}
+        />
+      )}
+
       {/* Escalated disconnect bar — a full-width amber alert that the polling
           fallback is keeping the board fresh while the live socket is down.
           Far harder to miss than the small status pill. */}
@@ -102,73 +165,6 @@ const KitchenStatsHeader = ({
           </span>
         </div>
       )}
-
-      {/* Single compact row: title + live meta chips left, controls right */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 flex-wrap min-w-0">
-          <PageTitle>{t('kitchen.title')}</PageTitle>
-          <KitchenMetaChips orders={orders} kiosk={kiosk} />
-        </div>
-
-        <div className="flex items-center gap-2 md:gap-3">
-          {/* WebSocket Status */}
-          <div
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              isConnected
-                ? 'bg-emerald-100 text-emerald-700'
-                : 'bg-red-100 text-red-700'
-            }`}
-          >
-            {isConnected ? (
-              <Wifi className="h-4 w-4" />
-            ) : (
-              <WifiOff className="h-4 w-4" />
-            )}
-            <span className="hidden sm:inline">
-              {isConnected ? t('kitchen.connected') : t('kitchen.disconnected')}
-            </span>
-          </div>
-
-          {/* Refresh Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onRefresh}
-            isLoading={isLoading}
-            className="gap-1.5"
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span className="hidden md:inline">{t('common:buttons.refresh')}</span>
-          </Button>
-
-          {/* Kiosk-mode Toggle */}
-          {onToggleKiosk && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onToggleKiosk}
-              className="gap-1.5"
-              aria-label={
-                kiosk
-                  ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
-                  : t('kitchen.enterKiosk', 'Kiosk modu')
-              }
-              title={
-                kiosk
-                  ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
-                  : t('kitchen.enterKiosk', 'Kiosk modu')
-              }
-            >
-              {kiosk ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-              <span className="hidden md:inline">
-                {kiosk
-                  ? t('kitchen.exitKiosk', 'Kiosk modundan çık')
-                  : t('kitchen.enterKiosk', 'Kiosk modu')}
-              </span>
-            </Button>
-          )}
-        </div>
-      </div>
     </div>
   );
 };

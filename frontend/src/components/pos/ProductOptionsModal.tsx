@@ -244,7 +244,7 @@ const ProductOptionsModal = ({
                     <span className="text-sm text-slate-400 line-through">
                       {formatPrice(product.listPrice)}
                     </span>
-                    <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
+                    <span className="rounded-chip bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
                       {product.campaignLabel || t('campaign', 'Kampanya')}
                     </span>
                   </>
@@ -264,7 +264,7 @@ const ProductOptionsModal = ({
                       {group.displayName || group.name}
                     </h3>
                     {(n < group.minSelect || n > group.maxSelect) && (
-                      <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">
+                      <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-chip font-medium">
                         {t('required', 'Zorunlu')}
                       </span>
                     )}
@@ -334,7 +334,7 @@ const ProductOptionsModal = ({
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold text-slate-800">{group.displayName}</h3>
                 {(group.isRequired || group.minSelections > 0) && (
-                  <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-chip font-medium">
                     {t('required')}
                   </span>
                 )}

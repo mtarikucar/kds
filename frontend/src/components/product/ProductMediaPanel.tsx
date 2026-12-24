@@ -225,7 +225,7 @@ function ProductMediaPanelInner({
                   key={c}
                   type="button"
                   onClick={() => addChip(c)}
-                  className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-500 hover:border-primary-300 hover:text-primary-600"
+                  className="rounded-btn border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-500 hover:border-primary-300 hover:text-primary-600"
                 >
                   {c}
                 </button>
@@ -493,7 +493,7 @@ function QuotaChip({
   return (
     <span
       className={cn(
-        "rounded-full px-2 py-0.5 text-xs font-medium ring-1",
+        "rounded-chip px-2 py-0.5 text-xs font-medium ring-1",
         exhausted
           ? "bg-amber-50 text-amber-700 ring-amber-200"
           : "bg-white text-gray-500 ring-gray-200",

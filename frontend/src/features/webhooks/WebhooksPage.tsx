@@ -71,7 +71,7 @@ export default function WebhooksPage() {
             <button
               key={e}
               onClick={() => toggleEvent(e)}
-              className={`rounded-full border px-2 py-0.5 text-xs ${
+              className={`rounded-btn border px-2 py-0.5 text-xs ${
                 draft.events.includes(e) ? 'bg-gray-900 text-white' : 'bg-white hover:bg-gray-50'
               }`}
             >

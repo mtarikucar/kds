@@ -71,7 +71,7 @@ export default function FloorElementNode({ element, zone, unit, selected, editab
           width={w}
           fontSize={(style.fontSize as number) || 18}
           fontStyle="800"
-          fontFamily="Gabarito, system-ui, sans-serif"
+          fontFamily="Onest, system-ui, sans-serif"
           fill={(style.color as string) || INK}
         />
       ) : (
@@ -93,7 +93,7 @@ export default function FloorElementNode({ element, zone, unit, selected, editab
           text={element.label}
           fontSize={0.2 * unit}
           fontStyle="800"
-          fontFamily="Gabarito, system-ui, sans-serif"
+          fontFamily="Onest, system-ui, sans-serif"
           fill="#ffffff"
           stroke={INK}
           strokeWidth={0.05 * unit}

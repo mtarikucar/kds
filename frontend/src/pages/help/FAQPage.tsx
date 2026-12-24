@@ -78,9 +78,9 @@ const FAQPage = () => {
               type="button"
               onClick={() => setCategory(key)}
               className={cn(
-                'shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-colors',
+                'shrink-0 px-4 py-2 rounded-btn text-sm font-semibold transition-colors',
                 isActive
-                  ? 'bg-slate-900 text-white'
+                  ? 'bg-primary-100 text-primary-800'
                   : 'bg-white/70 text-slate-700 hover:bg-white'
               )}
               aria-pressed={isActive}

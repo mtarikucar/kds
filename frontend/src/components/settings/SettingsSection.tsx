@@ -38,7 +38,7 @@ export function SettingsSection({
   // 'Save' default leaked raw English into every non-en locale).
   const { t } = useTranslation('common');
   return (
-    <section className={cn('card-3d', className)}>
+    <section className={cn('sheet', className)}>
       {/* Header */}
       <div className="flex items-start justify-between px-5 pt-5">
         <div className="flex items-start gap-3">

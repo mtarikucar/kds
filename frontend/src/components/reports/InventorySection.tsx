@@ -52,9 +52,7 @@ const InventorySection = () => {
                 <p className="text-sm text-slate-600">{t('inventoryReport.totalTrackedProducts')}</p>
                 <p className="text-2xl font-bold">{data.totalTrackedProducts}</p>
               </div>
-              <div className="p-3 rounded-full bg-blue-500">
-                <Package className="h-6 w-6 text-white" />
-              </div>
+              <Package className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -66,9 +64,7 @@ const InventorySection = () => {
                 <p className="text-sm text-slate-600">{t('inventoryReport.lowStockCount')}</p>
                 <p className="text-2xl font-bold text-amber-600">{data.lowStockCount}</p>
               </div>
-              <div className="p-3 rounded-full bg-amber-500">
-                <AlertTriangle className="h-6 w-6 text-white" />
-              </div>
+              <AlertTriangle className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -80,9 +76,7 @@ const InventorySection = () => {
                 <p className="text-sm text-slate-600">{t('inventoryReport.outOfStockCount')}</p>
                 <p className="text-2xl font-bold text-red-600">{data.outOfStockCount}</p>
               </div>
-              <div className="p-3 rounded-full bg-red-500">
-                <XCircle className="h-6 w-6 text-white" />
-              </div>
+              <XCircle className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -94,9 +88,7 @@ const InventorySection = () => {
                 <p className="text-sm text-slate-600">{t('inventoryReport.totalStockValue')}</p>
                 <p className="text-2xl font-bold text-green-600">{formatCurrency(data.totalStockValue)}</p>
               </div>
-              <div className="p-3 rounded-full bg-green-500">
-                <Wallet className="h-6 w-6 text-white" />
-              </div>
+              <Wallet className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
             </div>
           </CardContent>
         </Card>
@@ -192,15 +184,15 @@ const InventorySection = () => {
                       </td>
                       <td className="py-3 px-4 text-center">
                         {item.isOutOfStock ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+                          <span className="inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium bg-red-100 text-red-700">
                             {t('inventoryReport.statusOutOfStock')}
                           </span>
                         ) : item.isLowStock ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                          <span className="inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium bg-amber-100 text-amber-700">
                             {t('inventoryReport.statusLowStock')}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                          <span className="inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium bg-green-100 text-green-700">
                             {t('inventoryReport.statusInStock')}
                           </span>
                         )}
@@ -230,7 +222,7 @@ const InventorySection = () => {
                   className="flex items-center gap-4 p-3 bg-slate-50 rounded-lg"
                 >
                   <div
-                    className={`p-2 rounded-full ${
+                    className={`p-2 rounded-chip ${
                       movement.type === 'IN'
                         ? 'bg-green-100 text-green-600'
                         : movement.type === 'OUT'

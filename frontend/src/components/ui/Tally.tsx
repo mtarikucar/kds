@@ -16,7 +16,7 @@ export interface TallyItem {
 /** The page's figures side by side on one card, big enough to read from a step away. */
 export function Tally({ items, className }: { items: TallyItem[]; className?: string }) {
   return (
-    <div className={cn('card-3d grid grid-cols-2 gap-1 p-2 sm:flex sm:flex-wrap', className)}>
+    <div className={cn('sheet grid grid-cols-2 gap-1 p-2 sm:flex sm:flex-wrap', className)}>
       {items.map((item) => {
         const body = (
           <>
@@ -26,7 +26,7 @@ export function Tally({ items, className }: { items: TallyItem[]; className?: st
             </p>
             <p
               className={cn(
-                'mt-1 font-heading text-2xl font-extrabold leading-none tabular-nums tracking-tight sm:text-3xl',
+                'mt-1 font-heading text-2xl font-semibold leading-none tabular-nums',
                 item.alert ? 'text-red-600' : 'text-slate-900',
               )}
             >

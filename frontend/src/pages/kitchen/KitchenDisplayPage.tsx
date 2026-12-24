@@ -113,21 +113,18 @@ const KitchenDisplayPage = () => {
       label: t('kitchen.pending'),
       count: orderCounts[OrderStatus.PENDING],
       urgentCount: urgentPendingCount,
-      className: 'data-[state=active]:bg-amber-100 data-[state=active]:text-amber-900',
     },
     {
       value: OrderStatus.PREPARING,
       label: t('kitchen.preparing'),
       count: orderCounts[OrderStatus.PREPARING],
       urgentCount: 0,
-      className: 'data-[state=active]:bg-blue-100 data-[state=active]:text-blue-900',
     },
     {
       value: OrderStatus.READY,
       label: t('kitchen.ready'),
       count: orderCounts[OrderStatus.READY],
       urgentCount: 0,
-      className: 'data-[state=active]:bg-emerald-100 data-[state=active]:text-emerald-900',
     },
   ];
 
@@ -225,19 +222,17 @@ const KitchenDisplayPage = () => {
         data-tour="order-queues"
       >
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
-          <TabsList className="w-full grid grid-cols-3 p-1 bg-slate-100 rounded-xl">
+          <TabsList className="grid w-full grid-cols-3">
             {tabConfig.map((tab) => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className={`relative flex items-center justify-center gap-1.5 py-2 ${tab.className}`}
+                className="relative justify-center gap-1.5"
               >
-                <span className="font-medium text-sm">{tab.label}</span>
-                <span className="min-w-[1.25rem] px-1.5 py-0.5 text-xs font-bold bg-black/10 rounded-full">
-                  {tab.count}
-                </span>
+                {tab.label}
+                <span className="tabular-nums opacity-70">{tab.count}</span>
                 {tab.urgentCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-pink-600" />
                 )}
               </TabsTrigger>
             ))}
@@ -371,9 +366,7 @@ const MobileOrderList = ({
   if (sortedOrders.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[300px] text-center px-4">
-        <div className={cn('p-4 rounded-full mb-3', kiosk ? 'bg-neutral-800' : 'bg-slate-100')}>
-          <EmptyIcon className={cn('h-10 w-10', kiosk ? 'text-neutral-500' : 'text-slate-400')} />
-        </div>
+        <EmptyIcon className={cn('mb-3 h-10 w-10', kiosk ? 'text-neutral-500' : 'text-slate-400')} aria-hidden />
         <p className={cn('text-base font-medium', kiosk ? 'text-neutral-300' : 'text-slate-600')}>{emptyConfig.title}</p>
         {emptyConfig.description && (
           <p className={cn('text-sm mt-1', kiosk ? 'text-neutral-500' : 'text-slate-400')}>{emptyConfig.description}</p>

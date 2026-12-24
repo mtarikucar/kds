@@ -2,12 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, TrendingDown, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
-import room from '../../../assets/room.webp';
 import Bars from '../../../components/reports/Bars';
 import BrandSalesSection from '../../../components/reports/BrandSalesSection';
 import Button from '../../../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../../components/ui/Card';
-import ProductPicture from '../../../components/ui/ProductPicture';
 import Spinner from '../../../components/ui/Spinner';
 import {
   downloadSalesCsv,
@@ -25,7 +23,7 @@ interface Props {
   dateRange: { startDate: string; endDate: string; branchId?: string };
 }
 
-/** Told apart without orange, which marks the best day and the next step. */
+/** Told apart without the green of the best day and the next step. */
 const SHARES = ['bg-blue-600', 'bg-amber-300', 'bg-pink-600', 'bg-emerald-500', 'bg-slate-400'];
 
 type Trend = ReturnType<typeof metricTrend>;
@@ -65,13 +63,12 @@ export default function SalesOverview({ dateRange }: Props) {
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
-      <section className="relative isolate flex min-h-56 flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-[#4a2340] to-slate-900 p-6 text-white shadow-card">
-        <img src={room} alt="" className="absolute -bottom-6 -end-20 -z-10 w-96 max-w-none opacity-30" />
-        <h2 className="font-sans text-base font-semibold text-white">{t('reports.totalSales')}</h2>
-        <p className="mt-1 whitespace-nowrap font-heading text-5xl font-extrabold leading-none tracking-tight tabular-nums lg:text-[2.75rem] xl:text-5xl">
+      <section className="flex min-h-56 flex-col rounded-2xl bg-white p-6">
+        <h2 className="text-sm font-medium text-slate-600">{t('reports.totalSales')}</h2>
+        <p className="mt-1 whitespace-nowrap font-heading text-4xl font-semibold leading-none tabular-nums text-slate-900">
           {formatCurrency(total)}
         </p>
-        <TrendLine trend={metricTrend(comparison, 'totalSales')} className="mt-3 text-base text-white" label={t('reports.vsPreviousPeriod')} />
+        <TrendLine trend={metricTrend(comparison, 'totalSales')} className="mt-3 text-sm" label={t('reports.vsPreviousPeriod')} />
         <dl className="mt-auto flex flex-wrap gap-x-8 gap-y-3 pt-8">
           <Fact name={t('reports.totalOrders')} value={report?.totalOrders ?? 0} trend={metricTrend(comparison, 'totalOrders')} />
           <Fact name={t('reports.averageOrderValue')} value={formatCurrency(report?.averageOrderValue ?? 0)} trend={metricTrend(comparison, 'averageOrderValue')} />
@@ -120,7 +117,7 @@ export default function SalesOverview({ dateRange }: Props) {
           <CardTitle>{t('reports.salesByPaymentMethod')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 flex h-5 gap-1 overflow-hidden rounded-full" aria-hidden>
+          <div className="mb-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
             {payments.map((m, i) => (
               <span key={m.method} className={SHARES[Math.min(i, SHARES.length - 1)]} style={{ width: `${share(m.total)}%` }} />
             ))}
@@ -166,7 +163,6 @@ export default function SalesOverview({ dateRange }: Props) {
                   <tr key={product.productId}>
                     <td className="!py-1.5">
                       <span className="flex items-center gap-3">
-                        <ProductPicture name={product.productName} className="h-11 w-14 bg-transparent" />
                         <span className="min-w-0">
                           <span className="block font-semibold text-slate-900">{product.productName}</span>
                           <span className="block text-sm text-slate-600">{product.categoryName}</span>
@@ -205,9 +201,9 @@ function TrendLine({ trend, label, className = '' }: { trend: Trend; label?: str
 function Fact({ name, value, trend }: { name: string; value: string | number; trend?: Trend }) {
   return (
     <div>
-      <dt className="text-sm text-white/80">{name}</dt>
-      <dd className="font-heading text-2xl font-extrabold leading-tight tabular-nums">{value}</dd>
-      {trend && <TrendLine trend={trend} className="text-sm text-white/80" />}
+      <dt className="text-sm text-slate-600">{name}</dt>
+      <dd className="font-heading text-xl font-semibold leading-tight tabular-nums text-slate-900">{value}</dd>
+      {trend && <TrendLine trend={trend} className="text-sm text-slate-600" />}
     </div>
   );
 }

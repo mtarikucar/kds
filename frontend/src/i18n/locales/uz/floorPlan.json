@@ -185,11 +185,17 @@
     "more": "va yana {{n}} ta",
     "setStatus": "Holatini o'zgartirish",
     "sample": "Namunaviy maskan",
-    "sampleTitle": "Maskaningizni o'yindek boshqaring",
+    "sampleTitle": "Muassasangiz bir qarashda",
     "sampleBody": "Zalingiz bu yerda 3D da jonlanadi: band stollar, ofitsiant chaqiruvlari va buyurtmalar stollar ustida ko'rinadi. Maskan turi va o'lchamini yozish kifoya.",
     "later": "Hozir emas",
     "toEvening": "Kechki yorug‘likka o‘tish",
-    "toDay": "Kunduzgi yorug‘likka o‘tish"
+    "toDay": "Kunduzgi yorug‘likka o‘tish",
+    "moreTools": "Boshqa",
+    "show2d": "2D rejaga o'tish",
+    "show3d": "3D ko'rinishga o'tish",
+    "moreCalls": "+{{n}} kutmoqda",
+    "fewer": "Yopish",
+    "calm": "Kutayotgan stol yo'q"
   },
   "arrival": {
     "title": "{{name}} manziliga qo‘nish",

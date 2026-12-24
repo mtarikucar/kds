@@ -197,7 +197,7 @@
       "failedTitle": "Qo'shib bo'lmagan mahsulotlar"
     },
     "welcomeImportFree": "Birinchi menyu importi bepul: menyuni yuklang va saqlashdan oldin ro'yxatni tekshiring.",
-    "drawnPictures": "{{count}} ta mahsulotda surat yo‘q. Chizmalarni faqat siz ko‘rasiz, mijoz menyusida chiqmaydi.",
+    "withoutPhoto": "{{count}} ta mahsulotda surat yo‘q.",
     "moreTools": "Boshqa"
   },
   "media": {

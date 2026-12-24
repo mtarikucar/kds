@@ -59,9 +59,6 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                 <p className="text-sm text-slate-600">{t('staffPerformance.totalStaff')}</p>
                 <p className="text-2xl font-bold">{data.summary.totalStaff}</p>
               </div>
-              <div className="p-3 rounded-full bg-blue-500">
-                <Users className="h-6 w-6 text-white" />
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -72,9 +69,6 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
               <div>
                 <p className="text-sm text-slate-600">{t('staffPerformance.totalOrders')}</p>
                 <p className="text-2xl font-bold">{data.summary.totalOrders}</p>
-              </div>
-              <div className="p-3 rounded-full bg-green-500">
-                <ShoppingCart className="h-6 w-6 text-white" />
               </div>
             </div>
           </CardContent>
@@ -87,9 +81,6 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                 <p className="text-sm text-slate-600">{t('staffPerformance.averageOrdersPerStaff')}</p>
                 <p className="text-2xl font-bold">{data.summary.averageOrdersPerStaff.toFixed(1)}</p>
               </div>
-              <div className="p-3 rounded-full bg-purple-500">
-                <TrendingUp className="h-6 w-6 text-white" />
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -101,9 +92,6 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                 <p className="text-sm text-slate-600">{t('staffPerformance.averageSalesPerStaff')}</p>
                 <p className="text-2xl font-bold">{formatCurrency(data.summary.averageSalesPerStaff)}</p>
               </div>
-              <div className="p-3 rounded-full bg-amber-500">
-                <Award className="h-6 w-6 text-white" />
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -111,19 +99,16 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
 
       {/* Top Performer Highlight */}
       {topPerformer && (
-        <Card className="border-yellow-200 bg-gradient-to-r from-yellow-50 to-amber-50">
+        <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="p-4 rounded-full bg-yellow-500">
-                <Award className="h-8 w-8 text-white" />
-              </div>
               <div className="flex-1">
-                <p className="text-sm text-amber-700 font-medium">{t('staffPerformance.topPerformer')}</p>
+                <p className="text-sm text-slate-600">{t('staffPerformance.topPerformer')}</p>
                 <p className="text-xl font-bold text-slate-900">{topPerformer.staffName}</p>
                 <p className="text-sm text-slate-600 capitalize">{topPerformer.role.toLowerCase()}</p>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-bold text-green-600">
+                <p className="text-2xl font-semibold text-slate-900">
                   {formatCurrency(topPerformer.totalSales)}
                 </p>
                 <p className="text-sm text-slate-500">
@@ -178,7 +163,7 @@ const StaffPerformanceSection = ({ startDate, endDate }: StaffPerformanceSection
                       </td>
                       <td className="py-3 px-4 font-medium">{staff.staffName}</td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 capitalize">
+                        <span className="inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium bg-slate-100 text-slate-700 capitalize">
                           {staff.role.toLowerCase()}
                         </span>
                       </td>

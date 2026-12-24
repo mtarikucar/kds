@@ -188,7 +188,7 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
             {/* Time Badge */}
             <div
               className={cn(
-                'flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold tabular-nums',
+                'flex items-center gap-1 rounded-chip px-2.5 py-1 text-sm font-semibold tabular-nums',
                 urgencyStyles.badge
               )}
             >

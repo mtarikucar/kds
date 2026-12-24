@@ -11,7 +11,7 @@ import { useVenuePlaces } from './useVenuePlace';
 const VenueLocationModal = lazyWithReload(() => import('./VenueLocationModal'));
 
 /** The branch on show and its place on the map, once both are known, with the window that changes it. */
-function useLocation() {
+export function useBranchPlace() {
   const { t } = useTranslation(['floorPlan']);
   const branchId = useBranchScopeStore((s) => s.branchId);
   const { find, branches, ready } = useVenuePlaces();
@@ -41,30 +41,6 @@ function useLocation() {
   return { branch, place, editor, edit: () => setOpen(true) };
 }
 
-/** Puts the branch on the map; saving it plays the landing right away. */
-export function LocationButton() {
-  const { t } = useTranslation(['floorPlan']);
-  const here = useLocation();
-  if (!here) return null;
-  const { place, edit, editor } = here;
-  return (
-    <>
-      <button
-        type="button"
-        title={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addHint')}
-        aria-label={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation')}
-        onClick={edit}
-        className={`h-11 min-w-11 px-3 text-sm font-semibold flex items-center justify-center gap-1.5 ${
-          place ? 'text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]' : 'bg-[#f2600c] text-white hover:bg-[#d9520a]'
-        }`}
-      >
-        <MapPin className="w-5 h-5" /> {!place && <span className="hidden sm:inline">{t('floorPlan:arrival.addLocation')}</span>}
-      </button>
-      {editor}
-    </>
-  );
-}
-
 const laterKey = (branchId: string) => `arrival.later.${branchId}`;
 const putOff = (branchId: string) => {
   try {
@@ -81,7 +57,7 @@ const putOff = (branchId: string) => {
  */
 export function LocationInvite({ className = '' }: { className?: string }) {
   const { t } = useTranslation(['floorPlan']);
-  const here = useLocation();
+  const here = useBranchPlace();
   const [gone, setGone] = useState<string | null>(null);
   if (!here) return null;
   const { branch, place, edit, editor } = here;
@@ -89,7 +65,7 @@ export function LocationInvite({ className = '' }: { className?: string }) {
   return (
     <div className={`flex w-fit max-w-full items-center rounded-3xl ${className}`}>
       <button type="button" onClick={edit} className="flex min-h-14 items-center gap-3 py-2 ps-2.5 text-start text-sm font-semibold leading-snug">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f2600c] text-white">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-btn bg-primary-600 text-white">
           <MapPin className="h-5 w-5" />
         </span>
         {t('floorPlan:arrival.addHint')}
@@ -106,7 +82,7 @@ export function LocationInvite({ className = '' }: { className?: string }) {
             /* private mode: it comes back next time */
           }
         }}
-        className="grid h-11 w-11 shrink-0 place-items-center text-[#2c1226]/55 hover:text-[#2c1226]"
+        className="grid h-11 w-11 shrink-0 place-items-center text-slate-500 hover:text-slate-900"
       >
         <X className="h-4 w-4" />
       </button>

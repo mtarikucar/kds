@@ -44,7 +44,7 @@ const DeliveryOrderBadge = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full whitespace-nowrap',
+        'inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-chip whitespace-nowrap',
         kiosk ? display.kioskClassName : display.className,
         className,
       )}

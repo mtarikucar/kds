@@ -70,15 +70,15 @@ const DesktopAppSettingsPage = () => {
 
       {/* Latest Version Banner */}
       {latestRelease && (
-        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl p-6 mb-8 text-white">
+        <div className="mb-6 rounded-xl bg-white p-6">
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <CheckCircle className="h-5 w-5" />
                 <span className="text-sm font-medium opacity-90">{t('latestVersion')}</span>
               </div>
-              <h2 className="text-4xl font-bold mb-1">v{latestRelease.version}</h2>
-              <p className="text-blue-100 text-sm">
+              <h2 className="mb-1 text-2xl font-semibold">v{latestRelease.version}</h2>
+              <p className="text-slate-600 text-sm">
                 {t('releasedOn')} {new Date(latestRelease.pubDate).toLocaleDateString()}
               </p>
             </div>

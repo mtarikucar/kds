@@ -188,7 +188,7 @@ export default function SubdomainSettings({ compact = false }: SubdomainSettings
   const unavailableNotice = (
     <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
       <div className="flex items-start gap-2">
-        <div className="flex-shrink-0 p-1.5 bg-slate-200 rounded-full">
+        <div className="flex-shrink-0 p-1.5 bg-slate-200 rounded-chip">
           <Lock className="w-3.5 h-3.5 text-slate-600" />
         </div>
         <div className="flex-1">

@@ -53,7 +53,7 @@ export default function BranchPicker() {
   if (isPinned) {
     return (
       <div
-        className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-medium text-slate-700"
+        className="flex h-10 items-center gap-2 rounded-btn px-3 text-sm font-medium text-slate-700"
         title={t('branchPicker.lockedToPrimary', {
           defaultValue:
             'Şubeniz sabit. Değiştirmek için yöneticinize başvurun.',
@@ -79,7 +79,7 @@ export default function BranchPicker() {
       }
       aria-label={active ? `${changeLabel} (${label})` : changeLabel}
       title={changeLabel}
-      className="flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+      className="flex h-10 min-w-0 items-center gap-2 rounded-btn px-3 text-sm font-semibold text-slate-900 hover:bg-slate-100"
     >
       <Building2 className="hidden h-5 w-5 shrink-0 text-slate-600 sm:block" aria-hidden />
       <span className="max-w-[5.5rem] truncate sm:max-w-[10rem]">{label}</span>

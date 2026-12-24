@@ -18,7 +18,13 @@ vi.mock('./VenueLocationModal', () => ({
   ),
 }));
 
-import { LocationButton, LocationInvite } from './VenueLocation';
+import { LocationInvite, useBranchPlace } from './VenueLocation';
+
+/** What the menu on the dashboard offers. */
+function LocationButton() {
+  const here = useBranchPlace();
+  return here && <><button type="button" onClick={here.edit}>addLocation</button>{here.editor}</>;
+}
 
 const branch = (id: string, at: { latitude?: number; longitude?: number } = {}) => ({ id, name: id, isHeadquarters: false, latitude: null, longitude: null, ...at });
 const flight = () => useArrivalStore.getState().flight;

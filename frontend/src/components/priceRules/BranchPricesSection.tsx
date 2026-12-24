@@ -16,11 +16,12 @@ interface Props {
 export default function BranchPricesSection({ productId, catalogPrice }: Props) {
   const { t } = useTranslation('menu');
   const { data: branches = [] } = useListBranches();
-  const { data: saved = [] } = useBranchPrices(productId);
+  const { data: saved } = useBranchPrices(productId);
   const setPrices = useSetBranchPrices(productId);
   const [values, setValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    if (!saved) return;
     setValues(Object.fromEntries(saved.map((s) => [s.branchId, String(Number(s.price))])));
   }, [saved]);
 

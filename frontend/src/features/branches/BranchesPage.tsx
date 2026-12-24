@@ -75,7 +75,7 @@ export default function BranchesPage() {
         {usage ? (
           <span
             className={
-              'inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1.5 text-xs font-medium ' +
+              'inline-flex items-center gap-1.5 self-start rounded-btn px-3 py-1.5 text-xs font-medium ' +
               (atLimit ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700')
             }
             data-testid="branches-usage"

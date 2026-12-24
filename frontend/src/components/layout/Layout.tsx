@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import InstallAppBanner from './InstallAppBanner';
 import Header from './Header';
-import Sidebar, { Rail, TabBar } from './Sidebar';
+import Sidebar, { TabBar, TopNav } from './Sidebar';
 import { HeaderSlotsContext } from './PageTitle';
 import { SubscriptionProvider } from '../../contexts/SubscriptionContext';
 import { OnboardingProvider } from '../../features/onboarding';
@@ -44,12 +44,11 @@ const Layout = () => {
           every page permanently under the browser chrome. */}
       {/* Desktop app: printers, cash drawer, Çağrı-ID box. Renders nothing. */}
       <DesktopHardwareBoot />
-      <div className="flex h-dvh overflow-hidden ground">
+      <div className="group/shell flex h-dvh overflow-hidden ground">
         {isMenuOpen && (
           <div className="fixed inset-0 z-40 bg-slate-900/50" onClick={closeMenu} aria-hidden />
         )}
         <Sidebar isOpen={isMenuOpen} onClose={closeMenu} />
-        {!isFullScreen && <Rail onOpenMenu={openMenu} />}
 
         {/* min-w-0 so this column may shrink below the intrinsic width of its
             widest child. Without it the header's action cluster pushed the
@@ -57,7 +56,9 @@ const Layout = () => {
             the logout button simply disappeared off the right edge at
             tablet widths. */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          {!isFullScreen && <Header titleRef={setTitleSlot} actionsRef={setActionsSlot} />}
+          {!isFullScreen && (
+            <Header nav={<TopNav onOpenMenu={openMenu} />} titleRef={setTitleSlot} actionsRef={setActionsSlot} />
+          )}
           {/* Demo-mode banner — renders null unless authStore.demoMode is on. */}
           <DemoBanner />
           {/* Status banner — sits between header and main content. Renders

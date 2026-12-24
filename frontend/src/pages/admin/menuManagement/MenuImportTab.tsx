@@ -251,7 +251,7 @@ export default function MenuImportTab({
                 <button
                   type="button"
                   onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))}
-                  className="absolute -right-2 -top-2 rounded-full bg-white p-0.5 text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
+                  className="absolute -right-2 -top-2 rounded-btn bg-white p-0.5 text-gray-500 shadow ring-1 ring-gray-200 hover:text-red-600"
                 >
                   <X className="h-4 w-4" />
                 </button>

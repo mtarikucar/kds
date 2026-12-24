@@ -21,7 +21,7 @@ interface Props {
   onTransformEnd: (geo: { posX: number; posY: number; width: number; height: number; rotation: number }) => void;
 }
 
-const FONT = 'Gabarito, "Trebuchet MS", system-ui, sans-serif';
+const FONT = 'Onest, "Trebuchet MS", system-ui, sans-serif';
 
 /**
  * A table seen from above: chairs, guests and plates as the live data says,

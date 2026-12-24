@@ -24,7 +24,7 @@ interface PosTopBarProps {
 }
 
 const button =
-  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 font-medium text-white hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
+  "inline-flex h-11 shrink-0 items-center gap-1.5 rounded-btn px-3 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600";
 
 /** The one bar of the POS: where you are, what waits, and everything else. */
 const PosTopBar = ({
@@ -50,7 +50,7 @@ const PosTopBar = ({
   const active = kinds.filter((k) => k.count > 0);
 
   return (
-    <div className="flex h-14 shrink-0 items-center gap-2 bg-slate-900 px-2 text-white sm:px-3">
+    <div className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:px-3">
       {back ? (
         <button
           type="button"
@@ -71,10 +71,10 @@ const PosTopBar = ({
           <Menu className="h-5 w-5" aria-hidden />
         </button>
       )}
-      <h1 className="min-w-0 truncate px-1 font-heading text-xl font-extrabold md:shrink-0">
+      <h1 className="min-w-0 truncate px-1 font-heading text-lg font-semibold md:shrink-0">
         {title}
       </h1>
-      <p className="hidden min-w-0 truncate text-sm text-slate-300 md:block">
+      <p className="hidden min-w-0 truncate text-sm text-slate-600 md:block">
         {details}
       </p>
       <span className="ms-auto" />
@@ -91,7 +91,7 @@ const PosTopBar = ({
         <Bell className="h-5 w-5 sm:hidden" aria-hidden />
         <span className="hidden sm:inline">{t("screen.waiting")}</span>
         {total > 0 && (
-          <span className="grid h-6 min-w-6 place-items-center rounded-full bg-orange-400 px-1.5 text-sm font-bold text-orange-950">
+          <span className="grid h-6 min-w-6 place-items-center rounded-full bg-pink-600 px-1.5 text-sm font-semibold text-white">
             {total}
           </span>
         )}

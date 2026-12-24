@@ -191,7 +191,7 @@ function NetPill({ status }: { status: string }) {
   const { t } = useTranslation('common');
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPillColor(status)}`}
+      className={`inline-flex items-center gap-1 rounded-chip px-2.5 py-0.5 text-xs font-medium ${statusPillColor(status)}`}
     >
       {status === 'online' && <Wifi className="h-3 w-3" />}
       {t(`hummytummy.devices.statusLabel.${status}`, { defaultValue: status })}

@@ -186,7 +186,7 @@ const CustomersPage = () => {
           filteredCustomers.map((customer: Customer) => (
             <div
               key={customer.id}
-              className="group card-3d p-4 sm:px-5"
+              className="group sheet p-4 sm:px-5"
             >
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex-1 min-w-0 w-full sm:w-auto">
@@ -220,7 +220,7 @@ const CustomersPage = () => {
                       <span className="text-slate-400">{t('customers.points')}</span>
                     </div>
                     {Number(customer.accountBalance ?? 0) > 0 && (
-                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                      <span className="rounded-chip bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
                         {t('customers.account.owes', { amount: formatCurrency(Number(customer.accountBalance)) })}
                       </span>
                     )}
@@ -232,7 +232,7 @@ const CustomersPage = () => {
                       {customer.tags.map((tag: string) => (
                         <span
                           key={tag}
-                          className="px-2 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-full"
+                          className="px-2 py-1 text-xs font-medium bg-slate-100 text-slate-700 rounded-chip"
                         >
                           {tag}
                         </span>

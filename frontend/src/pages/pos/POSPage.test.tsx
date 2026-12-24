@@ -13,6 +13,8 @@ import { useState } from "react";
  */
 
 // --- child components: lightweight stubs --------------------------------
+// It needs a graphics chip.
+vi.mock('../../features/floor-plan/components/LiveCorner', () => ({ default: () => null }));
 vi.mock("react-router-dom", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react-router-dom")>()),
   useHref: (to: string) => to,
@@ -421,8 +423,8 @@ describe("POSPage — tables", () => {
 
   it("lets a guest order in from the table it was sent from", () => {
     pendingResult = [
-      { ...bill({ id: "q-1" }), tableId: "tbl-1" },
-      { ...bill({ id: "q-2" }), tableId: "tbl-2" },
+      { ...bill({ id: "q-1" }), tableId: "tbl-1", createdAt: "2026-12-24T10:00:00Z" },
+      { ...bill({ id: "q-2" }), tableId: "tbl-2", createdAt: "2026-12-24T10:00:00Z" },
     ];
     render(<POSPage />);
     enterOrderViewWithTable();
@@ -661,8 +663,8 @@ describe("POSPage — saving and paying a bill", () => {
       }),
     ];
     billRequestsResult = [
-      { id: "r-1", tableId: "tbl-1" },
-      { id: "r-2", tableId: "tbl-2" },
+      { id: "r-1", tableId: "tbl-1", createdAt: "2026-12-24T10:00:00Z" },
+      { id: "r-2", tableId: "tbl-2", createdAt: "2026-12-24T10:00:00Z" },
     ];
     render(<POSPage />);
     openBill();

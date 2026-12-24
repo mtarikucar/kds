@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import type { FloorPlanTable, FloorZone } from '../../../../types';
+import type { FloorElement, FloorPlanTable, FloorZone } from '../../../../types';
 import type { AlertKind } from '../../venueAlerts';
 import { arrangeStudio, arrangeVenue, type Arrangement, type ShownZone } from '../arrange';
-import { placeZones, type PlacedZone } from '../building';
+import { elementCenter, placeZones, type PlacedZone } from '../building';
 import { eveningAt } from '../daylight';
 import { WORDS_BELOW, frameVenue, type Edges, type Panels } from '../framing';
 import { streetRule, type Run } from '../streetRule';
@@ -15,7 +15,7 @@ import { Outside } from './outside';
 import { Pace } from './pace';
 import { peopleShapes } from './people';
 import { openRenderer } from './renderer';
-import { FOV, Rig, type Post } from './rig';
+import { FOV, Rig, type Close, type Post } from './rig';
 import { VenueScene } from './scene';
 import type { Cover } from './spread';
 import surfacesUrl from './assets/surfaces.webp?url';
@@ -28,6 +28,13 @@ import surfacesUrl from './assets/surfaces.webp?url';
 
 export type DayTime = 'auto' | 'day' | 'evening';
 
+export interface Near {
+  /** Of a table, a bar or a kitchen. */
+  id: string;
+  /** Metres one pixel shows: as close in a low strip as on a whole page. */
+  scale: number;
+}
+
 export interface StageProps {
   zones: FloorZone[];
   focusZoneId: string | null;
@@ -38,6 +45,8 @@ export interface StageProps {
   dayTime: DayTime;
   inset: Edges;
   panels?: Panels;
+  /** A table or a piece of the plan to stand close to from the first moment on, instead of showing the whole venue. */
+  near?: Near;
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
   callText?: Partial<Record<AlertKind, string>>;
@@ -128,6 +137,12 @@ function boundsOf(arrangement: Arrangement): THREE.Box3 {
 function tableAt({ placed: p, y }: ShownZone, t: FloorPlanTable): THREE.Vector3 {
   const k = p.zone.unitsPerMeter || 100;
   return new THREE.Vector3(p.x + (t.posX + t.width / 2) / k, y + 1, p.y + (t.posY + t.height / 2) / k);
+}
+
+function middleOf({ placed: p, y }: ShownZone, e: FloorElement): THREE.Vector3 {
+  const k = p.zone.unitsPerMeter || 100;
+  const c = elementCenter(e);
+  return new THREE.Vector3(p.x + c.x / k, y + 1, p.y + c.y / k);
 }
 
 export class Stage {
@@ -257,6 +272,7 @@ export class Stage {
     if (before && before.focusZoneId === props.focusZoneId && before.focusLevel === props.focusLevel && before.zones === props.zones
       && before.alerts === props.alerts && before.selectedIds === props.selectedIds && before.name === props.name && before.inPlace === props.inPlace
       && before.alive === props.alive && before.dayTime === props.dayTime && before.callText === props.callText && before.money === props.money && before.panels === props.panels
+      && before.near?.id === props.near?.id && before.near?.scale === props.near?.scale
       && before.covered === props.covered && (['top', 'right', 'bottom', 'left'] as const).every((k) => before.inset[k] === props.inset[k])) return;
     this.pending = true;
     if (before && (before.focusZoneId !== props.focusZoneId || before.focusLevel !== props.focusLevel || before.selectedIds !== props.selectedIds)) this.active = performance.now();
@@ -323,7 +339,7 @@ export class Stage {
     let busy = this.scene.step(dt, dir, e.now, this.shown && this.pace.measured);
     if (this.captions < 1) {
       this.captions = Math.min(1, this.captions + dt / CAPTIONS_S);
-      this.scene.captions = 1 - (1 - this.captions) ** 3;
+      this.caption();
       busy = true;
     }
     if (this.look(this.shown ? dt : Infinity)) busy = true;
@@ -340,6 +356,13 @@ export class Stage {
     if (lively || moving || busy || this.pending || this.pace.watching || (!this.pace.measured && this.shown)) this.wake();
     else this.last = 0;
   };
+
+  /** The labels come up slowly; close to a kitchen or a bar there are none, nobody is served there. */
+  private caption() {
+    const { near } = this.props ?? {};
+    const quiet = near && !this.placed.some((p) => p.zone.tables.some((t) => t.id === near.id));
+    this.scene.captions = quiet ? 0 : 1 - (1 - this.captions) ** 3;
+  }
 
   /** The evening comes, or goes. */
   private darken(dt: number) {
@@ -517,7 +540,7 @@ export class Stage {
       } else if (verdict === 'give-up') this.events?.slow();
       else if (verdict === 'no-street') this.street.fail(Date.now());
     }
-    scene.outdoors(pace.measured && this.street.may(Date.now(), this.device.hints(now), this.run()) ? Outside.build : null);
+    scene.outdoors(pace.measured && !this.props?.near && this.street.may(Date.now(), this.device.hints(now), this.run()) ? Outside.build : null);
   }
 
   /** How the device gets on with the venue alone, once that is known. */
@@ -569,6 +592,7 @@ export class Stage {
       placed: this.placed, arrangement, alive: p.alive && !this.calm,
       name: p.name, selectedIds: p.selectedIds, alerts: p.alerts, callText: p.callText, money: p.money,
     });
+    this.caption();
     if (this.width) this.aim(p);
   }
 
@@ -588,13 +612,15 @@ export class Stage {
       p.focusZoneId ?? `level ${p.focusLevel}`, stacked, ...center.toArray().map((n) => n.toFixed(1)), ...size.toArray().map((n) => n.toFixed(1)),
       (this.width / this.height).toFixed(2), ...[inset.top / this.height, inset.bottom / this.height, inset.left / this.width, inset.right / this.width].map((n) => n.toFixed(2)),
     ].join();
-    this.rig.stand({ center, direction, ...framing }, key, p.inPlace && !this.approach);
+    this.rig.stand({ center, direction, ...framing }, key, p.inPlace && !this.approach && !p.near);
     // The one selected table, for the camera to step up to.
-    const picked = p.inPlace && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null;
-    let close: { key: string; at: THREE.Vector3 } | null = null;
+    const picked = p.near?.id ?? (p.inPlace && p.selectedIds?.size === 1 ? [...p.selectedIds][0] : null);
+    let close: Close | null = null;
     for (const s of picked ? arrangement.shown : []) {
       const table = s.mode === 'closed' ? undefined : s.placed.zone.tables.find((t) => t.id === picked);
-      if (table) close = { key: table.id, at: tableAt(s, table) };
+      const thing = p.near && s.mode !== 'closed' && s.placed.zone.elements.find((e) => e.id === picked);
+      if (table) close = { key: table.id, at: tableAt(s, table), scale: p.near?.scale };
+      else if (thing) close = { key: thing.id, at: middleOf(s, thing), scale: p.near!.scale };
     }
     this.rig.approach(close);
   }

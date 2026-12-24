@@ -25,6 +25,14 @@ export interface Post {
   y: number;
 }
 
+/** What the camera steps up to. */
+export interface Close {
+  key: string;
+  at: THREE.Vector3;
+  /** Metres a pixel shows from there, and it is there from the start; otherwise it flies as near as a table needs. */
+  scale?: number;
+}
+
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Rig {
@@ -113,9 +121,11 @@ export class Rig {
   }
 
   /** Steps up to a table; `null` steps back again. */
-  approach(table: { key: string; at: THREE.Vector3 } | null) {
-    if ((table?.key ?? null) === this.close) return;
-    this.close = table?.key ?? null;
+  approach(table: Close | null) {
+    const key = table && [table.key, table.scale, table.scale && this.height].join();
+    if (key === this.close) return;
+    const first = this.close === null;
+    this.close = key;
     if (!table) {
       if (this.home) this.go(this.home.eye, this.home.aim, 0.9);
       this.home = null;
@@ -124,7 +134,8 @@ export class Rig {
     const flying = this.move;
     this.home ??= flying ? { eye: flying.to, aim: flying.aimTo } : { eye: this.camera.position.clone(), aim: this.orbit.target.clone() };
     const back = this.home.eye.clone().sub(this.home.aim);
-    this.go(back.setLength(Math.min(back.length(), 38)).add(table.at), table.at, 0.9);
+    const far = table.scale ? table.scale / this.pixel : Math.min(back.length(), 38);
+    this.go(back.setLength(far).add(table.at), table.at, table.scale && first ? 0 : 0.9);
   }
 
   /** Is there at once, wherever it was going. */

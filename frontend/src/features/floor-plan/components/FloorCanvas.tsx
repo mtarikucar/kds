@@ -210,7 +210,7 @@ export default function FloorCanvas({
           )}
           {/* grid */}
           {gridLines.map((pts, i) => (
-            <Line key={i} points={pts} stroke="#2c1226" opacity={0.13} strokeWidth={1 / scale} listening={false} />
+            <Line key={i} points={pts} stroke="#1f2923" opacity={0.13} strokeWidth={1 / scale} listening={false} />
           ))}
         </Layer>
         <Layer ref={layerRef}>

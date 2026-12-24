@@ -145,6 +145,6 @@ describe('app-shell page-height contract', () => {
     expect(main).toContain('min-h-0');
     expect(main).toContain('flex-1');
     // The shell itself must bound the viewport dynamically.
-    expect(layout).toMatch(/className="flex h-dvh overflow-hidden/);
+    expect(layout).toMatch(/className="group\/shell flex h-dvh overflow-hidden/);
   });
 });

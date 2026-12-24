@@ -59,9 +59,15 @@ interface Shown {
 const last3d = () => seen3d.mock.lastCall![0] as Shown;
 const last2d = () => seen2d.mock.lastCall![0] as { zone: FloorZone; insets: Inset[] };
 const stage = (p: Partial<Parameters<typeof VenueStage>[0]> = {}) => (
-  <VenueStage zones={zones} selectedId={null} onTableClick={vi.fn()} hud={<p>hud</p>} {...p} />
+  <VenueStage zones={zones} selectedId={null} onTableClick={vi.fn()} hud={() => <p>hud</p>} dock={() => <p>dock</p>} {...p} />
 );
 const button = (name: RegExp | string) => screen.getByRole('button', { name });
+/** Picks something from the menu in the corner. */
+const tool = (name: RegExp) => {
+  fireEvent.click(button(/moreTools|more|diğer|görünüm/i));
+  fireEvent.click(screen.getByText(name));
+};
+const plan2d = /show2d|2D/;
 
 describe('VenueStage', () => {
   it('opens in 3D on everything of the ground floor', () => {
@@ -95,7 +101,7 @@ describe('VenueStage', () => {
 
   it('brings the chosen storey into sight where they lie in one row', () => {
     width = 390;
-    // Every button is a hundred wide: whole building, Üst kat, Salon, Bahçe.
+    // Every button is a hundred wide: Üst kat, Salon, Bahçe, whole building.
     const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const row = this.parentElement?.closest('nav');
       return new DOMRect(12 + (row ? [...row.children].indexOf(this) * 100 - row.scrollLeft : 0), 0, 100, 44);
@@ -103,18 +109,18 @@ describe('VenueStage', () => {
     onTestFinished(() => boxes.mockRestore());
     render(stage());
     const row = screen.getByRole('navigation');
-    expect(row.scrollLeft).toBe(200 - 36);
-    fireEvent.click(button('Bahçe'));
-    expect(row.scrollLeft).toBe(300 - 36);
-    fireEvent.click(button('Üst kat'));
     expect(row.scrollLeft).toBe(100 - 36);
+    fireEvent.click(button('Bahçe'));
+    expect(row.scrollLeft).toBe(200 - 36);
+    fireEvent.click(button('Üst kat'));
+    expect(row.scrollLeft).toBeLessThanOrEqual(0);
   });
 
   it('follows a table that was picked elsewhere on the page', () => {
     const { rerender } = render(stage());
     rerender(stage({ selectedId: '21' }));
     expect(last3d()).toMatchObject({ focusZoneId: null, focusLevel: 1 });
-    fireEvent.click(button('2D'));
+    tool(plan2d);
     expect(last2d().zone.name).toBe('Üst kat');
   });
 
@@ -137,25 +143,26 @@ describe('VenueStage', () => {
     unmount();
     render(stage());
     expect(screen.getByTestId('3d')).toBeInTheDocument();
-    fireEvent.click(button('2D'));
+    tool(plan2d);
     expect(localStorage.getItem('dashboard.venueView')).toBe('2d');
   });
 
-  it('keeps the plan beside the panels when there is room, below them when not', () => {
+  it('has the day in a bar under the picture when there is room, in a card on top of it when not', () => {
     localStorage.setItem('dashboard.venueView', '2d');
-    const hud = <div><p>name</p><p>calls</p></div>;
-    const wide = render(stage({ hud }));
-    expect(last2d().insets).toHaveLength(3);
-    expect(last2d().insets.some((i) => i.left > 0)).toBe(true);
+    const dock = vi.fn((narrow: boolean) => <p>{narrow ? 'card' : 'bar'}</p>);
+    const wide = render(stage({ dock }));
+    expect(screen.getByText('bar')).toBeInTheDocument();
+    expect(screen.queryByText('card')).toBeNull();
     wide.unmount();
 
-    // A phone, or a tablet next to an open side menu.
+    // A phone, or a tablet next to an open drawer.
     width = 560;
-    render(stage({ hud }));
-    expect(last2d().insets.every((i) => i.left === 0 && i.right === 0 && i.top > 0)).toBe(true);
-    // The floors lie along the bottom there.
-    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    render(stage({ dock }));
+    expect(screen.getByText('card')).toBeInTheDocument();
+    expect(screen.queryByText('bar')).toBeNull();
+    // The plan stands clear of the card.
     expect(last2d().insets[0].bottom).toBeGreaterThan(60);
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
   });
 
   it('makes way for a chosen table on a phone, which stands between the top and its card', () => {
@@ -168,21 +175,11 @@ describe('VenueStage', () => {
     expect(panels).toHaveClass('invisible');
     expect(last3d().inset.top).toBeLessThan(before.top / 4);
     expect(last3d().inset.bottom).toBeGreaterThan(300);
-    fireEvent.click(button('2D'));
-    // Clear of the buttons on the right as well: beside them or below them.
-    const { insets } = last2d();
-    expect(insets.every((i) => i.top === last3d().inset.top && i.bottom === last3d().inset.bottom && i.left === 0)).toBe(true);
-    expect([insets[0].right > 0, insets[insets.length - 1].right]).toEqual([true, 0]);
     rerender(stage());
     expect(panels).not.toHaveClass('invisible');
   });
 
-  it('makes room for a line over the dock, which goes away with the panels', () => {
-    const bare = render(stage());
-    const { bottom } = last3d().inset;
-    bare.unmount();
-    render(stage({ note: <p>note</p> })).unmount();
-    expect(last3d().inset.bottom).toBe(bottom + 56 + 8);
+  it('has a line along the bottom, which goes away for the card of a table on a phone', () => {
     width = 390;
     const { rerender } = render(stage({ note: <p>note</p> }));
     expect(screen.getByText('note')).toBeInTheDocument();
@@ -205,7 +202,7 @@ describe('VenueStage', () => {
   it('leaves full screen with Escape', () => {
     render(stage());
     const section = screen.getByRole('region');
-    fireEvent.click(button(/fullscreen|full screen|tam ekran/i));
+    tool(/fullscreen|full screen|tam ekran/i);
     expect(section.className).toContain('fixed');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(section.className).not.toContain('fixed');

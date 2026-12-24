@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Building2, Layers, Maximize2, Minimize2, Moon, Sun, Trees } from 'lucide-react';
-import { FloorZoneKind, type FloorPlanTable, type FloorZone } from '../../../types';
-import { freeCorners, useColumnReach, useElementSize } from '../useElementSize';
+import { Box, Map as MapIcon, Maximize2, Minimize2, Moon, MoreHorizontal, Sun, type LucideIcon } from 'lucide-react';
+import type { FloorPlanTable, FloorZone } from '../../../types';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../../components/ui/dropdown-menu';
+import { useElementSize } from '../useElementSize';
 import { useIsPhone } from '../useIsPhone';
 import { useLabelWords } from '../useLabelWords';
 import { useLiveView } from '../useLiveView';
@@ -13,13 +14,16 @@ import { eveningAt } from '../venue3d/daylight';
 import LivePlan2D from './LivePlan2D';
 import { No3DNote } from './LiveFloorMap';
 
-/** Panels over the picture. Solid on purpose: blurring a moving scene is dear. */
-export const GLASS = 'bg-white/[.94] shadow-[0_6px_24px_-6px_rgba(44,18,38,.35)] ring-1 ring-[#2c1226]/[.06]';
-
 /** What the camera looks at: one area, one storey, or the whole building. */
 interface Focus {
   zoneId: string | null;
   level: number | null;
+}
+
+export interface StageAction {
+  icon: LucideIcon;
+  label: string;
+  onSelect: () => void;
 }
 
 interface Props {
@@ -33,41 +37,36 @@ interface Props {
   onLeaveTable?: () => void;
   /** The picture itself has to wait: it may come from the sky. */
   waiting?: boolean;
-  /** Top left: name, numbers, calls. */
-  hud: ReactNode;
+  /** Straight on the picture, top left: whose place this is. */
+  hud?: (narrow: boolean) => ReactNode;
+  /** What the day asks for: a bar under the picture, on a phone a card on top of it. */
+  dock: (narrow: boolean) => ReactNode;
   /** A line along the bottom; it may be empty. */
   note?: ReactNode;
-  /** Small buttons next to the view switch. */
-  tools?: ReactNode;
+  /** What else can be done here, for the menu in the corner. */
+  menu?: StageAction[];
   /** The card of the selected table. */
   children?: ReactNode;
 }
 
-/** Below this width the panels go over each other instead of side by side. */
+/** Below this width the card of a table lies over the picture instead of beside what is looked at. */
 const NARROW = 640;
-/** Below this one they still do, but in few words. */
-const TIGHT = 900;
-/** The columns of panels stand this far off the corners (`left-3`, `right-3`, `top-3`). */
-const EDGE = 12;
+/** Room the card of a table takes: at the side, or at the bottom of a phone. */
+const CARD = { right: 366, bottom: 330 };
 /** Where the storeys lie in one row, this much of the one before the chosen one shows: there is more that way. */
 const PEEK = 36;
 
-const button = 'h-11 min-w-11 px-3 flex items-center justify-center gap-2 text-sm font-semibold transition-colors';
-const quiet = 'text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]';
-const chosen = 'bg-[#2c1226] text-white';
-
 /**
- * The venue across the whole dashboard: the live scene fills the page and
- * everything else floats on top of it, the way a game shows its world.
+ * The venue across the whole dashboard: the live scene fills the page, the
+ * words that belong to it are written straight on it, and the day's figures and
+ * calls keep to one bar at its foot.
  */
-export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, note, tools, children }: Props) {
+export default function VenueStage({ zones, name, selectedId, alerts, onTableClick, onLeaveTable, waiting, hud, dock, note, menu = [], children }: Props) {
   const { t } = useTranslation(['floorPlan', 'common']);
   const phone = useIsPhone();
   const { ref, size } = useElementSize();
-  const { ref: hudRef, panels: left } = useColumnReach('left', EDGE);
-  const { ref: railRef, panels: right } = useColumnReach('right', EDGE);
-  const { ref: noteRef, size: noteSize } = useElementSize();
-  // Next to an open side menu a tablet leaves no more room than a phone has.
+  const { ref: hudRef, size: hudSize } = useElementSize();
+  const { ref: footRef, size: footSize } = useElementSize();
   const narrow = size.width > 0 ? size.width < NARROW : phone;
   const levels = useMemo(() => [...new Set(zones.map((z) => z.level))].sort((a, b) => b - a), [zones]);
   const ground = levels.includes(0) ? 0 : levels[levels.length - 1] ?? 0;
@@ -110,19 +109,16 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   const evening = dayTime === 'auto' ? eveningAt(new Date()) > 0.5 : dayTime === 'evening';
   const selectedIds = useMemo(() => new Set(selectedId ? [selectedId] : []), [selectedId]);
   const words = useLabelWords();
-  // Nothing may lie over the venue: it goes beside the panels or below them, the row of calls included.
-  const underPanels = Math.min(236, size.height * 0.37);
-  const overBar = (narrow && zones.length > 1 ? 68 : 16) + (noteSize.height && noteSize.height + 8);
-  // One below the other there is no room for panels, a table and its card: the panels are away as long as the card is there.
+  // On a phone there is no room for the words, a table and its card: the words are away as long as the card is there.
   const away = narrow && !!selectedId;
-  const inset = away ? { top: EDGE, bottom: 330 } : { top: narrow ? underPanels : 44, bottom: overBar };
-  const panels = useMemo(() => (narrow ? undefined : { left, right }), [narrow, left, right]);
-  const corners = freeCorners(left, 0);
-  const flatInsets = away
-    ? freeCorners(right, 0).map((c) => ({ ...inset, top: Math.max(inset.top, c.top), right: c.left, left: 0 }))
-    : narrow
-      ? [{ ...inset, top: Math.min(corners[corners.length - 1].top, size.height * 0.4), right: 0, left: 0 }]
-      : corners.map((c) => ({ ...inset, top: Math.max(8, c.top), right: 124, left: c.left }));
+  const inset = away
+    ? { top: 12, right: 0, bottom: CARD.bottom, left: 0 }
+    : {
+        top: narrow ? Math.min(hudSize.height + 16, size.height * 0.37) : 56,
+        right: selectedId ? CARD.right : 0,
+        bottom: footSize.height + 12,
+        left: 0,
+      };
 
   const isShown = (z: FloorZone) => (is3d ? (zoneId ? z.id === zoneId : focus.level === null || z.level === focus.level) : z.id === flat?.id);
   const go = (to: Focus) => {
@@ -136,124 +132,127 @@ export default function VenueStage({ zones, name, selectedId, alerts, onTableCli
   };
   const whole = zoneId === null && focus.level === null;
 
-  const row = `${button} ${narrow ? 'relative shrink-0' : '!justify-start max-w-44'}`;
-  // In a row on the icon: a call must not make the row longer than it was when it was scrolled.
-  const dot = narrow ? `absolute left-[23px] top-[9px] ring-2` : 'ml-auto shrink-0';
+  // Words on the picture follow its light.
+  const dark = is3d && evening;
+  const tab = `tab ${dark ? '!text-[#dccfc6] hover:!text-white' : ''}`;
+  const tabOn = `tab-on ${dark ? '!text-white !shadow-[inset_0_-2px_#fff]' : ''}`;
+  const tool = `grid h-11 w-11 place-items-center rounded-lg ${dark ? 'hover:bg-white/10' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'}`;
+  const hidden = `transition-[opacity,visibility] duration-200 ${away ? 'invisible opacity-0' : ''}`;
+  const lightLabel = t(evening ? 'floorPlan:panel.toDay' : 'floorPlan:panel.toEvening');
+
   const floors = zones.length > 1 && (
-    <nav
-      ref={strip}
-      className={`flex rounded-2xl ${narrow ? 'max-w-full overflow-x-auto motion-safe:scroll-smooth [scrollbar-width:none]' : 'flex-col overflow-hidden'} ${GLASS}`}
-      aria-label={t('floorPlan:venue.floors')}
-    >
-      {is3d && levels.length > 1 && (
-        <button type="button" aria-pressed={whole} onClick={() => go({ zoneId: null, level: null })} className={`${row} ${whole ? chosen : quiet}`}>
-          <Layers className="w-4 h-4 shrink-0" /> {t('floorPlan:venue.wholeBuilding')}
-        </button>
-      )}
+    <nav ref={strip} className="tab-strip min-w-0 motion-safe:scroll-smooth" aria-label={t('floorPlan:venue.floors')}>
       {/* Like the panel of a lift: the top storey first. */}
       {levels.flatMap((l) => zones.filter((z) => z.level === l)).map((z) => {
         const on = isShown(z) && !whole;
-        const Icon = z.kind === FloorZoneKind.OUTDOOR ? Trees : Building2;
-        const calling = z.tables.some((tb) => alerts?.has(tb.id));
         return (
-          <button key={z.id} type="button" aria-pressed={on} onClick={() => pick(z)} className={`${row} ${on ? chosen : quiet}`}>
-            <Icon className="w-4 h-4 shrink-0" />
-            <span className="truncate">{z.name}</span>
-            {calling && <span className={`${dot} ${on ? 'ring-[#2c1226]' : 'ring-white'} h-2.5 w-2.5 rounded-full bg-[#c2185b]`} aria-hidden />}
+          <button key={z.id} type="button" aria-pressed={on} onClick={() => pick(z)} className={`${tab} ${on ? tabOn : ''}`}>
+            <span className="max-w-40 truncate">{z.name}</span>
+            {z.tables.some((tb) => alerts?.has(tb.id)) && <span className="h-2 w-2 shrink-0 rounded-full bg-pink-600" aria-hidden />}
           </button>
         );
       })}
+      {is3d && levels.length > 1 && (
+        <button type="button" aria-pressed={whole} onClick={() => go({ zoneId: null, level: null })} className={`${tab} ${whole ? tabOn : ''}`}>
+          {t('floorPlan:venue.wholeBuilding')}
+        </button>
+      )}
     </nav>
   );
+  const tools = (
+    <div className="flex shrink-0">
+      {is3d && (
+        <button
+          type="button"
+          title={lightLabel}
+          aria-label={lightLabel}
+          onClick={() => setDayTime(evening ? 'day' : 'evening')}
+          className={tool}
+        >
+          {evening ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+        </button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label={t('floorPlan:panel.moreTools')} title={t('floorPlan:panel.moreTools')} className={tool}>
+          <MoreHorizontal className="h-5 w-5" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56 text-slate-900">
+          {[
+            { icon: is3d ? MapIcon : Box, label: t(is3d ? 'floorPlan:panel.show2d' : 'floorPlan:panel.show3d'), onSelect: () => change(is3d ? '2d' : '3d') },
+            {
+              icon: full ? Minimize2 : Maximize2,
+              label: t(full ? 'floorPlan:live.exitFullscreen' : 'floorPlan:live.fullscreen'),
+              onSelect: () => setFull((f) => !f),
+            },
+            ...menu,
+          ].map(({ icon: Icon, label, onSelect }) => (
+            <DropdownMenuItem key={label} onClick={onSelect}>
+              <Icon className="me-2.5 h-5 w-5" aria-hidden />
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
 
-  const plan2d = flat && <LivePlan2D zone={flat} selectedId={selectedId} alerts={alerts} insets={flatInsets} onTableClick={onTableClick} />;
+  const plan2d = flat && <LivePlan2D zone={flat} selectedId={selectedId} alerts={alerts} insets={[inset]} onTableClick={onTableClick} />;
 
   return (
     <section
       aria-label={t('floorPlan:panel.title')}
       data-tour="dashboard-container"
-      data-tight={!narrow && size.width > 0 && size.width < TIGHT ? '' : undefined}
-      className={`group/stage ${full ? 'ground fixed inset-0 z-[60]' : 'absolute inset-0'} overflow-hidden text-[#2c1226]`}
-      // The card of a table stands on top of the bar.
-      style={{ '--stage-bar': `${overBar + 20}px` } as CSSProperties}
+      data-stage=""
+      className={`${full ? 'ground fixed inset-0 z-[60]' : 'absolute inset-0'} flex flex-col overflow-hidden text-slate-900`}
     >
-      <div ref={ref} className="absolute inset-0">
-        {waiting || !size.width ? null : is3d ? (
-          <Venue3D
-            alive
-            inPlace
-            zones={zones}
-            focusZoneId={zoneId}
-            focusLevel={focus.level}
-            name={name}
-            dayTime={dayTime}
-            inset={inset}
-            panels={panels}
-            onTableClick={onTableClick}
-            fallback={plan2d}
-            selectedIds={selectedIds}
-            alerts={alerts}
-            {...words}
-            insist={insist}
-            onUnavailable={leave3d}
-          />
-        ) : (
-          plan2d
-        )}
-      </div>
-
-      <div
-        ref={hudRef}
-        className={`absolute z-10 left-3 top-3 ${narrow ? 'right-[7.5rem]' : 'max-w-[min(30rem,calc(100%-20rem))]'} transition-[opacity,visibility] duration-200 ${away ? 'invisible opacity-0' : ''} pointer-events-none [&>*]:pointer-events-auto`}
-      >
-        {hud}
-      </div>
-
-      <div ref={railRef} className="absolute z-10 right-3 top-3">
-        <div className="flex flex-col items-end gap-2">
-          <div className={`flex items-center gap-2 ${narrow ? 'flex-col items-end' : 'flex-row-reverse'}`}>
-            <div className={`flex overflow-hidden rounded-2xl ${GLASS}`} role="group" aria-label={t('floorPlan:venue.view')}>
-              {(['2d', '3d'] as const).map((v) => (
-                <button key={v} type="button" onClick={() => change(v)} aria-pressed={view === v} className={`${button} ${view === v ? chosen : quiet}`}>
-                  {v.toUpperCase()}
-                </button>
-              ))}
-            </div>
-            <div className={`flex overflow-hidden rounded-2xl ${GLASS}`}>
-              {is3d && (
-                <Tool
-                  label={t(evening ? 'floorPlan:panel.toDay' : 'floorPlan:panel.toEvening')}
-                  onClick={() => setDayTime(evening ? 'day' : 'evening')}
-                >
-                  {evening ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-                </Tool>
-              )}
-              <Tool label={t(full ? 'floorPlan:live.exitFullscreen' : 'floorPlan:live.fullscreen')} onClick={() => setFull((f) => !f)}>
-                {full ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-              </Tool>
-            </div>
-            {tools}
-          </div>
-
-          {!narrow && floors}
+      <div className={`relative min-h-0 flex-1 overflow-hidden ${dark ? 'bg-[#2b3631] text-[#f4f6f2]' : 'bg-gradient-to-b from-slate-200 to-background'}`}>
+        <div ref={ref} className="absolute inset-0">
+          {waiting || !size.width ? null : is3d ? (
+            <Venue3D
+              alive
+              inPlace
+              zones={zones}
+              focusZoneId={zoneId}
+              focusLevel={focus.level}
+              name={name}
+              dayTime={dayTime}
+              inset={inset}
+              onTableClick={onTableClick}
+              fallback={plan2d}
+              selectedIds={selectedIds}
+              alerts={alerts}
+              {...words}
+              insist={insist}
+              onUnavailable={leave3d}
+            />
+          ) : (
+            plan2d
+          )}
         </div>
-      </div>
 
-      {no3d && <No3DNote reason={no3d} onClose={dismiss} className={narrow ? 'bottom-20' : 'bottom-6'} />}
-      <div className="absolute z-10 inset-x-0 bottom-0 flex flex-col items-center gap-2 px-3 pb-3 pointer-events-none [&>*]:pointer-events-auto">
-        <div ref={noteRef} className="max-w-full empty:hidden">{!away && !no3d && note}</div>
-        {narrow && floors}
+        <div ref={hudRef} className={`pointer-events-none absolute start-4 top-3 z-10 max-w-[60%] md:start-6 md:top-4 [&_a]:pointer-events-auto [&_button]:pointer-events-auto ${hidden}`}>
+          {hud?.(narrow)}
+        </div>
+        <div className={`absolute end-1 top-1 z-20 flex max-w-[60%] items-center gap-2 md:end-4 md:top-3 ${hidden}`}>
+          {!narrow && floors}
+          {tools}
+        </div>
+
+        {no3d && <No3DNote reason={no3d} onClose={dismiss} className={narrow ? 'bottom-44' : 'bottom-6'} />}
+        <div ref={footRef} className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center [&>*]:pointer-events-auto ${hidden}`}>
+          <div className="max-w-full px-3 pb-3 empty:hidden">{!away && !no3d && note}</div>
+          {narrow && (
+            <>
+              <div className="flex w-full px-1">{floors}</div>
+              <div className="w-full p-2.5 pt-0">
+                <div className="rounded-3xl bg-white text-slate-900 shadow-lg">{dock(true)}</div>
+              </div>
+            </>
+          )}
+        </div>
+        {children && <div className="text-slate-900">{children}</div>}
       </div>
-      {children}
+      {!narrow && <div className="shrink-0 border-t border-slate-200 bg-white">{dock(false)}</div>}
     </section>
-  );
-}
-
-/** Icon button in the corner of the stage. */
-export function Tool({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" title={label} aria-label={label} onClick={onClick} className={`${button} ${quiet}`}>
-      {children}
-    </button>
   );
 }

@@ -151,7 +151,7 @@ function Air({ flight }: { flight: Flight }) {
       role="dialog"
       aria-modal="true"
       aria-label={t('floorPlan:arrival.title', { name: to.name })}
-      className="group/air fixed inset-0 z-[9999] overflow-hidden text-[#2c1226] animate-fade-in"
+      className="group/air fixed inset-0 z-[9999] overflow-hidden text-[#1f2923] animate-fade-in"
       data-evening={eveningAt(new Date()) > 0.5 ? '' : undefined}
     >
       <div data-part="veil" className="absolute inset-0" style={{ background: BACKDROP }}>
@@ -162,19 +162,18 @@ function Air({ flight }: { flight: Flight }) {
       <Marker part="pin" />
       <div
         data-part="title"
-        className="pointer-events-none absolute start-5 top-6 max-w-[min(82vw,34rem)] sm:start-[4.2vw] sm:top-[7vh] group-data-[evening]/air:text-[#fff3e8]"
+        className="pointer-events-none absolute start-5 top-6 max-w-[min(82vw,34rem)] sm:start-[4.2vw] sm:top-[7vh] group-data-[evening]/air:text-[#f4f6f2]"
         style={{ opacity: from ? 0 : 1 }}
       >
         {/* The colour of the backdrop: nobody sees it before a dark mountain stands behind the words. */}
-        <span className="absolute -inset-x-[14vw] -inset-y-[18vh] -z-10 bg-[radial-gradient(closest-side,#c3b8b2_35%,#c3b8b200)] opacity-80 group-data-[evening]/air:bg-[radial-gradient(closest-side,#443a42_35%,#443a4200)]" />
-        <p className="line-clamp-3 font-[Gabarito,system-ui] text-[clamp(2.1rem,4.6vw,5.2rem)] font-extrabold leading-none tracking-tight [text-wrap:balance] motion-safe:animate-slide-right">
+        <span className="absolute -inset-x-[14vw] -inset-y-[18vh] -z-10 bg-[radial-gradient(closest-side,#dde1db_35%,#dde1db00)] opacity-80 group-data-[evening]/air:bg-[radial-gradient(closest-side,#313c37_35%,#313c3700)]" />
+        <p className="line-clamp-3 font-heading text-[clamp(1.9rem,3.6vw,4rem)] font-semibold leading-tight tracking-tight [text-wrap:balance] motion-safe:animate-slide-right">
           {(!from && to.of) || to.name}
         </p>
-        <span className="mt-4 block h-1.5 w-[clamp(4rem,7.4vw,8rem)] rounded-full bg-[#f2600c] sm:mt-[1.5vw] sm:h-2" />
-        <p className="mt-3 min-h-7 font-[Gabarito,system-ui] text-[clamp(1.05rem,1.6vw,1.75rem)] font-semibold leading-tight opacity-80">{about}</p>
+        <p className="mt-2 min-h-7 text-[clamp(1rem,1.3vw,1.4rem)] font-medium leading-tight opacity-80">{about}</p>
       </div>
       <div data-part="foot" className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-6">
-        <p className="flex flex-wrap gap-x-2.5 rounded-2xl bg-white/60 px-3 py-1 text-xs text-[#2c1226]/80">
+        <p className="flex flex-wrap gap-x-2.5 rounded-2xl bg-white/60 px-3 py-1 text-xs text-[#1f2923]/80">
           {MAP_CREDITS.map((c) => (
             <a key={c.href} href={c.href} dir="ltr" target="_blank" rel="noreferrer" className="hover:underline">{c.label}</a>
           ))}
@@ -183,7 +182,7 @@ function Air({ flight }: { flight: Flight }) {
           type="button"
           autoFocus
           onClick={() => skip.current()}
-          className="flex h-11 shrink-0 items-center gap-2 rounded-full bg-white/90 px-5 text-sm font-semibold text-[#2c1226] shadow-lg hover:bg-white"
+          className="flex h-11 shrink-0 items-center gap-2 rounded-btn bg-white/90 px-5 text-sm font-semibold text-[#1f2923] shadow-lg hover:bg-white"
         >
           {t('floorPlan:arrival.skip')} <SkipForward className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -197,8 +196,8 @@ function Marker({ part, className = '' }: { part: string; className?: string }) 
   return (
     // Not `left-0`: right-to-left pages turn that into the other corner.
     <div data-part={part} className="pointer-events-none absolute h-0 w-0" style={{ left: 0, top: 0, opacity: 0 }}>
-      <svg viewBox="0 0 44 58" className={`absolute -left-[22px] -top-[56px] h-[58px] w-11 origin-bottom drop-shadow-[0_5px_7px_rgba(44,18,38,.33)] ${className}`} aria-hidden>
-        <path d="M22 57C20 50 2 38 2 21.5A20 20 0 0 1 42 21.5C42 38 24 50 22 57Z" fill="#e8622a" stroke="#fff" strokeWidth="2.5" />
+      <svg viewBox="0 0 44 58" className={`absolute -left-[22px] -top-[56px] h-[58px] w-11 origin-bottom drop-shadow-[0_5px_7px_rgba(31,41,35,.33)] ${className}`} aria-hidden>
+        <path d="M22 57C20 50 2 38 2 21.5A20 20 0 0 1 42 21.5C42 38 24 50 22 57Z" fill="#2d5a3f" stroke="#fff" strokeWidth="2.5" />
         <path
           d="M15.5 12v6.5a3 3 0 0 0 6 0V12M18.5 12v19M28.5 31V12c-3 1.5-4 5-4 8.5 0 1.6.8 2.6 2 2.6h2"
           fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round"

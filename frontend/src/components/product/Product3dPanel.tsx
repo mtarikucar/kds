@@ -78,7 +78,7 @@ function Product3dPanelInner({ productId, hasImage, ensureProductId }: Props) {
         {q && (
           <span
             className={cn(
-              "ml-auto rounded-full px-2 py-0.5 text-xs font-medium ring-1",
+              "ml-auto rounded-chip px-2 py-0.5 text-xs font-medium ring-1",
               !quotaLeft
                 ? "bg-amber-50 text-amber-700 ring-amber-200"
                 : "bg-white text-gray-500 ring-gray-200",

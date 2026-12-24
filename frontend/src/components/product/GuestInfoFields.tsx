@@ -51,7 +51,7 @@ function Chip({
       aria-checked={on}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
+        'inline-flex min-h-9 items-center gap-1.5 rounded-btn border px-3 text-sm transition-colors',
         on
           ? 'border-primary-600 bg-primary-600 font-medium text-white'
           : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',

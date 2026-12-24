@@ -150,8 +150,8 @@ const SettingsLayout = () => {
             key={item.to}
             to={item.to}
             onClick={handleNavClick}
-            className={`flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors ${
-              isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
+            className={`flex min-h-11 items-center gap-3 rounded-btn px-4 text-sm font-semibold transition-colors ${
+              isActive ? 'bg-primary-100 text-primary-800' : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
             <item.icon className={`h-5 w-5 flex-shrink-0 ${isActive ? 'text-primary-400' : 'text-slate-500'}`} />
@@ -172,7 +172,7 @@ const SettingsLayout = () => {
       <button
         type="button"
         onClick={() => setIsMobileMenuOpen(true)}
-        className="card-3d flex min-h-12 shrink-0 items-center justify-between gap-3 px-4 font-semibold text-slate-900 lg:hidden"
+        className="sheet flex min-h-12 shrink-0 items-center justify-between gap-3 px-4 font-semibold text-slate-900 lg:hidden"
       >
         <span className="flex items-center gap-3">
           <CurrentIcon className="h-5 w-5 text-slate-500" />
@@ -201,7 +201,7 @@ const SettingsLayout = () => {
             type="button"
             aria-label={t('common:app.close')}
             onClick={() => setIsMobileMenuOpen(false)}
-            className="rounded-full p-2 text-slate-600 hover:bg-slate-100"
+            className="rounded-btn p-2 text-slate-600 hover:bg-slate-100"
           >
             <X className="h-5 w-5" />
           </button>
@@ -212,7 +212,7 @@ const SettingsLayout = () => {
       </div>
 
       {/* Desktop list — the only copy carrying the tour anchor */}
-      <div className="card-3d sticky top-0 hidden w-60 shrink-0 p-2 lg:block">
+      <div className="sheet sticky top-0 hidden w-60 shrink-0 p-2 lg:block">
         <SettingsNav tourAnchor />
       </div>
 

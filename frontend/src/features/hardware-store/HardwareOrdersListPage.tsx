@@ -152,7 +152,7 @@ function OrderRow({ order }: { order: HardwareOrderSummary }) {
       </td>
       <td className="px-4 py-2">
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+          className={`rounded-chip px-2 py-0.5 text-xs font-semibold ${
             STATUS_BADGE[order.status] ?? 'bg-gray-100 text-gray-700'
           }`}
         >

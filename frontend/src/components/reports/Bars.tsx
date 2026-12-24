@@ -22,7 +22,7 @@ interface Props {
 /** With more bars than this the amounts and most of the labels are left out. */
 const ROOMY = 12;
 
-/** Quiet bars with the best one in orange. */
+/** Quiet bars with the best one in green. */
 export default function Bars({ bars, className, picked, onPick }: Props) {
   const best = Math.max(...bars.map((b) => b.value), 1);
   const step = Math.ceil(bars.length / ROOMY);

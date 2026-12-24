@@ -277,8 +277,8 @@ function FocusChip({ active, onClick, children }: { active: boolean; onClick: ()
       onClick={onClick}
       aria-pressed={active}
       className={[
-        'h-8 px-3 rounded-full border text-xs',
-        active ? 'bg-slate-900 border-slate-900 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
+        'h-8 px-3 rounded-btn border text-xs',
+        active ? 'border-primary-600 bg-primary-50 text-primary-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50',
       ].join(' ')}
     >
       {children}

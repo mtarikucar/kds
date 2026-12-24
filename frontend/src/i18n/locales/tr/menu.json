@@ -197,7 +197,7 @@
       "failedTitle": "Eklenemeyen ürünler"
     },
     "welcomeImportFree": "İlk menü aktarımınız ücretsiz: menünüzü yükleyin, kaydetmeden önce listeyi kontrol edin.",
-    "drawnPictures": "{{count}} ürünün fotoğrafı yok. Çizim resimleri yalnız siz görürsünüz, müşteri menüsünde çıkmaz.",
+    "withoutPhoto": "{{count}} ürünün fotoğrafı yok.",
     "moreTools": "Diğer"
   },
   "media": {

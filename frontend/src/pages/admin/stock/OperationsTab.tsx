@@ -210,5 +210,5 @@ function StatusPill({ status }: { status: string }) {
     COMPLETED: 'bg-emerald-100 text-emerald-700',
     CANCELLED: 'bg-slate-100 text-slate-500',
   };
-  return <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? 'bg-slate-100'}`}>{status}</span>;
+  return <span className={`rounded-chip px-2 py-0.5 text-xs ${map[status] ?? 'bg-slate-100'}`}>{status}</span>;
 }

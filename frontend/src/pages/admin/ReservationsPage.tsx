@@ -643,7 +643,7 @@ const ReservationsPage = () => {
                       <p className="text-sm font-medium text-slate-900">
                         {reservation.customerName}
                         {reservation.depositStatus === 'HELD' && (
-                          <span className="ms-2 inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                          <span className="ms-2 inline-flex items-center rounded-chip bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
                             {t('reservations:deposit.badge')}
                           </span>
                         )}
@@ -709,7 +709,7 @@ const ReservationsPage = () => {
                 <Icon className="w-4 h-4" />
                 {tab.label}
                 {tab.badge ? (
-                  <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-amber-300 text-slate-900 text-xs font-bold">
+                  <span className="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-chip bg-amber-300 text-slate-900 text-xs font-bold">
                     {tab.badge}
                   </span>
                 ) : null}
@@ -983,7 +983,7 @@ const ReservationsPage = () => {
                       {formatDate(day.date, { day: 'numeric' })}
                     </span>
                     <span
-                      className={`mt-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-xs font-semibold ${
+                      className={`mt-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-chip text-xs font-semibold ${
                         active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
                       }`}
                     >

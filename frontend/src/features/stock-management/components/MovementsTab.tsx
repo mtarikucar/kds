@@ -62,7 +62,7 @@ const MovementsTab = () => {
       ) : movements.length === 0 ? (
         <EmptyState title={t('movements.noMovements')} />
       ) : (
-        <div className="card-3d overflow-x-auto">
+        <div className="sheet overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -79,7 +79,7 @@ const MovementsTab = () => {
                   <td className="px-4 py-3 text-gray-600">{new Date(movement.createdAt).toLocaleString()}</td>
                   <td className="px-4 py-3 font-medium text-gray-900">{movement.stockItem?.name || '—'}</td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${movementTypeColors[movement.type] || ''}`}>
+                    <span className={`px-2 py-1 rounded-chip text-xs font-medium ${movementTypeColors[movement.type] || ''}`}>
                       {typeLabel(movement.type)}
                     </span>
                   </td>

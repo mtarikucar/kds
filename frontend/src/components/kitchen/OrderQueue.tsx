@@ -95,14 +95,14 @@ const OrderQueue = ({
   const EmptyIcon = config.emptyIcon;
 
   return (
-    <div className={kioskColumnShell(kiosk, 'bg-white/45')} data-tour={dataTour}>
+    <div className={kioskColumnShell(kiosk, 'bg-slate-100')} data-tour={dataTour}>
       {/* Column Header */}
       <div className={kioskColumnHeader(kiosk)}>
-        <h2 className="flex items-center gap-2.5 font-heading text-xl font-extrabold">
+        <h2 className="flex items-center gap-2.5 font-heading text-lg font-semibold">
           {title}
           <span
             className={cn(
-              'grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-bold tabular-nums',
+              'grid h-7 min-w-7 place-items-center rounded-chip px-2 text-sm font-semibold tabular-nums',
               kiosk ? 'bg-neutral-800' : 'bg-white',
             )}
           >
@@ -112,7 +112,7 @@ const OrderQueue = ({
         <div className="flex items-center gap-2">
           {/* Urgent Badge */}
           {urgentCount > 0 && status === OrderStatus.PENDING && (
-            <span className="whitespace-nowrap px-2 py-0.5 text-xs font-bold bg-pink-600 text-white rounded-full">
+            <span className="whitespace-nowrap px-2 py-0.5 text-xs font-bold bg-pink-600 text-white rounded-chip">
               {urgentCount} {t('kitchen.stats.urgent')}
             </span>
           )}
@@ -125,9 +125,7 @@ const OrderQueue = ({
       <div className="overflow-y-auto flex-1 min-h-0 p-3 space-y-3">
         {filteredOrders.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full min-h-[200px] text-center px-4">
-            <div className={cn('p-4 rounded-full mb-3', kiosk ? 'bg-neutral-800' : 'bg-white/60')}>
-              <EmptyIcon className={cn('h-8 w-8', kiosk ? 'text-neutral-500' : 'text-slate-400')} />
-            </div>
+            <EmptyIcon className={cn('mb-3 h-8 w-8', kiosk ? 'text-neutral-500' : 'text-slate-400')} aria-hidden />
             <p className={cn('text-sm font-medium', kiosk ? 'text-neutral-300' : 'text-slate-600')}>{config.emptyTitle}</p>
             {config.emptyDescription && (
               <p className={cn('text-xs mt-1', kiosk ? 'text-neutral-500' : 'text-slate-400')}>{config.emptyDescription}</p>

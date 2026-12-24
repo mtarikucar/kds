@@ -31,7 +31,7 @@ const TONES: Record<TableTone, { tile: string; small: string }> = {
     small: "text-slate-600",
   },
   open: {
-    tile: "border-transparent bg-white text-slate-900 shadow-card ring-2 ring-inset ring-orange-300",
+    tile: "border-orange-300 bg-white text-slate-900",
     small: "text-slate-600",
   },
   bill: {
@@ -49,11 +49,7 @@ const TONES: Record<TableTone, { tile: string; small: string }> = {
 };
 
 const chip = (on: boolean) =>
-  `h-11 shrink-0 whitespace-nowrap rounded-full px-4 text-sm font-semibold ${
-    on
-      ? "bg-slate-900 text-white"
-      : "bg-white/70 text-slate-700 hover:bg-white"
-  }`;
+  `tab ${on ? "tab-on" : ""}`;
 
 /** Every table by area: who is there, since when, for how much, what they want. */
 const TableBoard = ({
@@ -123,7 +119,7 @@ const TableBoard = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 px-3 pt-3">
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
+        <div className="tab-strip min-w-0 flex-1">
           {!asMap &&
             BOARD_FILTERS.map((f) => (
               <button
@@ -140,7 +136,7 @@ const TableBoard = ({
               </button>
             ))}
         </div>
-        <div className="flex shrink-0 rounded-full bg-white/70 p-0.5">
+        <div className="flex shrink-0">
           {[
             {
               map: false,
@@ -156,10 +152,10 @@ const TableBoard = ({
               aria-pressed={asMap === map}
               aria-label={label}
               title={label}
-              className={`grid h-10 w-11 place-items-center rounded-full ${
+              className={`grid h-10 w-11 place-items-center rounded-btn ${
                 asMap === map
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "bg-slate-200 text-slate-900"
+                  : "text-slate-500 hover:text-slate-900"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden />
@@ -169,7 +165,7 @@ const TableBoard = ({
       </div>
 
       {asMap ? (
-        <div className="m-3 min-h-0 flex-1 overflow-hidden rounded-2xl bg-white shadow-card">
+        <div className="m-3 min-h-0 flex-1 overflow-hidden rounded-2xl bg-white">
           <LiveFloorMap
             onTableClick={(tapped) => {
               const table = tables?.find((tb) => tb.id === tapped.id);
@@ -193,7 +189,7 @@ const TableBoard = ({
                 (role === "ADMIN" || role === "MANAGER") && (
                   <Link
                     to="/admin/tables"
-                    className="mt-4 inline-flex h-11 items-center rounded-full bg-slate-900 px-5 font-medium text-white"
+                    className="mt-4 btn-main h-11 px-5"
                   >
                     {t("screen.addTables")}
                   </Link>
@@ -218,7 +214,7 @@ const TableBoard = ({
                       className={`flex h-[5.75rem] flex-col justify-between rounded-2xl border-2 px-3 py-2 text-start transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${TONES[tone].tile}`}
                     >
                       <span className="flex w-full items-center justify-between gap-1">
-                        <span className="truncate font-heading text-3xl font-extrabold leading-none">
+                        <span className="truncate font-heading text-2xl font-semibold leading-none">
                           {table.number}
                         </span>
                         <span

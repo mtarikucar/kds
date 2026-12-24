@@ -60,7 +60,7 @@ const PosMoreSheet = ({
       <Icon className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />
       <span className="flex-1">{label}</span>
       {n > 0 && (
-        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-orange-400 px-1.5 text-xs font-bold text-orange-950">
+        <span className="grid h-6 min-w-6 place-items-center rounded-chip bg-orange-400 px-1.5 text-xs font-bold text-orange-950">
           {n}
         </span>
       )}

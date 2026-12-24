@@ -63,7 +63,7 @@ export function WelcomeModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="welcome-modal-title"
-        className="relative z-10 w-full max-w-lg mx-4 bg-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-300"
+        className="relative z-10 w-full max-w-lg mx-4 bg-white rounded-2xl shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-300"
       >
         {/* Close button */}
         <button
@@ -76,7 +76,7 @@ export function WelcomeModal({
         </button>
 
         {/* Header */}
-        <div className="px-8 pt-8 pb-6 text-center bg-gradient-to-b from-blue-50 to-white">
+        <div className="px-8 pt-8 pb-6 text-center">
           <div className="inline-flex items-center justify-center mb-4">
             <Mascot size="lg" variant="modal" speaking />
           </div>

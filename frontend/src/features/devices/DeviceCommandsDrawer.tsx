@@ -62,7 +62,7 @@ export default function DeviceCommandsDrawer({ deviceId, onClose }: Props) {
           <button
             key={f.label}
             onClick={() => setFilter(f.value)}
-            className={`rounded-full px-3 py-1 text-xs ${
+            className={`rounded-btn px-3 py-1 text-xs ${
               filter === f.value ? 'bg-gray-900 text-white' : 'border bg-white hover:bg-gray-50'
             }`}
           >

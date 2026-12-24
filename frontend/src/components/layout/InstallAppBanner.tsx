@@ -75,7 +75,7 @@ const InstallAppBanner = () => {
     <div
       role="region"
       aria-label={t('installApp.title')}
-      className="flex items-center gap-3 border-b border-orange-200 bg-orange-50 px-4 py-2 text-sm text-orange-900"
+      className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 text-sm text-slate-800"
     >
       <Smartphone className="h-5 w-5 shrink-0" />
       <p className="flex-1">
@@ -85,7 +85,7 @@ const InstallAppBanner = () => {
         <button
           type="button"
           onClick={install}
-          className="rounded-lg bg-orange-600 px-3 py-1 font-semibold text-white"
+          className="rounded-btn bg-primary-600 px-3 py-1 font-semibold text-white"
         >
           {t('installApp.install')}
         </button>

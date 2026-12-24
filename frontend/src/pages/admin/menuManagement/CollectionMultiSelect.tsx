@@ -70,7 +70,7 @@ export default function CollectionMultiSelect({
             return (
               <span
                 key={c.id}
-                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-chip border px-3 py-1 text-sm transition-colors ${
                   on
                     ? "border-primary-500 bg-primary-50 text-primary-700"
                     : "border-slate-300 bg-white text-slate-600"
