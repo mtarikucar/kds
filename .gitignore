@@ -122,3 +122,6 @@ developer/sitemap-routes.generated.json
 
 # Database dumps hold customer data and password hashes: never commit them.
 backups/
+
+# Live prices and legal texts the release job hands to the frontend build
+frontend/live-data/

@@ -1,9 +1,10 @@
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, Phone } from "lucide-react";
 import { useInView } from "react-intersection-observer";
 import { useAuthStore } from "../store/authStore";
 import { display } from "../marketing/theme";
+import { usePageTitle } from "../marketing/usePageTitle";
 import MarketingLayout from "../marketing/MarketingLayout";
 import IntegrationChips from "../marketing/components/IntegrationChips";
 import Faq from "../marketing/components/Faq";
@@ -32,9 +33,7 @@ export default function LandingPage() {
   const isAuthenticated = useAuthStore((s) => !!s.accessToken);
   const { ref: builderRef, inView: builderNear } = useInView({ triggerOnce: true, rootMargin: "600px 0px" });
 
-  useEffect(() => {
-    document.title = "HummyTummy — Adisyon, Mutfak Ekranı ve QR Menü · 14 Gün Ücretsiz";
-  }, []);
+  usePageTitle();
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

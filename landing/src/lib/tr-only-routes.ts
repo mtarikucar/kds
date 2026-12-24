@@ -17,6 +17,12 @@ const TR_ONLY_PREFIXES = [
   '/e-adisyon-zorunlu-mu',
   '/karekod-rehberi',
   '/restoran-yazilimi-fiyatlari',
+  '/rehber',
+  '/adisyon-programi',
+  '/paket-servis-programi',
+  '/menude-alerjen-icindekiler-zorunlu-mu',
+  '/kuver-servis-ucreti-yasak-mi',
+  '/restoran-maliyet-hesaplama',
   '/ozellikler',
   '/cozumler',
 ] as const;

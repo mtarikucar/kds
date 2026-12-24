@@ -35,7 +35,8 @@ export function FloatingMascot() {
 
   return (
     <div
-      className="fixed bottom-0 right-0 md:right-8 z-50"
+      // Not on phones: there it stands on the text people came to read.
+      className="fixed bottom-0 right-8 z-50 hidden md:block"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >

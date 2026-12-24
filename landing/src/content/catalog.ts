@@ -30,6 +30,8 @@ export type Pricing =
 
 export interface ModuleMeta {
   slug: string;
+  /** The page's title in search results: what people type, not our module name. */
+  searchTitle: string;
   pricing: Pricing;
   /** Excluded from the index and from the sitemap; see the entry's comment. */
   hidden?: boolean;
@@ -43,6 +45,7 @@ export interface ModuleMeta {
 export const MODULES: ModuleMeta[] = [
   {
     slug: 'qr-menu',
+    searchTitle: 'QR Menü ve Karekod Menü',
     pricing: { kind: 'included' },
     title: 'QR Menü',
     tagline: 'Kağıt menü masrafına elveda.',
@@ -51,6 +54,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'pos-odeme',
+    searchTitle: 'Restoran POS ve Adisyon Programı',
     pricing: { kind: 'included' },
     title: 'POS & Ödeme',
     tagline: 'Saniyeler içinde satış, hesap ve ödeme.',
@@ -58,6 +62,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'masa-siparis',
+    searchTitle: 'Masa Takip ve Sipariş Programı',
     pricing: { kind: 'included' },
     title: 'Masa & Sipariş',
     tagline: 'Kat planında canlı masa yönetimi.',
@@ -65,6 +70,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'rezervasyon',
+    searchTitle: 'Restoran Rezervasyon Programı',
     pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Rezervasyon',
     tagline: 'Boş masa kalmasın, çifte rezervasyon olmasın.',
@@ -72,6 +78,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'garson-cagri',
+    searchTitle: 'Garson Çağırma ve Masadan Ödeme',
     pricing: { kind: 'included' },
     title: 'Garson Çağrı & Self-Pay',
     tagline: 'Masadan çağır, masadan öde.',
@@ -79,6 +86,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'mutfak-ekrani-kds',
+    searchTitle: 'Mutfak Ekranı (KDS) Programı',
     pricing: { kind: 'included' },
     title: 'Mutfak Ekranı (KDS)',
     tagline: 'Mutfakta sipariş kaosuna son.',
@@ -86,6 +94,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'stok-envanter',
+    searchTitle: 'Restoran Stok ve Reçete Programı',
     pricing: { kind: 'paid', priceLabel: 'Pro pakette · ₺9.900/yıl (aylık ₺990)' },
     title: 'Stok & Envanter',
     tagline: 'Reçeteyle otomatik stok düşümü.',
@@ -93,6 +102,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'raporlar',
+    searchTitle: 'Restoran Satış ve Gün Sonu Raporları',
     pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Raporlar & Analiz',
     tagline: 'Rakamları gör, kararı hızlı ver.',
@@ -110,6 +120,7 @@ export const MODULES: ModuleMeta[] = [
   // flag — never earlier to fill a gap on the index page.
   {
     slug: 'personel',
+    searchTitle: 'Restoran Personel ve Vardiya Programı',
     pricing: { kind: 'paid', priceLabel: 'Standart pakette · ₺5.900/yıl (aylık ₺590)' },
     title: 'Personel Yönetimi',
     tagline: 'Vardiya, mesai ve performans tek yerde.',
@@ -117,6 +128,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'musteri-sadakat',
+    searchTitle: 'Restoran Sadakat Programı',
     pricing: { kind: 'included' },
     title: 'Müşteri & Sadakat',
     tagline: 'Gelen müşteri geri gelsin.',
@@ -124,6 +136,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'coklu-sube',
+    searchTitle: 'Çok Şubeli Restoran Programı',
     pricing: { kind: 'included' },
     title: 'Çoklu Şube',
     tagline: 'Tüm şubeler, tek hesap.',
@@ -131,6 +144,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'entegrasyonlar',
+    searchTitle: 'Yemek Platformu ve e-Fatura Entegrasyonları',
     pricing: { kind: 'paid', priceLabel: 'Pro pakette · ₺9.900/yıl (aylık ₺990)' },
     title: 'Entegrasyonlar',
     tagline: 'Tüm sipariş kanalları tek panelde.',
@@ -138,6 +152,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'e-fatura',
+    searchTitle: 'Restoran e-Fatura ve e-Arşiv',
     pricing: { kind: 'paid', priceLabel: 'sağlayıcı hesabınıza bağlıdır' },
     title: 'e-Fatura & e-Dönüşüm',
     tagline: 'Ödemeden faturaya kesintisiz.',
@@ -145,6 +160,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'donanim',
+    searchTitle: 'Restoran Yazıcı, Tablet ve Donanım',
     pricing: { kind: 'paid', priceLabel: 'donanıma göre' },
     title: 'Donanım & Cihaz Ağı',
     tagline: 'Yazıcı, tablet ve cihazlar tek ağda.',
@@ -152,6 +168,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'marketplace',
+    searchTitle: 'Restoran Programı Eklentileri',
     pricing: { kind: 'paid', priceLabel: 'kaleme göre' },
     title: 'Marketplace & Eklentiler',
     tagline: 'İhtiyacın kadar özellik, tek tıkla.',
@@ -159,6 +176,7 @@ export const MODULES: ModuleMeta[] = [
   },
   {
     slug: 'guvenlik',
+    searchTitle: 'Veri Güvenliği ve KVKK',
     pricing: { kind: 'included' },
     title: 'Güvenlik & Uyum',
     tagline: 'Verileriniz şifreli, süreçleriniz KVKK uyumlu.',
@@ -168,6 +186,8 @@ export const MODULES: ModuleMeta[] = [
 
 export interface SectorMeta {
   slug: string;
+  /** The page's title in search results. */
+  searchTitle: string;
   title: string;
   emoji: string;
   moduleSlugs: string[];
@@ -176,54 +196,63 @@ export interface SectorMeta {
 export const SECTORS: SectorMeta[] = [
   {
     slug: 'restoran',
+    searchTitle: 'Restoran Adisyon Programı',
     title: 'Restoran',
     emoji: '🍽️',
     moduleSlugs: ['masa-siparis', 'pos-odeme', 'mutfak-ekrani-kds', 'qr-menu', 'stok-envanter', 'rezervasyon'],
   },
   {
     slug: 'kafe',
+    searchTitle: 'Kafe Adisyon Programı',
     title: 'Kafe',
     emoji: '☕',
     moduleSlugs: ['qr-menu', 'pos-odeme', 'musteri-sadakat', 'stok-envanter', 'mutfak-ekrani-kds', 'entegrasyonlar'],
   },
   {
     slug: 'bar',
+    searchTitle: 'Bar Adisyon Programı',
     title: 'Bar',
     emoji: '🍸',
     moduleSlugs: ['pos-odeme', 'masa-siparis', 'stok-envanter', 'personel', 'garson-cagri'],
   },
   {
     slug: 'pastane',
+    searchTitle: 'Pastane ve Fırın Programı',
     title: 'Pastane & Fırın',
     emoji: '🥐',
     moduleSlugs: ['stok-envanter', 'qr-menu', 'pos-odeme', 'e-fatura', 'raporlar'],
   },
   {
     slug: 'fast-food',
+    searchTitle: 'Fast Food Kasa ve Sipariş Programı',
     title: 'Fast Food',
     emoji: '🍟',
     moduleSlugs: ['qr-menu', 'mutfak-ekrani-kds', 'pos-odeme', 'garson-cagri', 'entegrasyonlar'],
   },
   {
     slug: 'pizza',
+    searchTitle: 'Pizzacı Programı',
     title: 'Pizza',
     emoji: '🍕',
     moduleSlugs: ['entegrasyonlar', 'mutfak-ekrani-kds', 'qr-menu', 'stok-envanter', 'pos-odeme'],
   },
   {
     slug: 'burger',
+    searchTitle: 'Burgerci Programı',
     title: 'Burger',
     emoji: '🍔',
     moduleSlugs: ['pos-odeme', 'mutfak-ekrani-kds', 'qr-menu', 'entegrasyonlar', 'coklu-sube'],
   },
   {
     slug: 'subeli',
+    searchTitle: 'Zincir Restoran Programı',
     title: 'Şubeli & Zincir',
     emoji: '🏙️',
     moduleSlugs: ['coklu-sube', 'raporlar', 'donanim', 'entegrasyonlar', 'personel'],
   },
   {
     slug: 'bulut-mutfak',
+    searchTitle: 'Bulut Mutfak Programı',
     title: 'Bulut Mutfak',
     emoji: '🛵',
     moduleSlugs: ['entegrasyonlar', 'mutfak-ekrani-kds', 'stok-envanter', 'raporlar'],

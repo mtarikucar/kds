@@ -39,9 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     localeScope: [PAGE_LOCALE],
     meta: {
       // The hero title is written as a sentence and is often long; the meta
-      // title has to survive being shown as a search result on its own, so it
-      // leads with the module name.
-      title: `${meta.title} — Restoran Yazılımı Özelliği`,
+      // title has to survive being shown as a search result on its own.
+      title: meta.searchTitle,
       description: copy.hero.subtitle.slice(0, 300),
     },
   });

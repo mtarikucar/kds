@@ -9,6 +9,8 @@ import { buildPageMetadata, siteBaseUrl } from '@/lib/seo';
 import { AlertCircle, QrCode, FileText, CreditCard } from 'lucide-react';
 import {
   LAST_REVIEWED,
+  PUBLISHED,
+  REVIEW_NOTE,
   SOURCES,
   LEAD,
   KINDS,
@@ -58,7 +60,7 @@ export default async function KarekodGuidePage({ params }: Props) {
       headline: 'Karekod rehberi: karekod menü, e-Belge karekodu ve TR Karekod',
       description: LEAD.answer.slice(0, 300),
       inLanguage: 'tr-TR',
-      datePublished: LAST_REVIEWED,
+      datePublished: PUBLISHED,
       dateModified: LAST_REVIEWED,
       mainEntityOfPage: url,
       author: { '@type': 'Organization', name: 'HummyTummy', url: baseUrl },
@@ -100,7 +102,7 @@ export default async function KarekodGuidePage({ params }: Props) {
             {LEAD.question}
           </h1>
           <p className="mt-3 text-sm text-slate-500">
-            Son kontrol: {LAST_REVIEWED} · Kaynaklar sayfanın sonunda
+            {REVIEW_NOTE}. Kaynaklar sayfanın sonunda.
           </p>
 
           <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">

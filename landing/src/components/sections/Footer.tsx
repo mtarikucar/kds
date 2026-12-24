@@ -4,6 +4,7 @@ import { Link } from '@/i18n/routing';
 import { useLocale, useTranslations } from 'next-intl';
 import { ChefHat, Phone } from 'lucide-react';
 import { appHref } from '@/lib/urls';
+import { GUIDES, OTHER_GUIDES } from '@/content/guide-index';
 
 /** Internal page (locale-aware <Link>) or an absolute URL (<a>). */
 type FooterLink = { label: string; href: string };
@@ -54,14 +55,12 @@ export default function Footer() {
   const supportLinks: FooterLink[] = [
     { label: t('links.helpCenter'), href: `https://help.hummytummy.com/${docsLocale}` },
     { label: t('links.documentation'), href: `https://developer.hummytummy.com/${docsLocale}` },
-    ...(isTr
-      ? [
-          { label: t('links.eAdisyon'), href: '/e-adisyon-zorunlu-mu' },
-          { label: t('links.pricingIndex'), href: '/restoran-yazilimi-fiyatlari' },
-          { label: t('links.karekodGuide'), href: '/karekod-rehberi' },
-        ]
-      : []),
     { label: t('links.contact'), href: '/contact' },
+  ];
+
+  const guideLinks: FooterLink[] = [
+    ...[...GUIDES, ...OTHER_GUIDES].map((g) => ({ label: g.title, href: `/${g.slug}` })),
+    { label: 'Bütün rehberler', href: '/rehber' },
   ];
 
   // One copy of each legal text exists, in the app.
@@ -75,7 +74,9 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-[#ecdccd] bg-[#fdf0e3]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 ${isTr ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      >
         <div className="max-w-xs">
           <a href={appHref('/')} className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#d4490a] text-white">
@@ -95,6 +96,7 @@ export default function Footer() {
         </div>
 
         <LinkColumn title={t('product')} links={productLinks} />
+        {isTr && <LinkColumn title="Rehber" links={guideLinks} />}
         <LinkColumn title={t('support')} links={supportLinks} />
         <LinkColumn title={t('legal')} links={legalLinks} />
       </div>

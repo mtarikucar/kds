@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
+import MarketingLayout from '../../marketing/MarketingLayout';
+import Faq from '../../marketing/components/Faq';
+import { FAQ } from '../../marketing/data/faq';
+import { usePageTitle } from '../../marketing/usePageTitle';
 import {
   formatCents,
   PricingProduct,
@@ -42,24 +46,24 @@ function ProductRow({
   const monthly = interval === 'monthly' && product.billing === 'annual';
   const saving = yearlySavingCents(product);
   return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-gray-100 py-3 last:border-0 dark:border-gray-800">
+    <div className="flex items-baseline justify-between gap-4 border-b border-gray-100 py-3 last:border-0">
       <div>
-        <div className="font-medium text-gray-900 dark:text-gray-100">
+        <div className="font-medium text-gray-900">
           {product.name}
           {product.preorder && (
-            <span className="ms-2 inline-block rounded bg-amber-50 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+            <span className="ms-2 inline-block rounded bg-amber-50 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-700">
               {t('store.preorder.badge')}
             </span>
           )}
         </div>
         {product.description && (
-          <div className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-sm text-gray-600">
             {product.description}
           </div>
         )}
       </div>
       <div className="shrink-0 text-right">
-        <div className="font-semibold text-gray-900 dark:text-gray-100">
+        <div className="font-semibold text-gray-900">
           {formatCents(
             cyclePriceCents(product, interval) ?? product.priceCents,
             product.currency,
@@ -71,7 +75,7 @@ function ProductRow({
             : t('store.oneTime')}
         </div>
         {product.billing === 'annual' && interval === 'annual' && saving > 0 && (
-          <div className="text-xs text-emerald-700 dark:text-emerald-400">
+          <div className="text-xs text-emerald-700">
             {t('store.interval.saving', { amount: formatCents(saving, product.currency) })}
           </div>
         )}
@@ -80,8 +84,13 @@ function ProductRow({
   );
 }
 
+const PACKAGE_QUESTIONS = FAQ.filter((f) =>
+  ['Ücretsiz deneme var mı, sonra ne olur?', 'Paketler nasıl fiyatlanıyor ve nasıl yenileniyor?', 'e-Fatura kesebiliyor muyum?'].includes(f.q),
+);
+
 const PricingPage = () => {
-  const { t } = useTranslation(['pricing', 'licensing', 'common']);
+  const { t, i18n } = useTranslation(['pricing', 'licensing', 'common']);
+  usePageTitle();
   const { data: products, isLoading } = useCatalogPricing();
   const { data: founder } = useFounderOffer();
   const navigate = useNavigate();
@@ -105,123 +114,133 @@ const PricingPage = () => {
   }, [products]);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-12">
-      <header className="text-center">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">
-          {t('common:pricing.title')}
-        </h1>
-        <p className="mt-3 text-gray-600 dark:text-gray-400">
-          {t('common:pricing.subtitle')}
-        </p>
-      </header>
+    <MarketingLayout>
+      <div className="mx-auto max-w-5xl px-4 py-12">
+        <header className="text-center">
+          <h1 className="text-3xl font-bold text-gray-900">
+            {t('common:pricing.title')}
+          </h1>
+          <p className="mt-3 text-gray-600">
+            {t('common:pricing.subtitle')}
+          </p>
+        </header>
 
-      {isLoading ? (
-        <p className="mt-10 text-center text-sm text-gray-500">
-          {t('common:loading')}
-        </p>
-      ) : (
-        <div className="mt-10 space-y-8">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <div
-              role="radiogroup"
-              aria-label={t('licensing:store.interval.label')}
-              className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-gray-700 dark:bg-gray-800"
-            >
-              {(['annual', 'monthly'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={interval === value}
-                  onClick={() => setBillingInterval(value)}
-                  className={`rounded-md px-4 py-1.5 text-sm font-medium ${
-                    interval === value
-                      ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-900 dark:text-gray-100'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400'
-                  }`}
-                >
-                  {t(`licensing:store.interval.${value}`)}
-                  {value === 'annual' && (
-                    <span className="ml-1.5 text-xs text-emerald-700 dark:text-emerald-400">
-                      {t('licensing:store.interval.savingGeneric')}
-                    </span>
-                  )}
-                </button>
-              ))}
+        {isLoading ? (
+          <p className="mt-10 text-center text-sm text-gray-500">
+            {t('common:loading')}
+          </p>
+        ) : (
+          <div className="mt-10 space-y-8">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <div
+                role="radiogroup"
+                aria-label={t('licensing:store.interval.label')}
+                className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5"
+              >
+                {(['annual', 'monthly'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={interval === value}
+                    onClick={() => setBillingInterval(value)}
+                    className={`rounded-md px-4 py-1.5 text-sm font-medium ${
+                      interval === value
+                        ? 'bg-white text-gray-900 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    {t(`licensing:store.interval.${value}`)}
+                    {value === 'annual' && (
+                      <span className="ml-1.5 text-xs text-emerald-700">
+                        {t('licensing:store.interval.savingGeneric')}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              {interval === 'monthly' && (
+                <p className="max-w-xl text-xs text-gray-600">
+                  {t('licensing:store.interval.monthlyNote')}
+                </p>
+              )}
             </div>
-            {interval === 'monthly' && (
-              <p className="max-w-xl text-xs text-gray-600 dark:text-gray-400">
-                {t('licensing:store.interval.monthlyNote')}
-              </p>
+            {/* Başlangıç / Standart / Pro, the way Adisyo (Lite / Standart / Pro)
+                leads; add-ons such as SMS or Caller ID come after. */}
+            <PackageCards
+              products={products ?? []}
+              interval={interval}
+              founder={founder}
+              onSelect={() => navigate('/register')}
+              ctaLabel={(key) => t(`licensing:packages.publicCta.${key}`)}
+            />
+
+            {addons.length > 0 && (
+              <section className="rounded-2xl border border-gray-200 p-6">
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {t('licensing:store.addonsTitle')}
+                </h2>
+                <p className="mb-2 text-sm text-gray-600">
+                  {t('common:pricing.licenceNote')}
+                </p>
+                <div>
+                  {addons.map((p) => (
+                    <ProductRow key={p.code} product={p} interval={interval} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {soon.length > 0 && (
+              <section className="rounded-2xl border border-gray-200 p-6">
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {t('licensing:store.soonTitle')}
+                </h2>
+                <p className="mb-2 text-sm text-gray-600">
+                  {t('licensing:store.soonHint')}
+                </p>
+                <div>
+                  {soon.map((p) => (
+                    <ProductRow key={p.code} product={p} interval={interval} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {extras.length > 0 && (
+              <details className="rounded-2xl border border-gray-200 p-6">
+                <summary className="cursor-pointer text-lg font-semibold text-gray-900">
+                  {t('licensing:store.extrasTitle')}
+                </summary>
+                <div className="mt-2">
+                  {extras.map((p) => (
+                    <ProductRow key={p.code} product={p} interval={interval} />
+                  ))}
+                </div>
+              </details>
             )}
           </div>
-          {/* Başlangıç / Standart / Pro, the way Adisyo (Lite / Standart / Pro)
-              leads; add-ons such as SMS or Caller ID come after. */}
-          <PackageCards
-            products={products ?? []}
-            interval={interval}
-            founder={founder}
-            onSelect={() => navigate('/register')}
-            ctaLabel={(key) => t(`licensing:packages.publicCta.${key}`)}
-          />
+        )}
 
-          {addons.length > 0 && (
-            <section className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {t('licensing:store.addonsTitle')}
-              </h2>
-              <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">
-                {t('common:pricing.licenceNote')}
-              </p>
-              <div>
-                {addons.map((p) => (
-                  <ProductRow key={p.code} product={p} interval={interval} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {soon.length > 0 && (
-            <section className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {t('licensing:store.soonTitle')}
-              </h2>
-              <p className="mb-2 text-sm text-gray-600 dark:text-gray-400">
-                {t('licensing:store.soonHint')}
-              </p>
-              <div>
-                {soon.map((p) => (
-                  <ProductRow key={p.code} product={p} interval={interval} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {extras.length > 0 && (
-            <details className="rounded-2xl border border-gray-200 p-6 dark:border-gray-800">
-              <summary className="cursor-pointer text-lg font-semibold text-gray-900 dark:text-gray-100">
-                {t('licensing:store.extrasTitle')}
-              </summary>
-              <div className="mt-2">
-                {extras.map((p) => (
-                  <ProductRow key={p.code} product={p} interval={interval} />
-                ))}
-              </div>
-            </details>
-          )}
+        <div className="mt-10 text-center">
+          <Link
+            to="/register"
+            className="inline-flex rounded-xl bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700"
+          >
+            {t('common:pricing.cta')}
+          </Link>
+          <p className="mt-2 text-xs text-gray-500">{t('common:pricing.kdvNote')}</p>
         </div>
-      )}
 
-      <div className="mt-10 text-center">
-        <Link
-          to="/register"
-          className="inline-flex rounded-xl bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700"
-        >
-          {t('common:pricing.cta')}
-        </Link>
-        <p className="mt-2 text-xs text-gray-500">{t('common:pricing.kdvNote')}</p>
+        {/* The questions are written in Turkish only. */}
+        {i18n.language?.startsWith('tr') && (
+          <section className="mt-14">
+            <h2 className="text-2xl font-bold text-gray-900">Paketler hakkında sorular</h2>
+            <Faq items={PACKAGE_QUESTIONS} />
+          </section>
+        )}
       </div>
-    </main>
+    </MarketingLayout>
   );
 };
 

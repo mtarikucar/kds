@@ -149,7 +149,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Teslimat platformlarıyla çalışıyor mu, kendi kuryemi takip edebilir miyim?",
-        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşer; her platform için ayrı ekran başında beklemezsiniz. Teslimatı platformun kendi kurye ağı üstlenir. Kendi kuryenizi atayıp canlı GPS ile konum takibi yapma özelliği ise bulunmuyor.",
+        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panele düşer; her platform için ayrı ekran başında beklemezsiniz. Kendi kuryenize paketi atarsınız; kurye kendi ekranında müşteriyi arar, adresi haritada açar ve teslim edildi der. Kuryenin konumunu haritada canlı izleme yoktur.",
       },
       {
         q: "Birden fazla şubem var, hepsini tek yerden yönetebilir miyim?",
@@ -339,7 +339,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         title: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri tek panelde (ön kayıt açık)",
-        body: "Ayrı ayrı tabletlerde çalan üç farklı platform, yoğun saatte kabus olur. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu kanallardan gelen siparişleri tek panelde toplar (platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz); her sipariş otomatik olarak mutfak ekranına ve satış raporlarına düşer. Böylece masa, paket ve platform siparişleri aynı sistemde, aynı personelle yürür. Teslimatı platformların kendi kurye ağı taşır — siz sipariş ve mutfak akışına odaklanırsınız.",
+        body: "Ayrı ayrı tabletlerde çalan üç farklı platform, yoğun saatte kabus olur. HummyTummy, Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu kanallardan gelen siparişleri tek panelde toplar (platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz); her sipariş otomatik olarak mutfak ekranına ve satış raporlarına düşer. Böylece masa, paket ve platform siparişleri aynı sistemde, aynı personelle yürür.",
         bullets: [
           "Dört teslimat platformunun siparişleri tek panelde, tek akışta toplanır (platform onayları sürüyor, ön kayıt açık)",
           "Gelen her sipariş otomatik mutfak ekranına ve satış raporlarına yansır",
@@ -353,7 +353,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Kendi kuryemi atayıp canlı GPS ile takip edebilir miyim?",
-        a: "Hayır. HummyTummy kurye atama veya canlı GPS takibi sunmaz. Bunun yerine Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek entegrasyonuyla bu platformların siparişlerini tek panelde toplarız (platform onayları sürüyor, ön kayıt açık); teslimatı platformların kendi kurye ağı yürütür, siz sadece sipariş ve mutfak akışını yönetirsiniz.",
+        a: "Atama var, canlı GPS takibi yok. Kendi kuryenize paketi atarsınız; kurye kendi ekranında müşteriyi arar, adresi haritada açar ve teslim edildi der. Kuryenin konumunu haritada canlı izleme yoktur.",
       },
       {
         q: "Mutfak ekranı istasyon bazlı yönlendirme yapıyor mu (ızgara, fritöz ayrı)?",
@@ -439,7 +439,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       },
       {
         q: "Kendi motorlu kuryemi atayıp canlı olarak takip edebilir miyim?",
-        a: "Hayır. HummyTummy kendi kurye atama ve GPS ile canlı konum takibi sunmaz. Teslimat tarafını Yemeksepeti ve Getir gibi platform entegrasyonları (platform onayları sürüyor, ön kayıt açık) üzerinden yönetirsiniz; sipariş ve teslim durumunu adisyon üzerinden kayıt altına alabilirsiniz.",
+        a: "Atama var, canlı takip yok. Kendi kuryenize paketi atarsınız; kurye kendi ekranında müşteriyi arar, adresi haritada açar ve teslim edildi der. Kuryenin konumunu haritada canlı izleme yoktur. Yola çıkış ve teslim saati kayda geçer.",
       },
       {
         q: "Yarım-yarım pizza ve ekstra malzeme farklarını adisyona işleyebilir miyim?",
@@ -481,7 +481,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
       {
         title:
           "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri aynı ekranda toplansın (platform onayları sürüyor, ön kayıt açık)",
-        body: "Burgerin en çok satıldığı yer çoğu zaman paket ve online; ama her platformun ayrı tableti masada bip bip öter, biri gözden kaçar, biri geç onaylanır. HummyTummy; Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişlerini tek panelde toplar, hepsi aynı POS ve mutfak akışına düşer. Masadaki misafir için QR menüden sipariş, salon ve paket aynı sistemde birleşir; hangi kanaldan kaç burger gittiğini tek yerden görürsün. (Kendi kurye ekibini yönetmek veya canlı harita takibi yerine, teslimatı platformların kendi kuryesiyle yürütür; sen mutfağa ve satışa odaklanırsın.)",
+        body: "Burgerin en çok satıldığı yer çoğu zaman paket ve online; ama her platformun ayrı tableti masada bip bip öter, biri gözden kaçar, biri geç onaylanır. HummyTummy; Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişlerini tek panelde toplar, hepsi aynı POS ve mutfak akışına düşer. Masadaki misafir için QR menüden sipariş, salon ve paket aynı sistemde birleşir; hangi kanaldan kaç burger gittiğini tek yerden görürsün. Kendi kuryen varsa paketi ona atarsın; kuryeyi haritada canlı izleme yoktur.",
         bullets: [
           "Dört teslimat platformunun siparişi tek panelde, ayrı ayrı tablet dolaşmadan yönetilir (platform onayları sürüyor, ön kayıt açık)",
           "Platform siparişi de salon siparişiyle aynı mutfak ekranına düşer, hazırlık akışı bölünmez",
@@ -521,7 +521,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek siparişleri sisteme otomatik düşüyor mu?",
-        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında dört platformun siparişleri tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Teslimat, platformların kendi kuryeleriyle yürür; sistem kendi kurye atama veya canlı harita takibi yapmaz.",
+        a: "Platformların entegrasyon onay süreci devam ediyor; şu an ücretsiz ön kayıt alıyoruz ve onay gelen platformu hesabınızda kendiliğinden açıyoruz. Açıldığında dört platformun siparişleri tek panelde toplanır ve salon siparişleriyle aynı mutfak akışına girer, böylece her platform için ayrı tablet takip etmek zorunda kalmazsın. Kendi kuryene paket atayabilirsin; kuryeyi haritada canlı izleme yoktur.",
       },
       {
         q: "Mutfak ekranı istasyon istasyon mu çalışıyor (ızgara, paket ayrı)?",
@@ -660,7 +660,7 @@ export const SECTOR_CONTENT: Record<string, SectorCopy> = {
     faq: [
       {
         q: "Kendi kuryemi atayıp canlı GPS ile takip edebilir miyim?",
-        a: "Hayır. HummyTummy kurye atama ve canlı GPS/rota takibi yapmaz. Teslimatı Yemeksepeti, Getir, Trendyol Yemek ve Migros Yemek kendi kurye ağlarıyla yürütür; biz bu platformlardan gelen siparişleri (platform onayları sürüyor, ön kayıt açık) tek panelde toplar, mutfağınızı, stoğunuzu ve raporlarınızı yönetiriz.",
+        a: "Atama var, canlı GPS ve rota takibi yok. Kendi kuryenize paketi atarsınız; kurye kendi ekranında müşteriyi arar, adresi haritada açar ve teslim edildi der. Kuryenin konumunu haritada canlı izleme yoktur. Platform kuryesiyle giden siparişlerde teslimatı platform yürütür.",
       },
       {
         q: "Hangi teslimat platformlarıyla çalışıyor?",

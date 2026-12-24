@@ -796,6 +796,7 @@
   "charges": {
     "title": "Kuver ve servis ücreti",
     "description": "Masada yenen siparişlere otomatik eklenir. Paket ve gel-al siparişlerine eklenmez. İndirim yalnızca ürünlere uygulanır.",
+    "legalNote": "Türkiye'de 30 Ocak 2026'dan beri lokanta, kafe ve benzeri yerlerde müşteriden kuver, servis ya da masa ücreti istemek yasak (Fiyat Etiketi Yönetmeliği, madde 8). Türkiye'deyseniz ikisini de 0 bırakın.",
     "coverPerGuest": "Kişi başı kuver",
     "coverPerGuestDesc": "Kasada masaya kişi sayısı girildiğinde kişi başına eklenir. 0 ise kapalı.",
     "servicePercent": "Servis ücreti (%)",

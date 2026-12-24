@@ -15,8 +15,13 @@ Allow: /
 Disallow: /app/
 Disallow: /api/
 Disallow: /admin/
-Disallow: /login
-Disallow: /register
+
+# /login and /register are left open on purpose: they answer noindex, and a
+# crawler can only see that if it may fetch them.
+#
+# AI search and assistants (OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot,
+# ClaudeBot, Google-Extended and the rest) follow the same rules as everyone
+# else. They are welcome on every public page; /llms.txt is written for them.
 
 Sitemap: https://hummytummy.com/sitemap.xml
 Sitemap: https://help.hummytummy.com/sitemap.xml

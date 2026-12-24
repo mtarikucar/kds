@@ -1,10 +1,10 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Check, Clock, ArrowRight, Info } from "lucide-react";
 import MarketingLayout from "../../marketing/MarketingLayout";
 import MediaSlot from "../../marketing/components/MediaSlot";
 import CtaBand from "../../marketing/components/CtaBand";
 import { display } from "../../marketing/theme";
+import { usePageTitle } from "../../marketing/usePageTitle";
 import {
   INTEGRATION_GROUPS,
   type Brand,
@@ -76,9 +76,7 @@ function BrandCard({ brand }: { brand: Brand }) {
 }
 
 export default function IntegrationsPage() {
-  useEffect(() => {
-    document.title = "Entegrasyonlar — HummyTummy";
-  }, []);
+  usePageTitle();
 
   const liveCount = INTEGRATION_GROUPS.flatMap((g) => g.brands).filter(
     (b) => b.status === "entegre",

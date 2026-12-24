@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path: `/cozumler/${slug}`,
     localeScope: [PAGE_LOCALE],
     meta: {
-      title: `${meta.title} Programı — POS, Adisyon ve Mutfak Ekranı`,
+      title: `${meta.searchTitle}: POS, QR Menü, Mutfak Ekranı`,
       description: copy.hero.subtitle.slice(0, 300),
     },
   });

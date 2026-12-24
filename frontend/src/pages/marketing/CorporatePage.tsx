@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -11,6 +10,7 @@ import Section from "../../marketing/components/Section";
 import MediaSlot from "../../marketing/components/MediaSlot";
 import CtaBand from "../../marketing/components/CtaBand";
 import { display } from "../../marketing/theme";
+import { usePageTitle } from "../../marketing/usePageTitle";
 import { SISTER_COMPANIES } from "../../marketing/data/integrations";
 
 /**
@@ -39,9 +39,7 @@ const VALUES = [
 ];
 
 export default function CorporatePage() {
-  useEffect(() => {
-    document.title = "Kurumsal — HummyTummy";
-  }, []);
+  usePageTitle();
 
   return (
     <MarketingLayout>
