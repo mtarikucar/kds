@@ -94,6 +94,26 @@ describe('frameVenue', () => {
     expect(beside.distance).toBe(frameVenue(some, view, inset, 0.98).distance);
   });
 
+  it('gets a little smaller before a corner of it leaves the picture', () => {
+    const hall = venue(12.3, 8.3);
+    // No tables where the kitchen is.
+    const cafe = { ...hall, tables: hall.tables.filter((t) => t.x < 3), direction: new THREE.Vector3(0.624, 0.469, 0.624) };
+    const view = { width: 768, height: 675, fov: 11 };
+    const room = { ...inset, bottom: 148 };
+    const beside = { left: [{ across: 302, down: 127 }, { across: 182, down: 179 }], right: [{ across: 377, down: 56 }] };
+    const { distance, x, y } = frameVenue(cafe, view, room, 1.03, beside);
+    expect(distance).toBeLessThan(frameVenue(cafe, view, room, 1.03).distance * 1.2);
+    const camera = new THREE.PerspectiveCamera(view.fov, view.width / view.height, 0.5, 500);
+    camera.position.copy(cafe.direction).setLength(distance);
+    camera.lookAt(0, 0, 0);
+    camera.setViewOffset(view.width, view.height, -x, -y, view.width, view.height);
+    camera.updateMatrixWorld();
+    for (const i of [0, 1, 2, 3, 4, 5, 6, 7]) {
+      const corner = new THREE.Vector3(i & 1 ? 0.5 : -0.5, i & 2 ? 0.5 : -0.5, i & 4 ? 0.5 : -0.5).multiply(cafe.size).project(camera);
+      expect(Math.abs(corner.x)).toBeLessThanOrEqual(1.0001);
+    }
+  });
+
   it('gives up a third of its size at most', () => {
     const view = { width: 700, height: 400, fov: FOV };
     const alone = frameVenue(venues['hall and garden'], view, inset, 0.98).distance;

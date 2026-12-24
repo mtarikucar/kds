@@ -1,12 +1,10 @@
-import { Suspense, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Box, MapPin, Pencil } from 'lucide-react';
-import { toast } from 'sonner';
+import { Box, Pencil } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FloorZoneKind, TableStatus, type FloorPlan } from '../../../types';
-import { lazyWithReload } from '../../../utils/lazyWithReload';
-import { canFly, useArrivalStore } from '../../arrival/arrivalStore';
+import { LocationButton, LocationInvite } from '../../arrival/VenueLocation';
 import { useLandOnEntry, useVenuePlaces } from '../../arrival/useVenuePlace';
 import { useAuthStore } from '../../../store/authStore';
 import { useBranchScopeStore } from '../../../store/branchScopeStore';
@@ -29,8 +27,6 @@ import QuickSetup from './QuickSetup';
 import StageLoading from './StageLoading';
 import VenueStage, { GLASS } from './VenueStage';
 import VenueTableCard, { ALERT_ICON, useNow } from './VenueTableCard';
-
-const VenueLocationModal = lazyWithReload(() => import('../../arrival/VenueLocationModal'));
 
 const LATER_KEY = 'floorPlan.sampleHidden';
 
@@ -55,7 +51,7 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
   const { data: plan, isError } = useFloorPlan();
   const { data: pos } = useGetPosSettings();
   useFloorPlanSocket();
-  const deciding = useLandOnEntry();
+  const deciding = useLandOnEntry(canEdit);
   const [later, setLater] = useState(() => {
     try {
       return localStorage.getItem(LATER_KEY) === '1';
@@ -63,10 +59,16 @@ export default function VenuePanel({ canEdit, fallback, dock, numbers, steps }: 
       return false;
     }
   });
-  if (isError) return <>{fallback}</>;
+  const plain = (
+    <>
+      {canEdit && <LocationInvite className="mb-4 border border-slate-200 bg-white" />}
+      {fallback}
+    </>
+  );
+  if (isError) return plain;
   if (!plan) return <StageLoading />;
   if (plan.zones.length > 0) return <LiveVenue plan={plan} waiting={deciding} canEdit={canEdit} dock={dock} numbers={numbers} steps={steps} />;
-  if (!canEdit || later || pos?.enableTablelessMode) return <>{fallback}</>;
+  if (!canEdit || later || pos?.enableTablelessMode) return plain;
   return (
     <SampleVenue
       plan={plan}
@@ -130,6 +132,7 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
       waiting={waiting}
       onTableClick={(tb) => setSelectedId((cur) => (cur === tb.id ? null : tb.id))}
       onLeaveTable={() => setSelectedId(null)}
+      note={canEdit && <LocationInvite className={GLASS} />}
       dock={dock}
       tools={canEdit && (
         <div className={`flex overflow-hidden rounded-2xl ${GLASS}`}>
@@ -207,50 +210,6 @@ function LiveVenue({ plan, waiting, canEdit, dock, numbers, steps }: { plan: Flo
         />
       )}
     </VenueStage>
-  );
-}
-
-/** Puts the branch on the map; saving it plays the landing right away. */
-function LocationButton() {
-  const { t } = useTranslation(['floorPlan']);
-  const branchId = useBranchScopeStore((s) => s.branchId);
-  const { find, branches, ready } = useVenuePlaces();
-  const start = useArrivalStore((s) => s.start);
-  const [open, setOpen] = useState(false);
-  const branch = branches?.find((b) => b.id === branchId);
-  if (!ready || !branch) return null;
-  const place = find(branch.id);
-  return (
-    <>
-      <button
-        type="button"
-        title={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addHint')}
-        aria-label={t(place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation')}
-        onClick={() => setOpen(true)}
-        className={`h-11 min-w-11 px-3 text-sm font-semibold flex items-center justify-center gap-1.5 ${
-          place ? 'text-[#2c1226]/75 hover:text-[#2c1226] hover:bg-[#2c1226]/[.06]' : 'bg-[#f2600c] text-white hover:bg-[#d9520a]'
-        }`}
-      >
-        <MapPin className="w-5 h-5" /> {!place && <span className="hidden sm:inline">{t('floorPlan:arrival.addLocation')}</span>}
-      </button>
-      {open && (
-        <OnTop>
-          <Suspense fallback={null}>
-            <VenueLocationModal
-              branch={branch}
-              current={place}
-              onClose={() => setOpen(false)}
-              onSaved={(at) => {
-                setOpen(false);
-                const to = find(branch.id, at);
-                if (to && canFly()) start({ from: null, to, fresh: true });
-                else toast.success(t('floorPlan:arrival.saved'));
-              }}
-            />
-          </Suspense>
-        </OnTop>
-      )}
-    </>
   );
 }
 

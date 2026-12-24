@@ -39,8 +39,10 @@ beforeEach(() => {
   width = 1200;
   vi.stubGlobal('ResizeObserver', class {
     constructor(private tell: (e: unknown[]) => void) {}
-    observe() {
-      this.tell([{ contentRect: { width, height: 800 } }]);
+    observe(el: HTMLElement) {
+      // The line over the dock is gone as long as nothing is in it.
+      const line = el.classList.contains('empty:hidden');
+      this.tell([{ contentRect: { width, height: line ? (el.hasChildNodes() ? 56 : 0) : 800 } }]);
     }
     disconnect() {}
   });
@@ -174,6 +176,19 @@ describe('VenueStage', () => {
     expect([insets[0].right > 0, insets[insets.length - 1].right]).toEqual([true, 0]);
     rerender(stage());
     expect(panels).not.toHaveClass('invisible');
+  });
+
+  it('makes room for a line over the dock, which goes away with the panels', () => {
+    const bare = render(stage());
+    const { bottom } = last3d().inset;
+    bare.unmount();
+    render(stage({ note: <p>note</p> })).unmount();
+    expect(last3d().inset.bottom).toBe(bottom + 56 + 8);
+    width = 390;
+    const { rerender } = render(stage({ note: <p>note</p> }));
+    expect(screen.getByText('note')).toBeInTheDocument();
+    rerender(stage({ note: <p>note</p>, selectedId: '2' }));
+    expect(screen.queryByText('note')).toBeNull();
   });
 
   it('marks the areas where somebody is calling', () => {

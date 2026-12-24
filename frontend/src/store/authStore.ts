@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { resetEntry } from '../features/arrival/arrivalStore';
 import { User } from '../types';
 
 /**
@@ -60,7 +61,9 @@ export const useAuthStore = create<AuthState>()(
         set({ accessToken });
       },
 
+      // Every way in ends here or in enterDemo: password, Google, Apple, a new account.
       login: (user: User, accessToken: string) => {
+        resetEntry();
         set({
           user,
           accessToken,
@@ -69,6 +72,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       enterDemo: (demoUser: User, demoAccessToken: string) => {
+        resetEntry();
         set((state) => ({
           // Stash the real session in memory so exitDemo restores it.
           realSession: state.demoMode

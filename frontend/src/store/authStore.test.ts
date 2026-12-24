@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { entryLeft, takeEntry } from '../features/arrival/arrivalStore';
 import { useAuthStore } from './authStore';
 import { UserRole } from '../types';
 import type { User } from '../types';
@@ -47,6 +48,18 @@ describe('authStore', () => {
     expect(s.user).toEqual(user);
     expect(s.accessToken).toBe('access-1');
     expect(s.isAuthenticated).toBe(true);
+  });
+
+  it('opens the next dashboard with the landing, whichever way somebody signs in', () => {
+    const { login, enterDemo } = useAuthStore.getState();
+    takeEntry();
+    expect(entryLeft()).toBe(false);
+    // Password, Google, Apple and a new account all end here.
+    login(makeUser(), 'access-1');
+    expect(entryLeft()).toBe(true);
+    takeEntry();
+    enterDemo(makeUser({ id: 'demo' }), 'access-2');
+    expect(entryLeft()).toBe(true);
   });
 
   it('setUser marks authenticated without touching the token', () => {

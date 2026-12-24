@@ -35,22 +35,27 @@ export function useVenuePlaces() {
   return { find, branches, ready: !!branches && (!!settings || isError) };
 }
 
-/** Who does not know by then where the venue is stays on the ground. */
-const DECIDES_MS = 1500;
+/** Who does not know by then where the venue is stays on the ground. A phone that has just signed in needs a moment. */
+const DECIDES_MS = 4000;
 
-/** Signing in opens the dashboard from the sky, once per session. True as long as it may still turn out that way. */
-export function useLandOnEntry(): boolean {
+/**
+ * Signing in opens the dashboard from the sky. True as long as it may still
+ * turn out that way. `may`: only owners and managers are told where the
+ * branches are; waiters go straight to work.
+ */
+export function useLandOnEntry(may: boolean): boolean {
   const branchId = useBranchScopeStore((s) => s.branchId);
   const { find, ready } = useVenuePlaces();
   const start = useArrivalStore((s) => s.start);
-  const [open, setOpen] = useState(() => entryLeft() && canFly());
+  const [open, setOpen] = useState(() => may && entryLeft() && canFly());
   const known = ready && !!branchId;
   useEffect(() => {
     if (!open) return;
     const decide = () => {
       setOpen(false);
       const to = known ? find(branchId) : null;
-      if (takeEntry() && to) start({ from: null, to });
+      // Without a place the landing is still to come: next time the restaurant may be on the map.
+      if (to && takeEntry()) start({ from: null, to });
     };
     if (known) return decide();
     const timer = setTimeout(decide, DECIDES_MS);

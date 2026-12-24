@@ -1,4 +1,3 @@
-import { resetEntry } from '../arrival/arrivalStore';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../i18n/config';
@@ -27,7 +26,6 @@ export const useLogin = () => {
       // and a correctness bug (FeatureGate could grant access tenant
       // B never paid for).
       queryClient.clear();
-      resetEntry();
       // refresh token is stored by the backend as an httpOnly cookie
       login(data.user, data.accessToken);
       toast.success(i18n.t('common:notifications.loginSuccessful'));

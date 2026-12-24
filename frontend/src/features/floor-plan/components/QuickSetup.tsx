@@ -79,7 +79,7 @@ function QuickSetupForm({ onClose, plan, onCreated }: Omit<Props, 'isOpen'>) {
         name: nameFor(FloorZoneKind.INDOOR, level, usedNames),
         kind: FloorZoneKind.INDOOR,
         level,
-        width: 10,
+        width: 12,
         depth: 8,
         tableCount: plan.unplacedTables.length ? Math.min(TABLES_MAX, plan.unplacedTables.length) : 10,
       },

@@ -170,7 +170,9 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
               type="button"
               onClick={() => onPick?.(i + 1)}
               aria-label={t ? `Masa ${t.no}: ${LABEL[t.state]}` : `Masa ${i + 1}`}
-              className={`pointer-events-auto absolute left-0 top-0 whitespace-nowrap rounded-full font-semibold shadow-md shadow-[#2c1226]/20 before:absolute before:-inset-2 before:content-[''] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white ${
+              // Not `left-0`: right-to-left pages turn that into the other corner.
+              style={{ left: 0, top: 0 }}
+              className={`pointer-events-auto absolute whitespace-nowrap rounded-full font-semibold shadow-md shadow-[#2c1226]/20 before:absolute before:-inset-2 before:content-[''] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white ${
                 asks
                   ? `z-10 px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-[13px] ${t.state === 'bill' ? 'bg-[#c2185b] text-white' : 'bg-[#ffd23f] text-[#2c1226]'}`
                   : 'grid h-6 min-w-6 place-items-center bg-[#fffaf4] px-1.5 text-xs text-[#2c1226]'
