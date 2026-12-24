@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 /**
  * Specs for ordersApi — focus on the hooks with real logic over their
  * pass-through siblings:
- *  - useCreatePayment / useSplitBill / usePayByItems generate a
+ *  - useCreatePayment / usePayByItems generate a
  *    client-side idempotencyKey (crypto.randomUUID) ONLY when the caller
  *    didn't supply one, and strip orderId out of the URL vs the body.
  *  - useCancelOrder hard-codes the CANCELLED status payload.
@@ -45,7 +45,6 @@ vi.mock('../../store/branchScopeStore', () => ({
 
 import {
   useCreatePayment,
-  useSplitBill,
   usePayByItems,
   useCancelOrder,
   useTransferTableOrders,
@@ -105,21 +104,6 @@ describe('useCreatePayment — idempotency key + URL/body split', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['orders'], refetchType: 'all' });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['payments'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['customers'] });
-  });
-});
-
-describe('useSplitBill', () => {
-  it('posts to the split endpoint with a generated batch idempotency key', async () => {
-    postMock.mockResolvedValue({ data: { ok: true } });
-    const client = new QueryClient();
-    const { result } = renderHook(() => useSplitBill(), { wrapper: wrapper(client) });
-    result.current.mutate({ orderId: 'o-3', splits: [{ amount: 10 }] } as any);
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(postMock).toHaveBeenCalledWith('/orders/o-3/payments/split', {
-      splits: [{ amount: 10 }],
-      idempotencyKey: 'uuid-fixed',
-    });
   });
 });
 

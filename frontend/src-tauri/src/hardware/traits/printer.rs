@@ -39,6 +39,17 @@ pub struct ReceiptData {
     pub payment: ReceiptPayment,
     /// ISO-8601 timestamp the snapshot was produced for printing.
     pub printed_at: String,
+    /// Set on the bill handed to a table before it pays; absent on receipts.
+    #[serde(default)]
+    pub bill: Option<ReceiptBill>,
+}
+
+/// What was paid so far on a bill, and what is still owed.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceiptBill {
+    pub paid: String,
+    pub due: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -313,6 +324,21 @@ mod tests {
         assert_eq!(receipt.payment.method, "CASH");
         assert!(receipt.payment.transaction_id.is_none());
         assert_eq!(receipt.printed_at, "2026-06-24T10:00:01.000Z");
+    }
+
+    #[test]
+    fn tells_an_unpaid_bill_from_a_receipt() {
+        let receipt: ReceiptData = serde_json::from_str(RECEIPT_SNAPSHOT_JSON).unwrap();
+        assert!(receipt.bill.is_none());
+
+        let mut json: serde_json::Value = serde_json::from_str(RECEIPT_SNAPSHOT_JSON).unwrap();
+        json["bill"] = serde_json::json!({ "paid": "50.00", "due": "121.60" });
+        let bill = serde_json::from_value::<ReceiptData>(json)
+            .unwrap()
+            .bill
+            .expect("the bill marker must survive");
+        assert_eq!(bill.paid, "50.00");
+        assert_eq!(bill.due, "121.60");
     }
 
     #[test]

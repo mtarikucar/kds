@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient, keepPreviousData, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, keepPreviousData, type QueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import i18n from '../../i18n/config';
 import api from '../../lib/api';
@@ -25,7 +25,6 @@ import {
   OrderFilters,
   WaiterRequest,
   BillRequest,
-  SplitBillDto,
   GroupBillSummary,
   PayItemsDto,
   PayItemsResponse,
@@ -314,6 +313,9 @@ export const useCancelKdsOrder = () => {
 
 class PartialPaymentOfflineError extends Error {}
 
+/** One message per payment: what the POS says next replaces "recorded". */
+export const PAYMENT_TOAST = 'payment';
+
 export const useCreatePayment = () => {
   const queryClient = useQueryClient();
 
@@ -374,7 +376,7 @@ export const useCreatePayment = () => {
       queryClient.invalidateQueries({ queryKey: ['customers'] });
       queryClient.invalidateQueries({ queryKey: ['customer'] });
       if (!(payment as { isOffline?: boolean })?.isOffline) {
-        toast.success(i18n.t('pos:paymentRecorded'));
+        toast.success(i18n.t('pos:paymentRecorded'), { id: PAYMENT_TOAST });
       }
     },
     onError: (error: any) => {
@@ -383,39 +385,6 @@ export const useCreatePayment = () => {
           ? i18n.t('pos:payment.mealCard.offlinePartial')
           : getApiErrorMessage(error, i18n.t('pos:paymentRecordFailed')),
       );
-    },
-  });
-};
-
-// ========================================
-// SPLIT BILL
-// ========================================
-
-export const useSplitBill = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (data: SplitBillDto & { orderId: string }) => {
-      const { orderId, ...body } = data;
-      // Batch-level key so a retried split-bill submit recovers the
-      // exact prior payment set. Backend derives per-entry keys as
-      // `${batchKey}:${index}` (or honors explicit per-entry keys).
-      const bodyWithKey = {
-        ...body,
-        idempotencyKey: body.idempotencyKey ?? crypto.randomUUID(),
-      };
-      const response = await api.post(
-        `/orders/${orderId}/payments/split`,
-        bodyWithKey,
-      );
-      return response.data;
-    },
-    onSuccess: () => {
-      invalidateBills(queryClient);
-      toast.success(i18n.t('pos:billSplit.splitSuccess'));
-    },
-    onError: (error: any) => {
-      toast.error(getApiErrorMessage(error, i18n.t('pos:billSplit.splitFailed')));
     },
   });
 };
@@ -443,7 +412,7 @@ export const useCloseOrder = () => {
     },
     onSuccess: () => {
       invalidateBills(queryClient);
-      toast.success(i18n.t('pos:bills.closed'));
+      toast.success(i18n.t('pos:bills.closed'), { id: PAYMENT_TOAST });
     },
     onError: (error: any) => {
       toast.error(getApiErrorMessage(error, i18n.t('pos:bills.closeFailed')));
@@ -499,27 +468,6 @@ export const usePayableItems = (orderId: string | null) => {
   });
 };
 
-/** What is still owed on each of several bills (hesap bölme). */
-export const usePayableBills = (orderIds: string[], enabled: boolean) => {
-  const branchId = useBranchScopeStore((s) => s.branchId);
-  return useQueries({
-    queries: orderIds.map((orderId) => ({
-      queryKey: ['payableItems', orderId, branchId],
-      queryFn: async (): Promise<PayableItemsSummary> => {
-        const response = await api.get(`/orders/${orderId}/payments/payable-items`);
-        return response.data;
-      },
-      enabled,
-      staleTime: 0,
-    })),
-    combine: (results) => ({
-      bills: results.map((q) => q.data).filter((d): d is PayableItemsSummary => !!d),
-      isReady: results.every((q) => !!q.data),
-      isFetching: results.some((q) => q.isFetching),
-    }),
-  });
-};
-
 export const usePayByItems = () => {
   const queryClient = useQueryClient();
 
@@ -542,7 +490,7 @@ export const usePayByItems = () => {
     },
     onSuccess: () => {
       invalidateBills(queryClient);
-      toast.success(i18n.t('pos:progressive.paymentRecorded'));
+      toast.success(i18n.t('pos:progressive.paymentRecorded'), { id: PAYMENT_TOAST });
     },
     onError: (error: any) => {
       toast.error(

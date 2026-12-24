@@ -71,6 +71,8 @@ interface UseTableSelectionArgs {
   saving?: boolean;
   /** Maps the id of an order taken offline to its server id, once it has one. */
   resolveId?: (id: string) => string;
+  /** A guest order of this table waits for approval: no bill yet is expected. */
+  hasGuestOrder?: boolean;
   /** Asks the cashier before unsaved lines are dropped. */
   confirmDiscard?: () => boolean;
   t: TFunction;
@@ -128,6 +130,7 @@ export function useTableSelection({
   currentOrderId,
   saving = false,
   resolveId = (id) => id,
+  hasGuestOrder = false,
   confirmDiscard = () => true,
   t,
 }: UseTableSelectionArgs): UseTableSelectionResult {
@@ -149,8 +152,8 @@ export function useTableSelection({
   // the list" only means the list is older than the save.
   const seenBillRef = useRef<string | null>(null);
 
-  const latest = useRef({ draft, currentOrderId, base, resolveId });
-  latest.current = { draft, currentOrderId, base, resolveId };
+  const latest = useRef({ draft, currentOrderId, base, resolveId, hasGuestOrder });
+  latest.current = { draft, currentOrderId, base, resolveId, hasGuestOrder };
 
   const {
     setCartItems,
@@ -225,6 +228,7 @@ export function useTableSelection({
         open[0];
       if (
         !bill &&
+        !now.hasGuestOrder &&
         selectedTable.status === TableStatus.OCCUPIED &&
         sawOrdersForTableRef.current !== selectedTable.id
       ) {
@@ -255,14 +259,6 @@ export function useTableSelection({
       bill.id,
       orderRemainingDue(bill),
     );
-    if (!loaded) {
-      toast.info(
-        t('loadedExistingOrder', {
-          orderNumber: bill.orderNumber,
-          count: next.cart.length,
-        }),
-      );
-    }
   }, [
     selectedTable,
     tableOrders,
@@ -362,7 +358,6 @@ export function useTableSelection({
       // Start empty: the effect above loads the table's bill.
       reset({ kind: 'auto' });
       setCurrentView('order');
-      toast.info(t('loadingExistingOrder'));
     } else {
       // RESERVED. Auto-held (upcomingReservation present) → reservation
       // dialog; manually RESERVED by admin → manual-lock override dialog.

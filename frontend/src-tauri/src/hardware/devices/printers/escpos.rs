@@ -305,6 +305,9 @@ impl PrinterDevice for EscPosPrinter {
         .await?;
         let header = format!("{}\n", receipt.restaurant.name);
         self.send_command(header.as_bytes()).await?;
+        if receipt.bill.is_some() {
+            self.send_command(b"HESAP / BILL\n").await?;
+        }
         self.clear_style().await?;
         self.send_command(b"\n").await?;
 
@@ -352,8 +355,10 @@ impl PrinterDevice for EscPosPrinter {
         let subtotal = format!("Subtotal:     {} {}\n", receipt.totals.subtotal, currency);
         self.send_command(subtotal.as_bytes()).await?;
 
-        let tax = format!("Tax:          {} {}\n", receipt.totals.tax, currency);
-        self.send_command(tax.as_bytes()).await?;
+        if receipt.bill.is_none() {
+            let tax = format!("Tax:          {} {}\n", receipt.totals.tax, currency);
+            self.send_command(tax.as_bytes()).await?;
+        }
 
         if receipt.totals.discount.parse::<f64>().unwrap_or(0.0) != 0.0 {
             let discount = format!("Discount:     {} {}\n", receipt.totals.discount, currency);
@@ -368,6 +373,23 @@ impl PrinterDevice for EscPosPrinter {
         let total = format!("TOTAL:        {} {}\n", receipt.totals.total, currency);
         self.send_command(total.as_bytes()).await?;
         self.clear_style().await?;
+
+        if let Some(bill) = &receipt.bill {
+            // Not paid yet: say what is owed, and that this is no receipt.
+            if bill.paid.parse::<f64>().unwrap_or(0.0) != 0.0 {
+                let paid = format!("Paid:         {} {}\n", bill.paid, currency);
+                self.send_command(paid.as_bytes()).await?;
+                let due = format!("DUE:          {} {}\n", bill.due, currency);
+                self.send_command(due.as_bytes()).await?;
+            }
+            self.send_command(b"\n").await?;
+            self.set_alignment(TextAlignment::Center).await?;
+            self.send_command(b"Bilgi amaclidir, mali degeri yoktur.\n\n\n\n")
+                .await?;
+            self.cut_paper(false).await?;
+            tracing::info!("Bill printed for order {}", receipt.order.id);
+            return Ok(());
+        }
 
         let payment = format!("Payment: {}\n", receipt.payment.method);
         self.send_command(payment.as_bytes()).await?;

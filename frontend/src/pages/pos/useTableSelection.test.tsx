@@ -120,7 +120,6 @@ describe('useTableSelection — handleSelectTable', () => {
     expect(result.current.state.selectedTable?.status).toBe(TableStatus.OCCUPIED);
     expect(result.current.state.cartItems).toEqual([]);
     expect(result.current.state.currentView).toBe('order');
-    expect(toast.info).toHaveBeenCalledWith('loadingExistingOrder');
   });
 
   it('RESERVED + upcomingReservation: opens the reservation dialog (not manual-lock)', () => {
@@ -174,7 +173,6 @@ describe('useTableSelection — occupied-load effect', () => {
       // lineId stamped by mapOrderItemsToCart (client-only line identity).
       { id: 'p-1', price: 10, quantity: 2, notes: undefined, modifiers: undefined, lineId: 'p-1::::' },
     ]);
-    expect(toast.info).toHaveBeenCalledWith('loadedExistingOrder');
   });
 
   it('warns when an occupied table has zero orders', () => {
@@ -183,7 +181,7 @@ describe('useTableSelection — occupied-load effect', () => {
     expect(toast.warning).toHaveBeenCalledWith('tableOccupiedNoOrders');
   });
 
-  it('does NOT warn when only READY/SERVED orders exist (AwaitingPayment handles them)', () => {
+  it('does NOT warn when only READY/SERVED orders exist (they are bills to be paid)', () => {
     const served = { id: 'o-s', status: OrderStatus.SERVED } as Order;
     const { result } = renderHook(() => useHarness([served]));
     act(() => result.current.sel.handleSelectTable(table({ status: TableStatus.OCCUPIED })));

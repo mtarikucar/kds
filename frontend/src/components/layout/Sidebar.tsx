@@ -296,19 +296,22 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   isRTL?: boolean;
+  /** Never docked: a drawer at every width, for screens that need all of it. */
+  overlay?: boolean;
 }
 
 const NEW_TENANT_FOLDED_SECTIONS = ['operation', 'planAndAccess'];
 
-const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
+const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp, overlay = false }: SidebarProps) => {
   const { t, i18n } = useTranslation('common');
   const user = useAuthStore((state) => state.user);
   const {
-    isSidebarCollapsed,
+    isSidebarCollapsed: collapsedWhenDocked,
     toggleSidebar,
     collapsedSections,
     setSectionCollapsed,
   } = useUiStore();
+  const isSidebarCollapsed = collapsedWhenDocked && !overlay;
   // A restaurant that hasn't taken its first order yet sees the advanced
   // sections folded by default, so the menu shows what matters on day one
   // (orders, menu, tables). Any explicit open/close by the user wins.
@@ -338,21 +341,21 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
   const pendingReservationCount = pendingReservationData?.count ?? 0;
 
   const handleLogout = () => {
-    if (window.innerWidth < 768) {
+    if (overlay || window.innerWidth < 768) {
       onClose();
     }
     logout();
   };
 
   const handleExploreDemo = () => {
-    if (window.innerWidth < 768) {
+    if (overlay || window.innerWidth < 768) {
       onClose();
     }
     enterDemo();
   };
 
   const handleNavClick = () => {
-    if (window.innerWidth < 768) {
+    if (overlay || window.innerWidth < 768) {
       onClose();
     }
   };
@@ -378,12 +381,17 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
 
   return (
     <aside
-      className={`fixed md:static inset-y-0 z-50 start-0 ${isRTL ? 'md:order-2' : ''} bg-slate-900 text-white h-dvh md:h-auto md:min-h-full flex flex-col transform transition-all duration-300 ease-in-out ${
+      className={`fixed inset-y-0 z-50 start-0 ${
+        overlay ? '' : `md:static md:h-auto md:min-h-full ${isRTL ? 'md:order-2' : ''}`
+      } bg-slate-900 text-white h-dvh flex flex-col transform transition-all duration-300 ease-in-out ${
         isOpen
           ? 'translate-x-0'
-          : isRTL
-            ? 'max-md:translate-x-full'
-            : 'max-md:-translate-x-full'
+          : overlay
+            ? // Off screen, and out of the tab order with it.
+              `invisible ${isRTL ? 'translate-x-full' : '-translate-x-full'}`
+            : isRTL
+              ? 'max-md:translate-x-full'
+              : 'max-md:-translate-x-full'
       } ${isSidebarCollapsed ? 'md:w-16' : 'md:w-64'} w-64`}
     >
       {/* Header */}
@@ -398,7 +406,7 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
         {/* Mobile close button */}
         <button
           onClick={onClose}
-          className="md:hidden text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all"
+          className={`${overlay ? '' : 'md:hidden'} text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/5 transition-all`}
           aria-label="Close menu"
         >
           <X className="h-5 w-5" />
@@ -407,7 +415,7 @@ const Sidebar = ({ isOpen, onClose, isRTL: isRTLProp }: SidebarProps) => {
         {/* Desktop collapse toggle button */}
         <button
           onClick={toggleSidebar}
-          className="hidden md:flex items-center justify-center w-8 h-8 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all"
+          className={`hidden ${overlay ? '' : 'md:flex'} items-center justify-center w-8 h-8 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg transition-all`}
           aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={isSidebarCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
         >

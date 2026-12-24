@@ -4,6 +4,7 @@ import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Spinner from '../ui/Spinner';
+import ReprintReceiptButton from './ReprintReceiptButton';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { useOrders, useRefundPayment } from '../../features/orders/ordersApi';
 import { isMealCard, paymentMethodLabel } from '../../lib/mealCards';
@@ -139,7 +140,10 @@ const BillPaymentsModal = ({ isOpen, onClose, table, openOrders }: BillPaymentsM
                 </span>
               </div>
               {payments.map((payment) => (
-                <div key={payment.id} className="flex items-center justify-between gap-3 py-1 text-sm">
+                <div
+                  key={payment.id}
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-sm"
+                >
                   <span className="text-slate-600">
                     {new Date(payment.createdAt).toLocaleTimeString([], {
                       hour: '2-digit',
@@ -150,6 +154,7 @@ const BillPaymentsModal = ({ isOpen, onClose, table, openOrders }: BillPaymentsM
                   <span className="ml-auto font-medium tabular-nums">
                     {formatPrice(Number(payment.amount))}
                   </span>
+                  {payment.receiptSnapshot && <ReprintReceiptButton payment={payment} />}
                   <Button size="sm" variant="outline" onClick={() => setPicked({ order, payment })}>
                     {t('refund.take')}
                   </Button>

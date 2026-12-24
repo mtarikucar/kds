@@ -63,7 +63,10 @@ export default function FirstOrderCoach() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary-200 bg-white p-4 shadow-xl"
+      // On the till the right side is the bill with its main button.
+      className={`fixed z-40 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-primary-200 bg-white p-4 shadow-xl ${
+        onPos ? 'bottom-20 left-4 md:bottom-4' : 'bottom-4 right-4'
+      }`}
     >
       <button
         type="button"

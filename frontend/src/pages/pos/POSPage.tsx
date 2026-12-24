@@ -1,29 +1,29 @@
-import WeighModal from '../../components/pos/WeighModal';
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ShoppingBag, ArrowRight, Users, Clock, User, Receipt, LayoutGrid, Map as MapIcon, CalendarClock, Bike, Tv, Undo2 } from 'lucide-react';
-import LiveFloorMap from '../../features/floor-plan/components/LiveFloorMap';
+import { Bike } from 'lucide-react';
+import WeighModal from '../../components/pos/WeighModal';
 import MenuPanel from '../../components/pos/MenuPanel';
-import OrderCart from '../../components/pos/OrderCart';
+import TableBoard from '../../components/pos/TableBoard';
+import PosTopBar from '../../components/pos/PosTopBar';
+import PosMoreSheet from '../../components/pos/PosMoreSheet';
+import BillPanel from '../../components/pos/BillPanel';
+import BillMainButton, { type BillMainButtonProps } from '../../components/pos/BillMainButton';
+import BillOpsSheet from '../../components/pos/BillOpsSheet';
+import PaymentScreen, {
+  type PayBill,
+  type PaymentRequest,
+} from '../../components/pos/PaymentScreen';
 import DeliveryDetailsForm from '../../components/pos/DeliveryDetailsForm';
-import PaymentModal from '../../components/pos/PaymentModal';
 import ProductOptionsModal, { SelectedModifier } from '../../components/pos/ProductOptionsModal';
-import StickyCartBar from '../../components/pos/StickyCartBar';
-import CartDrawer from '../../components/pos/CartDrawer';
-import DeliveryInboxButton from '../../components/pos/DeliveryInboxButton';
-import NotificationBar from '../../components/pos/NotificationBar';
-import AwaitingPaymentSection from '../../components/pos/AwaitingPaymentSection';
 import PendingOrdersPanel from '../../components/pos/PendingOrdersPanel';
-import StampCardTillButton from '../../components/stampCard/StampCardTillButton';
+import StampCardTillButton, { StampCardTillDialog } from '../../components/stampCard/StampCardTillButton';
 import WaiterRequestsPanel from '../../components/pos/WaiterRequestsPanel';
 import BillRequestsPanel from '../../components/pos/BillRequestsPanel';
-import { useCreateOrder, useUpdateOrder, useFireHeldItems, useOrder, useOrders, useCancelOrder, useCloseOrder, useTransferTableOrders, useSplitBill, useGroupBillSummary } from '../../features/orders/ordersApi';
-import { useCreatePayment, usePendingOrders, useWaiterRequests, useBillRequests } from '../../features/orders/ordersApi';
+import { useCreateOrder, useUpdateOrder, useFireHeldItems, useOrder, useOrders, useCancelOrder, useCloseOrder, useTransferTableOrders, useGroupBillSummary, usePayByItems, useApproveOrder, useCompleteBillRequest, useCompleteWaiterRequest } from '../../features/orders/ordersApi';
+import { PAYMENT_TOAST, useCreatePayment, usePendingOrders, useWaiterRequests, useBillRequests } from '../../features/orders/ordersApi';
 import TransferTableModal from '../../components/pos/TransferTableModal';
 import TableMergeModal from '../../components/pos/TableMergeModal';
-import BillSplitModal from '../../components/pos/BillSplitModal';
-import ProgressiveSplitModal from '../../components/pos/ProgressiveSplitModal';
 import OpenBillsBar from '../../components/pos/OpenBillsBar';
 import BillPaymentsModal from '../../components/pos/BillPaymentsModal';
 import ReservationActionDialog from '../../components/pos/ReservationActionDialog';
@@ -32,10 +32,12 @@ import { useTables, useUpdateTableStatus, useMergeTables, useUnmergeTable, useUn
 import { useGetPosSettings } from '../../features/pos/posApi';
 import { usePosSocket } from '../../features/pos/usePosSocket';
 import { usePendingOrderAlarm } from '../../features/pos/pendingOrderAlarm';
-import { Product, Table, TableStatus, OrderStatus, SplitType, SplitPaymentEntry, Payment, type Order, ComboSelectionInput, RoomChargeTarget, type OrderItem } from '../../types';
+import { Product, Table, TableStatus, OrderStatus, PaymentMethod, type Payment, type Order, type ComboSelectionInput, type OrderItem } from '../../types';
 import { useResponsive, BREAKPOINTS } from '../../hooks/useResponsive';
-import { useHref } from 'react-router-dom';
+import { useHref, useOutletContext } from 'react-router-dom';
+import type { ShellContext } from '../../components/layout/Layout';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
+import { useCountryProfile } from '../../hooks/useCountryProfile';
 import { useCustomerDisplayPublisher } from '../../features/customerDisplay/useCustomerDisplayPublisher';
 import {
   CUSTOMER_DISPLAY_PATH,
@@ -46,7 +48,6 @@ import { useAuthStore } from '../../store/authStore';
 import IncomingCallPopup from '../../components/pos/IncomingCallPopup';
 import { useIncomingCalls } from '../../features/caller/useIncomingCalls';
 import { linkCallToOrder, type IncomingCall } from '../../features/caller/callerApi';
-import Spinner from '../../components/ui/Spinner';
 import { HardwareService, isTauri } from '../../lib/tauri';
 import { BrowserPrint } from '../../lib/browserPrint';
 import { useUiStore } from '../../store/uiStore';
@@ -54,7 +55,6 @@ import {
   calculateSubtotal,
   canProceedToPayment as computeCanProceedToPayment,
   paymentBlockedReason as computePaymentBlockedReason,
-  resolvePaymentTarget,
   mergeCartItem,
   addWeighedLine,
   normalizeCartLines,
@@ -64,13 +64,15 @@ import {
   removeLine,
   setLineHold,
   setLineComplimentary,
-  stepProductLine,
+  setLineNote,
   updateLineQuantity,
   computeCartCharges,
 } from './posCart';
 import { useCartPersistence } from './useCartPersistence';
 import { usePosTourSync } from './usePosTourSync';
 import { runReceiptSideEffects } from './posReceipt';
+import { buildBillSlip } from './billSlip';
+import { nextBillAction, splitBill } from './billLines';
 import { buildOrderData } from './buildOrderData';
 import { buildOrderEdit, type BillDraft } from './billSync';
 import { useAttemptKeys } from './attemptKeys';
@@ -93,14 +95,19 @@ import {
   type TerminalChargeView,
 } from '../../features/payment-terminal/paymentTerminalApi';
 
+interface TerminalTarget {
+  orderId: string;
+  amount: number;
+  paidInFull: boolean;
+}
+
 const POSPage = () => {
   const { t } = useTranslation('pos');
   const formatPrice = useFormatCurrency();
 
   // View state: table-selection or order
   const [currentView, setCurrentView] = useState<POSView>('table-selection');
-  // Table-selection layout: classic grid, or the live 2D floor map.
-  const [tableViewMode, setTableViewMode] = useState<'grid' | 'map'>('grid');
+  const shell = useOutletContext<ShellContext | undefined>();
 
   const [selectedTable, setSelectedTable] = useState<Table | null>(null);
   // Cart persisted in localStorage so an accidental tab close / refresh
@@ -118,16 +125,19 @@ const POSPage = () => {
   const [deliveryMode, setDeliveryMode] = useState(false);
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [isSettlingPart, setIsSettlingPart] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
-  const [currentOrderAmount, setCurrentOrderAmount] = useState<number | null>(null);
+  const [, setCurrentOrderAmount] = useState<number | null>(null);
   // The last answer to a save. Stands in for the bill until the lists have it,
   // and for as long as the POS is offline.
   const [savedOrder, setSavedOrder] = useState<Order | null>(null);
+  // Set while the payment screen is open: the bill being paid.
   const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
-  const [payingOrderAmount, setPayingOrderAmount] = useState<number | null>(null);
-  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [payingAmount, setPayingAmount] = useState<number | null>(null);
+  // Phone: the bill lies over the products.
+  const [isBillOpen, setIsBillOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isStampCardOpen, setIsStampCardOpen] = useState(false);
+  const [isBillOpsOpen, setIsBillOpsOpen] = useState(false);
   const [isPendingOrdersPanelOpen, setIsPendingOrdersPanelOpen] = useState(false);
   const [isWaiterRequestsPanelOpen, setIsWaiterRequestsPanelOpen] = useState(false);
   const [isBillRequestsPanelOpen, setIsBillRequestsPanelOpen] = useState(false);
@@ -135,8 +145,6 @@ const POSPage = () => {
   const [productForOptions, setProductForOptions] = useState<Product | null>(null);
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
-  const [isBillSplitModalOpen, setIsBillSplitModalOpen] = useState(false);
-  const [isProgressiveModalOpen, setIsProgressiveModalOpen] = useState(false);
   const [isPaymentsModalOpen, setIsPaymentsModalOpen] = useState(false);
   // One key per attempt: trying a save or a payment again never doubles it.
   const attempts = useAttemptKeys();
@@ -151,25 +159,19 @@ const POSPage = () => {
     status: TerminalChargeView['status'];
     error: string | null;
     chargeId: string | null;
-    target: { orderId: string; amount: number; wasExistingOrderPayment: boolean };
+    target: TerminalTarget;
   } | null>(null);
+  // The payment screen waits here until the terminal is done, retries included.
+  const terminalSettled = useRef<((paid: boolean) => void) | null>(null);
 
   // Responsive hook. `width` lets us pick the POS split threshold independently
   // of the shared `isDesktop` (>=1024) flag: landscape tablets (>=768/md) now
-  // get the side-by-side menu+cart layout instead of falling back to the mobile
-  // drawer. Phones (<768) keep the drawer. `width` may be undefined under the
+  // get the side-by-side products+bill layout. On phones (<768) the bill
+  // lies over the products. `width` may be undefined under the
   // POSPage unit test (which stubs useResponsive); we fall back to isDesktop.
   const { isDesktop, width } = useResponsive();
   const useSideBySideLayout =
     typeof width === 'number' ? width >= BREAKPOINTS.md : isDesktop;
-
-  // A device rotating/resizing from the drawer band (<md) into the
-  // side-by-side band (>=md) would otherwise leave the cart drawer open WHILE
-  // the side panel also renders the cart — two carts plus a stuck body
-  // scroll-lock. Close the drawer whenever the side-by-side layout activates.
-  useEffect(() => {
-    if (useSideBySideLayout && isCartDrawerOpen) setIsCartDrawerOpen(false);
-  }, [useSideBySideLayout, isCartDrawerOpen]);
 
   // Socket.IO for real-time updates
   usePosSocket();
@@ -186,27 +188,31 @@ const POSPage = () => {
   const { data: waiterRequests = [] } = useWaiterRequests();
   const { data: billRequests = [] } = useBillRequests();
 
-  // Get notifications for a specific table
-  const getTableNotifications = useCallback((tableId: string) => {
-    const orders = pendingOrders.filter(order => order.tableId === tableId).length;
-    const waiter = waiterRequests.filter(req => req.tableId === tableId).length;
-    const bill = billRequests.filter(req => req.tableId === tableId).length;
-    return { orders, waiter, bill };
-  }, [pendingOrders, waiterRequests, billRequests]);
+  const signalsOf = useCallback(
+    (tableId: string) => ({
+      orders: pendingOrders.filter((o) => o.tableId === tableId).length,
+      waiter: waiterRequests.filter((r) => r.tableId === tableId).length,
+      bill: billRequests.filter((r) => r.tableId === tableId).length,
+    }),
+    [pendingOrders, waiterRequests, billRequests],
+  );
+  const { mutate: approveOrder, isPending: isApproving } = useApproveOrder();
+  const { mutate: completeWaiterRequest } = useCompleteWaiterRequest();
+  const { mutate: completeBillRequest } = useCompleteBillRequest();
 
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
   const { mutate: updateOrder, isPending: isUpdatingOrder } = useUpdateOrder();
   const { mutate: fireHeldItems, isPending: isFiring } = useFireHeldItems();
   const { mutate: cancelOrder, isPending: isCancellingOrder } = useCancelOrder();
   const { mutate: closeOrder, isPending: isClosingOrder } = useCloseOrder();
-  const { mutate: createPayment, isPending: isCreatingPayment } = useCreatePayment();
+  const { mutateAsync: createPayment } = useCreatePayment();
+  const { mutateAsync: payByItems } = usePayByItems();
   const { data: hotelPmsStatus } = useHotelPmsStatus();
   const { mutate: updateTableStatus } = useUpdateTableStatus();
   const { mutate: transferTableOrders, isPending: isTransferring } = useTransferTableOrders();
   const { mutate: mergeTables, isPending: isMerging } = useMergeTables();
   const { mutate: unmergeTable, isPending: isUnmergingTable } = useUnmergeTable();
   const { mutate: unmergeAll, isPending: isUnmergingAll } = useUnmergeAll();
-  const { mutate: splitBill, isPending: isSplitting } = useSplitBill();
 
   // Determine if tableless mode is enabled
   const isTablelessMode = posSettings?.enableTablelessMode ?? false;
@@ -260,18 +266,11 @@ const POSPage = () => {
     [tableOrders],
   );
 
-  // Other READY or SERVED bills of the table; the one in the cart is paid there.
-  const readyOrServedOrders = openOrders.filter(
-    (order) =>
-      order.id !== serverOrderId &&
-      (order.status === OrderStatus.SERVED || order.status === OrderStatus.READY),
-  );
-
   // When the selected table is part of a merged group, pull the
-  // group-wide order list so the progressive-payment tab strip can
-  // surface every table's open orders, not just the one we clicked.
+  // group's bills so all of them can be paid from here, not just those of
+  // the table we clicked.
   // Hook fires only when groupId is non-null (handled by enabled:!!).
-  const { data: groupSummary } = useGroupBillSummary(selectedTable?.groupId ?? null);
+  const { data: groupSummary, refetch: refetchGroup } = useGroupBillSummary(selectedTable?.groupId ?? null);
 
   // Find the current order for payment eligibility check
   const currentOrder = useMemo(() => {
@@ -305,25 +304,47 @@ const POSPage = () => {
     fireHeldItems({ id: currentOrderId, course: nextCourseToFire });
   };
 
-  // Live payable amounts. `currentOrderAmount`/`payingOrderAmount` are
-  // snapshots captured when the order was created/loaded or when "collect
-  // payment" was tapped; a socket-driven `tableOrders` refetch (another
-  // cashier adding items, a QR top-up) never re-synced them, so the modal
-  // could charge a stale-low total — the backend accepts any amount ≤
-  // remaining and records a silent PARTIAL payment. Resolve against the
-  // freshest server row at render, falling back to the snapshot only while
-  // the live row isn't loaded. The live amount is the REMAINING due
-  // (finalAmount − COMPLETED payments), not the gross total: after a
-  // partial/progressive payment the backend rejects anything above the
-  // remainder, so charging finalAmount would dead-end the settle-up.
-  const liveCurrentOrderAmount = currentOrder
-    ? orderRemainingDue(currentOrder)
-    : currentOrderAmount;
-  const livePayingOrderAmount = useMemo(() => {
-    if (!payingOrderId) return payingOrderAmount;
-    const live = tableOrders?.find((o) => o.id === payingOrderId);
-    return live ? orderRemainingDue(live) : payingOrderAmount;
-  }, [payingOrderId, payingOrderAmount, tableOrders]);
+  // The bills the payment screen can take money for, always at what the freshest
+  // server row says is still owed: this table's, and the rest of a merged group.
+  const payingId = payingOrderId ? resolveOrderId(payingOrderId) : null;
+  const requireServed = !!posSettings?.requireServedForDineInPayment;
+  const payBills = useMemo((): PayBill[] => {
+    const shortNo = (no: string) => `#${no.replace(/^ORD-\d+-/, '')}`;
+    const own = openOrders.filter(
+      (o) =>
+        o.id === payingId ||
+        computeCanProceedToPayment({
+          currentOrderId: o.id,
+          currentOrder: o,
+          requireServedForDineInPayment: requireServed,
+        }),
+    );
+    // A bill just saved is not in the list yet.
+    if (payingId && currentOrder?.id === payingId && !own.some((o) => o.id === payingId)) {
+      own.push(currentOrder);
+    }
+    const ownBills = own.map((o) => ({
+      id: o.id,
+      label: shortNo(o.orderNumber),
+      due: orderRemainingDue(o),
+      lines: ((o.orderItems ?? o.items ?? []) as OrderItem[])
+        .filter((i) => !i.parentOrderItemId)
+        .map((i) => ({
+          name: i.product?.name ?? '',
+          quantity: i.quantity,
+          total: Number(i.subtotal ?? 0),
+        })),
+    }));
+    const groupBills = (groupSummary?.orders ?? [])
+      .filter((o) => !openOrders.some((x) => x.id === o.id) && o.tableId !== selectedTable?.id)
+      .map((o) => ({
+        id: o.id,
+        label: `${t('table')} ${groupSummary?.tables.find((tb) => tb.id === o.tableId)?.number ?? ''} ${shortNo(o.orderNumber)}`,
+        due: Math.max(0, Math.round((Number(o.finalAmount) - Number(o.paidAmount)) * 100) / 100),
+        lines: [],
+      }));
+    return [...ownBills, ...groupBills];
+  }, [openOrders, payingId, currentOrder, requireServed, groupSummary, selectedTable?.id, t]);
 
   // Payment eligibility calculation for two-step checkout. The gate logic
   // (order-type + dine-in requireServed) is the pure computeCanProceedToPayment
@@ -333,9 +354,9 @@ const POSPage = () => {
       computeCanProceedToPayment({
         currentOrderId,
         currentOrder,
-        requireServedForDineInPayment: !!posSettings?.requireServedForDineInPayment,
+        requireServedForDineInPayment: requireServed,
       }),
-    [currentOrderId, currentOrder, posSettings?.requireServedForDineInPayment],
+    [currentOrderId, currentOrder, requireServed],
   );
 
   // Reason why payment is blocked (for user feedback)
@@ -344,9 +365,9 @@ const POSPage = () => {
       computePaymentBlockedReason({
         currentOrderId,
         currentOrder,
-        requireServedForDineInPayment: !!posSettings?.requireServedForDineInPayment,
+        requireServedForDineInPayment: requireServed,
       }),
-    [currentOrderId, currentOrder, posSettings?.requireServedForDineInPayment],
+    [currentOrderId, currentOrder, requireServed],
   );
 
   const draft: BillDraft = useMemo(
@@ -394,6 +415,7 @@ const POSPage = () => {
       setCurrentOrderAmount,
       setGuestCount,
     },
+    hasGuestOrder: !!selectedTable && signalsOf(selectedTable.id).orders > 0,
     t,
   });
   // `/pos?table=<id>`: the dashboard's map sends a tapped table here.
@@ -436,7 +458,7 @@ const POSPage = () => {
   const handleAddItem = (product: Product) => {
     // In tableless mode, table selection is optional
     if (!isTablelessMode && !selectedTable && !deliveryMode) {
-  toast.error(t('selectTableFirst'));
+      toast.error(t('selectTableFirst'));
       return;
     }
 
@@ -529,27 +551,20 @@ const POSPage = () => {
     });
   };
 
-  // In-cart quantity per product id (summed across lines) for the MenuPanel
-  // card badges. Built from the live cart so the badge tracks adds/removes.
-  const cartQuantities = useMemo(() => {
+  const handleNote = (lineId: string, note: string) =>
+    setCartItems((prev) => setLineNote(prev, lineId, note));
+
+  // What is new on the bill, and how much of it goes to the kitchen on saving.
+  const savedItems = currentOrderId ? (billBase?.cart ?? null) : null;
+  const freshRows = useMemo(() => splitBill(savedItems, cartItems).fresh, [savedItems, cartItems]);
+  const toKitchen = freshRows
+    .filter((row) => !row.line.held)
+    .reduce((sum, row) => sum + row.quantity, 0);
+  const newQuantities = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const item of cartItems) {
-      map[item.id] = (map[item.id] ?? 0) + item.quantity;
-    }
+    for (const { line, quantity } of freshRows) map[line.id] = (map[line.id] ?? 0) + quantity;
     return map;
-  }, [cartItems]);
-
-  // Inline +/- from a MenuPanel card. Only wired for non-modifier items (the
-  // panel hides the steppers for required-modifier products/combos), which
-  // merge into a single plain line. stepProductLine resolves that ONE line
-  // (never a sibling modifier line a reopened order may have added).
-  const handleMenuIncrement = (productId: string) => {
-    setCartItems((prev) => stepProductLine(prev, productId, 1));
-  };
-
-  const handleMenuDecrement = (productId: string) => {
-    setCartItems((prev) => stepProductLine(prev, productId, -1));
-  };
+  }, [freshRows]);
 
   // On a saved bill only the unsaved changes go; the bill itself is cancelled
   // with its own button.
@@ -678,7 +693,7 @@ const POSPage = () => {
   // item) has no payment to take; it is closed.
   const openPayment = (order: Order) => {
     if (orderRemainingDue(order) > 0) {
-      setIsPaymentModalOpen(true);
+      setPayingOrderId(order.id);
     } else {
       handleCloseBill(order.id);
     }
@@ -689,7 +704,7 @@ const POSPage = () => {
       toast.error(t('bills.needsConnection'));
       return;
     }
-    closeOrder(orderId, { onSuccess: () => void completePaidOrder(orderId) });
+    closeOrder(orderId, { onSuccess: () => void settleBill(orderId) });
   };
 
   const handleCancelBill = () => {
@@ -720,27 +735,11 @@ const POSPage = () => {
     action();
   };
 
-  // Handle collecting payment from SERVED orders
-  const handleCollectPayment = (orderId: string, amount: number) => {
-    if (amount <= 0) {
-      handleCloseBill(orderId);
-      return;
-    }
-    setPayingOrderId(orderId);
-    setPayingOrderAmount(amount);
-    setIsPaymentModalOpen(true);
-  };
-
   // ── Integrated card terminal (charge BEFORE record) ───────────────────
   // On RECORDED the backend has ALREADY written the Payment via the money-safe
   // rail (PaymentsService.create), so we only finalize the UI here — mirroring
-  // the manual onSuccess table-release race guard (refetch → re-check remaining
-  // → free table). DECLINED/ERROR/TIMEOUT keep the order open for retry.
-  const startCardTerminalCharge = async (target: {
-    orderId: string;
-    amount: number;
-    wasExistingOrderPayment: boolean;
-  }) => {
+  // the manual flow's settleBill (refetch → re-check remaining → free table). DECLINED/ERROR/TIMEOUT keep the order open for retry.
+  const startCardTerminalCharge = async (target: TerminalTarget) => {
     setTerminalCharge({ status: 'PENDING', error: null, chargeId: null, target });
     // Track the id locally too: the catch below must NOT lose it when a
     // mid-poll failure lands — an ERROR state without the id would make the
@@ -766,7 +765,8 @@ const POSPage = () => {
       }
       if (view.status === 'RECORDED') {
         setTerminalCharge(null);
-        await completePaidOrder(target.orderId);
+        await settleBill(target.orderId, { paidInFull: target.paidInFull });
+        endTerminalPayment(true);
       } else if (view.status !== 'CANCELLED') {
         // Not approved/recorded — surface the bank reason; order stays open.
         // CANCELLED is skipped: the operator already dismissed the modal via
@@ -797,6 +797,11 @@ const POSPage = () => {
     }
   };
 
+  const endTerminalPayment = (paid: boolean) => {
+    terminalSettled.current?.(paid);
+    terminalSettled.current = null;
+  };
+
   // Abort a still-pending charge (bridge terminals). The poll loop sees the
   // CANCELLED status on its next tick and stops; we also close the modal now.
   const handleTerminalCancel = async () => {
@@ -808,6 +813,7 @@ const POSPage = () => {
       }
     }
     setTerminalCharge(null);
+    endTerminalPayment(false);
   };
 
   const handleTerminalRetry = async () => {
@@ -834,7 +840,10 @@ const POSPage = () => {
     void startCardTerminalCharge(target);
   };
 
-  const handleTerminalClose = () => setTerminalCharge(null);
+  const handleTerminalClose = () => {
+    setTerminalCharge(null);
+    endTerminalPayment(false);
+  };
 
   // The bill is done with on this screen: show the table's next open bill, or
   // go back to the tables when there is none.
@@ -851,127 +860,183 @@ const POSPage = () => {
     }
   };
 
-  // After money was taken. The server frees the table when its last bill is
-  // paid; offline nothing tells it to, so the POS queues that itself.
-  const completePaidOrder = async (orderId: string, offline = false) => {
-    setIsPaymentModalOpen(false);
-    setPayingOrderId(null);
-    setPayingOrderAmount(null);
+  // What the server says is still owed on a bill; 0 once it is off the lists.
+  // Null when the answer did not come.
+  const refetchDue = async (orderId: string): Promise<number | null> => {
+    const id = resolveOrderId(orderId);
+    const [own, group] = await Promise.all([
+      selectedTable
+        ? refetchOrders()
+        : refetchTakeaway().then((r) => ({ ...r, data: r.data ? [r.data] : [] })),
+      selectedTable?.groupId ? refetchGroup() : null,
+    ]);
+    if (own.isError) return null;
+    const mine = own.data?.find((o) => o.id === id);
+    if (mine) return mine.status === OrderStatus.PAID ? 0 : orderRemainingDue(mine);
+    const theirs = group?.data?.orders.find((o) => o.id === id);
+    return theirs ? Math.max(0, Number(theirs.finalAmount) - Number(theirs.paidAmount)) : 0;
+  };
 
+  // After money was taken: stay for the rest, or be done with the bill. The
+  // server frees the table when its last bill is paid; offline nothing tells it
+  // to, so the POS queues that itself.
+  const settleBill = async (
+    orderId: string,
+    { offline = false, paidInFull = true }: { offline?: boolean; paidInFull?: boolean } = {},
+  ) => {
     if (offline) {
       if (selectedTable && openOrders.every((o) => o.id === orderId)) {
         updateTableStatus({ id: selectedTable.id, status: TableStatus.AVAILABLE });
       }
     } else {
-      const fresh = selectedTable
-        ? (await refetchOrders()).data
-        : [(await refetchTakeaway()).data].filter((o): o is Order => !!o);
-      const still = fresh?.find((o) => o.id === resolveOrderId(orderId));
-      if (still && still.status !== OrderStatus.PAID && orderRemainingDue(still) > 0) {
-        toast.success(t('bills.partPaid', { amount: formatPrice(orderRemainingDue(still)) }));
+      const due = await refetchDue(orderId);
+      if (due === null && !paidInFull) return;
+      if (due) {
+        toast.success(t('bills.partPaid', { amount: formatPrice(due) }), { id: PAYMENT_TOAST });
         return;
       }
     }
-    leaveBill(orderId);
-    toast.success(t('orderCompletedSuccess'));
+    // The other tables of a merged group are usually paid in the same go.
+    const next = payBills.find(
+      (b) => b.id !== resolveOrderId(orderId) && b.due > 0 && !openOrders.some((o) => o.id === b.id),
+    );
+    if (next && payingOrderId) {
+      if (orderId === currentOrderId || orderId === serverOrderId) {
+        setSavedOrder(null);
+        releaseBill();
+      }
+      setPayingOrderId(next.id);
+    } else {
+      closePayment();
+      leaveBill(orderId);
+      if (selectedTable && openOrders.every((o) => o.id === resolveOrderId(orderId))) {
+        billRequests
+          .filter((r) => r.tableId === selectedTable.id)
+          .forEach((r) => completeBillRequest(r.id));
+      }
+    }
+    toast.success(t('orderCompletedSuccess'), { id: PAYMENT_TOAST });
   };
 
-  const handlePaymentConfirm = (data: { method: string; transactionId?: string; customerPhone?: string; customerId?: string; roomCharge?: RoomChargeTarget; amount?: number }) => {
-    // Determine which order to pay: SERVED order (payingOrderId) or cart order
-    // (currentOrderId). Returns null (and we bail) when nothing is chargeable.
-    const target = resolvePaymentTarget({
-      payingOrderId,
-      payingOrderAmount: livePayingOrderAmount,
-      currentOrderId,
-      currentOrderAmount: liveCurrentOrderAmount,
+  const closePayment = () => {
+    setPayingOrderId(null);
+    setPayingAmount(null);
+  };
+
+  // Everything on this table was paid while the payment screen was open.
+  const handlePaymentBack = () => {
+    closePayment();
+    if (selectedTable && openOrders.length === 0 && cartItems.length === 0) {
+      setSelectedTable(null);
+      setCurrentView('table-selection');
+    }
+  };
+
+  // Print, drawer: on the desktop app through the paired printer, in a browser
+  // through its print dialog. The snapshot is persisted on the backend, so a
+  // reprint matches the original even if the order is edited later. Side-effect
+  // logic lives in posReceipt.runReceiptSideEffects (unit-tested).
+  const printReceipt = (payment: Pick<Payment, 'receiptSnapshot'>, method: string) =>
+    runReceiptSideEffects(payment, method, {
+      isTauri,
+      getPrinterId: () => useUiStore.getState().defaultReceiptPrinterId,
+      hardware: HardwareService,
+      toast,
+      t,
+      browserPrint: {
+        enabled: () => useUiStore.getState().browserPrintReceipts,
+        printReceipt: (r) =>
+          BrowserPrint.printReceipt(r, useUiStore.getState().browserPaperWidth),
+      },
     });
-    if (!target) return;
-    const orderIdToPay = target.orderId;
-    // A meal card may cover only part of the bill, never more than it.
-    const amountToPay = Math.min(data.amount ?? target.amount, target.amount);
-    const partial = amountToPay < target.amount;
+
+  const handlePay = async (request: PaymentRequest): Promise<boolean> => {
+    const { orderId, method, items, ...rest } = request;
+    const due = payBills.find((b) => b.id === orderId)?.due;
+    if (due === undefined) return false;
+    // Never more than what is owed, whatever the screen last showed.
+    const amount = Math.min(request.amount, due);
 
     // Card + an active terminal → drive the terminal (charge before record).
-    // No active terminal → unchanged manual-card flow below (zero regression).
-    if (data.method === 'CARD' && activeTerminal?.active) {
-      void startCardTerminalCharge(target);
-      return;
+    // Lines are recorded as lines, so their card payment is keyed in by hand.
+    if (method === PaymentMethod.CARD && activeTerminal?.active && !items) {
+      return new Promise<boolean>((resolve) => {
+        terminalSettled.current = resolve;
+        void startCardTerminalCharge({ orderId, amount, paidInFull: amount >= due });
+      });
     }
 
-    const action = `pay:${orderIdToPay}`;
-    const request = {
-      orderId: orderIdToPay,
-      amount: amountToPay,
-      method: data.method as any,
-      transactionId: data.transactionId,
-      customerPhone: data.customerPhone || undefined,
-      customerId: data.method === 'ACCOUNT' ? data.customerId : undefined,
-      ...(data.method === 'ROOM' && data.roomCharge ? { roomCharge: data.roomCharge } : {}),
-    };
-    createPayment(
-      {
-        ...request,
-        partial,
-        // Same idempotency rationale as createOrder: backend has a partial
-        // unique index on (orderId, idempotencyKey) — a double-tap, or trying
-        // again after a lost answer, returns the existing payment instead of
-        // charging twice.
-        idempotencyKey: attempts.keyFor(action, request),
-      },
-      {
-        onSuccess: async (payment: Payment) => {
-          attempts.done(action);
-          if (partial) {
-            // The window stays open for the rest. It must not take a second
-            // payment while it still shows the old amount.
-            setIsSettlingPart(true);
-            try {
-              await (selectedTable ? refetchOrders() : refetchTakeaway());
-            } finally {
-              setIsSettlingPart(false);
-            }
-            return;
-          }
-          // Auto-print on the desktop POS terminal. Gated on isTauri()
-          // and a configured default printer; web users see no prints.
-          // Failures are toasted with a one-tap Reprint action — the
-          // snapshot is persisted on the backend so a manual reprint
-          // never re-derives content (it matches the original
-          // byte-for-byte even if the order is edited later). Side-effect
-          // logic lives in posReceipt.runReceiptSideEffects (unit-tested).
-          runReceiptSideEffects(payment, data.method, {
-            isTauri,
-            getPrinterId: () => useUiStore.getState().defaultReceiptPrinterId,
-            hardware: HardwareService,
-            toast,
-            t,
-            browserPrint: {
-              enabled: () => useUiStore.getState().browserPrintReceipts,
-              printReceipt: (r) =>
-                BrowserPrint.printReceipt(r, useUiStore.getState().browserPaperWidth),
-            },
-          });
-
-          await completePaidOrder(
-            orderIdToPay,
-            !!(payment as { isOffline?: boolean }).isOffline,
-          );
-          publishPaid(amountToPay);
-        },
+    // Same idempotency rationale as createOrder: a double-tap, or trying again
+    // after a lost answer, returns the existing payment instead of charging
+    // twice.
+    try {
+      let payment: Payment;
+      let paidInFull: boolean;
+      if (items) {
+        const action = `pay-items:${orderId}`;
+        const body = {
+          orderId,
+          items,
+          method,
+          notes: rest.notes,
+          transactionId: rest.transactionId,
+          customerPhone: rest.customerPhone,
+        };
+        const result = await payByItems({ ...body, idempotencyKey: attempts.keyFor(action, body) });
+        attempts.done(action);
+        payment = result.payment;
+        paidInFull = result.orderFullyPaid;
+      } else {
+        const action = `pay:${orderId}`;
+        const body = { ...rest, orderId, amount, method };
+        paidInFull = amount >= due;
+        payment = await createPayment({
+          ...body,
+          partial: !paidInFull,
+          idempotencyKey: attempts.keyFor(action, body),
+        });
+        attempts.done(action);
       }
-    );
+      // The receipt lists the whole bill, so it is printed once, at the end.
+      printReceipt(paidInFull ? payment : { receiptSnapshot: null }, method);
+      await settleBill(orderId, {
+        offline: !!(payment as { isOffline?: boolean }).isOffline,
+        paidInFull,
+      });
+      if (paidInFull) publishPaid(amount);
+      return true;
+    } catch {
+      // The mutation has told the cashier why; nothing was taken.
+      return false;
+    }
   };
 
-  // A reservation deposit (kapora) was counted against the bill in the
-  // payment modal. Fully covered → same close-out as a payment; otherwise the
-  // refreshed order shows the smaller amount still due.
-  const handleDepositApplied = async (res: { orderFullyPaid: boolean }) => {
-    if (res.orderFullyPaid) {
-      const orderId = payingOrderId ?? currentOrderId;
-      if (orderId) await completePaidOrder(orderId);
-    } else {
-      await (selectedTable ? refetchOrders() : refetchTakeaway());
+  // A reservation deposit (kapora) or points were counted against the bill.
+  const handleDepositApplied = async (paidInFull: boolean) => {
+    if (payingOrderId) await settleBill(payingOrderId, { paidInFull });
+  };
+
+  const { currency } = useCountryProfile();
+  const handlePrintBill = () => {
+    if (!currentOrder) return;
+    const slip = buildBillSlip(currentOrder, {
+      restaurant: brandName ?? '',
+      currency,
+      tableNumber: selectedTable?.number,
+    });
+    const { defaultReceiptPrinterId, browserPaperWidth } = useUiStore.getState();
+    if (isTauri() && !defaultReceiptPrinterId) {
+      toast.error(t('reprint.noPrinter'));
+      return;
     }
+    const printed =
+      isTauri() && defaultReceiptPrinterId
+        ? HardwareService.printReceipt(defaultReceiptPrinterId, slip)
+        : BrowserPrint.printReceipt(slip, browserPaperWidth);
+    printed.catch((err) => {
+      console.error('Bill print failed:', err);
+      toast.error(t('screen.printFailed'));
+    });
   };
 
   // Handle table transfer
@@ -1025,46 +1090,12 @@ const POSPage = () => {
     });
   };
 
-  // One bill's part of a split. Resolves with whether that bill is now closed.
-  const handleBillSplit = (orderId: string, splitType: SplitType, payments: SplitPaymentEntry[]) => {
-    const action = `split:${orderId}`;
-    return new Promise<void>((resolve, reject) => {
-      splitBill(
-        {
-          orderId,
-          splitType,
-          payments,
-          idempotencyKey: attempts.keyFor(action, { splitType, payments }),
-        },
-        {
-          onSuccess: () => {
-            attempts.done(action);
-            resolve();
-          },
-          onError: (err) => reject(err),
-        },
-      );
-    });
-  };
-
-  // Closing a payment window that settled the table leaves nothing to show.
-  const afterSplit = async () => {
-    const fresh = (await refetchOrders()).data ?? [];
-    const newCart = !currentOrderId && cartItems.length > 0;
-    if (selectedTable && fresh.length === 0 && !newCart) {
-      setSavedOrder(null);
-      releaseBill();
-      setSelectedTable(null);
-      setCurrentView('table-selection');
-    }
-  };
-
   // Calculate totals (including modifier prices). Money math lives in
   // posCart.ts so it shares a single tested arithmetic surface with
   // cartStore.calculateItemTotal and can never drift.
   const subtotal = calculateSubtotal(cartItems);
   // deep-review FL3: re-clamp the stored discount to the LIVE subtotal at the
-  // single source of truth. The OrderCart input clamps on keystroke, but if the
+  // single source of truth. The discount input clamps on keystroke, but if the
   // cashier sets a discount then removes items (shrinking the subtotal below the
   // discount), the stored `discount` stays stale — producing a negative total in
   // the UI and an over-discount sent to the server. Deriving the effective
@@ -1080,11 +1111,10 @@ const POSPage = () => {
   });
   const coverEnabled = Number(posSettings?.coverChargePerGuest ?? 0) > 0;
   const total = subtotal - effectiveDiscount + cartCharges.cover + cartCharges.service;
-  const hasCartItems = cartItems.length > 0;
   const isBusy = isCreatingOrder || isUpdatingOrder || isCancellingOrder || isClosingOrder;
 
   // Customer-facing second screen: mirror the cart, the amount due while the
-  // payment modal is open, and a thank-you once paid.
+  // payment screen is open, and a thank-you once paid.
   const brandName = useAuthStore((st) => st.user?.tenantName ?? null);
   const customerDisplayHref = useHref(CUSTOMER_DISPLAY_PATH);
   const { publishPaid } = useCustomerDisplayPublisher({
@@ -1094,361 +1124,203 @@ const POSPage = () => {
     cover: cartCharges.cover,
     service: cartCharges.service,
     total,
-    dueAmount: isPaymentModalOpen
-      ? (livePayingOrderAmount ?? liveCurrentOrderAmount ?? total)
-      : null,
+    dueAmount: payingOrderId ? (payingAmount ?? payBills.find((b) => b.id === payingId)?.due ?? total) : null,
     brandName,
     format: formatPrice,
   });
   const canRefund = ['ADMIN', 'MANAGER'].includes(
     useAuthStore((st) => st.user?.role ?? ''),
   );
-  const paymentsButton = canRefund && (
-    <button
-      type="button"
-      onClick={() => setIsPaymentsModalOpen(true)}
-      title={t('refund.open')}
-      aria-label={t('refund.open')}
-      data-testid="open-payments"
-      className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-    >
-      <Undo2 className="h-4 w-4" />
-    </button>
-  );
-  const customerDisplayButton = (
-    <button
-      type="button"
-      onClick={() => void openCustomerDisplayWindow(isTauri(), customerDisplayHref)}
-      title={t('customerDisplay.open')}
-      aria-label={t('customerDisplay.open')}
-      data-testid="open-customer-display"
-      className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-    >
-      <Tv className="h-4 w-4" />
-    </button>
+
+  const nothingDue = !!currentOrder && !cartDirty && orderRemainingDue(currentOrder) <= 0;
+  const twoStep = isTwoStepCheckout || deliveryMode;
+  const main: BillMainButtonProps = {
+    action: nextBillAction({
+      itemCount: cartItems.length,
+      toKitchen,
+      isSaved: !!currentOrderId,
+      isDirty: cartDirty,
+      isTwoStep: twoStep,
+    }),
+    toKitchen,
+    nothingDue,
+    payDisabled: isTwoStepCheckout && !canProceedToPayment,
+    blockedReason: paymentBlockedReason,
+    isBusy,
+    onSave: handleCreateOrder,
+    onPay: handleCheckout,
+    // Not where the kitchen has to finish first, nor for a paket servis that is
+    // paid at the door.
+    onSaveAndPay: deliveryMode || (requireServed && selectedTable) ? undefined : handleCheckout,
+    onSaveOnly: !twoStep && (!currentOrderId || cartDirty) ? handleCreateOrder : undefined,
+  };
+  const guests = selectedTable ? { count: guestCount, onChange: setGuestCount } : undefined;
+  const guestOrders = selectedTable
+    ? pendingOrders.filter((o) => o.tableId === selectedTable.id)
+    : [];
+  const requests = selectedTable
+    ? [
+        ...billRequests
+          .filter((r) => r.tableId === selectedTable.id)
+          .map((r) => ({ id: r.id, kind: 'bill' as const, onDone: () => completeBillRequest(r.id) })),
+        ...waiterRequests
+          .filter((r) => r.tableId === selectedTable.id)
+          .map((r) => ({
+            id: r.id,
+            kind: 'waiter' as const,
+            onDone: () => completeWaiterRequest(r.id),
+          })),
+      ]
+    : [];
+  const hasUnsaved = currentOrderId ? cartDirty : cartItems.length > 0;
+
+  const billPanel = (onBack?: () => void) => (
+    <BillPanel
+      items={cartItems}
+      savedItems={savedItems}
+      discount={effectiveDiscount}
+      charges={cartCharges}
+      guests={coverEnabled ? guests : undefined}
+      notes={orderNotes}
+      customerName={deliveryMode ? undefined : customerName}
+      paidAmount={cartDirty || !currentOrder ? 0 : orderPaidAmount(currentOrder)}
+      amountDue={currentOrder && !cartDirty ? orderRemainingDue(currentOrder) : undefined}
+      onRevert={hasUnsaved ? handleClearCart : undefined}
+      revertLabel={t(currentOrderId ? 'bills.revert' : 'clearAll')}
+      lines={{
+        onUpdateQuantity: handleUpdateQuantity,
+        onRemoveItem: handleRemoveItem,
+        onToggleComp: handleToggleComp,
+        onToggleHold: handleToggleHold,
+        onCycleCourse: handleCycleCourse,
+        onNote: handleNote,
+      }}
+      held={{
+        count: heldCountToFire,
+        onFire: handleFireHeld,
+        busy: isFiring,
+        disabled: cartDirty,
+      }}
+      guestOrders={guestOrders}
+      onApprove={(id) => approveOrder(id)}
+      onReject={(id) => {
+        if (window.confirm(t('pendingOrders.confirmReject'))) cancelOrder(id);
+      }}
+      guestOrdersBusy={isApproving || isCancellingOrder}
+      requests={requests}
+      main={main}
+      onPrint={currentOrder && !deliveryMode ? whenSaved(handlePrintBill) : undefined}
+      onOperations={() => setIsBillOpsOpen(true)}
+      onBack={onBack}
+      topSlot={
+        deliveryMode ? (
+          <DeliveryDetailsForm
+            phone={deliveryPhone}
+            address={deliveryAddress}
+            customerName={customerName}
+            onPhoneChange={setDeliveryPhone}
+            onAddressChange={setDeliveryAddress}
+            onCustomerNameChange={setCustomerName}
+          />
+        ) : undefined
+      }
+    />
   );
 
-  // Table card status styles
-  const getStatusStyles = (status: TableStatus) => {
-    switch (status) {
-      case TableStatus.AVAILABLE:
-        return 'border-green-200 hover:border-green-300 hover:shadow-green-100/50';
-      case TableStatus.OCCUPIED:
-        return 'border-amber-200 hover:border-amber-300 hover:shadow-amber-100/50';
-      case TableStatus.RESERVED:
-        return 'border-slate-300 hover:border-slate-400';
-      default:
-        return 'border-slate-200';
-    }
-  };
-
-  const getStatusBadgeStyles = (status: TableStatus) => {
-    switch (status) {
-      case TableStatus.AVAILABLE:
-        return 'bg-green-100 text-green-700';
-      case TableStatus.OCCUPIED:
-        return 'bg-amber-100 text-amber-700';
-      case TableStatus.RESERVED:
-        return 'bg-slate-100 text-slate-600';
-      default:
-        return 'bg-slate-100 text-slate-600';
-    }
-  };
+  const onTables = currentView === 'table-selection' && !isTablelessMode;
+  const isPaying = payingOrderId !== null;
+  const place = selectedTable
+    ? `${t('table')} ${selectedTable.number}`
+    : deliveryMode
+      ? t('deliveryOrders:courier.posTitle')
+      : t('tableSelection.takeawayOrder');
+  const openTableCount = (tables ?? []).filter((tb) => tb.status === TableStatus.OCCUPIED).length;
+  const back = isPaying
+    ? { label: t('screen.backToBill'), onClick: handlePaymentBack }
+    : onTables || isTablelessMode
+      ? undefined
+      : {
+          label: t('screen.tables'),
+          onClick: () => {
+            setIsBillOpen(false);
+            handleBackToTables();
+          },
+        };
 
   return (
-    // A column that fills the shell's content area exactly: the alert bar is
-    // a fixed row and whichever screen is active takes the rest, so the POS
-    // never needs to guess the viewport (it used to say calc(100vh-12rem),
-    // which double-counted the header and ignored the banners entirely).
-    <div className="flex h-full min-h-0 flex-col pb-20 md:pb-0">
-      {/* Notification Bar */}
-      <NotificationBar
-        onShowPendingOrders={() => setIsPendingOrdersPanelOpen(true)}
-        onShowWaiterRequests={() => setIsWaiterRequestsPanelOpen(true)}
-        onShowBillRequests={() => setIsBillRequestsPanelOpen(true)}
-      />
+    // A column that fills the shell's content area exactly: the bar is a fixed
+    // row and whichever screen is active takes the rest.
+    <div className="flex h-full min-h-0 flex-col bg-slate-50 text-slate-900">
+      <PosTopBar
+        title={
+          onTables ? t('screen.tables') : isPaying ? `${place} · ${t('screen.payment.title')}` : place
+        }
+        details={
+          onTables
+            ? t('screen.openTables', { n: openTableCount })
+            : selectedTable
+              ? [
+                  tables?.find((tb) => tb.id === selectedTable.id)?.zone?.name,
+                  guestCount ? t('screen.guests', { n: guestCount }) : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : undefined
+        }
+        back={back}
+        onOpenMenu={shell?.openMenu}
+        waiting={{
+          orders: pendingOrders.length,
+          waiter: waiterRequests.length,
+          bill: billRequests.length,
+        }}
+        onShowOrders={() => setIsPendingOrdersPanelOpen(true)}
+        onShowWaiter={() => setIsWaiterRequestsPanelOpen(true)}
+        onShowBills={() => setIsBillRequestsPanelOpen(true)}
+        onMore={() => setIsMoreOpen(true)}
+      >
+        {isTablelessMode && !isPaying && (
+          <button
+            type="button"
+            onClick={() => setDeliveryMode((v) => !v)}
+            aria-pressed={deliveryMode}
+            aria-label={t('deliveryOrders:courier.posTitle')}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 font-medium text-white hover:bg-white/20 aria-pressed:bg-white aria-pressed:text-slate-900"
+          >
+            <Bike className="h-5 w-5" aria-hidden />
+            <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
+          </button>
+        )}
+      </PosTopBar>
 
       {/* Masadan banka POS'u ile ödenip sonucu gelmeyenler */}
       <BankPaymentAlerts />
 
-      {/* ========== STEP 1: TABLE SELECTION SCREEN ========== */}
-      {currentView === 'table-selection' && !isTablelessMode && (
-        <div className={`min-h-0 flex-1 flex flex-col ${tableViewMode === 'map' ? 'overflow-y-auto' : ''}`}>
-          {/* Header */}
-          <div className="mb-6 flex items-start justify-between gap-3">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-heading font-bold text-slate-900">
-                {t('tableSelection.title')}
-              </h1>
-              <p className="text-sm md:text-base text-slate-500 mt-1">
-                {t('tableSelection.description')}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleStartDelivery}
-                className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:border-primary-300 hover:text-primary-700"
-                data-testid="start-delivery-order"
-              >
-                <Bike className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
-              </button>
-              {/* Persistent delivery-inbox opener — the NotificationBar hides
-                  itself at 0 pending counts, but accepted delivery orders
-                  (PREPARING/READY) still need a way into the panel. */}
-              <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
-              <StampCardTillButton />
-              {paymentsButton}
-              {customerDisplayButton}
-              {/* Grid / live-map view toggle */}
-              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setTableViewMode('grid')}
-                  aria-pressed={tableViewMode === 'grid'}
-                  aria-label={t('tableSelection.viewGrid', 'Izgara')}
-                  className={`flex items-center justify-center w-10 h-9 rounded-md transition-colors ${tableViewMode === 'grid' ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTableViewMode('map')}
-                  aria-pressed={tableViewMode === 'map'}
-                  aria-label={t('tableSelection.viewMap', 'Plan')}
-                  className={`flex items-center justify-center w-10 h-9 rounded-md transition-colors ${tableViewMode === 'map' ? 'bg-primary-50 text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}
-                >
-                  <MapIcon className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Takeaway Hero Card (if tableless mode enabled) */}
-          {isTablelessMode && (
-            <button
-              onClick={() => handleTakeawayMode()}
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-5 md:p-6 mb-6 shadow-lg hover:shadow-xl transition-all duration-300 text-left w-full"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-primary-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              <div className="relative flex items-center gap-4">
-                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                  <ShoppingBag className="h-7 w-7 md:h-8 md:w-8 text-white" />
-                </div>
-                <div className="flex-1">
-                  <h2 className="text-lg md:text-xl font-bold text-white">
-                    {t('tableSelection.takeawayOrder')}
-                  </h2>
-                  <p className="text-slate-400 text-sm">
-                    {t('tableSelection.takeawayDescription')}
-                  </p>
-                </div>
-                <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
-              </div>
-            </button>
-          )}
-
-          {/* Loading State */}
-          {isLoadingTables && (
-            <div className="flex-1 flex items-center justify-center">
-              <Spinner />
-            </div>
-          )}
-
-          {/* Tables Grid */}
-          {!isLoadingTables && tables && tableViewMode === 'grid' && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 md:gap-4 auto-rows-max overflow-auto pb-4" data-tour="table-grid">
-              {tables.map((table) => {
-                const notifications = getTableNotifications(table.id);
-                const hasNotifications = notifications.orders > 0 || notifications.waiter > 0 || notifications.bill > 0;
-
-                return (
-                  <button
-                    key={table.id}
-                    onClick={() => handleSelectTable(table)}
-                    className={`group relative flex flex-col p-4 md:p-5 bg-white rounded-xl border-2 transition-all duration-200 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 outline-none ${getStatusStyles(table.status)}`}
-                  >
-                    {/* Notification Badges - Top Right Corner */}
-                    {hasNotifications && (
-                      <div className="absolute -top-2 -right-2 flex gap-1">
-                        {notifications.orders > 0 && (
-                          <div className="bg-amber-500 text-white rounded-full h-6 w-6 flex items-center justify-center shadow-lg ring-2 ring-white">
-                            <Clock className="h-3 w-3" />
-                          </div>
-                        )}
-                        {notifications.waiter > 0 && (
-                          <div className="bg-blue-500 text-white rounded-full h-6 w-6 flex items-center justify-center shadow-lg ring-2 ring-white">
-                            <User className="h-3 w-3" />
-                          </div>
-                        )}
-                        {notifications.bill > 0 && (
-                          <div className="bg-purple-500 text-white rounded-full h-6 w-6 flex items-center justify-center shadow-lg ring-2 ring-white">
-                            <Receipt className="h-3 w-3" />
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Table Number & Status */}
-                    <div className="flex items-start justify-between mb-3">
-                      <span className="text-2xl md:text-3xl font-bold text-slate-900">
-                        {table.number}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${getStatusBadgeStyles(table.status)}`}>
-                        {t(`tableGrid.status.${table.status}`)}
-                      </span>
-                    </div>
-
-                    {/* Capacity */}
-                    <div className="flex items-center gap-1.5 text-slate-500 text-sm">
-                      <Users className="h-4 w-4" />
-                      <span>{t('tableSelection.seats', { count: table.capacity })}</span>
-                    </div>
-
-                    {/* Upcoming reservation chip — warns the waiter this table
-                        is booked soon even while it still reads AVAILABLE. */}
-                    {table.upcomingReservation && (
-                      <div className="mt-2">
-                        <span
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold ring-1 ring-inset ring-amber-200/60"
-                          title={t('tableGrid.upcomingReservationTitle', {
-                            customerName: table.upcomingReservation.customerName,
-                          })}
-                          aria-label={t('tableGrid.upcomingReservationTitle', {
-                            customerName: table.upcomingReservation.customerName,
-                          })}
-                        >
-                          <CalendarClock className="h-3 w-3" />
-                          {t('tableGrid.reservationChip', {
-                            startTime: table.upcomingReservation.startTime,
-                            guestCount: table.upcomingReservation.guestCount,
-                          })}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Notification Details */}
-                    {hasNotifications && (
-                      <div className="mt-3 pt-3 border-t border-slate-100 space-y-1">
-                        {notifications.orders > 0 && (
-                          <div className="text-xs font-medium text-amber-600 flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {notifications.orders} {t('tableSelection.pendingOrders', { count: notifications.orders })}
-                          </div>
-                        )}
-                        {notifications.waiter > 0 && (
-                          <div className="text-xs font-medium text-blue-600 flex items-center gap-1">
-                            <User className="h-3 w-3" />
-                            {notifications.waiter} {t('tableSelection.waiterCalls', { count: notifications.waiter })}
-                          </div>
-                        )}
-                        {notifications.bill > 0 && (
-                          <div className="text-xs font-medium text-purple-600 flex items-center gap-1">
-                            <Receipt className="h-3 w-3" />
-                            {notifications.bill} {t('tableSelection.billRequests', { count: notifications.bill })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Live 2D floor map — tap a table to start/resume its order. Looks
-              up the full Table by id so handleSelectTable keeps every branch
-              (reservation dialog, manual-lock, load-existing-order). */}
-          {!isLoadingTables && tableViewMode === 'map' && (
-            <div className="flex-1 min-h-[24rem] rounded-2xl border border-slate-200 overflow-hidden bg-white">
-              <LiveFloorMap
-                onTableClick={(fpt) => {
-                  const full = tables?.find((tb) => tb.id === fpt.id);
-                  if (full) handleSelectTable(full);
-                }}
-              />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========== STEP 2: ORDER SCREEN ========== */}
-      {currentView === 'order' && (
-        <div className="min-h-0 flex-1 flex flex-col">
-          {/* Header with Back Button and Table Info */}
-          <div className="flex items-center gap-4 mb-4 pb-4 border-b border-slate-200">
-            {/* Back button - only show when tableless mode is NOT active */}
-            {!isTablelessMode && (
-              <button
-                onClick={handleBackToTables}
-                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-                aria-label={t('tableSelection.backToTables')}
-              >
-                <ArrowLeft className="h-5 w-5 text-slate-600" />
-              </button>
-            )}
-            <div className="flex-1">
-              <h1 className="text-xl md:text-2xl font-bold text-slate-900">
-                {selectedTable ? (
-                  <>
-                    {t('table')} {selectedTable.number}
-                  </>
-                ) : deliveryMode ? (
-                  t('deliveryOrders:courier.posTitle')
-                ) : (
-                  t('tableSelection.takeawayOrder')
-                )}
-              </h1>
-              <p className="text-sm text-slate-500">
-                {selectedTable ? (
-                  <>
-                    {t('tableSelection.seats', { count: selectedTable.capacity })} • {t(`tableGrid.status.${tables?.find((tb) => tb.id === selectedTable.id)?.status ?? selectedTable.status}`)}
-                  </>
-                ) : (
-                  t('tableSelection.takeawayDescription')
-                )}
-              </p>
-            </div>
-            {/* Persistent delivery-inbox opener — mirrored from the
-                table-selection header so it stays reachable mid-order and in
-                tableless mode (where table-selection never renders). */}
-            {!selectedTable && (
-              <button
-                type="button"
-                onClick={() => setDeliveryMode((v) => !v)}
-                aria-pressed={deliveryMode}
-                className={`flex items-center gap-1.5 h-9 px-3 rounded-lg border text-sm font-medium ${deliveryMode ? 'border-primary-300 bg-primary-50 text-primary-700' : 'border-slate-200 bg-white text-slate-700'}`}
-              >
-                <Bike className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('deliveryOrders:courier.posTitle')}</span>
-              </button>
-            )}
-            <DeliveryInboxButton onOpen={() => setIsPendingOrdersPanelOpen(true)} />
-            <StampCardTillButton />
-            {paymentsButton}
-            {customerDisplayButton}
-            {/* Cart pill for mobile (only when the side cart is hidden). Now
-                surfaces the running TOTAL alongside the count so the cashier
-                can glance the bill without opening the drawer. */}
-            {!useSideBySideLayout && hasCartItems && (
-              <button
-                onClick={() => setIsCartDrawerOpen(true)}
-                className="flex items-center gap-2 pl-3 pr-4 py-2.5 bg-primary-600 text-white rounded-xl shadow-sm active:scale-95 transition-transform"
-                aria-label={t('cart.yourOrder')}
-              >
-                <span className="relative">
-                  <ShoppingBag className="h-5 w-5" />
-                  <span className="absolute -top-2 -right-2 bg-white text-primary-700 text-[10px] font-bold rounded-full h-4 min-w-[1rem] px-1 flex items-center justify-center">
-                    {cartItems.length}
-                  </span>
-                </span>
-                <span className="font-bold tabular-nums">{formatPrice(total)}</span>
-              </button>
-            )}
-          </div>
-
-          {selectedTable && openOrders.length > 0 && (
+      {isPaying ? (
+        <PaymentScreen
+          bills={payBills}
+          activeId={payingId!}
+          onSelectBill={setPayingOrderId}
+          onPay={handlePay}
+          onCloseBill={handleCloseBill}
+          closing={isClosingOrder}
+          onDone={handlePaymentBack}
+          onDepositApplied={(r) => void handleDepositApplied(r.orderFullyPaid)}
+          onAmountChange={setPayingAmount}
+          mealCards={mealCards}
+          roomChargeEnabled={Boolean(hotelPmsStatus?.enabled)}
+          terminalActive={!!activeTerminal?.active}
+        />
+      ) : onTables ? (
+        <TableBoard
+          tables={tables}
+          isLoading={isLoadingTables}
+          signalsOf={signalsOf}
+          onSelect={handleSelectTable}
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          {selectedTable && openOrders.some((o) => o.id !== serverOrderId) && (
             <OpenBillsBar
               orders={openOrders}
               currentOrderId={serverOrderId}
@@ -1456,228 +1328,90 @@ const POSPage = () => {
               onNew={startNewBill}
             />
           )}
-
-          {/* Awaiting Payment Section - READY or SERVED orders that need payment */}
-          {selectedTable && readyOrServedOrders.length > 0 && (
-            <AwaitingPaymentSection
-              orders={readyOrServedOrders}
-              onCollectPayment={handleCollectPayment}
-            />
-          )}
-
-          {/* DESKTOP + LANDSCAPE TABLET (>=768): 2/3 Menu + 1/3 Cart Layout */}
-          {useSideBySideLayout && (
-            <div className="flex-1 grid grid-cols-3 gap-4 lg:gap-6 min-h-0">
-              {/* Menu Panel - 2/3 width. Rendered chrome-free (no redundant
-                  "Menu" Card header) so the product grid uses the FULL column
-                  height — MenuPanel has its own header (search + categories)
-                  and internal scroll. */}
-              <div className="col-span-2 min-h-0" data-tour="menu-panel">
-                <MenuPanel
-                  onAddItem={handleAddItem}
-                  cartQuantities={cartQuantities}
-                  onIncrement={handleMenuIncrement}
-                  onDecrement={handleMenuDecrement}
-                />
+          {useSideBySideLayout ? (
+            <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
+              <div className="min-h-0" data-tour="menu-panel">
+                <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
               </div>
-
-              {/* Order Cart - 1/3 width. min-h-0 like its sibling: without it
-                  this column's automatic minimum size is the whole cart's
-                  min-content (header + every line + totals + buttons), which
-                  sizes the grid row and pushes the row past the grid box —
-                  a long order dragged the bottom of the cart out of reach. */}
-              <div className="col-span-1 min-h-0" data-tour="order-cart">
-                <div className="sticky top-0 h-full">
-                  <OrderCart
-                    items={cartItems}
-                    discount={effectiveDiscount}
-                    charges={cartCharges}
-                    guestCount={guestCount}
-                    showGuestCount={coverEnabled && !!selectedTable}
-                    onUpdateGuestCount={setGuestCount}
-                    customerName={customerName}
-                    orderNotes={orderNotes}
-                    onUpdateQuantity={handleUpdateQuantity}
-                    onRemoveItem={handleRemoveItem}
-                    onUpdateDiscount={setDiscount}
-                    onUpdateCustomerName={setCustomerName}
-                    onUpdateOrderNotes={setOrderNotes}
-                    onClearCart={handleClearCart}
-                    onCheckout={handleCheckout}
-                    onCreateOrder={handleCreateOrder}
-                    onTransferTable={whenSaved(handleTransferTable)}
-                    onMergeTables={() => setIsMergeModalOpen(true)}
-                    onSplitBill={whenSaved(() => setIsBillSplitModalOpen(true))}
-                    onProgressivePay={whenSaved(() => setIsProgressiveModalOpen(true))}
-                    isCheckingOut={isBusy}
-                    isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
-                    hasActiveOrder={!!currentOrderId}
-                    hasSelectedTable={!!selectedTable}
-                    canProceedToPayment={canProceedToPayment}
-                    paymentBlockedReason={paymentBlockedReason}
-                    cartDirty={cartDirty}
-                    paidAmount={cartDirty || !currentOrder ? 0 : orderPaidAmount(currentOrder)}
-                    amountDue={
-                      currentOrder && !cartDirty ? orderRemainingDue(currentOrder) : undefined
-                    }
-                    onCancelBill={handleCancelBill}
-                    onToggleHold={handleToggleHold}
-                    onToggleComp={handleToggleComp}
-                    onCycleCourse={handleCycleCourse}
-                    onFireHeld={handleFireHeld}
-                    heldCount={heldCountToFire}
-                    isFiring={isFiring}
-                    topSlot={
-                      deliveryMode ? (
-                        <DeliveryDetailsForm
-                          phone={deliveryPhone}
-                          address={deliveryAddress}
-                          customerName={customerName}
-                          onPhoneChange={setDeliveryPhone}
-                          onAddressChange={setDeliveryAddress}
-                          onCustomerNameChange={setCustomerName}
-                        />
-                      ) : undefined
-                    }
-                  />
-                </div>
+              <div className="min-h-0 border-s border-slate-200" data-tour="order-cart">
+                {billPanel()}
               </div>
             </div>
-          )}
-
-          {/* PHONE: Full-screen Menu (cart lives in the drawer). Chrome-free
-              for the same reason as the side-by-side branch — MenuPanel owns
-              its header + scroll and fills the full height. */}
-          {!useSideBySideLayout && (
-            <div className="flex-1 min-h-0">
-              <MenuPanel
-                onAddItem={handleAddItem}
-                cartQuantities={cartQuantities}
-                onIncrement={handleMenuIncrement}
-                onDecrement={handleMenuDecrement}
-              />
+          ) : isBillOpen ? (
+            <div className="min-h-0 flex-1" data-tour="order-cart">
+              {billPanel(() => setIsBillOpen(false))}
             </div>
+          ) : (
+            <>
+              <div className="min-h-0 flex-1" data-tour="menu-panel">
+                <MenuPanel onAddItem={handleAddItem} newQuantities={newQuantities} />
+              </div>
+              <div
+                className="grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-slate-200 bg-white p-2"
+                data-tour="order-cart"
+              >
+                <button
+                  type="button"
+                  data-testid="open-bill-panel"
+                  onClick={() => setIsBillOpen(true)}
+                  className="min-h-[50px] rounded-lg border border-slate-200 px-3 text-start leading-tight"
+                >
+                  <span className="block text-[13px] text-slate-600">
+                    {t('screen.units', { n: cartItems.reduce((n, i) => n + i.quantity, 0) })}
+                    {guestOrders.length + requests.length > 0 && (
+                      <span className="ms-1.5 inline-block h-2.5 w-2.5 rounded-full bg-orange-500" />
+                    )}
+                  </span>
+                  <span className="font-bold tabular-nums">{formatPrice(total)}</span>
+                </button>
+                <BillMainButton {...main} compact />
+              </div>
+            </>
           )}
         </div>
       )}
 
-      {/* STICKY BOTTOM CART BAR - phones only (order view); hidden once the
-          side-by-side cart is shown (>=768) so a tablet doesn't get two carts. */}
-      {currentView === 'order' && !useSideBySideLayout && (
-        <StickyCartBar
-          itemCount={cartItems.length}
-          total={total}
-          onViewCart={() => setIsCartDrawerOpen(true)}
-          onCheckout={handleCheckout}
-          onCreateOrder={handleCreateOrder}
-          isCheckingOut={isBusy}
-          hasItems={hasCartItems}
-          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
-          hasActiveOrder={!!currentOrderId}
-          canProceedToPayment={canProceedToPayment}
-          cartDirty={cartDirty}
-        />
-      )}
+      <PosMoreSheet
+        isOpen={isMoreOpen}
+        onClose={() => setIsMoreOpen(false)}
+        onPayments={canRefund ? () => setIsPaymentsModalOpen(true) : undefined}
+        onDeliveryInbox={() => setIsPendingOrdersPanelOpen(true)}
+        onStartDelivery={onTables ? handleStartDelivery : undefined}
+        onCustomerDisplay={() => void openCustomerDisplayWindow(isTauri(), customerDisplayHref)}
+        onOpenMenu={shell?.openMenu}
+        stampCard={
+          <StampCardTillButton
+            onClick={() => {
+              setIsMoreOpen(false);
+              setIsStampCardOpen(true);
+            }}
+          />
+        }
+      />
+      <StampCardTillDialog isOpen={isStampCardOpen} onClose={() => setIsStampCardOpen(false)} />
 
-      {/* CART DRAWER - Mobile only */}
-      <CartDrawer
-        isOpen={isCartDrawerOpen}
-        onClose={() => setIsCartDrawerOpen(false)}
-      >
-        <OrderCart
-          items={cartItems}
-          discount={effectiveDiscount}
-          charges={cartCharges}
-          guestCount={guestCount}
-          showGuestCount={coverEnabled && !!selectedTable}
-          onUpdateGuestCount={setGuestCount}
-          customerName={customerName}
-          orderNotes={orderNotes}
-          onUpdateQuantity={handleUpdateQuantity}
-          onRemoveItem={handleRemoveItem}
-          onUpdateDiscount={setDiscount}
-          onUpdateCustomerName={setCustomerName}
-          onUpdateOrderNotes={setOrderNotes}
-          onClearCart={handleClearCart}
-          onCheckout={() => {
-            setIsCartDrawerOpen(false);
-            handleCheckout();
-          }}
-          onCreateOrder={handleCreateOrder}
-          onTransferTable={whenSaved(() => {
-            setIsCartDrawerOpen(false);
-            handleTransferTable();
-          })}
-          // Same table-ops the desktop cart gets — phone waiters need
-          // merge/split/progressive too. The modals are page-level siblings
-          // of the drawer, so close the drawer first (the established
-          // checkout/transfer pattern) rather than stacking them over it.
-          onMergeTables={() => {
-            setIsCartDrawerOpen(false);
-            setIsMergeModalOpen(true);
-          }}
-          onSplitBill={whenSaved(() => {
-            setIsCartDrawerOpen(false);
-            setIsBillSplitModalOpen(true);
-          })}
-          onProgressivePay={whenSaved(() => {
-            setIsCartDrawerOpen(false);
-            setIsProgressiveModalOpen(true);
-          })}
-          isCheckingOut={isBusy}
-          isTwoStepCheckout={isTwoStepCheckout || deliveryMode}
-          hasActiveOrder={!!currentOrderId}
-          hasSelectedTable={!!selectedTable}
-          canProceedToPayment={canProceedToPayment}
-          paymentBlockedReason={paymentBlockedReason}
-          cartDirty={cartDirty}
-          paidAmount={cartDirty || !currentOrder ? 0 : orderPaidAmount(currentOrder)}
-          amountDue={
-            currentOrder && !cartDirty ? orderRemainingDue(currentOrder) : undefined
-          }
-          onCancelBill={handleCancelBill}
-          onToggleHold={handleToggleHold}
-          onToggleComp={handleToggleComp}
-          onCycleCourse={handleCycleCourse}
-          onFireHeld={handleFireHeld}
-          heldCount={heldCountToFire}
-          isFiring={isFiring}
-          topSlot={
-            deliveryMode ? (
-              <DeliveryDetailsForm
-                phone={deliveryPhone}
-                address={deliveryAddress}
-                customerName={customerName}
-                onPhoneChange={setDeliveryPhone}
-                onAddressChange={setDeliveryAddress}
-                onCustomerNameChange={setCustomerName}
-              />
-            ) : undefined
-          }
-        />
-      </CartDrawer>
+      <BillOpsSheet
+        isOpen={isBillOpsOpen}
+        onClose={() => setIsBillOpsOpen(false)}
+        title={place}
+        guests={guests}
+        customerName={customerName}
+        onCustomerName={setCustomerName}
+        notes={orderNotes}
+        onNotes={setOrderNotes}
+        discount={effectiveDiscount}
+        subtotal={subtotal}
+        onDiscount={setDiscount}
+        onTransfer={selectedTable && currentOrderId ? whenSaved(handleTransferTable) : undefined}
+        onMerge={selectedTable ? () => setIsMergeModalOpen(true) : undefined}
+        onNewBill={selectedTable && currentOrderId ? startNewBill : undefined}
+        onCancelBill={currentOrderId ? handleCancelBill : undefined}
+      />
 
-      {/* Payment Modal */}
       <IncomingCallPopup
         calls={incomingCalls}
         onTakeDelivery={handleTakeDeliveryFromCall}
         onDismiss={dismissCall}
-      />
-
-      <PaymentModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => {
-          setIsPaymentModalOpen(false);
-          setPayingOrderId(null);
-          setPayingOrderAmount(null);
-        }}
-        total={livePayingOrderAmount ?? liveCurrentOrderAmount ?? total}
-        orderId={payingOrderId ?? currentOrderId}
-        onDepositApplied={handleDepositApplied}
-        onConfirm={handlePaymentConfirm}
-        isLoading={isCreatingPayment || isSettlingPart}
-        mealCards={mealCards}
-        roomChargeEnabled={Boolean(hotelPmsStatus?.enabled)}
       />
 
       {/* Integrated card-terminal status (only mounts when a charge is active) */}
@@ -1728,11 +1462,7 @@ const POSPage = () => {
           isOpen={isTransferModalOpen}
           onClose={() => setIsTransferModalOpen(false)}
           sourceTable={selectedTable}
-          orderCount={tableOrders?.filter(
-            (order) =>
-              order.status !== OrderStatus.PAID &&
-              order.status !== OrderStatus.CANCELLED
-          ).length || 0}
+          orderCount={openOrders.length}
           onConfirm={handleTransferConfirm}
           isLoading={isTransferring}
         />
@@ -1751,67 +1481,6 @@ const POSPage = () => {
         // unmerge can't fire twice while its own request is in flight.
         isLoading={isMerging || isUnmergingTable || isUnmergingAll}
       />
-
-      {/* Bill Split Modal */}
-      {tableOrders && (
-        <BillSplitModal
-          isOpen={isBillSplitModalOpen}
-          onClose={() => setIsBillSplitModalOpen(false)}
-          orders={tableOrders}
-          onConfirm={handleBillSplit}
-          onDone={() => {
-            setIsBillSplitModalOpen(false);
-            void afterSplit();
-          }}
-          isLoading={isSplitting}
-          mealCards={mealCards}
-        />
-      )}
-
-      {/* Progressive ("Dutch-style") Payment Modal */}
-      {/*
-       * Source of orders:
-       *  - Standalone table: just tableOrders (active, this table).
-       *  - Merged group (selectedTable.groupId set): all active orders
-       *    across every table in the group, so the modal's tab strip
-       *    actually has >1 entry. groupBillSummary returns table
-       *    numbers per order so each tab can show its source table.
-       */}
-      {(() => {
-        const groupId = selectedTable?.groupId ?? null;
-        // Hooks fire unconditionally; gate the modal render on isOpen
-        // so we don't pay for the network call when it's closed.
-        const groupOrders = (groupSummary?.orders || []).map((o) => ({
-          id: o.id,
-          orderNumber: o.orderNumber,
-          tableNumber: groupSummary?.tables.find((t) => t.id === o.tableId)?.number,
-        }));
-        const standaloneOrders = (tableOrders || [])
-          .filter((o) => o.status !== 'PAID' && o.status !== 'CANCELLED')
-          .map((o) => ({
-            id: o.id,
-            orderNumber: o.orderNumber,
-            tableNumber: selectedTable?.number,
-          }));
-        const orders = groupId && groupSummary ? groupOrders : standaloneOrders;
-        // Never unmount while the modal is OPEN: paying the last items flips
-        // the order PAID, the status-filtered refetch empties `orders`, and
-        // unmounting here would destroy the modal at that exact moment — its
-        // own fullyPaid confirmation (which it renders from the still-loaded
-        // payable summary) could never be seen.
-        if (!orders.length && !isProgressiveModalOpen) return null;
-        return (
-          <ProgressiveSplitModal
-            isOpen={isProgressiveModalOpen}
-            onClose={() => {
-              setIsProgressiveModalOpen(false);
-              void afterSplit();
-            }}
-            orders={orders}
-            mealCards={mealCards}
-          />
-        );
-      })()}
 
       <BillPaymentsModal
         isOpen={isPaymentsModalOpen}

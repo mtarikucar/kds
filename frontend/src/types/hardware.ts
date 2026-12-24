@@ -226,6 +226,11 @@ export interface ReceiptSnapshot {
     earlier?: Array<{ method: string; amount: string }>;
   };
   printedAt: string;
+  /**
+   * Set on the bill handed to a table before it pays ("Hesap yazdır"): what
+   * was paid so far and what is still owed. Printed instead of the payment.
+   */
+  bill?: { paid: string; due: string };
   /** Google review link printed as a QR under the totals (optional). */
   review?: { url: string; label: string } | null;
 }

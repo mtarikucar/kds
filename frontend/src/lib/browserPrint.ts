@@ -97,6 +97,23 @@ function reviewBlock(r: ReceiptSnapshot): string {
 <div class="c">Telefonunuzla okutup yorum bırakın</div>`;
 }
 
+/** Under the totals of an unpaid bill: only what changes what the guest owes. */
+const billBlock = (bill: NonNullable<ReceiptSnapshot['bill']>, cur: string): string =>
+  Number(bill.paid) > 0
+    ? `<table>
+<tr><td>Ödenen</td><td class="p">-${money(bill.paid, cur)}</td></tr>
+<tr class="big"><td>KALAN</td><td class="p">${money(bill.due, cur)}</td></tr>
+</table>`
+    : '';
+
+const paymentBlock = (r: ReceiptSnapshot): string => `<hr>
+${(r.payment?.earlier ?? [])
+  .map(
+    (p) =>
+      `<div>Ödenen: ${esc(PAYMENT_METHOD_TR[p.method] ?? p.method)} ${money(p.amount, r.restaurant?.currency ?? 'TRY')}</div>`,
+  )
+  .join('')}<div>Ödeme: ${esc(PAYMENT_METHOD_TR[r.payment?.method] ?? r.payment?.method)}</div>`;
+
 export function renderReceiptHtml(r: ReceiptSnapshot, width: PaperWidth = '80mm'): string {
   const cur = r.restaurant?.currency ?? 'TRY';
   const rows = (r.items ?? [])
@@ -110,6 +127,7 @@ export function renderReceiptHtml(r: ReceiptSnapshot, width: PaperWidth = '80mm'
   const discount = Number(r.totals?.discount ?? 0);
   const body = `
 <div class="c big">${esc(r.restaurant?.name)}</div>
+${r.bill ? '<div class="c b">HESAP</div>' : ''}
 <hr>
 <div>Sipariş: #${esc(r.order?.orderNumber)}</div>
 ${r.order?.tableNumber ? `<div>Masa: ${esc(r.order.tableNumber)}</div>` : ''}
@@ -123,10 +141,7 @@ ${discount > 0 ? `<tr><td>İndirim</td><td class="p">-${money(discount, cur)}</t
 ${Number(r.totals?.tax ?? 0) > 0 ? `<tr><td>KDV</td><td class="p">${money(r.totals.tax, cur)}</td></tr>` : ''}
 <tr class="big"><td>TOPLAM</td><td class="p">${money(r.totals?.total, cur)}</td></tr>
 </table>
-<hr>
-${(r.payment?.earlier ?? [])
-  .map((p) => `<div>Ödenen: ${esc(PAYMENT_METHOD_TR[p.method] ?? p.method)} ${money(p.amount, cur)}</div>`)
-  .join('')}<div>Ödeme: ${esc(PAYMENT_METHOD_TR[r.payment?.method] ?? r.payment?.method)}</div>
+${r.bill ? billBlock(r.bill, cur) : paymentBlock(r)}
 <hr>
 <div class="c">Bilgi fişidir, mali değeri yoktur.</div>
 <div class="c">Afiyet olsun!</div>${reviewBlock(r)}`;
