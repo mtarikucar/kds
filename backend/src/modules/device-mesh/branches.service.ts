@@ -4,6 +4,12 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
+import { UserRole } from "../../common/constants/roles.enum";
+import { PEOPLE_ONLY } from "../../common/constants/device-account";
+import {
+  getTenantMidnight,
+  getTenantTimezone,
+} from "../../common/helpers/timezone.helper";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DeviceService } from "./device.service";
 import { BranchGuard } from "../auth/guards/branch.guard";
@@ -216,6 +222,88 @@ export class BranchesService {
       devices: counts[b.id] ?? { total: 0, online: 0, pending: 0 },
       bridges: bridgesByBranch[b.id] ?? 0,
     }));
+  }
+
+  /**
+   * The branch at a glance: how today goes, who and what works there. Money
+   * and day boundaries match the reports (paid orders created today, in the
+   * restaurant's timezone).
+   */
+  async summary(tenantId: string, branchId: string, access: BranchAccess) {
+    if (
+      !BranchGuard.canAccessBranchStatic(
+        access.role,
+        branchId,
+        access.primaryBranchId,
+        access.allowedBranchIds,
+      )
+    ) {
+      throw new NotFoundException("Branch not found");
+    }
+    await this.findOrThrow(tenantId, branchId);
+    const zone = await getTenantTimezone(this.prisma, tenantId);
+    const today = getTenantMidnight(new Date(), zone);
+    const here = { tenantId, branchId };
+    const [sales, openOrders, tables, staff, devices, terminals, fiscal] =
+      await Promise.all([
+        this.prisma.order.aggregate({
+          where: { ...here, status: "PAID", createdAt: { gte: today } },
+          _sum: { finalAmount: true },
+          _count: true,
+        }),
+        this.prisma.order.count({
+          where: { ...here, status: { notIn: ["PAID", "CANCELLED"] } },
+        }),
+        this.prisma.table.groupBy({
+          by: ["status"],
+          where: here,
+          _count: { _all: true },
+        }),
+        this.prisma.user.count({
+          where: {
+            tenantId,
+            status: "ACTIVE",
+            role: { not: UserRole.ADMIN },
+            ...PEOPLE_ONLY,
+            OR: [
+              { primaryBranchId: branchId },
+              { branchAssignments: { some: { branchId } } },
+            ],
+          },
+        }),
+        this.prisma.device.findMany({
+          where: {
+            ...here,
+            status: { notIn: ["retired", "unprovisioned"] },
+          },
+          select: { kind: true, status: true },
+        }),
+        this.prisma.paymentTerminalRecord.count({ where: here }),
+        this.prisma.fiscalDeviceRecord.count({ where: here }),
+      ]);
+    const tally = (kinds: string[]) => {
+      const mine = devices.filter((d) => kinds.includes(d.kind));
+      return {
+        total: mine.length,
+        online: mine.filter((d) => d.status === "online").length,
+      };
+    };
+    return {
+      today: {
+        sales: Number(sales._sum.finalAmount ?? 0),
+        orders: sales._count,
+        openOrders,
+      },
+      tables: {
+        total: tables.reduce((a, t) => a + t._count._all, 0),
+        occupied: tables.find((t) => t.status === "OCCUPIED")?._count._all ?? 0,
+      },
+      staff,
+      kitchenScreens: tally(["kds_screen", "bar_screen"]),
+      waiterTablets: tally(["tablet_waiter"]),
+      paymentTerminals: terminals,
+      fiscalDevices: fiscal,
+    };
   }
 
   /**

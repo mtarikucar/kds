@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useGetTenantSettings } from '../../hooks/useCurrency';
+import { useBranchScopeStore } from '../../store/branchScopeStore';
+import { branchTitle } from './branchInfo';
 import {
   Building2,
   Plus,
-  Hash,
   Infinity as InfinityIcon,
   Network,
   ArrowUpRight,
@@ -13,9 +15,6 @@ import {
   Store,
   Crown,
   Cpu,
-  Router,
-  Wifi,
-  Clock,
   ChevronRight,
 } from 'lucide-react';
 import { useCreateBranch, useBranchOverview } from './branchesApi';
@@ -32,10 +31,14 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'default'> = {
 };
 
 export default function BranchesPage() {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'branch']);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const { data: branches = [], isLoading } = useBranchOverview();
-    const create = useCreateBranch();
-  const [draft, setDraft] = useState({ name: '', code: '', timezone: 'Europe/Istanbul' });
+  const { data: restaurant } = useGetTenantSettings();
+  const activeBranchId = useBranchScopeStore((s) => s.branchId);
+  const create = useCreateBranch();
+  const [draft, setDraft] = useState({ name: '', code: '' });
 
   // Branch capacity is the one numeric limit à-la-carte kept, and it now
   // comes from the folded entitlement set rather than a separate usage
@@ -48,6 +51,15 @@ export default function BranchesPage() {
   const isUnlimited = max === -1;
   const atLimit = !isUnlimited && current >= max;
   const activeCount = branches.filter((b) => b.status === 'active').length;
+  // One branch: its own page says more than a list of one. A link to a part
+  // of a branch (?tab=) goes to the branch the panel is working in.
+  const target =
+    branches.length === 1 && !params.has('new')
+      ? branches[0]
+      : params.has('tab')
+        ? branches.find((b) => b.id === activeBranchId)
+        : undefined;
+  if (target) return <Navigate to={`/admin/branches/${target.id}?${params}`} replace />;
   const pct =
     isUnlimited || !usage || max <= 0
       ? 0
@@ -66,10 +78,7 @@ export default function BranchesPage() {
               {t('hummytummy.branches.title')}
             </h1>
             <p className="text-sm text-slate-500">
-              {t('hummytummy.branches.hubSubtitle', {
-                defaultValue:
-                  'Her şubeyi açıp cihazlarını ve yerel ağını (köprü) tek yerden yönetin.',
-              })}
+              {t('branch:list.subtitle')}
             </p>
           </div>
         </div>
@@ -82,13 +91,7 @@ export default function BranchesPage() {
             data-testid="branches-usage"
           >
             <Building2 className="h-3.5 w-3.5" />
-            {t('hummytummy.branches.usage', {
-              current,
-              max: isUnlimited ? '∞' : max,
-              defaultValue: isUnlimited
-                ? `Used ${current}/∞ branches`
-                : `Used ${current}/${max} branches`,
-            })}
+            {t('branch:list.usage', { current, max: isUnlimited ? '∞' : max })}
           </span>
         ) : null}
       </div>
@@ -133,91 +136,6 @@ export default function BranchesPage() {
         </Card>
       </div>
 
-      {/* At-limit upsell */}
-      {atLimit ? (
-        <Card variant="bordered" className="border-amber-200 bg-amber-50 p-4" data-testid="branches-at-limit-hint">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                <Store className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-amber-900">
-                  {t('hummytummy.branches.atLimitTitle', { defaultValue: 'Şube limitine ulaştınız' })}
-                </p>
-                <p className="text-sm text-amber-800">
-                  {t('hummytummy.branches.atLimitHint', {
-                    defaultValue:
-                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
-                  })}
-                </p>
-              </div>
-            </div>
-            <Link to="/admin/store?tab=addons&focus=extra_branch" className="sm:flex-shrink-0">
-              <Button variant="primary" size="sm" className="w-full sm:w-auto">
-                {t('hummytummy.branches.goToMarketplace', { defaultValue: 'Pazaryerine git' })}
-                <ArrowUpRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      ) : null}
-
-      {/* Create branch */}
-      <Card variant="bordered" className="p-4 sm:p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <Plus className="h-4 w-4 text-slate-400" />
-          <h2 className="text-sm font-semibold text-slate-900">
-            {t('hummytummy.branches.addTitle', { defaultValue: 'Yeni şube ekle' })}
-          </h2>
-        </div>
-        <form
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!draft.name || atLimit) return;
-            create.mutate(draft, {
-              onSuccess: () => setDraft({ name: '', code: '', timezone: 'Europe/Istanbul' }),
-            });
-          }}
-        >
-          <Input
-            label={t('hummytummy.branches.name')}
-            value={draft.name}
-            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            placeholder={t('hummytummy.branches.namePlaceholder', { defaultValue: 'Kadıköy Şubesi' })}
-          />
-          <Input
-            label={t('hummytummy.branches.code')}
-            value={draft.code}
-            onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))}
-            placeholder="IST-01"
-          />
-          <Input
-            label={t('hummytummy.branches.timezone')}
-            value={draft.timezone}
-            onChange={(e) => setDraft((d) => ({ ...d, timezone: e.target.value }))}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={create.isPending}
-            disabled={create.isPending || atLimit}
-            title={
-              atLimit
-                ? t('hummytummy.branches.atLimitHint', {
-                    defaultValue:
-                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
-                  })
-                : undefined
-            }
-          >
-            <Plus className="mr-1.5 h-4 w-4" />
-            {t('hummytummy.branches.add')}
-          </Button>
-        </form>
-      </Card>
-
       {/* Branch cards → drill into device + network management */}
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -234,7 +152,7 @@ export default function BranchesPage() {
           title={t('hummytummy.branches.emptyTitle', { defaultValue: 'Henüz şube eklenmemiş' })}
           description={t('hummytummy.branches.emptyDesc', {
             defaultValue:
-              'İlk şubenizi yukarıdaki formdan ekleyin; ardından her şubeyi ayrı ayrı yönetebilirsiniz.',
+              'İlk şubenizi aşağıdaki formdan ekleyin; ardından her şubeyi ayrı ayrı yönetebilirsiniz.',
           })}
         />
       ) : (
@@ -258,9 +176,9 @@ export default function BranchesPage() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="flex items-center gap-1.5 truncate font-semibold text-slate-900">
-                        {b.name}
+                        {branchTitle(b, restaurant?.name)}
                       </h3>
-                      <span className="font-mono text-xs text-slate-400">{b.code ?? '—'}</span>
+                      {b.code && <span className="font-mono text-xs text-slate-400">{b.code}</span>}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
@@ -270,38 +188,20 @@ export default function BranchesPage() {
                       </Badge>
                     )}
                     <Badge variant={STATUS_VARIANT[b.status] ?? 'default'} size="sm">
-                      {t(`hummytummy.branches.statusLabel.${b.status}`, { defaultValue: b.status })}
+                      {t(`branch:status.${b.status}`)}
                     </Badge>
                   </div>
                 </div>
 
-                {/* Device + network tallies */}
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Cpu className="h-4 w-4 text-slate-400" />
-                    {b.devices.total}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-emerald-600">
-                    <Wifi className="h-4 w-4" />
-                    {b.devices.online}
-                  </span>
-                  {b.devices.pending > 0 && (
-                    <span className="inline-flex items-center gap-1.5 text-amber-600">
-                      <Clock className="h-4 w-4" />
-                      {b.devices.pending}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1.5">
-                    <Router className="h-4 w-4 text-slate-400" />
-                    {b.bridges}
-                  </span>
-                </div>
+                <p className="mt-4 flex items-center gap-2 text-sm text-slate-600">
+                  <Cpu className="h-4 w-4 text-slate-400" aria-hidden />
+                  {b.devices.total === 0
+                    ? t('branch:list.noDevices')
+                    : t('branch:list.devices', { count: b.devices.total, online: b.devices.online })}
+                </p>
 
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-xs text-slate-400">
-                  <span className="inline-flex items-center gap-1">
-                    <Hash className="h-3 w-3" />
-                    {b.timezone}
-                  </span>
+                  <span>{b.timezone.replace(/_/g, ' ')}</span>
                   <span className="inline-flex items-center gap-0.5 font-medium text-primary-600 group-hover:gap-1.5">
                     {t('hummytummy.branches.manage', { defaultValue: 'Yönet' })}
                     <ChevronRight className="h-3.5 w-3.5 transition-all" />
@@ -311,6 +211,75 @@ export default function BranchesPage() {
             </Link>
           ))}
         </div>
+      )}
+
+      {/* At-limit upsell */}
+      {atLimit ? (
+        <Card variant="bordered" className="border-amber-200 bg-amber-50 p-4" data-testid="branches-at-limit-hint">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                <Store className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-amber-900">
+                  {t('hummytummy.branches.atLimitTitle', { defaultValue: 'Şube limitine ulaştınız' })}
+                </p>
+                <p className="text-sm text-amber-800">
+                  {t('hummytummy.branches.atLimitHint', {
+                    defaultValue:
+                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
+                  })}
+                </p>
+              </div>
+            </div>
+            <Link to="/admin/store?tab=catalog&focus=extra_branch" className="sm:flex-shrink-0">
+              <Button variant="primary" size="sm" className="w-full sm:w-auto">
+                {t('hummytummy.branches.goToMarketplace', { defaultValue: 'Pazaryerine git' })}
+                <ArrowUpRight className="ml-1.5 h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
+      {/* Create branch */}
+      {!atLimit && (
+        <Card variant="bordered" className="p-4 sm:p-5">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-900">
+            <Plus className="h-4 w-4 text-slate-400" aria-hidden />
+            {t('hummytummy.branches.addTitle', { defaultValue: 'Yeni şube ekle' })}
+          </h2>
+          <form
+            className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_auto] sm:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!draft.name.trim()) return;
+              create.mutate(
+                // A new branch keeps the hours of the first one; its page can change that.
+                { ...draft, timezone: branches[0]?.timezone ?? 'Europe/Istanbul' },
+                { onSuccess: (b) => navigate(`/admin/branches/${b.id}`) },
+              );
+            }}
+          >
+            <Input
+              label={t('hummytummy.branches.name')}
+              value={draft.name}
+              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              placeholder={t('hummytummy.branches.namePlaceholder', { defaultValue: 'Kadıköy Şubesi' })}
+            />
+            <Input
+              label={t('hummytummy.branches.code')}
+              value={draft.code}
+              onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))}
+              placeholder="IST-01"
+            />
+            <Button type="submit" variant="primary" isLoading={create.isPending}>
+              <Plus className="me-1.5 h-4 w-4" />
+              {t('hummytummy.branches.add')}
+            </Button>
+          </form>
+        </Card>
       )}
     </div>
   );

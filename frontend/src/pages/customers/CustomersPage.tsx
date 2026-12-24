@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCustomers, useDeleteCustomer } from '../../features/customers/customersApi';
 import Button from '../../components/ui/Button';
@@ -33,6 +33,19 @@ const CustomersPage = () => {
   const [wheelOpen, setWheelOpen] = useState(false);
   const [pushOpen, setPushOpen] = useState(false);
   const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN');
+  // ?open=stamp etc. comes from the growth page.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wanted = searchParams.get('open');
+  useEffect(() => {
+    if (!wanted) return;
+    if (isAdmin) {
+      if (wanted === 'loyalty') setLoyaltyOpen(true);
+      if (wanted === 'stamp') setStampOpen(true);
+      if (wanted === 'wheel') setWheelOpen(true);
+      if (wanted === 'push') setPushOpen(true);
+    }
+    setSearchParams({}, { replace: true });
+  }, [wanted, isAdmin, setSearchParams]);
 
   // Format currency based on tenant settings
   const formatCurrency = useCallback((amount: number) => {

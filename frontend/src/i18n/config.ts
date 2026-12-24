@@ -32,6 +32,8 @@ import enSuperadmin from './locales/en/superadmin.json';
 import enHardware from './locales/en/hardware.json';
 import enAnalytics from './locales/en/analytics.json';
 import enDeliveryOrders from './locales/en/deliveryOrders.json';
+import enBranch from './locales/en/branch.json';
+import enGrow from './locales/en/grow.json';
 
 import trCommon from './locales/tr/common.json';
 import trAuth from './locales/tr/auth.json';
@@ -60,6 +62,8 @@ import trSuperadmin from './locales/tr/superadmin.json';
 import trHardware from './locales/tr/hardware.json';
 import trAnalytics from './locales/tr/analytics.json';
 import trDeliveryOrders from './locales/tr/deliveryOrders.json';
+import trBranch from './locales/tr/branch.json';
+import trGrow from './locales/tr/grow.json';
 
 import ruCommon from './locales/ru/common.json';
 import ruAuth from './locales/ru/auth.json';
@@ -88,6 +92,8 @@ import ruSuperadmin from './locales/ru/superadmin.json';
 import ruHardware from './locales/ru/hardware.json';
 import ruAnalytics from './locales/ru/analytics.json';
 import ruDeliveryOrders from './locales/ru/deliveryOrders.json';
+import ruBranch from './locales/ru/branch.json';
+import ruGrow from './locales/ru/grow.json';
 
 import uzCommon from './locales/uz/common.json';
 import uzAuth from './locales/uz/auth.json';
@@ -116,6 +122,8 @@ import uzSuperadmin from './locales/uz/superadmin.json';
 import uzHardware from './locales/uz/hardware.json';
 import uzAnalytics from './locales/uz/analytics.json';
 import uzDeliveryOrders from './locales/uz/deliveryOrders.json';
+import uzBranch from './locales/uz/branch.json';
+import uzGrow from './locales/uz/grow.json';
 
 import arCommon from './locales/ar/common.json';
 import arAuth from './locales/ar/auth.json';
@@ -144,6 +152,8 @@ import arSuperadmin from './locales/ar/superadmin.json';
 import arHardware from './locales/ar/hardware.json';
 import arAnalytics from './locales/ar/analytics.json';
 import arDeliveryOrders from './locales/ar/deliveryOrders.json';
+import arBranch from './locales/ar/branch.json';
+import arGrow from './locales/ar/grow.json';
 
 // Define resources
 const resources = {
@@ -175,6 +185,8 @@ const resources = {
     hardware: enHardware,
     analytics: enAnalytics,
     deliveryOrders: enDeliveryOrders,
+    branch: enBranch,
+    grow: enGrow,
   },
   tr: {
     common: trCommon,
@@ -204,6 +216,8 @@ const resources = {
     hardware: trHardware,
     analytics: trAnalytics,
     deliveryOrders: trDeliveryOrders,
+    branch: trBranch,
+    grow: trGrow,
   },
   ru: {
     common: ruCommon,
@@ -233,6 +247,8 @@ const resources = {
     hardware: ruHardware,
     analytics: ruAnalytics,
     deliveryOrders: ruDeliveryOrders,
+    branch: ruBranch,
+    grow: ruGrow,
   },
   uz: {
     common: uzCommon,
@@ -262,6 +278,8 @@ const resources = {
     hardware: uzHardware,
     analytics: uzAnalytics,
     deliveryOrders: uzDeliveryOrders,
+    branch: uzBranch,
+    grow: uzGrow,
   },
   ar: {
     common: arCommon,
@@ -291,6 +309,8 @@ const resources = {
     hardware: arHardware,
     analytics: arAnalytics,
     deliveryOrders: arDeliveryOrders,
+    branch: arBranch,
+    grow: arGrow,
   },
 };
 
@@ -389,7 +409,7 @@ i18next
     lng: getInitialLanguage(),
     fallbackLng: 'en',
     defaultNS: 'common',
-    ns: ['common', 'auth', 'pos', 'kitchen', 'menu', 'orders', 'customers', 'settings', 'subscriptions', 'reports', 'validation', 'errors', 'onboarding', 'reservations', 'floorPlan', 'personnel', 'stock', 'help', 'webhooks', 'partnerKeys', 'bridges', 'superadmin', 'hardware', 'analytics', 'deliveryOrders'],
+    ns: ['common', 'auth', 'pos', 'kitchen', 'menu', 'orders', 'customers', 'settings', 'subscriptions', 'reports', 'validation', 'errors', 'onboarding', 'reservations', 'floorPlan', 'personnel', 'stock', 'help', 'webhooks', 'partnerKeys', 'bridges', 'superadmin', 'hardware', 'analytics', 'deliveryOrders', 'branch', 'grow'],
     interpolation: {
       escapeValue: false, // React already escapes values
     },

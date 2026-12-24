@@ -12,6 +12,7 @@ import { v7 as uuidv7 } from "uuid";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../outbox/outbox.service";
 import { captureSwallowedEmit } from "../../common/observability/capture-swallowed-emit";
+import { DEVICE_AUTH_PROVIDER } from "../../common/constants/device-account";
 import { EntitlementService } from "../entitlements/entitlement.service";
 
 /**
@@ -129,6 +130,7 @@ export class DeviceService {
       capabilities?: string[];
       model?: string;
       serial?: string;
+      name?: string;
       ownership?: "sold" | "rented" | "byo";
       // Free-form provisioning config (e.g. { hardwareOrderId, sku } when the
       // slot is auto-created by a hardware purchase).
@@ -213,6 +215,7 @@ export class DeviceService {
         status: "unprovisioned",
         model: input.model,
         serial: input.serial,
+        name: input.name?.trim() || undefined,
         ownership: input.ownership ?? "byo",
         pairCode,
         pairCodeExpiresAt: new Date(Date.now() + this.pairCodeTtlMs),
@@ -449,6 +452,7 @@ export class DeviceService {
         tenantId: true,
         branchId: true,
         kind: true,
+        name: true,
         capabilities: true,
         status: true,
         lastSeenAt: true,
@@ -779,6 +783,22 @@ export class DeviceService {
       },
     });
     if (claim.count === 0) throw new NotFoundException("Device not found");
+    // A kitchen screen or waiter tablet has an account of its own; removing
+    // the device signs that browser out, on its very next request.
+    if (row.userId) {
+      await this.prisma.user.updateMany({
+        where: {
+          id: row.userId,
+          tenantId,
+          authProvider: DEVICE_AUTH_PROVIDER,
+        },
+        data: { status: "INACTIVE", tokenVersion: { increment: 1 } },
+      });
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: row.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
     return this.prisma.device.findFirstOrThrow({
       where: { id: row.id, tenantId },
     });

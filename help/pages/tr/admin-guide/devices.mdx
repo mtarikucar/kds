@@ -1,77 +1,54 @@
 ---
 title: Cihazlar
-description: Kayıtlı terminalleri (KDS ekranları, tabletler, yazıcılar, POS/yazarkasa, partner display cihazları) tek listeden provizyonlayın, eşleştirin ve durumlarını izleyin.
+description: Mutfak ekranı ve garson tabletini kodla bağlayın, yazıcı ve ödeme cihazlarını ayarlayın.
 ---
 
 import { Callout, Steps } from 'nextra/components'
 
 # Cihazlar
 
-**Menü yolu:** Çoklu Şube → Cihazlar &nbsp;•&nbsp; **URL:** `/admin/devices`
+**Menü yolu:** Şube & cihazlar &nbsp;•&nbsp; **URL:** `/admin/branches`
 **Erişim:** ADMIN, MANAGER  •  **Gereksinim:** Tüm paketlerde vardır (Başlangıç ve üstü)
 
-## Amacı
+Her cihaz bir şubeye aittir ve o şubenin sayfasındaki sekmelerden yönetilir.
 
-Cihazlar ekranı, işletmenizdeki tüm **kayıtlı terminallerin** envanteridir: mutfak ekranları (KDS), garson ve müşteri tabletleri, fiş/mutfak yazıcıları, POS terminalleri, yazarkasa, arayan ID, barkod okuyucu ve yerel köprü (`local_bridge`) cihazları. Her cihaz için bir **yuva (slot)** oluşturup ekranda çıkan eşleştirme kodu ile cihazı bağlar, sonrasında durumunu canlı izlersiniz. Cihaz işlemleri (fiş bas, çekmece aç, fiş kes) bu kayıtlar üzerinden yürür.
+| Sekme | Ne için |
+| --- | --- |
+| **Mutfak ve garson** | Mutfak ekranı ve garson tableti bağlama |
+| **Yazıcı** | Fiş ve mutfak fişi yazıcısı |
+| **Ödeme cihazı** | Kart çektiğiniz POS cihazları |
+| **Fatura ve yazarkasa** | e-Fatura/e-Arşiv ayarları ve yazarkasa |
+| **Yerel ağ** | Yalnızca HummyBox kullanan işletmeler |
 
-<Callout type="info">
-  Cihazlar ekranı **tüm paketlerde vardır** — hiçbir modül gerektirmez ve
-  **ADMIN** ile **MANAGER** rolleri için sol menüde (**Çoklu Şube** altında)
-  görünür. Yetki her zaman sunucuda doğrulanır.
-</Callout>
+## Mutfak ekranı ya da garson tableti bağlama
 
-## Özet kartları ve liste
-
-Sayfanın üstünde üç özet kartı, emekliye ayrılmamış cihaz filosunu özetler:
-
-- **Toplam cihaz** — aktif (emekli olmayan) tüm cihaz sayısı.
-- **Çevrimiçi** — şu an `online` durumdaki cihaz sayısı.
-- **Dikkat gerekiyor** — `error` veya `offline` durumdaki cihaz sayısı (sıfır değilse kırmızı yanar).
-
-Altta tablo her cihazı **Tür, Durum, Eşleştirme Kodu, Yetenekler** ve **Son Görülme** sütunlarıyla listeler. Liste düzenli aralıkla kendini yeniler; durum değişiklikleri elle yenilemeye gerek kalmadan görünür. Varsayılan olarak **emekli** cihazlar gizlidir; "Emekli cihazları göster" kutusunu işaretleyerek listeye dahil edebilirsiniz.
-
-## Yeni cihaz ekleme (yuva + eşleştirme)
-
-Eşleştirme, ayrı bir ekran değil, cihazın kendi üzerinde olur: panel bir **yuva** açar ve bir **eşleştirme kodu** üretir; kodu cihaza girersiniz.
+Program kurmak gerekmez. İnternete bağlı bir tarayıcısı olan her tablet, telefon ya da televizyon olur.
 
 <Steps>
-### Tür seçip yuva oluşturun
+### Kodu alın
 
-Sağ üstteki açılır listeden cihaz **türünü** seçin (örn. KDS ekranı, Garson tableti, Fiş yazıcısı, Yazarkasa, Yerel Köprü) ve **Cihaz Slotu Oluştur**'a basın. Yuva, geçerli şube kapsamında oluşturulur.
+**Mutfak ve garson** sekmesinde **Mutfak ekranı bağla** ya da **Garson tableti bağla** düğmesine basın, ekrana bir ad verin ve **Bağlantı kodu al** deyin.
 
-### Kodu cihaza girin
+### Kodu diğer cihazda kullanın
 
-Yeni satırın **Eşleştirme Kodu** sütununda kısa bir alfanümerik kod ve onu kodlayan bir **QR** belirir. QR'a tıklayınca büyür (192px) — bunu salon ortasındaki ekranı uzaktan taratmak için kullanın; küçük QR yaklaşık 30 cm'den uzakta zor okunur. Kodu cihazda ya da cihazı süren yerel köprüde girin.
+Diğer cihazın kamerasıyla karekodu okutun ya da tarayıcısında `hummytummy.com/ekran` adresini açıp 6 haneli kodu yazın.
 
-### Bağlantıyı doğrulayın
+### Bağlandığını görün
 
-Eşleştirme tamamlanınca cihaz token'ını alır; satırın **Durum** etiketi `online`'a döner ve **Son Görülme** güncellenir.
+Cihaz kendiliğinden mutfak ekranını ya da kasayı açar, paneldeki pencere de bağlandığını söyler.
 </Steps>
 
-<Callout type="warning">
-  Eşleştirme kodunun bir **son kullanma** zamanı vardır (QR'ın üzerine gelince
-  görünür). Süre dolarsa kod geçersiz olur; yuvayı emekliye ayırıp yeni bir yuva
-  oluşturarak taze kod üretin.
-</Callout>
-
-## Durumlar ve cihaz komutları
-
-**Durum** etiketi cihazın mesh durum makinesini yansıtır: `online` (yeşil), `offline` (gri), `error` (kırmızı), `busy` (amber), `maintenance` (mavi) ve gizlenen `retired`. Bekleyen sipariş veya yazıcı gibi cihazların **Yetenekler** sütununda hangi işleri yapabildiği listelenir.
-
-Tablodaki **tür adına** tıklayınca sağdan **Cihaz Komutları** çekmecesi açılır. Burada cihazın komut kuyruğunu **Kuyrukta / İşlemde / Tamamlandı / Başarısız** filtreleriyle inceler, başarısız bir satırdaki hata nedenini okur ve cihaz sağlıksız görünüyorsa tek seferlik bir **yetenek yoklaması (probe)** gönderebilirsiniz.
-
-Bir cihazı kullanımdan kaldırmak için satırın sağındaki **Emekliye Ayır** butonunu kullanın; onay sorulduktan sonra cihaz listeden gizlenir (token'ı geçersiz kılınır).
-
 <Callout type="info">
-  **Yerel Köprü (`local_bridge`)** cihazı, ağınızdaki fiş yazıcısı, nakit çekmece
-  ve yazarkasa gibi yerel donanımı sürer. Köprü kurulumu ve donanım komut akışının
-  ayrıntısı için **[Bridges / Köprüler](/tr/admin-guide/bridges)** ve donanım
-  eşleştirme rehberi **[Donanım](/tr/desktop/hardware)** sayfalarına bakın.
+  Kod **10 dakika** geçerlidir ve bir kez kullanılır. Süresi dolarsa aynı pencereden yenisini alın.
+  Garsonlar isterlerse kendi hesaplarıyla kendi telefonlarından da çalışabilir.
 </Callout>
+
+## Bir ekranı kaldırma
+
+Kaybolan ya da artık kullanılmayan cihazı listeden **Kaldır** ile çıkarın (yalnızca ADMIN). O cihazdaki oturum kısa süre içinde kendiliğinden kapanır.
 
 ## İlgili sayfalar
 
-- **[Bridges / Köprüler](/tr/admin-guide/bridges)** — yerel köprü kurulumu ve yerel donanım yönetimi.
-- **[Donanım eşleştirme](/tr/desktop/hardware)** — fiş yazıcısı, nakit çekmece ve yazarkasa pair-code akışı.
-- **[Partner Display API](https://developer.hummytummy.com/tr/developer/partner-display)** — üçüncü taraf masa tableti / harici ekranların (partner display) QR menüyü yansıttığı tenant API anahtarı tabanlı entegrasyon.
-- **[Mutfak Ekranı (KDS)](/tr/admin-guide/kitchen)** — KDS ekran cihazlarının gösterdiği mutfak akışı.
+- **[Bridges / Köprüler](/tr/admin-guide/bridges)**: HummyBox kurulumu.
+- **[Donanım](/tr/desktop/hardware)**: fiş yazıcısı, çekmece ve yazarkasa.
+- **[Mutfak Ekranı (KDS)](/tr/admin-guide/kitchen)**: mutfak ekranının kullanımı.

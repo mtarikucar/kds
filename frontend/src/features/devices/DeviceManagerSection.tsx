@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import QRCode from 'react-qr-code';
 import {
   Cpu,
   Monitor,
@@ -24,14 +23,14 @@ import {
   type DeviceKind,
   type Device,
 } from './devicesApi';
+import { isScreenKind } from '../screens/screensApi';
 import DeviceCommandsDrawer from './DeviceCommandsDrawer';
 import { statusPillColor, visibleDevices } from './devicesView';
 import Card from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 
 const KINDS: DeviceKind[] = [
-  'kds_screen', 'tablet_waiter', 'tablet_customer', 'receipt_printer',
-  'kitchen_printer', 'pos_terminal', 'yazarkasa', 'caller_id', 'scanner', 'local_bridge',
+  'receipt_printer', 'kitchen_printer', 'pos_terminal', 'yazarkasa', 'caller_id', 'scanner',
 ];
 
 const KIND_ICON: Record<string, typeof Cpu> = {
@@ -48,18 +47,19 @@ const KIND_ICON: Record<string, typeof Cpu> = {
 };
 
 /**
- * Branch-scoped device management — the device table + provisioning extracted
- * from the old flat DevicesPage so it can live INSIDE a branch on the hub. All
- * reads/creates are pinned to `branchId`, so a device always lands in the
+ * The devices that hang behind a HummyBox (printers, terminals, scanners…).
+ * All reads/creates are pinned to `branchId`, so a device always lands in the
  * branch you're managing (no stale X-Branch-Id surprises).
  */
 export default function DeviceManagerSection({ branchId }: { branchId: string }) {
   const { t } = useTranslation('common');
   const [includeRetired, setIncludeRetired] = useState(false);
-  const [kind, setKind] = useState<DeviceKind>('kds_screen');
+  const [kind, setKind] = useState<DeviceKind>('receipt_printer');
   const [openCommandsFor, setOpenCommandsFor] = useState<string | null>(null);
 
-  const { data: devices = [], isLoading } = useListDevices({ branchId });
+  const { data: all = [], isLoading } = useListDevices({ branchId });
+  // Kitchen screens and waiter tablets have a tab of their own.
+  const devices = all.filter((d) => !isScreenKind(d.kind));
   const createSlot = useCreateDeviceSlot();
   const retire = useRetireDevice();
 
@@ -140,7 +140,6 @@ export default function DeviceManagerSection({ branchId }: { branchId: string })
                 <tr>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.kind')}</th>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.status')}</th>
-                  <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.pairCode')}</th>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.capabilities')}</th>
                   <th className="px-4 py-3 font-medium">{t('hummytummy.devices.col.lastSeen')}</th>
                   <th className="px-4 py-3"></th>
@@ -171,13 +170,6 @@ export default function DeviceManagerSection({ branchId }: { branchId: string })
                       </td>
                       <td className="px-4 py-3">
                         <StatusPill status={d.status} />
-                      </td>
-                      <td className="px-4 py-3 font-mono">
-                        {d.pairCode ? (
-                          <PairCodeCell code={d.pairCode} expiresAt={d.pairCodeExpiresAt} />
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {d.capabilities.length === 0 ? '—' : d.capabilities.join(', ')}
@@ -213,45 +205,6 @@ export default function DeviceManagerSection({ branchId }: { branchId: string })
           onClose={() => setOpenCommandsFor(null)}
         />
       )}
-    </div>
-  );
-}
-
-/** Live pair-code countdown so the operator knows how long the code is valid. */
-function pairCountdown(expiresAt?: string | null): string | null {
-  if (!expiresAt) return null;
-  const ms = new Date(expiresAt).getTime() - Date.now();
-  if (ms <= 0) return null;
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function PairCodeCell({ code, expiresAt }: { code: string; expiresAt?: string | null }) {
-  const [expanded, setExpanded] = useState(false);
-  // Tick once a second so the countdown counts down live (the device list
-  // only refetches every 15s, which would make the timer jump).
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!expiresAt) return;
-    const h = setInterval(() => setTick((n) => n + 1), 1000);
-    return () => clearInterval(h);
-  }, [expiresAt]);
-  const left = pairCountdown(expiresAt);
-  return (
-    <div className="flex items-center gap-2.5">
-      <button
-        type="button"
-        className="cursor-pointer rounded-lg border border-slate-200 bg-white p-1.5 transition-shadow hover:shadow-sm"
-        onClick={() => setExpanded((v) => !v)}
-        title={expiresAt ? `expires ${new Date(expiresAt).toLocaleString()}` : ''}
-      >
-        <QRCode value={code} size={expanded ? 192 : 52} />
-      </button>
-      <div className="flex flex-col">
-        <span className="font-mono text-base font-medium tracking-wider text-slate-900">{code}</span>
-        {left && <span className="text-xs text-amber-600">{left}</span>}
-      </div>
     </div>
   );
 }

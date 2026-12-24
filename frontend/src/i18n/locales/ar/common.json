@@ -112,7 +112,8 @@
     "deliveryOrders": "طلبات التوصيل",
     "devices": "الأجهزة",
     "branches": "الفروع",
-    "devicesNetwork": "الأجهزة والشبكة",
+    "devicesNetwork": "الفرع والأجهزة",
+    "grow": "نمِّ نشاطك",
     "health": "صحة الفروع",
     "marketplace": "متجر الإضافات",
     "store": "متجر المعدات",
@@ -432,17 +433,6 @@
       },
       "view": "عرض",
       "unmatched": "غير مطابق"
-    },
-    "setupChecklist": {
-      "title": "نمِّ منشأتك (اختياري)",
-      "items": {
-        "branch": "أنشئ فرعاً واحداً على الأقل",
-        "kds": "أقرن شاشة عرض المطبخ",
-        "tablet": "أقرن جهاز نادل لوحي واحد على الأقل",
-        "bridge": "شغّل جسراً محلياً (HummyBox)",
-        "fiscal": "اربط مزوّد إيصالات ضريبية"
-      },
-      "goTo": "اذهب إلى {{label}} ←"
     },
     "reportsBranchFilter": {
       "label": "الفرع",

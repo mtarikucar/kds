@@ -99,6 +99,40 @@ describe('BranchesService', () => {
     });
   });
 
+  describe('summary', () => {
+    const admin = { role: 'ADMIN', primaryBranchId: null, allowedBranchIds: [] };
+
+    it('adds up today, tables and connected screens', async () => {
+      (prisma.branch.findFirst as any).mockResolvedValue({ id: 'b1', latitude: 41, longitude: 29 });
+      (prisma.order.aggregate as any).mockResolvedValue({ _sum: { finalAmount: '250.50' }, _count: 3 });
+      (prisma.order.count as any).mockResolvedValue(2);
+      (prisma.table.groupBy as any).mockResolvedValue([
+        { status: 'AVAILABLE', _count: { _all: 5 } },
+        { status: 'OCCUPIED', _count: { _all: 2 } },
+      ]);
+      (prisma.user.count as any).mockResolvedValue(4);
+      (prisma.device.findMany as any).mockResolvedValue([
+        { kind: 'kds_screen', status: 'online' },
+        { kind: 'kds_screen', status: 'offline' },
+        { kind: 'tablet_waiter', status: 'online' },
+      ]);
+      const res = await svc.summary('t1', 'b1', admin);
+      expect(res.today).toEqual({ sales: 250.5, orders: 3, openOrders: 2 });
+      expect(res.tables).toEqual({ total: 7, occupied: 2 });
+      expect(res.kitchenScreens).toEqual({ total: 2, online: 1 });
+      expect(res.waiterTablets).toEqual({ total: 1, online: 1 });
+      // The screens' own accounts are not staff.
+      expect((prisma.user.count as any).mock.calls[0][0].where.authProvider).toEqual({ not: 'device' });
+      expect((prisma.user.count as any).mock.calls[0][0].where.role).toEqual({ not: "ADMIN" });
+    });
+
+    it('404s a branch outside a restricted MANAGER allow-list', async () => {
+      const mgr = { role: 'MANAGER', primaryBranchId: 'b2', allowedBranchIds: ['b2'] };
+      await expect(svc.summary('t1', 'b1', mgr)).rejects.toThrow(/not found/i);
+      expect(prisma.order.aggregate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('network', () => {
     it('groups devices under their bridge and lists cloud-direct separately', async () => {
       (prisma.branch.findFirst as any).mockResolvedValue({ id: 'b1', tenantId: 't1' });

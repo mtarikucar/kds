@@ -172,6 +172,7 @@ export default function ProductEditorPage({
     resolver: zodResolver(createProductSchema(t)),
     defaultValues: {
       isAvailable: true,
+      productType: searchParams.get("type") === "combo" ? "COMBO" : "STANDARD",
       stockTracked: false,
       soldByWeight: false,
       taxRate: defaultTaxRate,

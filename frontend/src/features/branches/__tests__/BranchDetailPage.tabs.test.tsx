@@ -2,92 +2,92 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-// NOTE: brief's guessed mock path was '../branchApi' — the real module is
-// './branchesApi' (useGetBranch/useUpdateBranch); useGetHealthOverview
-// lives in a separate '../health/healthApi' module. Mocked against the
-// actual BranchDetailPage.tsx imports.
+const h = vi.hoisted(() => ({ active: 'b1', setBranchId: vi.fn(), fiscal: true }));
+
+const branch = {
+  id: 'b1', name: 'Merkez', code: 'M1', timezone: 'Europe/Istanbul', status: 'active', isHeadquarters: false,
+  address: null,
+};
 vi.mock('../branchesApi', () => ({
-  useGetBranch: () => ({
-    data: { id: 'b1', name: 'Merkez', code: 'M1', timezone: 'Europe/Istanbul', status: 'active', isHeadquarters: false },
-    isLoading: false,
-    isError: false,
-  }),
+  useGetBranch: () => ({ data: branch, isLoading: false, isError: false }),
   useUpdateBranch: () => ({ mutate: vi.fn(), isPending: false }),
 }));
-vi.mock('../../health/healthApi', () => ({
-  useGetHealthOverview: () => ({ data: [] }),
+vi.mock('../BranchOverview', () => ({ default: () => <div>OVERVIEW</div> }));
+vi.mock('../../screens/ScreensSection', () => ({ default: ({ branchId }: { branchId: string }) => <div>SCREENS {branchId}</div> }));
+vi.mock('../../arrival/useVenuePlace', () => ({
+  useVenuePlaces: () => ({ find: () => undefined, branches: [{ id: 'b1' }, { id: 'b2' }] }),
 }));
+vi.mock('../../health/healthApi', () => ({ useGetHealthOverview: () => ({ data: [] }) }));
+vi.mock('../../../hooks/useCurrency', () => ({ useGetTenantSettings: () => ({ data: { name: 'Lokanta' } }) }));
 vi.mock('../../devices/DeviceManagerSection', () => ({ default: () => <div>MESH</div> }));
+vi.mock('../../devices/BrowserPrintSettings', () => ({ default: () => <div>PRINT</div> }));
+vi.mock('../../devices/HardwareDevicesSection', () => ({ default: () => <div>HARDWARE</div> }));
 vi.mock('../BranchNetworkSection', () => ({ default: () => <div>NETWORK</div> }));
 vi.mock('../../../pages/settings/PaymentTerminalsSettingsPage', () => ({
   PaymentTerminalsPanel: () => <div>TERMINALS</div>,
 }));
 vi.mock('../../fiscal/FiscalDevicesPanel', () => ({ FiscalDevicesPanel: () => <div>YAZARKASA</div> }));
-
-// Mutable so individual tests can move the ACTIVE scope branch away from the
-// viewed branch (b1) to exercise the negative / stale-render paths below.
-let activeBranchId = 'b1';
 vi.mock('../../../store/branchScopeStore', () => ({
-  useBranchScopeStore: (sel: (s: { branchId: string }) => unknown) => sel({ branchId: activeBranchId }),
+  useBranchScopeStore: (sel: (s: unknown) => unknown) => sel({ branchId: h.active, setBranchId: h.setBranchId }),
 }));
 vi.mock('../../../contexts/SubscriptionContext', () => ({
-  useSubscription: () => ({ hasFeature: () => true, hasIntegration: (d: string) => d === 'fiscal' }),
+  useSubscription: () => ({ hasIntegration: () => h.fiscal }),
 }));
 vi.mock('@/lib/tauri', () => ({ isTauri: () => false, HardwareService: {} }));
 
 import BranchDetailPage from '../BranchDetailPage';
 
-// en/common.json → hummytummy.branchDetail.scopeHint (the real string the
-// test-env i18n resolves to — see src/test/setup.ts, which loads the actual
-// en/common.json rather than echoing keys back).
-const SCOPE_HINT = 'Switch to this branch in the top bar to manage terminals and the cash register.';
-
-// A function, not a shared element constant: rerender()-ing the exact same
-// element reference lets React bail out of the subtree (oldProps === newProps
-// at every level) and skip re-invoking BranchDetailPage entirely, which would
-// mask the very stale-render bug this test targets. A fresh tree each call
-// forces a real re-render.
-const buildPage = () => (
-  <MemoryRouter initialEntries={['/admin/branches/b1']}>
-    <Routes><Route path="/admin/branches/:id" element={<BranchDetailPage />} /></Routes>
+// A fresh tree each time: the same element would let React skip the re-render.
+const page = (search = '') => (
+  <MemoryRouter initialEntries={[`/admin/branches/b1${search}`]}>
+    <Routes>
+      <Route path="/admin/branches/:id" element={<BranchDetailPage />} />
+    </Routes>
   </MemoryRouter>
 );
 
-const renderPage = () => render(buildPage());
-
-describe('BranchDetailPage — cihaz sekmeleri', () => {
+describe('BranchDetailPage tabs', () => {
   beforeEach(() => {
-    activeBranchId = 'b1';
+    h.active = 'b1';
+    h.fiscal = true;
+    h.setBranchId.mockClear();
   });
 
-  it('aktif şubede Terminaller + Yazarkasa sekmeleri görünür; Donanım (Tauri) web-de gizli', () => {
-    renderPage();
-    expect(screen.getByRole('button', { name: /Ödeme Terminalleri|Payment Terminals/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Yazarkasa|Cash Register/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Donanım|Hardware/ })).toBeNull();
+  it('opens on the overview and at the tab a link asks for', () => {
+    const { unmount } = render(page());
+    expect(screen.getByText('OVERVIEW')).toBeInTheDocument();
+    unmount();
+    render(page('?tab=screens'));
+    expect(screen.getByText('SCREENS b1')).toBeInTheDocument();
   });
 
-  it('aktif olmayan şubede Terminaller/Yazarkasa sekmeleri gizlenir ve scope ipucu gösterilir', () => {
-    activeBranchId = 'b2';
-    renderPage();
-    expect(screen.queryByRole('button', { name: /Ödeme Terminalleri|Payment Terminals/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Yazarkasa|Cash Register/ })).toBeNull();
-    expect(screen.getByText(SCOPE_HINT)).toBeTruthy();
+  it.each([
+    ['terminals', 'TERMINALS'],
+    ['fiscal', 'YAZARKASA'],
+    ['printers', 'PRINT'],
+  ])('never shows %s of a branch the panel is not working in', (tab, content) => {
+    const { rerender } = render(page(`?tab=${tab}`));
+    expect(screen.getByText(content)).toBeInTheDocument();
+
+    // The top bar moved to another branch while the tab was open.
+    h.active = 'b2';
+    rerender(page(`?tab=${tab}`));
+    expect(screen.queryByText(content)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to this branch' }));
+    expect(h.setBranchId).toHaveBeenCalledWith('b1');
   });
 
-  it('aktif şube başka bir şubeye kayınca açık kalan Terminaller içeriği kaybolur (stale-render deliği)', () => {
-    const { rerender } = renderPage();
+  it('still shows the screens of another branch: they are written with its own id', () => {
+    h.active = 'b2';
+    render(page('?tab=screens'));
+    expect(screen.getByText('SCREENS b1')).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Ödeme Terminalleri|Payment Terminals/ }));
-    expect(screen.getByText('TERMINALS')).toBeTruthy();
-
-    // Üst çubuktan aktif scope başka bir şubeye geçti — sekme içeriği hâlâ
-    // 'terminals' state'inde ama artık bu şube aktif DEĞİL. İçerik kartı da
-    // (buton gibi) hemen kaybolmalı; yanlış şubeye yazma penceresi kapanmalı.
-    activeBranchId = 'b2';
-    rerender(buildPage());
-
-    expect(screen.queryByText('TERMINALS')).toBeNull();
-    expect(screen.getByText(SCOPE_HINT)).toBeTruthy();
+  it('keeps invoices reachable when the package has no cash register', () => {
+    h.fiscal = false;
+    render(page('?tab=fiscal'));
+    expect(screen.getByRole('button', { name: 'Open invoice settings' })).toBeInTheDocument();
+    expect(screen.queryByText('YAZARKASA')).toBeNull();
+    expect(screen.getByText('See packages')).toBeInTheDocument();
   });
 });

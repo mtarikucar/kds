@@ -28,7 +28,7 @@ vi.mock('../hooks/useFormatCurrency', () => ({ useFormatCurrency: () => (n: numb
 vi.mock('../features/onboarding/setupApi', () => ({ useSetupProgress: () => ({ data: undefined }) }));
 vi.mock('../features/onboarding/StepsChip', () => ({ default: () => null }));
 vi.mock('../features/onboarding/FirstStepsChecklist', () => ({ default: () => null }));
-vi.mock('../features/onboarding/SetupChecklist', () => ({ default: () => null }));
+vi.mock('../features/growth/GrowthCard', () => ({ default: () => null }));
 let venue = true;
 vi.mock('../features/floor-plan/components/VenuePanel', () => ({
   default: (p: { numbers: ReactNode; dock: ReactNode; fallback: ReactNode; canEdit: boolean }) =>

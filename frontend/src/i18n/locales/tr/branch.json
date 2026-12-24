@@ -1,0 +1,182 @@
+{
+  "back": "Şubeler",
+  "hq": "Merkez",
+  "noAddress": "Adres girilmemiş",
+  "notFound": "Bu şube bulunamadı ya da görme yetkiniz yok.",
+  "openAnother": "Yeni şube aç",
+  "health": "Bağlı cihazların durumu",
+  "healthScore": "Cihaz sağlığı {{score}}/100",
+  "status": {
+    "active": "Açık",
+    "suspended": "Durduruldu",
+    "archived": "Kapatıldı"
+  },
+  "tabs": {
+    "overview": "Genel bakış",
+    "screens": "Mutfak ve garson",
+    "printers": "Yazıcı",
+    "terminals": "Ödeme cihazı",
+    "fiscal": "Fatura ve yazarkasa",
+    "network": "Yerel ağ"
+  },
+  "switch": {
+    "hint": "Bu ayarlar şu an çalıştığınız şubeye yazılır. {{name}} için düzenlemek üzere önce o şubeye geçin.",
+    "go": "Bu şubeye geç"
+  },
+  "about": {
+    "printers": "Fiş ve mutfak fişi yazıcısını burada bir kez ayarlayın; ayar bu bilgisayarda kalır.",
+    "terminals": "Kart çektiğiniz POS cihazlarını ekleyin; kasada ödeme alırken hangisinden çekildiği kayda geçer.",
+    "network": "Yalnızca yazıcı ya da yazarkasayı HummyBox üzerinden bağlayan işletmeler içindir. HummyBox kullanmıyorsanız burada yapılacak bir şey yok.",
+    "devices": "HummyBox arkasındaki yazıcı, terminal ve okuyucular. Mutfak ekranı ve garson tabletleri kendi sekmesinde."
+  },
+  "fiscal": {
+    "invoiceTitle": "e-Fatura ve e-Arşiv",
+    "invoiceText": "Anlaşmalı olduğunuz entegratörün bilgilerini girin; faturalar sizin hesabınızdan kesilir.",
+    "invoiceGo": "Fatura ayarlarını aç",
+    "deviceTitle": "Yazarkasa",
+    "deviceLocked": "Yazarkasa bağlantısı şu anki paketinizde açık değil. Yazarkasanızı bugünkü gibi ayrı kullanmaya devam edebilirsiniz.",
+    "packages": "Paketleri gör"
+  },
+  "list": {
+    "subtitle": "Bir şubeyi açın: günün durumu, ekranları, yazıcıları ve ödeme cihazları orada.",
+    "noDevices": "Henüz bağlı cihaz yok",
+    "devices": "{{count}} cihaz, {{online}} tanesi açık",
+    "usage": "Kullanılan şube: {{current}}/{{max}}",
+    "created": "Şube açıldı",
+    "createFailed": "Şube açılamadı"
+  },
+  "overview": {
+    "failed": "Günün özeti şu an alınamadı.",
+    "sales": "Bugünkü satış",
+    "paidOrders": "Ödenen sipariş: {{count}}",
+    "open": "Açık sipariş",
+    "toPos": "Kasayı aç",
+    "tables": "Masa",
+    "occupied": "Şu an dolu: {{count}}",
+    "team": "Ekip",
+    "toTeam": "Ekibi yönet"
+  },
+  "info": {
+    "title": "Şube bilgileri",
+    "edit": "Düzenle",
+    "address": "Adres",
+    "phone": "Telefon",
+    "map": "Haritadaki yeri",
+    "onMap": "İşaretli",
+    "moveMap": "Yerini değiştir",
+    "setMap": "Haritada işaretle",
+    "timezone": "Saat dilimi",
+    "missing": "Girilmemiş"
+  },
+  "setup": {
+    "title": "Bu şubede eksik kalanlar",
+    "hide": "Gizle",
+    "done": {
+      "tables": "Masalar eklendi",
+      "team": "Ekip eklendi",
+      "kitchen": "Mutfak ekranı bağlandı",
+      "address": "Adres girildi",
+      "map": "Haritada işaretli"
+    },
+    "todo": {
+      "tables": "Masalarınızı ekleyin",
+      "team": "Ekibinizi ekleyin",
+      "kitchen": "Mutfağa bir ekran bağlayın",
+      "address": "Şubenin adresini girin",
+      "map": "Şubeyi haritada işaretleyin"
+    },
+    "why": {
+      "tables": "Her masanın QR kodu kendiliğinden hazırlanır.",
+      "team": "Garson ve mutfak kendi hesabıyla girer, kimin ne yaptığı görünür.",
+      "kitchen": "Herhangi bir tablet, telefon ya da televizyon olur; bir kod yeter.",
+      "address": "Şubeyi listelerde ayırt etmenizi sağlar.",
+      "map": "Kontrol Paneli mekanınızı kendi mahallesinde gösterir."
+    }
+  },
+  "edit": {
+    "title": "Şube bilgilerini düzenle",
+    "name": "Şube adı",
+    "address": "Açık adres",
+    "addressHint": "Moda Cad. No: 12",
+    "district": "İlçe",
+    "city": "İl",
+    "phone": "Telefon",
+    "code": "Kısa kod",
+    "timezone": "Saat dilimi",
+    "saved": "Şube bilgileri kaydedildi",
+    "failed": "Kaydedilemedi, tekrar deneyin"
+  },
+  "screens": {
+    "kind": {
+      "kds_screen": "Mutfak ekranı",
+      "tablet_waiter": "Garson tableti"
+    },
+    "title": {
+      "kds_screen": "Mutfak ekranları",
+      "tablet_waiter": "Garson tabletleri"
+    },
+    "about": {
+      "kds_screen": "Siparişler mutfaktaki tablet ya da televizyona anında düşer.",
+      "tablet_waiter": "Salonda ortak kullanılan tablet; garson siparişi masada girer."
+    },
+    "none": {
+      "kds_screen": "Bağlı mutfak ekranı yok",
+      "tablet_waiter": "Bağlı garson tableti yok"
+    },
+    "add": {
+      "kds_screen": "Mutfak ekranı bağla",
+      "tablet_waiter": "Garson tableti bağla"
+    },
+    "openHere": "Bu cihazda aç",
+    "ownPhone": "Garsonlar kendi telefonuyla da çalışabilir.",
+    "ownPhoneLink": "Garson hesabı ekleyin",
+    "on": "Açık",
+    "off": "Kapalı",
+    "offSince": "Kapalı, son görülme {{at}}",
+    "remove": "Kaldır",
+    "removeSure": "Evet, kaldır",
+    "removeNamed": "Kaldır: {{name}}",
+    "removed": "Kaldırıldı",
+    "addFailed": "Eklenemedi, tekrar deneyin",
+    "removeFailed": "Kaldırılamadı, tekrar deneyin"
+  },
+  "connect": {
+    "title": {
+      "kds_screen": "Mutfak ekranı bağla",
+      "tablet_waiter": "Garson tableti bağla"
+    },
+    "intro": {
+      "kds_screen": "Mutfakta duracak tableti, telefonu ya da televizyonu hazırlayın. İnternete bağlı bir tarayıcı yeterli, program kurulmaz.",
+      "tablet_waiter": "Salonda kullanılacak tableti hazırlayın. İnternete bağlı bir tarayıcı yeterli, program kurulmaz."
+    },
+    "name": "Adı",
+    "here": "Kod olmadan bu cihazda aç",
+    "getCode": "Bağlantı kodu al",
+    "step1": "Diğer cihazın kamerasıyla bu kareyi okutun. Kamera yoksa devam edin.",
+    "step2": "Tarayıcıda şu adresi açın:",
+    "step3": "Bu kodu yazın:",
+    "copied": "Adres kopyalandı",
+    "waiting": "Cihaz bekleniyor, kod {{time}} daha geçerli",
+    "expired": "Kodun süresi doldu.",
+    "newCode": "Yeni kod al",
+    "done": "{{name}} bağlandı",
+    "doneHint": {
+      "kds_screen": "Bundan sonra girilen siparişler bu ekrana kendiliğinden düşer.",
+      "tablet_waiter": "Garsonlar bu tabletten masa seçip sipariş girebilir."
+    },
+    "close": "Tamam"
+  },
+  "become": {
+    "title": "Bu cihazı bağlayın",
+    "intro": "Bu cihaz mutfak ekranı ya da garson tableti olacak. Yöneticinin size verdiği 6 haneli kodu yazın.",
+    "code": "Bağlantı kodu",
+    "connect": "Bağla",
+    "replaces": "Bu tarayıcıda {{name}} oturumu açık. Bağlarsanız o oturum burada kapanır.",
+    "badCode": "Kod geçersiz ya da süresi dolmuş. Yöneticinizden yeni kod isteyin.",
+    "tooMany": "Çok fazla deneme yapıldı. Bir dakika sonra tekrar deneyin.",
+    "failed": "Bağlanamadı. İnternetinizi kontrol edip tekrar deneyin.",
+    "where": "Kod, yönetim panelinde Şube & cihazlar sayfasındaki Mutfak ve garson sekmesinden alınır.",
+    "login": "Hesabınızla giriş yapın",
+    "fromLogin": "Mutfak ekranı ya da garson tableti mi? Kodla bağlayın"
+  }
+}

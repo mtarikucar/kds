@@ -19,7 +19,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { UserRole } from '../types';
-import SetupChecklist from '../features/onboarding/SetupChecklist';
+import GrowthCard from '../features/growth/GrowthCard';
 import FirstStepsChecklist from '../features/onboarding/FirstStepsChecklist';
 import StepsChip from '../features/onboarding/StepsChip';
 import { useSetupProgress } from '../features/onboarding/setupApi';
@@ -218,7 +218,7 @@ const DashboardPage = () => {
           its first order, and never above the work of the day. */}
       {canManage && setupProgress?.ready && (
         <div className="mt-4 flex-shrink-0 empty:hidden">
-          <SetupChecklist />
+          <GrowthCard />
         </div>
       )}
     </div>

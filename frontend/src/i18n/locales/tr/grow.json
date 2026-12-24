@@ -1,0 +1,130 @@
+{
+  "title": "İşletmenizi büyütün",
+  "intro": "Daha çok satış getiren özellikler. Öneriler kendi satışlarınıza ve menünüze bakılarak sıralanır.",
+  "next": "Şimdi en çok işe yarayacaklar",
+  "all": "Tümünü gör",
+  "on": "Açık",
+  "open": "Aç",
+  "needs": "{{name}} gerekir",
+  "needsPackage": "Paketinizde yok",
+  "seePackage": "Paketi gör",
+  "failed": "Öneriler şu an yüklenemedi.",
+  "retry": "Tekrar dene",
+  "numbers": {
+    "title": "Son {{days}} gün",
+    "sales": "Satış",
+    "orders": "Ödenen sipariş",
+    "average": "Ortalama hesap",
+    "returning": "Birden çok gelen müşteri (toplam)"
+  },
+  "goals": {
+    "attract": {
+      "title": "Yeni müşteri çekin",
+      "text": "Sizi bulan ve ilk siparişini veren kişi sayısını artırır."
+    },
+    "basket": {
+      "title": "Hesabı büyütün",
+      "text": "Aynı müşteri biraz daha fazlasını ister."
+    },
+    "return": {
+      "title": "Müşteri geri gelsin",
+      "text": "Tanıdığınız müşteriyi tekrar getirmek, yenisini bulmaktan kolaydır."
+    },
+    "expand": {
+      "title": "Yeni satış kanalı açın",
+      "text": "Salondaki masaların ötesinde satış."
+    }
+  },
+  "items": {
+    "online": {
+      "title": "Kendi online sipariş sayfanız",
+      "why": "Müşteri QR menünüzden paket ya da gel al siparişi verir; platform komisyonu ödemezsiniz.",
+      "act": "Online siparişi aç"
+    },
+    "reviews": {
+      "title": "Google yorumları",
+      "why": "Fişin altına yorum QR’ı basılır. Yorum arttıkça haritada daha kolay bulunursunuz.",
+      "act": "Yorum bağlantısını ekle"
+    },
+    "photos": {
+      "title": "Menü fotoğrafları",
+      "why": "Müşteri gördüğü yemeği daha kolay seçer. Fotoğrafı telefonla çekip yükleyebilirsiniz.",
+      "act": "Fotoğraf ekle"
+    },
+    "tableOrders": {
+      "title": "Masadan QR ile sipariş",
+      "why": "Müşteri garsonu beklemeden ikinci içeceğini, tatlısını kendisi ister.",
+      "act": "QR siparişi aç"
+    },
+    "combos": {
+      "title": "Kombo menüler",
+      "why": "Ana yemek, yan ürün ve içeceği tek fiyatla satın; ortalama hesap yükselir.",
+      "act": "Kombo oluştur"
+    },
+    "extras": {
+      "title": "Ekstralar ve boy seçenekleri",
+      "why": "Ekstra peynir, büyük boy gibi seçenekleri kasa da QR menü de kendisi sorar.",
+      "act": "Ürüne ekstra ekle"
+    },
+    "happyHours": {
+      "title": "Boş saatlere indirim",
+      "why": "Seçtiğiniz gün ve saatte fiyat kendiliğinden düşer, sonra eski haline döner.",
+      "act": "İndirimli saat ekle"
+    },
+    "stamp": {
+      "title": "Damga kartı",
+      "why": "“10 kahve al, biri bizden” kartı müşterinin telefonunda durur, kaybolmaz.",
+      "act": "Damga kartını kur"
+    },
+    "winBack": {
+      "title": "Uğramayan müşteriye bildirim",
+      "why": "Bildirimlere izin veren müşterilere kampanyanızı ücretsiz gönderin.",
+      "act": "Bildirim hazırla"
+    },
+    "wheel": {
+      "title": "Şans çarkı",
+      "why": "Müşteri çarkı çevirir, kazandığı hediyeyi bir sonraki gelişinde kullanır.",
+      "act": "Çarkı kur"
+    },
+    "app": {
+      "title": "Kendi müşteri uygulamanız",
+      "why": "Adınız ve simgeniz müşterinin ana ekranında durur; uygulama mağazası gerekmez.",
+      "act": "Uygulamayı aç"
+    },
+    "reservations": {
+      "title": "Online rezervasyon",
+      "why": "Müşteri masasını telefonla aramadan ayırtır; isterseniz kapora alırsınız.",
+      "act": "Rezervasyonu aç"
+    },
+    "platforms": {
+      "title": "Yemek platformları tek ekranda",
+      "why": "Platform siparişleri kasaya ve mutfağa kendiliğinden düşer. Bağlamak için platformdaki satıcı hesabınız gerekir.",
+      "act": "Platform bağla"
+    },
+    "kiosk": {
+      "title": "Kendi siparişini veren kiosk",
+      "why": "Girişe koyacağınız bir tablet kasa sırasını azaltır.",
+      "act": "Kiosku hazırla"
+    },
+    "branch": {
+      "title": "Yeni şube",
+      "why": "Yeni şubeniz aynı menüyle açılır, satışını buradan izlersiniz.",
+      "act": "Şube aç"
+    }
+  },
+  "now": {
+    "online": "Son 30 günde gelen online sipariş: {{count}}",
+    "photos": "{{total}} üründen {{count}} tanesinin fotoğrafı yok.",
+    "tableOrders": "Son 30 günde masadan gelen sipariş: {{count}}",
+    "combos": "Menünüzdeki kombo: {{count}}",
+    "extras": "Ekstra grubu: {{count}}",
+    "quietDay": "{{day}} satışınız ortalama günün %{{percent}} altında.",
+    "happyHours": "Çalışan indirimli saat: {{count}}",
+    "returning": "Kayıtlı {{total}} müşterinin {{count}} tanesi yeniden gelmiş.",
+    "away": "Son 30 gündür uğramayan müşteri: {{count}}. Bildirim açık telefon: {{reach}}.",
+    "reach": "Bildirimleri açık telefon: {{count}}",
+    "reservations": "Son 30 günde alınan rezervasyon: {{count}}",
+    "platforms": "Bağlı platform: {{count}}",
+    "branches": "Açık şube: {{count}}"
+  }
+}

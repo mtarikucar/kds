@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from "../../../common/constants/device-account";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { UserRole } from "../../../common/constants/roles.enum";
@@ -33,7 +34,7 @@ export class SetupProgressService {
       this.prisma.order.count({ where: { tenantId } }),
       this.prisma.order.count({ where: { tenantId, status: "PAID" } }),
       this.prisma.user.count({
-        where: { tenantId, role: { not: UserRole.ADMIN } },
+        where: { tenantId, role: { not: UserRole.ADMIN }, ...PEOPLE_ONLY },
       }),
     ]);
     return {

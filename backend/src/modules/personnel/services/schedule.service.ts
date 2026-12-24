@@ -1,3 +1,4 @@
+import { PEOPLE_ONLY } from "../../../common/constants/device-account";
 import {
   Injectable,
   NotFoundException,
@@ -42,6 +43,7 @@ export class ScheduleService {
       where: {
         tenantId: scope.tenantId,
         status: "ACTIVE",
+        ...PEOPLE_ONLY,
         OR: [
           { primaryBranchId: scope.branchId },
           {

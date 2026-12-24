@@ -6,6 +6,8 @@ import { initReactI18next } from 'react-i18next';
 import enErrors from '../i18n/locales/en/errors.json';
 import enCommon from '../i18n/locales/en/common.json';
 import enAuth from '../i18n/locales/en/auth.json';
+import enBranch from '../i18n/locales/en/branch.json';
+import enGrow from '../i18n/locales/en/grow.json';
 import enPlan from '../i18n/locales/en/plan.json';
 
 // Bootstrap i18next in test mode so components that call useTranslation()
@@ -22,6 +24,8 @@ if (!i18next.isInitialized) {
         errors: enErrors,
         common: enCommon,
         auth: enAuth,
+        branch: enBranch,
+        grow: enGrow,
         plan: enPlan,
       },
     },

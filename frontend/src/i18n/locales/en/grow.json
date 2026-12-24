@@ -1,0 +1,130 @@
+{
+  "title": "Grow your business",
+  "intro": "Tools that bring in more sales, ordered by your own sales and menu.",
+  "next": "What would help most now",
+  "all": "See all",
+  "on": "In use",
+  "open": "Open",
+  "needs": "Needs {{name}}",
+  "needsPackage": "Not in your package",
+  "seePackage": "See the package",
+  "failed": "The suggestions could not be loaded.",
+  "retry": "Try again",
+  "numbers": {
+    "title": "Last {{days}} days",
+    "sales": "Sales",
+    "orders": "Paid orders",
+    "average": "Average bill",
+    "returning": "Guests who came back (all time)"
+  },
+  "goals": {
+    "attract": {
+      "title": "Bring in new guests",
+      "text": "More people find you and place a first order."
+    },
+    "basket": {
+      "title": "Raise the average bill",
+      "text": "The same guest orders a little more."
+    },
+    "return": {
+      "title": "Bring guests back",
+      "text": "Bringing back a guest you know is easier than finding a new one."
+    },
+    "expand": {
+      "title": "Open a new way to sell",
+      "text": "Sales beyond the tables you have."
+    }
+  },
+  "items": {
+    "online": {
+      "title": "Your own online ordering page",
+      "why": "Guests order delivery or pickup from your QR menu, with no platform commission.",
+      "act": "Turn on online orders"
+    },
+    "reviews": {
+      "title": "Google reviews",
+      "why": "A review QR is printed under the receipt. More reviews make you easier to find on the map.",
+      "act": "Add your review link"
+    },
+    "photos": {
+      "title": "Menu photos",
+      "why": "Guests choose more easily what they can see. A phone photo is enough.",
+      "act": "Add photos"
+    },
+    "tableOrders": {
+      "title": "QR ordering at the table",
+      "why": "Guests order the second drink or dessert without waiting for a waiter.",
+      "act": "Turn on QR ordering"
+    },
+    "combos": {
+      "title": "Combo meals",
+      "why": "Sell a main, side and drink at one price to raise the average bill.",
+      "act": "Create a combo"
+    },
+    "extras": {
+      "title": "Extras and sizes",
+      "why": "The till and the QR menu ask for extra cheese or a larger size by themselves.",
+      "act": "Add extras to an item"
+    },
+    "happyHours": {
+      "title": "Happy hour prices",
+      "why": "Prices drop by themselves on the days and hours you pick, then go back.",
+      "act": "Add a happy hour"
+    },
+    "stamp": {
+      "title": "Stamp card",
+      "why": "A “buy 10, get one free” card that lives on the guest’s phone.",
+      "act": "Set up the stamp card"
+    },
+    "winBack": {
+      "title": "Notify guests who stopped coming",
+      "why": "Send your offer for free to guests who allowed notifications.",
+      "act": "Write a notification"
+    },
+    "wheel": {
+      "title": "Prize wheel",
+      "why": "Guests spin for a prize they use on their next visit.",
+      "act": "Set up the wheel"
+    },
+    "app": {
+      "title": "Your own guest app",
+      "why": "Your name and icon sit on the guest’s home screen, no app store needed.",
+      "act": "Turn on the app"
+    },
+    "reservations": {
+      "title": "Online reservations",
+      "why": "Guests book a table without calling; you can ask for a deposit.",
+      "act": "Open reservations"
+    },
+    "platforms": {
+      "title": "Delivery platforms in one place",
+      "why": "Platform orders reach the till and kitchen by themselves. You need a seller account on the platform.",
+      "act": "Connect a platform"
+    },
+    "kiosk": {
+      "title": "Self-order kiosk",
+      "why": "A tablet at the entrance shortens the queue at the till.",
+      "act": "Set up a kiosk"
+    },
+    "branch": {
+      "title": "A new branch",
+      "why": "A new branch opens with the same menu, and you follow its sales from here.",
+      "act": "Open a branch"
+    }
+  },
+  "now": {
+    "online": "Online orders in the last 30 days: {{count}}",
+    "photos": "Items without a photo: {{count}} of {{total}}.",
+    "tableOrders": "Orders from tables in the last 30 days: {{count}}",
+    "combos": "Combos on your menu: {{count}}",
+    "extras": "Groups of extras: {{count}}",
+    "quietDay": "{{day}} sells {{percent}}% less than your average day.",
+    "happyHours": "Happy hours running: {{count}}",
+    "returning": "Guests who came back: {{count}} of {{total}}.",
+    "away": "Guests away for 30 days: {{count}}. Phones with notifications on: {{reach}}.",
+    "reach": "Phones with notifications on: {{count}}",
+    "reservations": "Reservations in the last 30 days: {{count}}",
+    "platforms": "Platforms connected: {{count}}",
+    "branches": "Open branches: {{count}}"
+  }
+}

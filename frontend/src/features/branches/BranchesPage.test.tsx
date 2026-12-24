@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useParams } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   branches: { data: [] as any[], isLoading: false },
@@ -28,14 +28,30 @@ vi.mock('../../contexts/SubscriptionContext', () => ({
   }),
 }));
 
+vi.mock('../../hooks/useCurrency', () => ({ useGetTenantSettings: () => ({ data: undefined }) }));
+vi.mock('../../store/branchScopeStore', () => ({
+  useBranchScopeStore: (sel: (s: unknown) => unknown) => sel({ branchId: 'b2' }),
+}));
+
 import BranchesPage from './BranchesPage';
+
+function Landed() {
+  return <p>{`branch ${useParams().id}${useLocation().search}`}</p>;
+}
+const row = (id: string, name: string) => ({
+  id, name, timezone: 'Europe/Istanbul', status: 'active', createdAt: '2024-01-01T00:00:00Z',
+  devices: { total: 0, online: 0, pending: 0 }, bridges: 0,
+});
 
 // The at-limit upsell renders a react-router <Link>, so the page needs a
 // Router context.
-const renderPage = () =>
+const renderPage = (search = '') =>
   render(
-    <MemoryRouter>
-      <BranchesPage />
+    <MemoryRouter initialEntries={[`/admin/branches${search}`]}>
+      <Routes>
+        <Route path="/admin/branches" element={<BranchesPage />} />
+        <Route path="/admin/branches/:id" element={<Landed />} />
+      </Routes>
     </MemoryRouter>,
   );
 
@@ -61,6 +77,7 @@ describe('BranchesPage', () => {
         devices: { total: 2, online: 1, pending: 0 },
         bridges: 1,
       },
+      row('b2', 'Kadikoy'),
     ];
     renderPage();
     expect(screen.getByText('Main')).toBeInTheDocument();
@@ -83,20 +100,24 @@ describe('BranchesPage', () => {
     expect(h.create.mutate).not.toHaveBeenCalled();
   });
 
-  it('disables the add button and shows the hint when at the branch limit', () => {
+  it('offers another branch instead of the form when at the branch limit', () => {
     h.cap = 1;
-    h.branches.data = [
-      { id: 'b1', name: 'Main', status: 'active', devices: { total: 0, online: 0, pending: 0 }, bridges: 0, createdAt: '2024-01-01T00:00:00Z' },
-    ];
-    renderPage();
-    expect(
-      screen.getByTestId('branches-at-limit-hint'),
-    ).toBeInTheDocument();
-    // The add submit button is disabled at the cap.
-    const addBtn = screen
-      .getAllByRole('button')
-      .find((b) => b.getAttribute('type') === 'submit')!;
-    expect(addBtn).toBeDisabled();
+    h.branches.data = [row('b1', 'Main')];
+    renderPage('?new=1');
+    expect(screen.getByTestId('branches-at-limit-hint')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('goes straight to the only branch, keeping the tab a link asked for', () => {
+    h.branches.data = [row('b1', 'Main')];
+    renderPage('?tab=screens');
+    expect(screen.getByText('branch b1?tab=screens')).toBeInTheDocument();
+  });
+
+  it('takes a link to a tab to the branch the panel is working in', () => {
+    h.branches.data = [row('b1', 'Main'), row('b2', 'Kadikoy')];
+    renderPage('?tab=terminals');
+    expect(screen.getByText('branch b2?tab=terminals')).toBeInTheDocument();
   });
 
   it('treats max === -1 as unlimited (no at-limit hint)', () => {

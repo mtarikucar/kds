@@ -119,6 +119,14 @@ const MenuManagementPage = () => {
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [happyOpen, setHappyOpen] = useState(false);
   const [brandsOpen, setBrandsOpen] = useState(false);
+  // ?open=happy-hours comes from the growth page.
+  useEffect(() => {
+    if (searchParams.get("open") !== "happy-hours") return;
+    setHappyOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("open");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
   const { data: brands = [] } = useVirtualBrands();
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [allCategoriesExpanded, setAllCategoriesExpanded] = useState(true);

@@ -86,6 +86,12 @@ export class CreateDeviceSlotDto {
   @MaxLength(128)
   serial?: string;
 
+  @ApiPropertyOptional({ description: "What the restaurant calls it" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  name?: string;
+
   @ApiPropertyOptional({ default: "byo" })
   @IsOptional()
   @IsIn(["sold", "rented", "byo"] as any)

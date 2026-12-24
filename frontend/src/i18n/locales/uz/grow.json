@@ -1,0 +1,130 @@
+{
+  "title": "Biznesni rivojlantirish",
+  "intro": "Ko‘proq savdo keltiradigan imkoniyatlar. Tartib savdongiz va menyuingizga qarab tuziladi.",
+  "next": "Hozir eng foydalilari",
+  "all": "Hammasini ko‘rish",
+  "on": "Yoqilgan",
+  "open": "Ochish",
+  "needs": "{{name}} kerak",
+  "needsPackage": "Paketingizda yo‘q",
+  "seePackage": "Paketni ko‘rish",
+  "failed": "Tavsiyalarni yuklab bo‘lmadi.",
+  "retry": "Qayta urinish",
+  "numbers": {
+    "title": "So‘nggi {{days}} kun",
+    "sales": "Savdo",
+    "orders": "To‘langan buyurtmalar",
+    "average": "O‘rtacha hisob",
+    "returning": "Qayta kelgan mijozlar (jami)"
+  },
+  "goals": {
+    "attract": {
+      "title": "Yangi mijozlarni jalb qiling",
+      "text": "Sizni topib, birinchi buyurtma beradiganlar ko‘payadi."
+    },
+    "basket": {
+      "title": "Hisobni oshiring",
+      "text": "O‘sha mijoz biroz ko‘proq buyuradi."
+    },
+    "return": {
+      "title": "Mijoz qaytib kelsin",
+      "text": "Tanish mijozni qaytarish yangisini topishdan oson."
+    },
+    "expand": {
+      "title": "Yangi savdo kanalini oching",
+      "text": "Zaldagi stollardan tashqari savdo."
+    }
+  },
+  "items": {
+    "online": {
+      "title": "O‘z onlayn buyurtma sahifangiz",
+      "why": "Mijoz QR menyudan yetkazib berish yoki olib ketishga buyuradi; platforma komissiyasi yo‘q.",
+      "act": "Onlayn buyurtmani yoqish"
+    },
+    "reviews": {
+      "title": "Google sharhlari",
+      "why": "Chek ostida sharh uchun QR chiqadi. Sharh ko‘paygan sari xaritada topish osonlashadi.",
+      "act": "Havolani qo‘shish"
+    },
+    "photos": {
+      "title": "Menyu suratlari",
+      "why": "Mijoz ko‘rgan taomini osonroq tanlaydi. Telefonda olingan surat yetadi.",
+      "act": "Surat qo‘shish"
+    },
+    "tableOrders": {
+      "title": "Stoldan QR orqali buyurtma",
+      "why": "Mijoz ofitsiantni kutmasdan ikkinchi ichimlik yoki shirinlikni o‘zi buyuradi.",
+      "act": "QR buyurtmani yoqish"
+    },
+    "combos": {
+      "title": "Kombo menyular",
+      "why": "Asosiy taom, garnir va ichimlikni bitta narxda soting; o‘rtacha hisob oshadi.",
+      "act": "Kombo yaratish"
+    },
+    "extras": {
+      "title": "Qo‘shimchalar va o‘lchamlar",
+      "why": "Qo‘shimcha pishloq yoki katta o‘lchamni kassa ham, QR menyu ham o‘zi so‘raydi.",
+      "act": "Taomga qo‘shish"
+    },
+    "happyHours": {
+      "title": "Bo‘sh soatlarga chegirma",
+      "why": "Tanlangan kun va soatlarda narx o‘zi tushadi, keyin qaytadi.",
+      "act": "Chegirma soatini qo‘shish"
+    },
+    "stamp": {
+      "title": "Muhr kartasi",
+      "why": "“10 ta qahva ol, bittasi bepul” kartasi mijoz telefonida turadi.",
+      "act": "Kartani sozlash"
+    },
+    "winBack": {
+      "title": "Kelmay qo‘ygan mijozga bildirishnoma",
+      "why": "Bildirishnomaga ruxsat bergan mijozlarga taklifingizni bepul yuboring.",
+      "act": "Bildirishnoma yozish"
+    },
+    "wheel": {
+      "title": "Omad g‘ildiragi",
+      "why": "Mijoz g‘ildirakni aylantiradi, sovg‘ani keyingi safar oladi.",
+      "act": "G‘ildirakni sozlash"
+    },
+    "app": {
+      "title": "O‘z mijozlar ilovangiz",
+      "why": "Nomingiz va belgingiz mijoz telefoni ekranida turadi; ilova do‘koni kerak emas.",
+      "act": "Ilovani yoqish"
+    },
+    "reservations": {
+      "title": "Onlayn bron",
+      "why": "Mijoz qo‘ng‘iroqsiz stol band qiladi; xohlasangiz oldindan to‘lov olasiz.",
+      "act": "Bronni ochish"
+    },
+    "platforms": {
+      "title": "Yetkazib berish platformalari bir ekranda",
+      "why": "Platforma buyurtmalari kassa va oshxonaga o‘zi tushadi. Platformada sotuvchi hisobingiz bo‘lishi kerak.",
+      "act": "Platforma ulash"
+    },
+    "kiosk": {
+      "title": "O‘ziga xizmat kioski",
+      "why": "Kirishdagi planshet kassa navbatini qisqartiradi.",
+      "act": "Kioskni sozlash"
+    },
+    "branch": {
+      "title": "Yangi filial",
+      "why": "Yangi filial o‘sha menyu bilan ochiladi, savdosini shu yerdan kuzatasiz.",
+      "act": "Filial ochish"
+    }
+  },
+  "now": {
+    "online": "30 kunda onlayn buyurtmalar: {{count}}",
+    "photos": "{{total}} taomdan {{count}} tasida surat yo‘q.",
+    "tableOrders": "30 kunda stoldan buyurtmalar: {{count}}",
+    "combos": "Menyudagi kombolar: {{count}}",
+    "extras": "Qo‘shimcha guruhlari: {{count}}",
+    "quietDay": "{{day}}: savdo o‘rtacha kundan {{percent}}% past.",
+    "happyHours": "Faol chegirma soatlari: {{count}}",
+    "returning": "{{total}} mijozdan {{count}} tasi qayta kelgan.",
+    "away": "30 kundan beri kelmagan mijozlar: {{count}}. Bildirishnoma yoqilgan telefonlar: {{reach}}.",
+    "reach": "Bildirishnoma yoqilgan telefonlar: {{count}}",
+    "reservations": "30 kunda bronlar: {{count}}",
+    "platforms": "Ulangan platformalar: {{count}}",
+    "branches": "Ochiq filiallar: {{count}}"
+  }
+}

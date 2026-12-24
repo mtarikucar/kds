@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({
   posSettings: { data: undefined as any, isLoading: false },
@@ -111,19 +112,19 @@ beforeEach(() => {
 describe('POSSettingsPage', () => {
   it('shows the loading state', () => {
     h.posSettings.isLoading = true;
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     expect(screen.getByText('posSettings.loading')).toBeInTheDocument();
   });
 
   it('renders the heading', () => {
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     expect(
       screen.getByRole('heading', { name: 'posSettings.title' }),
     ).toBeInTheDocument();
   });
 
   it('blocks disabling two-step checkout while customer ordering is on', () => {
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     const twoStep = screen.getByRole('checkbox', {
       name: 'twoStepCheckout.title',
     });
@@ -135,7 +136,7 @@ describe('POSSettingsPage', () => {
   });
 
   it('saves an allowed toggle change', () => {
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     const tableless = screen.getByRole('checkbox', {
       name: 'enableTablelessMode',
     });
@@ -147,7 +148,7 @@ describe('POSSettingsPage', () => {
 
   it("won't switch pay-at-table on before the restaurant connects its own account", () => {
     h.gateway = { enabled: false };
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByRole('checkbox', { name: 'customerSelfPay.title' }));
     expect(h.triggerSave).not.toHaveBeenCalled();
     expect(h.toastError).toHaveBeenCalledWith('merchantGateway.requiredForSelfPay');
@@ -157,7 +158,7 @@ describe('POSSettingsPage', () => {
 
   it('switches pay-at-table on once the account is connected', () => {
     h.gateway = { enabled: true };
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByRole('checkbox', { name: 'customerSelfPay.title' }));
     expect(h.triggerSave).toHaveBeenCalledWith(
       expect.objectContaining({ enableCustomerSelfPay: true }),
@@ -165,7 +166,7 @@ describe('POSSettingsPage', () => {
   });
 
   it('saves a cover charge per guest and rejects a bad value', () => {
-    render(<POSSettingsPage />);
+    render(<POSSettingsPage />, { wrapper: MemoryRouter });
     const [cover, service] = screen.getAllByRole('textbox');
     fireEvent.change(cover, { target: { value: '25,50' } });
     expect(h.triggerSave).toHaveBeenLastCalledWith(

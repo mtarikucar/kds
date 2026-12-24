@@ -119,6 +119,17 @@ export class BranchesController {
     return this.branches.findOrThrow(req.user.tenantId, id);
   }
 
+  @Get(":id/summary")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "The branch at a glance: today, team, equipment" })
+  summary(@Req() req: any, @Param("id") id: string) {
+    return this.branches.summary(req.user.tenantId, id, {
+      role: req.user.role,
+      primaryBranchId: req.user.primaryBranchId ?? null,
+      allowedBranchIds: req.user.allowedBranchIds ?? [],
+    });
+  }
+
   // A branch's local-network topology: bridges + devices behind each +
   // cloud-direct devices ("şube içi ağ"). ADMIN/MANAGER, tenant-scoped.
   @Get(":id/network")

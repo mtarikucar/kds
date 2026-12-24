@@ -122,6 +122,7 @@ export function isTenantWidePath(url: string | undefined): boolean {
  */
 const AUTH_CREDENTIAL_PATHS = [
   "/auth/login",
+  "/auth/screen",
   "/auth/register",
   "/auth/google",
   "/auth/apple",
