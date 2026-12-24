@@ -796,6 +796,7 @@
   "charges": {
     "title": "Cover and service charge",
     "description": "Added automatically to dine-in orders, never to takeaway or delivery. Discounts apply to the items only.",
+    "legalNote": "In Türkiye, restaurants and cafés may not charge a cover, service or table fee since 30 January 2026 (Price Tag Regulation, article 8). If you operate in Türkiye, leave both at 0.",
     "coverPerGuest": "Cover per guest",
     "coverPerGuestDesc": "Added per guest once the guest count is entered at the till. 0 turns it off.",
     "servicePercent": "Service charge (%)",

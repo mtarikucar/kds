@@ -88,6 +88,7 @@ const SubdomainLoyaltyPage = lazyWithReload(
 );
 
 import PortedRouteRedirect from "./marketing/PortedRouteRedirect";
+import { FirstPaint } from "./prerender/firstPaint";
 
 const LandingPage = lazyWithReload(() => import("./pages/LandingPage"));
 const PricingPage = lazyWithReload(
@@ -342,7 +343,7 @@ function App() {
   return (
     <>
       <Suspense
-        fallback={window.location.pathname.startsWith("/qr-menu/") ? <MenuSkeleton /> : null}
+        fallback={window.location.pathname.startsWith("/qr-menu/") ? <MenuSkeleton /> : <FirstPaint />}
       >
         <Routes>
           {/* Public Routes */}

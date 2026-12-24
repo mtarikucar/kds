@@ -4,6 +4,14 @@ import { API_BASES, apiUrl } from '@/lib/api';
 import { MODULES, SECTORS } from '@/content/catalog';
 import { MODULE_CONTENT } from '@/content/modules';
 import { SECTOR_CONTENT } from '@/content/sectors';
+import { GUIDES, OTHER_GUIDES } from '@/content/guide-index';
+
+/**
+ * The day the page's text last changed, for the pages where somebody keeps
+ * track of it. The rest carry no date: a sitemap that stamps every URL with
+ * "now" teaches a crawler to ignore the field for the whole site.
+ */
+const APP_PAGES_UPDATED = '2026-12-24';
 
 // v2.8.98 — pull catalog SKUs at build/revalidate time so /store/[sku]
 // pages land in the sitemap. The store/[sku] page already revalidates
@@ -81,10 +89,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // exist in Turkish alone; generateStaticParams on each page returns only
   // 'tr' and the other locales notFound(). Fanning them across five locales
   // would submit four 404s per route.
-  const trOnlyRoutes: Array<{ path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly' }> = [
-    { path: '/e-adisyon-zorunlu-mu', priority: 0.9, changeFrequency: 'monthly' },
-    { path: '/restoran-yazilimi-fiyatlari', priority: 0.9, changeFrequency: 'monthly' },
-    { path: '/karekod-rehberi', priority: 0.85, changeFrequency: 'monthly' },
+  const trOnlyRoutes: Array<{ path: string; priority: number; changeFrequency: 'daily' | 'weekly' | 'monthly'; lastModified?: string }> = [
+    ...[...GUIDES, ...OTHER_GUIDES].map((g) => ({
+      path: `/${g.slug}`,
+      priority: 0.9,
+      changeFrequency: 'monthly' as const,
+      lastModified: g.updated,
+    })),
+    { path: '/rehber', priority: 0.8, changeFrequency: 'weekly' },
     { path: '/ozellikler', priority: 0.85, changeFrequency: 'weekly' },
     { path: '/cozumler', priority: 0.85, changeFrequency: 'weekly' },
     // Deep-dive pages. Only slugs that actually render are submitted: a module
@@ -105,21 +117,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const entries: MetadataRoute.Sitemap = [];
-  const now = new Date();
 
   // This is the sitemap of the whole of hummytummy.com, so it also names the
   // public pages the app itself serves at the root.
   const appRoutes = [
-    { path: '/', priority: 1.0, changeFrequency: 'weekly' as const },
-    { path: '/fiyatlandirma', priority: 0.9, changeFrequency: 'weekly' as const },
+    { path: '/', priority: 1.0, changeFrequency: 'weekly' as const, lastModified: APP_PAGES_UPDATED },
+    { path: '/fiyatlandirma', priority: 0.9, changeFrequency: 'weekly' as const, lastModified: APP_PAGES_UPDATED },
     { path: '/entegrasyonlar', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/kurumsal', priority: 0.5, changeFrequency: 'monthly' as const },
     { path: '/privacy', priority: 0.3, changeFrequency: 'monthly' as const },
     { path: '/terms', priority: 0.3, changeFrequency: 'monthly' as const },
     { path: '/legal/kvkk', priority: 0.3, changeFrequency: 'monthly' as const },
+    { path: '/legal/distance-sales', priority: 0.3, changeFrequency: 'monthly' as const },
+    { path: '/legal/refund-policy', priority: 0.3, changeFrequency: 'monthly' as const },
   ];
   for (const { path, ...rest } of appRoutes) {
-    entries.push({ url: `${baseUrl}${path}`, lastModified: now, ...rest });
+    entries.push({ url: `${baseUrl}${path}`, ...rest });
   }
 
   // Per-URL hreflang includes x-default pointing at the Turkish page. This is
@@ -136,7 +149,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const locale of locales) {
       entries.push({
         url: `${baseUrl}/${locale}${route.path}`,
-        lastModified: now,
         changeFrequency: route.changeFrequency,
         // The Turkish page of each route outranks its siblings: Türkiye is the
         // primary market, so /tr is the URL we want crawled first and served
@@ -150,7 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const route of trOnlyRoutes) {
     entries.push({
       url: `${baseUrl}/${defaultLocale}${route.path}`,
-      lastModified: now,
+      ...(route.lastModified ? { lastModified: route.lastModified } : {}),
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       // No `alternates`: there is one language, and declaring hreflang for a
@@ -167,7 +179,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const locale of locales) {
       entries.push({
         url: `${baseUrl}/${locale}/store/${encodeURIComponent(sku)}`,
-        lastModified: now,
         changeFrequency: 'weekly',
         priority: 0.6,
         alternates: { languages: languagesFor(`/store/${encodeURIComponent(sku)}`) },

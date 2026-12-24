@@ -174,6 +174,31 @@ jobs:
           ssh-known-hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
           server-host: ${{ env.SERVER_HOST }}
 
+      # The public pages are built as finished HTML with these in them. Read on
+      # the server for the reason given at the liveness probe above.
+      - name: Read the live prices and legal texts
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p live-data
+          take() {
+            ssh -n root@${{ env.SERVER_HOST }} \
+              "curl -fsS --max-time 20 'https://hummytummy.com/api/$2'" > "live-data/$1.json"
+            jq -e . "live-data/$1.json" > /dev/null
+          }
+          take pricing 'v1/catalog/pricing'
+          for kind in KVKK DISTANCE_SALES REFUND_POLICY; do
+            take "$kind" "legal/documents/$kind/current?locale=tr"
+          done
+
+      - name: Hand them to the build
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-data
+          path: live-data/*.json
+          retention-days: 1
+
   # Blocking quality gate: lint + typecheck + unit tests + contract drift
   # (see quality-gates.yml). No image is built from a red suite.
   quality:
@@ -198,6 +223,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Take the live prices and legal texts
+        # Without them the build still passes; the price and legal pages are
+        # then served without finished text (frontend/scripts/prerender.mjs).
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: live-data
+          path: frontend/live-data
 
       - name: Resolve version from tag
         id: version
@@ -608,6 +642,18 @@ jobs:
           if [ "$rt" -gt 5000 ]; then
             echo "::warning::API response time ${rt}ms — investigate if persistent"
           fi
+
+      - name: Tell Bing about changed pages (IndexNow)
+        # The sitemap is read on the server because Cloudflare answers 403 to
+        # GitHub's own addresses. Only pages changed in the last days are sent.
+        if: success()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          ssh -o ServerAliveInterval=15 root@${{ env.SERVER_HOST }} \
+            'curl -fsS --max-time 20 https://hummytummy.com/sitemap.xml' > /tmp/sitemap.xml
+          node landing/scripts/indexnow-submit.mjs https://hummytummy.com \
+            --since-days=3 --sitemap=/tmp/sitemap.xml
 
       - name: Disk cleanup
         if: success()

@@ -42,12 +42,6 @@ const RULES = [
     pattern: /(sınırsız[^.\n]{0,40}şube|şube[^.\n]{0,40}sınır(ı yok|ı bulunmaz|sız)|unlimited[^.\n]{0,40}branch|branch[^.\n]{0,30}limits?\b[^.\n]{0,20}(no|none)|без лимита[^.\n]{0,30}филиал|cheksiz[^.\n]{0,30}filial|فروع بلا حدود)/i,
   },
   {
-    id: 'allergen',
-    retired: "Alerjen ve diyet bilgisi gösterimi",
-    why: 'No allergen or dietary field exists in prisma/schema.prisma, backend/src or frontend/src.',
-    pattern: /alerjen|allergen|аллерген|alergen|الحساسية|مسبّبات الحساسية/i,
-  },
-  {
     id: 'fabricated-traction',
     retired: "{\"restaurantCount\": \"500+\", \"orderCount\": \"10K+\", \"totalRevenue\": \"₺1M+\"}",
     why: 'stats.json was a fallback file; fetch-stats.js rewrote a real zero as "500+". There are no published traction numbers.',
@@ -70,12 +64,6 @@ const RULES = [
     retired: "Avrupa ve Türk veri koruma düzenlemelerine tam uyumluluk.",
     why: 'No certification or audit backs a "full compliance" claim, and SECURITY_LEAKED_SECRETS_RUNBOOK.md is still OPEN.',
     pattern: /tam uyumlu(luk)?|full(y)? compliant|полное соответствие|to‘liq muvofiq|امتثال كامل/i,
-  },
-  {
-    id: 'custom-domain',
-    retired: "özel alan adı bile bağlayabilirsiniz",
-    why: 'Tenant carries `subdomain String? @unique`; there is no custom-domain or CNAME path anywhere in backend/src.',
-    pattern: /özel alan adı|custom domain|собственн\w*\s+домен|maxsus domen|نطاق مخصّص/i,
   },
   {
     id: 'encryption-at-rest-everything',

@@ -70,7 +70,8 @@ describe('PricingPage', () => {
     mockPricing.mockReturnValue({ data: [product()], isLoading: false });
     renderPage();
     // The free-core block lists eleven capabilities; assert the block renders.
-    expect(screen.getByText(/freeCore\.items\.pos|POS/)).toBeInTheDocument();
+    // The questions under the prices mention the POS as well.
+    expect(screen.getAllByText(/freeCore\.items\.pos|POS/)[0]).toBeInTheDocument();
   });
 
   it('shows translated copy, never raw i18n keys', () => {

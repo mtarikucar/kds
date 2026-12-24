@@ -8,6 +8,10 @@ export interface QA {
 
 export const FAQ: QA[] = [
   {
+    q: "HummyTummy nedir, kimler için?",
+    a: "HummyTummy, restoran, kafe, bar, pastane ve paket servis mutfakları için bulut tabanlı bir adisyon ve restoran yönetim programıdır. Kasa ve adisyon, mutfak ekranı, QR menü, masa planı, stok, rezervasyon, personel ve raporlar tek hesapta çalışır. Kurulacak bir sunucu yoktur; elinizdeki tablet, telefon ya da bilgisayarın tarayıcısından kullanılır. Tek şubeli işletmeler Başlangıç paketiyle başlar, birden fazla şubesi olanlar aynı hesaba şube ekler.",
+  },
+  {
     q: "Kurulum gerekiyor mu?",
     a: "Hayır. HummyTummy bulut tabanlıdır; hesabınızı açtıktan sonra tarayıcıdan tablet, telefon veya bilgisayarda dakikalar içinde sipariş almaya başlayabilirsiniz. İsterseniz masaüstü kurulum uygulamasıyla yerel yazıcılara da bağlanırsınız.",
   },

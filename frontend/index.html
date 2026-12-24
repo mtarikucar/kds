@@ -50,11 +50,14 @@
       Deliberately NOT here: a <link rel="canonical">. Every SPA route is served
       this same file, so a fixed canonical would make hundreds of URLs claim to
       be the same page — the exact defect just removed from the marketing site.
+      The public pages get theirs at build time, one file each
+      (scripts/prerender.mjs).
     -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
+        "@id": "https://hummytummy.com/#organization",
         "name": "HummyTummy",
         "url": "https://hummytummy.com",
         "logo": "https://hummytummy.com/logo.png",

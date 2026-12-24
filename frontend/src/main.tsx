@@ -16,6 +16,8 @@ import i18n from './i18n/config';
 import { initSentry } from './sentry.config';
 import { detectSubdomain } from './utils/subdomain';
 import { installChunkErrorReload } from './utils/lazyWithReload';
+import { finishedProducts, releaseFirstPaint } from './prerender/firstPaint';
+import { licensingKeys } from './features/licensing/licensingApi';
 import './index.css';
 
 // Initialize Sentry as early as possible
@@ -64,6 +66,12 @@ const queryClient = new QueryClient({
   },
 });
 
+// Prices already on the page stay there while the current ones load.
+{
+  const products = finishedProducts();
+  if (products) queryClient.setQueryData(licensingKeys.pricing(), products, { updatedAt: 0 });
+}
+
 // Offline POS: keep the menu, tables and settings in localStorage so a
 // terminal started without internet still has them. The copy is tied to the
 // signed-in user and the build, and dropped on logout.
@@ -80,6 +88,7 @@ const queryCacheBuster = (): string | null => {
   });
 }
 
+releaseFirstPaint();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <I18nextProvider i18n={i18n}>

@@ -796,6 +796,7 @@
   "charges": {
     "title": "Kuver va xizmat haqi",
     "description": "Zalda yeyiladigan buyurtmalarga avtomatik qo'shiladi, olib ketish va yetkazib berishga qo'shilmaydi. Chegirma faqat taomlarga qo'llanadi.",
+    "legalNote": "Turkiyada 2026-yil 30-yanvardan beri restoran va kafelarda kuver, xizmat yoki stol haqi olish taqiqlangan (Narx yorlig'i nizomi, 8-modda). Turkiyada ishlasangiz, ikkalasini ham 0 qoldiring.",
     "coverPerGuest": "Har bir mehmon uchun kuver",
     "coverPerGuestDesc": "Kassada mehmonlar soni kiritilganda har bir mehmon uchun qo'shiladi. 0 — o'chirilgan.",
     "servicePercent": "Xizmat haqi (%)",

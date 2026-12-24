@@ -13,6 +13,12 @@
  *
  *   node scripts/indexnow-submit.mjs https://hummytummy.com
  *   node scripts/indexnow-submit.mjs http://127.0.0.1:3386 --dry-run
+ *   node scripts/indexnow-submit.mjs https://hummytummy.com --since-days=3 --sitemap=/tmp/sitemap.xml
+ *
+ * --since-days sends only pages whose <lastmod> is that recent, which is what
+ * IndexNow asks for (changed URLs, not the whole site). --sitemap reads a file
+ * in place of the live address: the release job runs where Cloudflare answers
+ * 403, so it fetches the sitemap from the server and hands it over.
  *
  * The key must be reachable at <host>/<key>.txt containing the key and nothing
  * else — that file is how the engine verifies we control the host, so the .txt
@@ -57,10 +63,16 @@ function resolveKey() {
 const key = resolveKey();
 const host = new URL(base).host;
 
-const sitemap = await fetch(`${base}/sitemap.xml`).then((r) => {
-  if (!r.ok) throw new Error(`sitemap.xml returned HTTP ${r.status}`);
-  return r.text();
-});
+const option = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const sitemapFile = option('sitemap');
+const sinceDays = Number(option('since-days') ?? 0);
+
+const sitemap = sitemapFile
+  ? readFileSync(sitemapFile, 'utf8')
+  : await fetch(`${base}/sitemap.xml`).then((r) => {
+      if (!r.ok) throw new Error(`sitemap.xml returned HTTP ${r.status}`);
+      return r.text();
+    });
 
 // A bot-check page answers 200 with HTML and would otherwise surface as
 // "no <loc> entries", which reads like a broken sitemap rather than a
@@ -72,11 +84,24 @@ if (/just a moment|attention required|__cf_chl|challenge-platform/i.test(sitemap
   );
   process.exit(1);
 }
-const urlList = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+const pages = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, entry]) => ({
+  loc: /<loc>([^<]+)<\/loc>/.exec(entry)?.[1].trim(),
+  lastmod: /<lastmod>([^<]+)<\/lastmod>/.exec(entry)?.[1].trim(),
+}));
+
+if (!pages.length) {
+  console.error('No <url> entries in the sitemap — refusing to submit an empty list.');
+  process.exit(1);
+}
+
+const cutoff = Date.now() - sinceDays * 86_400_000;
+const urlList = pages
+  .filter((p) => p.loc && (!sinceDays || (p.lastmod && Date.parse(p.lastmod) >= cutoff)))
+  .map((p) => p.loc);
 
 if (!urlList.length) {
-  console.error('No <loc> entries in the sitemap — refusing to submit an empty list.');
-  process.exit(1);
+  console.log(`indexnow-submit: no page changed in the last ${sinceDays} days, nothing to send`);
+  process.exit(0);
 }
 
 // The endpoint caps a submission at 10,000 URLs; we are far under, but chunk

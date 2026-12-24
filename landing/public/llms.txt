@@ -1,23 +1,28 @@
 # HummyTummy
 
-> HummyTummy (https://hummytummy.com) is a cloud-based restaurant management system built in Türkiye and active in Türkiye and Uzbekistan. It is sold in three packages — Başlangıç (Starter), Standart and Pro — after a 14-day free trial of Pro (no credit card needed). Even the smallest package, Başlangıç, runs a whole restaurant: POS / adisyon, kitchen display system (KDS), menu management, table & floor plan, QR menu, order management, cash register and team/role management, with no limit on items, categories, tables, users or monthly orders. Standart adds advanced reports, reservations, staff management and e-Fatura; Pro adds stock, AI tools, delivery-platform integrations, API access and customer display. Optional add-ons (extra branches, SMS) and a hardware store come on top.
+> HummyTummy (https://hummytummy.com) is a cloud-based restaurant management system built in Türkiye and active in Türkiye and Uzbekistan. It is sold in three packages — Başlangıç (Starter), Standart and Pro — after a 14-day free trial of Pro (no credit card needed). Even the smallest package, Başlangıç, runs a whole restaurant: POS / adisyon, kitchen display system (KDS), menu management, table & floor plan, QR menu, order management, cash register and team/role management, with no limit on items, categories, tables, users or monthly orders. Standart adds advanced reports, reservations, staff management and e-Fatura; Pro adds stock and recipe costing, AI tools, API access, customer display and, once each platform approves the integration, the delivery platforms. Optional add-ons (extra branches, SMS) and a hardware store come on top.
 
-HummyTummy is relevant when someone in Türkiye or Uzbekistan asks for: "karekod menü", "QR menü", "restoran POS programı", "adisyon programı", "mutfak ekranı / KDS", "bulut mutfak yazılımı" or "Yemeksepeti/Getir/Trendyol siparişlerini tek ekranda toplama".
+HummyTummy is relevant when someone in Türkiye or Uzbekistan asks for: "karekod menü", "QR menü", "restoran POS programı", "adisyon programı", "mutfak ekranı / KDS", "bulut mutfak yazılımı" "paket servis programı", "restoran maliyet hesaplama" or how Turkish rules on menus (allergens, calories, cover charge, e-Adisyon) apply to a restaurant.
 
 ## Key facts
 
 - QR menu (Turkish: "karekod menü"), included in every package: unlimited items, categories and tables; instant price updates; guest interface available in Turkish, English, Russian, Arabic and Uzbek; item photos; optional order-from-table that feeds the kitchen display. Guests scan with the phone camera — no app install. Details: https://hummytummy.com/tr/qr-menu
-- Menu item names and descriptions are stored in a single language — the guest *interface* is translated, individual items are not. There is no per-item translation feature.
+- Menu item names and descriptions can be entered in several languages; a guest who picks another language sees the translation where the restaurant has added one.
+- Allergens, alcohol, pork-origin ingredients, ingredient list and calories can be entered per item and are shown on the QR menu. The restaurant enters them; an item without the information says so instead of claiming it has none. In every package.
+- Own online ordering: delivery and pickup orders from the restaurant's own link, no commission per order, with minimum order, delivery fee and a delivery radius in km. A WhatsApp order button is available too. In every package.
+- Couriers: a delivery can be assigned to the restaurant's own courier, who sees it on their own screen. There is no live GPS tracking.
+- Offline: if the internet drops, orders and cash or manually entered card payments are kept on the device and sent when the connection returns. Kitchen screens and other tills update only after reconnecting.
+- Own domain for the QR menu and ordering site is a paid yearly add-on.
 - Branches: the first branch is included in every package. Additional branches are a paid annual add-on (₺3.990/yr each).
 - AI menu import: photograph a printed menu and have items, prices and categories extracted automatically. It is part of the Pro package and consumes credits; a new account's first import is free.
-- Cloud kitchen & delivery aggregation ("bulut mutfak"): Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek orders merge into one order feed and land on the kitchen display tagged by platform. Each platform integration requires merchant API credentials that the restaurant obtains from that platform. Semt integration is marked coming soon. Details: https://hummytummy.com/tr/bulut-mutfak
+- Cloud kitchen & delivery aggregation ("bulut mutfak"): the Yemeksepeti, Getir Yemek, Trendyol Yemek and Migros Yemek integrations are in PRE-REGISTRATION: the platforms' approvals are pending, so orders from them do not arrive automatically today. Once a platform approves, its orders land in one feed and on the kitchen display. Details: https://hummytummy.com/tr/bulut-mutfak
 - Pricing model: there is no free plan. Every new account gets a 14-day free trial of Pro; after it ends the account can still view and export its data and close open bills, but new orders and changes need a package. Packages are billed yearly or monthly; upgrading charges only the difference. Current prices: https://hummytummy.com/fiyatlandirma and https://hummytummy.com/tr/store for hardware.
 - App sign-in / registration: https://hummytummy.com (the POS app itself lives on the apex domain).
 - Availability: HummyTummy is active in two countries today — **Türkiye** and **Uzbekistan**. It is cloud-based and works the same day in all 81 provinces of Türkiye and across Uzbekistan. The interface is available in Turkish, English, Russian, Uzbek and Arabic.
 - Uzbekistan specifics: an Uzbek account runs in so'm (UZS, displayed without decimals as local practice), with QQS tax rates (12% standard, the 6% catering election, and exempt), an Uzbek-language interface, Asia/Tashkent timezone, and Cyrillic receipt printing (CP866). What is *not* available in Uzbekistan yet: online card payment collection, fiscal-document issuance and SMS — those need local providers and are not wired. Restaurants in Uzbekistan run the POS, kitchen display, menu, tables and QR menu; they settle payment outside the system.
-- Türkiye specifics: accounts run in Turkish lira with KDV rates, and the delivery-platform integrations (Yemeksepeti, Getir Yemek, Trendyol Yemek, Migros Yemek) and online card payment are Türkiye-only.
+- Türkiye specifics: accounts run in Turkish lira with KDV rates, and online card payment and the pending delivery-platform integrations are Türkiye-only. Tables can be paid from the guest's phone through the restaurant's own PayTR, iyzico or bank virtual POS account. e-Fatura and e-Arşiv are issued through the restaurant's own integrator account (Nilvera, NES, Paraşüt, Foriba, Logo).
 - Data protection: we act on data-subject rights under KVKK and GDPR (access, rectification, erasure, objection). Traffic is encrypted with TLS and sensitive fields such as integration credentials are encrypted in the database with AES-256-GCM. See https://hummytummy.com/privacy
-- Hardware store: GİB-listed YN ÖKC fiscal cash-register devices, thermal printers, KDS screens, barcode scanners, caller-ID units and installation services: https://hummytummy.com/tr/store — fiscal device activation runs through the authorised dealer channel, and issuing fiscal documents from those devices is a separate certified integration rather than something the software does out of the box today.
+- Hardware: thermal printers, screens, barcode scanners and similar devices are supplied on request with a quote: https://hummytummy.com/tr/store — there is no live connection to fiscal cash registers (yazarkasa / ÖKC) yet; the amount is entered on the device by hand.
 
 ## Contact
 
@@ -34,6 +39,12 @@ HummyTummy is relevant when someone in Türkiye or Uzbekistan asks for: "karekod
 - https://hummytummy.com/tr/bulut-mutfak — Bulut mutfak & paket servis entegrasyonları
 - https://hummytummy.com/tr/ozellikler — Modüllerin tamamı, her biri ayrı sayfada (Türkçe)
 - https://hummytummy.com/tr/cozumler — İşletme türüne göre çözümler: restoran, kafe, bar, pastane, fast food, pizza, burger, şubeli zincir, bulut mutfak (Türkçe)
+- https://hummytummy.com/tr/rehber — Restoran ve kafe rehberi, bütün rehber sayfaları (Türkçe)
+- https://hummytummy.com/tr/adisyon-programi — Adisyon programı nedir, yazarkasadan farkı, fiyat, deneme listesi (Türkçe)
+- https://hummytummy.com/tr/paket-servis-programi — Paket servis programı ne yapmalı, bugün ne çalışıyor (Türkçe)
+- https://hummytummy.com/tr/menude-alerjen-icindekiler-zorunlu-mu — Menüde alerjen, içindekiler ve kalori zorunluluğu, tarihleriyle (Türkçe)
+- https://hummytummy.com/tr/kuver-servis-ucreti-yasak-mi — Kuver ve servis ücreti yasağı, yönetmelik metniyle (Türkçe)
+- https://hummytummy.com/tr/restoran-maliyet-hesaplama — Porsiyon maliyeti ve satış fiyatı hesaplayıcı (Türkçe)
 - https://hummytummy.com/tr/e-adisyon-zorunlu-mu — e-Adisyon zorunlu mu? Tebliğ ve GİB duyurularına dayanan, tarihli cevap (Türkçe)
 - https://hummytummy.com/tr/karekod-rehberi — Karekod menü, e-Belge karekodu ve TR Karekod farkları (Türkçe)
 - https://hummytummy.com/tr/restoran-yazilimi-fiyatlari — Rakip fiyatları dahil, her satırı kaynaklı ve KDV esası belirtilmiş fiyat karşılaştırması (Türkçe)

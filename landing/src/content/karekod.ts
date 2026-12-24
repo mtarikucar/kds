@@ -9,9 +9,16 @@
  * Verified against primary sources on 2026-08-25 (mevzuat.gov.tr,
  * resmigazete.gov.tr, ebelge.gib.gov.tr, tcmb.gov.tr). Do not edit a claim
  * without re-reading the cited source.
+ *
+ * The parts about the menu code were re-read on 2026-12-24 and corrected: the
+ * price tag regulation does say something about them.
  */
 
-export const LAST_REVIEWED = '2026-08-25';
+export const PUBLISHED = '2026-08-25';
+export const LAST_REVIEWED = '2026-12-24';
+/** Shown beside the date: only the menu part was read again in December. */
+export const REVIEW_NOTE =
+  'Karekod menü bölümü 24 Aralık 2026’da, e-Belge ve TR Karekod bölümleri 25 Ağustos 2026’da kaynaklarından kontrol edildi';
 
 export interface Source {
   label: string;
@@ -20,6 +27,16 @@ export interface Source {
 }
 
 export const SOURCES: Source[] = [
+  {
+    label: 'Fiyat etiketleri hakkında bilgilendirme (karekod menü ve basılı menü)',
+    url: 'https://tuketici.ticaret.gov.tr/yayinlar/tuketici-bilgi-rehberi/fiyat-etiketleri-hakkinda-bilgilendirme',
+    publisher: 'Ticaret Bakanlığı',
+  },
+  {
+    label: 'Gıda Etiketleme ve Tüketicileri Bilgilendirme Yönetmeliği Kılavuzu (41. madde)',
+    url: 'https://kms.kaysis.gov.tr/Home/Goster/204259',
+    publisher: 'Tarım ve Orman Bakanlığı',
+  },
   {
     label: 'VUK Genel Tebliği (Sıra No: 509) — güncel konsolide metin',
     url: 'https://www.mevzuat.gov.tr/File/GeneratePdf?mevzuatNo=33905&mevzuatTur=Teblig&mevzuatTertip=5',
@@ -50,7 +67,7 @@ export const SOURCES: Source[] = [
 export const LEAD = {
   question: 'Restoranda “karekod” tam olarak neyi anlatıyor?',
   answer:
-    'Türkiye’de restoran bağlamında karekod üç ayrı şeyi anlatır ve üçünün birbiriyle hiçbir ilgisi yoktur: (1) masadaki karekod menü — hiçbir vergi düzenlemesine tabi değildir; (2) e-Belgelerin üzerindeki GİB karekodu — 509 No.lu Tebliğ kapsamındadır ve 1 Eylül 2023’ten beri 8 belge türünde zorunludur; (3) TR Karekod — TCMB’nin ödeme karekodu standardıdır ve yalnızca ödeme işlemlerini bağlar. Bir satıcı “karekod zorunlu oldu” dediğinde hangisini kastettiğini sorun; çoğu zaman ikincisini kastedip birincisini satmaya çalışır.',
+    'Türkiye’de restoran bağlamında karekod üç ayrı şeyi anlatır ve üçünün birbiriyle hiçbir ilgisi yoktur: (1) masadaki karekod menü: zorunlu değildir, ama fiyat listesi yerine geçiyorsa müşteri isteyince basılı menü vermeniz gerekir; (2) e-Belgelerin üzerindeki GİB karekodu — 509 No.lu Tebliğ kapsamındadır ve 1 Eylül 2023’ten beri 8 belge türünde zorunludur; (3) TR Karekod — TCMB’nin ödeme karekodu standardıdır ve yalnızca ödeme işlemlerini bağlar. Bir satıcı “karekod zorunlu oldu” dediğinde hangisini kastettiğini sorun; çoğu zaman ikincisini kastedip birincisini satmaya çalışır.',
 };
 
 export interface KarekodKind {
@@ -68,10 +85,11 @@ export const KINDS: KarekodKind[] = [
     name: 'Karekod menü (QR menü)',
     oneLine: 'Masadaki koda telefonla okutulan dijital menü.',
     mandatory: 'Zorunlu değil',
-    regulation: 'Hiçbir vergi mevzuatına tabi değildir',
+    regulation: 'Fiyat Etiketi Yönetmeliği (fiyat listesi olarak kullanıldığında)',
     detail: [
       'Misafirin masadaki karekodu telefon kamerasıyla okutup menüyü tarayıcıda açmasıdır. Hiçbir uygulama indirilmez.',
-      'Bunu düzenleyen bir tebliğ, yönetmelik ya da GİB duyurusu yoktur. Tamamen ticari bir tercihtir: baskı maliyetini sıfırlar, fiyat değişikliğini anında yayına alır.',
+      'Karekod menü kullanmak zorunlu değildir ve vergi mevzuatıyla ilgisi yoktur. Ama fiyat listesini karekodla gösteriyorsanız Fiyat Etiketi Yönetmeliği geçerlidir: Ticaret Bakanlığına göre müşteri isterse basılı menü verilmesi zorunludur, satılan bütün ürünler listede yer alır ve fiyatlar TL olarak yazılır.',
+      'İçindekiler ve kalori bilgisi de karekodla verilebilir. Bunun için bilgiye karekodla ulaşılabileceğini ve cihazı olmayana istenirse sunulacağını görünür bir yerde yazmanız gerekir (Tarım ve Orman Bakanlığı kılavuzu, 41.4).',
       'Karekod menü ile fatura ya da fiş üzerindeki karekodun teknik olarak hiçbir ortak yanı yoktur. İkisi de kare biçimli bir koddur; benzerlik burada biter.',
     ],
   },
@@ -118,7 +136,7 @@ export const CONTRADICTION = {
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Karekod menü zorunlu mu?',
-    a: 'Hayır. Karekod menüyü (QR menü) düzenleyen hiçbir tebliğ, yönetmelik ya da GİB duyurusu yoktur. Tamamen işletmenin tercihidir. Zorunlu olan karekod, e-Belgelerin üzerindeki GİB karekodudur ve tamamen farklı bir şeydir.',
+    a: 'Hayır, işletmenin tercihidir. Ancak menüyü yalnız karekodla da veremezsiniz: Ticaret Bakanlığına göre müşteri isterse basılı menü verilmesi zorunludur. Zorunlu olan karekod, e-Belgelerin üzerindeki GİB karekodudur ve tamamen farklı bir şeydir.',
   },
   {
     q: 'e-Faturada karekod zorunlu mu, ne zamandan beri?',

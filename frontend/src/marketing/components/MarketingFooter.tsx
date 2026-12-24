@@ -3,11 +3,23 @@ import { ChefHat } from "lucide-react";
 import { display } from "../theme";
 import { MODULES } from "../data/modules";
 
+/** Pages of the content site (landing/), outside this app's router. */
+const GUIDES = [
+  ["adisyon-programi", "Adisyon programı nedir?"],
+  ["menude-alerjen-icindekiler-zorunlu-mu", "Menüde alerjen ve kalori zorunlu mu?"],
+  ["kuver-servis-ucreti-yasak-mi", "Kuver ve servis ücreti yasak mı?"],
+  ["restoran-maliyet-hesaplama", "Yemek maliyeti hesaplama"],
+  ["paket-servis-programi", "Paket servis programı"],
+  ["e-adisyon-zorunlu-mu", "e-Adisyon zorunlu mu?"],
+  ["restoran-yazilimi-fiyatlari", "Restoran yazılımı fiyatları"],
+  ["rehber", "Bütün rehberler"],
+] as const;
+
 export default function MarketingFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="border-t border-[#ecdccd] bg-[#fdf0e3]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-2 lg:grid-cols-5">
         <div className="max-w-xs">
           <div className="flex items-center gap-2">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#d4490a] text-white">
@@ -34,6 +46,22 @@ export default function MarketingFooter() {
                 >
                   {m.title}
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold text-[#2c1226]">Rehber</h3>
+          <ul className="mt-3 space-y-2 text-sm">
+            {GUIDES.map(([slug, title]) => (
+              <li key={slug}>
+                <a
+                  href={`/tr/${slug}`}
+                  className="text-[#6b5163] transition hover:text-[#2c1226]"
+                >
+                  {title}
+                </a>
               </li>
             ))}
           </ul>
