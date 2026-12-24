@@ -17,7 +17,7 @@ import ZoneTabs from './ZoneTabs';
 
 const STATUS_DOT: Record<TableStatus, string> = {
   [TableStatus.AVAILABLE]: 'bg-emerald-500',
-  [TableStatus.OCCUPIED]: 'bg-red-500',
+  [TableStatus.OCCUPIED]: 'bg-orange-500',
   [TableStatus.RESERVED]: 'bg-amber-500',
 };
 

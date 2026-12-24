@@ -67,7 +67,7 @@ const TableStatsStrip = ({
       items={[
         { label: t('admin.totalTables'), value: stats.total },
         { label: t('admin.available'), value: stats.available, dot: 'bg-emerald-500' },
-        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-red-500' },
+        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-orange-500' },
         { label: t('admin.reserved'), value: stats.reserved, dot: 'bg-amber-500' },
         { label: t('admin.occupancy'), value: `${stats.occupancyPct}%` },
       ]}
