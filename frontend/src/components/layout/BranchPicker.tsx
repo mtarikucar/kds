@@ -66,15 +66,15 @@ export default function BranchPicker() {
   const changeLabel = t('branchPicker.changeBranch', { defaultValue: 'Şube değiştir' });
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
       <div
-        className="hidden sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700"
+        className="hidden min-w-0 sm:flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700"
         title={t('branchPicker.activeTooltip', {
           defaultValue:
             'Aktif şube. Tüm sorgular ve gerçek zamanlı akışlar bu şubeye göre filtrelenir.',
         })}
       >
-        <Building2 className="h-4 w-4 text-slate-500" />
+        <Building2 className="h-4 w-4 shrink-0 text-slate-500" />
         <span className="max-w-[10rem] truncate">{label}</span>
       </div>
       <button
@@ -88,10 +88,10 @@ export default function BranchPicker() {
         }
         aria-label={active ? `${changeLabel} (${label})` : changeLabel}
         title={active ? `${changeLabel} — ${label}` : changeLabel}
-        className="flex items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-primary-100 transition-colors"
+        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm font-medium text-primary-700 hover:bg-primary-100 transition-colors"
       >
         <ArrowLeftRight className="h-4 w-4" />
-        <span className="hidden md:inline">{changeLabel}</span>
+        <span className="hidden xl:inline">{changeLabel}</span>
       </button>
     </div>
   );

@@ -33,7 +33,7 @@ export default function HeaderSupportButton() {
         className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100"
       >
         <LifeBuoy className="h-5 w-5" aria-hidden />
-        <span className="hidden sm:inline">{t('support.button', 'Support')}</span>
+        <span className="hidden sm:inline md:hidden lg:inline">{t('support.button', 'Support')}</span>
       </button>
       {open && (
         <div

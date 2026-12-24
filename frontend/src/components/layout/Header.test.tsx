@@ -39,6 +39,17 @@ beforeEach(() => {
   user = { role: 'ADMIN', firstName: 'Ada', lastName: 'Min' };
 });
 
+describe('Header — brand', () => {
+  it('phones show the logo; its name is still there to be read out', () => {
+    render(
+      <MemoryRouter>
+        <Header onMenuClick={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'app.name' })).toBeInTheDocument();
+  });
+});
+
 describe('Header — store-hub link demo gating', () => {
   it('not demoMode, ADMIN: the store-hub link is in the document', () => {
     render(

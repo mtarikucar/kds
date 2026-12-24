@@ -1,4 +1,4 @@
-import { LogOut, User, Menu, Store } from 'lucide-react';
+import { ChefHat, LogOut, User, Menu, Store } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/authStore';
@@ -25,7 +25,8 @@ const Header = ({ onMenuClick }: HeaderProps) => {
   return (
     <header className="bg-white border-b border-slate-200/60 px-3 sm:px-4 md:px-6 lg:px-8 py-3 md:py-4 sticky top-0 z-30">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
+        {/* Next to the menu button the logo wraps out of sight where there is no room for it. */}
+        <div className="flex items-center gap-0.5 sm:gap-2 md:gap-4 min-w-9 md:min-w-0 flex-1 max-md:h-9 max-md:flex-wrap max-md:overflow-hidden">
           {/* Hamburger menu button - visible only on mobile */}
           <button
             onClick={onMenuClick}
@@ -35,22 +36,23 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             <Menu className="h-5 w-5" />
           </button>
 
-          {/* The sidebar carries the same wordmark whenever it is docked and
-              expanded, which is exactly the md-to-lg band where the header
-              has the least room — so drop the duplicate there rather than
-              truncate it to "Hum…". Below md the sidebar is off-canvas, and
-              when it is collapsed to icons its wordmark is hidden; in both
-              cases this is the only brand on screen, so it stays. */}
+          {/* The brand is on screen once: in the sidebar whenever it is docked
+              and expanded, else here. Next to all the buttons a small screen has
+              room for the logo only. */}
           <h1
-            className={`text-lg sm:text-xl md:text-2xl font-heading font-bold text-slate-900 truncate ${
-              isSidebarCollapsed ? '' : 'md:hidden lg:block'
+            className={`text-2xl font-heading font-bold text-slate-900 truncate ${
+              isSidebarCollapsed ? '' : 'md:hidden'
             }`}
           >
-            {t('app.name')}
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#d4490a] text-white xl:hidden">
+              <ChefHat className="h-5 w-5" aria-hidden />
+            </span>
+            <span className="max-xl:sr-only">{t('app.name')}</span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 flex-shrink-0">
+        {/* Where it gets tight the name of the branch gives way, not the logout button. */}
+        <div className="flex min-w-0 items-center gap-0.5 sm:gap-2 lg:gap-3 [&>*:not(:first-child)]:shrink-0">
           {/* v2.8.88: branch picker (UI-only this PR; hides when not
               multi-branch). Sits left of LanguageSwitcher so it's
               prominent on desktop. */}
@@ -83,15 +85,16 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             <NotificationCenter />
           </div>
 
-          {/* Mascot Button - hidden on very small screens to preserve logout */}
-          <div className="hidden sm:block">
+          {/* Mascot Button - hidden on very small screens, and next to the docked
+              sidebar of a tablet, to preserve logout */}
+          <div className="hidden sm:block md:hidden lg:block">
             <MascotButton />
           </div>
 
           {/* User Profile */}
           <Link
             to="/profile"
-            className="flex items-center gap-3 hover:bg-slate-50 px-2 lg:px-3 py-2 rounded-lg transition-all duration-150 border border-transparent hover:border-slate-200 shrink-0"
+            className="flex items-center gap-3 hover:bg-slate-50 px-1 sm:px-2 lg:px-3 py-2 rounded-lg transition-all duration-150 border border-transparent hover:border-slate-200 shrink-0"
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500/10 to-primary-500/5 ring-1 ring-primary-500/20 flex items-center justify-center flex-shrink-0">
               <User className="h-4 w-4 text-primary-600" />
