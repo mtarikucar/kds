@@ -16,8 +16,8 @@ export function placeOf(branch: Branch | undefined, branches: Branch[], restaura
   const spot: Spot = own ? branch : branch.isHeadquarters || branches.length === 1 ? restaurant : undefined;
   if (spot?.latitude == null || spot.longitude == null) return null;
   const at = { lat: spot.latitude, lng: spot.longitude };
-  // A lone branch is usually still called "Main"; the restaurant's name says more.
-  if (branches.length === 1) return { name: restaurant?.name || branch.name, ...at };
+  // The first branch is called "Main" until somebody renames it; the restaurant's name says more.
+  if (branches.length === 1 || branch.name === 'Main') return { name: restaurant?.name || branch.name, ...at };
   return { name: branch.name, of: restaurant?.name || undefined, ...at };
 }
 

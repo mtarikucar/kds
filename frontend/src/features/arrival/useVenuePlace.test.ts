@@ -17,8 +17,8 @@ const restaurant = { name: 'Lokanta', latitude: 39.9, longitude: 32.8 };
 
 describe('placeOf', () => {
   it('uses the branch location first', () => {
-    const hq = branch({ isHeadquarters: true, latitude: 41, longitude: 29 });
-    expect(placeOf(hq, [hq, branch({ id: 'b' })], restaurant)).toEqual({ name: 'Main', of: 'Lokanta', lat: 41, lng: 29 });
+    const hq = branch({ name: 'Moda', isHeadquarters: true, latitude: 41, longitude: 29 });
+    expect(placeOf(hq, [hq, branch({ id: 'b' })], restaurant)).toEqual({ name: 'Moda', of: 'Lokanta', lat: 41, lng: 29 });
   });
 
   it('falls back to the restaurant only for the main branch', () => {
@@ -29,9 +29,11 @@ describe('placeOf', () => {
     expect(placeOf(other, [hq, other], restaurant)).toBeNull();
   });
 
-  it('calls a lone branch by the name of the restaurant', () => {
-    const only = branch({});
-    expect(placeOf(only, [only], restaurant)).toEqual({ name: 'Lokanta', lat: 39.9, lng: 32.8 });
+  it('calls a lone branch, and one that nobody has named yet, by the name of the restaurant', () => {
+    const lone = branch({ name: 'Moda' });
+    expect(placeOf(lone, [lone], restaurant)).toEqual({ name: 'Lokanta', lat: 39.9, lng: 32.8 });
+    const hq = branch({ isHeadquarters: true });
+    expect(placeOf(hq, [hq, branch({ id: 'b', name: 'Moda' })], restaurant)).toEqual({ name: 'Lokanta', lat: 39.9, lng: 32.8 });
   });
 });
 
