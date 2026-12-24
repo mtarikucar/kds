@@ -5,7 +5,7 @@ import type { AlertKind } from '../venueAlerts';
 
 /** A chosen table: its label and the light around it. */
 export const SELECTED = '#1f2923';
-export const CALL_COLOR: Record<AlertKind, string> = { bill: '#b3265c', order: '#93600f', waiter: '#17686c' };
+export const CALL_COLOR: Record<AlertKind, string> = { bill: '#9a2c46', order: '#93600f', waiter: '#17686c' };
 const INK = '#3b302b';
 const PAPER = '#fcf9f6';
 const FONT = 'Inter, system-ui, "Segoe UI", sans-serif';
@@ -28,11 +28,11 @@ function measure(text: string, font: string): number {
   return ruler.measureText(text).width;
 }
 
-/** The small round field with the number: red, green and amber mean what they mean in the plan and in the till, a free table is just quieter. */
+/** The small round field with the number: clay, green and amber mean what they mean in the plan and in the till, a free table is just quieter. */
 const DISC: Record<TableStatus, [field: string, ink: string]> = {
   [TableStatus.AVAILABLE]: ['#e2ebd8', '#4a6636'],
-  [TableStatus.OCCUPIED]: ['#c9533f', '#ffffff'],
-  [TableStatus.RESERVED]: ['#d99a34', '#ffffff'],
+  [TableStatus.OCCUPIED]: ['#b0603a', '#ffffff'],
+  [TableStatus.RESERVED]: ['#b98a2f', '#ffffff'],
 };
 
 export interface Chip {

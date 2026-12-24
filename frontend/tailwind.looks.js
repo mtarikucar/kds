@@ -23,7 +23,7 @@ const panel = {
     // Information, a guest calling.
     petrol: scale('#eff6f6', '#d8e8e8', '#b2d0d1', '#80b0b2', '#4a8b8e', '#2a7579', '#17686c', '#135357', '#114347', '#0f373a', '#071e20'),
     // The bill has been asked for.
-    cherry: scale('#fbf2f5', '#f5dfe7', '#eabfce', '#da92ac', '#c65e84', '#bb3b6b', '#b3265c', '#911d4a', '#77193d', '#631834', '#3a0a1c'),
+    cherry: scale('#faf3f4', '#f3e2e5', '#e6c6cc', '#d29ba6', '#b9667a', '#a83f58', '#9a2c46', '#7e2339', '#691f31', '#591d2b', '#320d16'),
     // Something waits for a yes.
     sun: scale('#fbf7ec', '#f5ebcf', '#ecd9a6', '#e3c57c', '#cf9f45', '#b27a1c', '#93600f', '#754c0e', '#5f3e10', '#4f3411', '#2c1b06'),
     // Free, paid, up.

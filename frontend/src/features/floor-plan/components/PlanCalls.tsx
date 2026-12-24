@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next';
 import Konva from 'konva';
 import { Circle, Group, Label, Tag, Text } from 'react-konva';
 import type { EditorTable } from '../floorEditorStore';
-import { INK } from '../planArt';
 import type { AlertKind } from '../venueAlerts';
 import { elementCenter } from '../venue3d/building';
 
 const TONE: Record<AlertKind, { fill: string; ink: string }> = {
-  order: { fill: '#ffc91f', ink: INK },
-  bill: { fill: '#c2185b', ink: '#ffffff' },
-  waiter: { fill: '#0f8b8d', ink: '#ffffff' },
+  order: { fill: '#93600f', ink: '#ffffff' },
+  bill: { fill: '#9a2c46', ink: '#ffffff' },
+  waiter: { fill: '#17686c', ink: '#ffffff' },
 };
 
 interface Props {
@@ -55,7 +54,7 @@ export default function PlanCalls({ tables, alerts, unit, zoom }: Props) {
             {/* The tip points at the number, which is about as high as the font. */}
             <Label y={-Math.max(0.24 * unit, 14 / zoom)}>
               <Tag fill={tone.fill} cornerRadius={font * 0.85} pointerDirection="down" pointerWidth={font * 0.9} pointerHeight={font * 0.55} stroke="#ffffff" strokeWidth={1.5 / zoom} />
-              <Text text={t(`floorPlan:panel.calls.${alerts.get(tb.id)!}`)} fontSize={font} fontStyle="800" fontFamily="Onest, system-ui, sans-serif" fill={tone.ink} padding={font * 0.55} />
+              <Text text={t(`floorPlan:panel.calls.${alerts.get(tb.id)!}`)} fontSize={font} fontStyle="600" fontFamily="Onest, system-ui, sans-serif" fill={tone.ink} padding={font * 0.55} />
             </Label>
           </Group>
         );
