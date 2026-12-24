@@ -9,6 +9,11 @@ import {
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
+import {
+  InjectThrottlerStorage,
+  ThrottlerException,
+  ThrottlerStorage,
+} from "@nestjs/throttler";
 import { MetricsService } from "../../common/metrics/metrics.service";
 import * as bcrypt from "bcryptjs";
 import { OAuth2Client } from "google-auth-library";
@@ -44,6 +49,13 @@ import { PasswordService } from "./services/password.service";
 import { EmailVerificationService } from "./services/email-verification.service";
 import { AuthProvisioningService } from "./services/auth-provisioning.service";
 import { resolvePrimaryBranchId } from "./services/resolve-primary-branch";
+
+/**
+ * First sign-ins with Google or Apple one address may make. Each of them
+ * creates a restaurant, so that a script must not get far; people who already
+ * have an account are not counted.
+ */
+const SOCIAL_SIGNUPS = { limit: 3, ttl: 3_600_000 };
 
 /**
  * AuthService — thin facade over the extracted auth sub-services:
@@ -95,6 +107,8 @@ export class AuthService {
     @Optional() provisioningService?: AuthProvisioningService,
     // @Optional so bare unit-test construction keeps working (2FA = off).
     @Optional() private twoFactor?: TwoFactorService,
+    // @Optional for the same reason (no limit on social signups).
+    @Optional() @InjectThrottlerStorage() private hits?: ThrottlerStorage,
   ) {
     // Initialize Google OAuth client
     this.googleClient = new OAuth2Client(
@@ -675,7 +689,10 @@ export class AuthService {
    * Authenticate with Google OAuth
    * Verifies the Google token (ID token or access token) and creates/links user account
    */
-  async googleAuth(googleAuthDto: GoogleAuthDto): Promise<AuthResponseDto> {
+  async googleAuth(
+    googleAuthDto: GoogleAuthDto,
+    ip?: string,
+  ): Promise<AuthResponseDto> {
     const { credential } = googleAuthDto;
 
     let googleId: string;
@@ -866,6 +883,7 @@ export class AuthService {
       }
 
       // New user - create tenant and user
+      await this.assertMaySignUp(ip);
       return this.createSocialAuthUser({
         email,
         firstName: firstName || "User",
@@ -876,7 +894,8 @@ export class AuthService {
     } catch (error) {
       if (
         error instanceof UnauthorizedException ||
-        error instanceof BadRequestException
+        error instanceof BadRequestException ||
+        error instanceof ThrottlerException
       ) {
         throw error;
       }
@@ -889,7 +908,10 @@ export class AuthService {
    * Authenticate with Apple Sign-In
    * Verifies the Apple identity token and creates/links user account
    */
-  async appleAuth(appleAuthDto: AppleAuthDto): Promise<AuthResponseDto> {
+  async appleAuth(
+    appleAuthDto: AppleAuthDto,
+    ip?: string,
+  ): Promise<AuthResponseDto> {
     const { identityToken, firstName, lastName } = appleAuthDto;
 
     try {
@@ -1020,6 +1042,7 @@ export class AuthService {
 
       // New user - create tenant and user
       // Note: Apple only sends name on first sign-in
+      await this.assertMaySignUp(ip);
       return this.createSocialAuthUser({
         email,
         firstName: firstName || "User",
@@ -1030,13 +1053,29 @@ export class AuthService {
     } catch (error) {
       if (
         error instanceof UnauthorizedException ||
-        error instanceof BadRequestException
+        error instanceof BadRequestException ||
+        error instanceof ThrottlerException
       ) {
         throw error;
       }
       this.logger.error("Apple auth error", error as any);
       throw new UnauthorizedException("Failed to authenticate with Apple");
     }
+  }
+
+  /** Counts a new restaurant against the address it comes from; see SOCIAL_SIGNUPS. */
+  private async assertMaySignUp(ip?: string): Promise<void> {
+    if (!ip || !this.hits) return;
+    const { limit, ttl } = SOCIAL_SIGNUPS;
+    const name = "social-signup";
+    const { isBlocked } = await this.hits.increment(
+      `${name}:${ip}`,
+      ttl,
+      limit,
+      ttl,
+      name,
+    );
+    if (isBlocked) throw new ThrottlerException();
   }
 
   /**

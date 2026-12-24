@@ -35,13 +35,15 @@ import { DemoService } from "../demo/demo.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { UnauthorizedException } from "@nestjs/common";
 import { getClientIp } from "../../common/helpers/client-ip.helper";
+// Cloudflare's word for who is calling, as in the throttler guard: `req.ip`
+// changes with every request behind it.
+import { getClientIp as getCallerIp } from "../../common/utils/ip-detection.util";
 
 // Per-endpoint throttle budgets for sensitive auth actions
 const LOGIN_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 const REGISTER_THROTTLE = { default: { limit: 3, ttl: 3_600_000 } };
 const FORGOT_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 const VERIFY_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
-const SOCIAL_THROTTLE = { default: { limit: 3, ttl: 3_600_000 } };
 // Iter-82: /refresh is @Public and does a DB updateMany + findUnique
 // per call; without a throttle an attacker spamming bogus refresh
 // tokens triggers ~2 writes per request plus JWT verification CPU.
@@ -322,8 +324,10 @@ export class AuthController {
     return this.authService.sendEmailVerification(userId);
   }
 
+  // Like a password: everybody in a restaurant comes from the same address.
+  // The first sign-in also makes a restaurant; AuthService keeps those rare.
   @Public()
-  @Throttle(SOCIAL_THROTTLE)
+  @Throttle(LOGIN_THROTTLE)
   @Post("google")
   @ApiOperation({ summary: "Authenticate with Google OAuth" })
   @ApiResponse({
@@ -333,15 +337,19 @@ export class AuthController {
   @ApiResponse({ status: 401, description: "Invalid Google token" })
   async googleAuth(
     @Body() googleAuthDto: GoogleAuthDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.googleAuth(googleAuthDto);
+    const result = await this.authService.googleAuth(
+      googleAuthDto,
+      getCallerIp(req),
+    );
     setRefreshCookie(res, result.refreshToken);
     return stripRefresh(result);
   }
 
   @Public()
-  @Throttle(SOCIAL_THROTTLE)
+  @Throttle(LOGIN_THROTTLE)
   @Post("apple")
   @ApiOperation({ summary: "Authenticate with Apple Sign-In" })
   @ApiResponse({
@@ -351,9 +359,13 @@ export class AuthController {
   @ApiResponse({ status: 401, description: "Invalid Apple token" })
   async appleAuth(
     @Body() appleAuthDto: AppleAuthDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.authService.appleAuth(appleAuthDto);
+    const result = await this.authService.appleAuth(
+      appleAuthDto,
+      getCallerIp(req),
+    );
     setRefreshCookie(res, result.refreshToken);
     return stripRefresh(result);
   }
