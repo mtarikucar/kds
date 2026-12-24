@@ -82,35 +82,22 @@ export class BranchesService {
     // where losing the race means a tenant gets capacity they did not pay
     // for. The advisory lock + count + insert inside one transaction is the
     // same shape the AI credit claim uses, for the same reason.
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`branch-cap:${tenantId}`}, 0))`;
+    //
+    // Whatever needs a connection of its own stays outside the transaction:
+    // the others wait for the lock with a connection in hand, and once those
+    // are all taken nobody would get any further.
+    const set = await this.entitlements.getForTenant(tenantId, null);
+    const cap = set?.limits?.["limit.maxBranches"] ?? 1;
 
-      const set = await this.entitlements.getForTenant(tenantId, null);
-      const cap = set?.limits?.["limit.maxBranches"] ?? 1;
-      if (cap !== -1) {
-        const used = await tx.branch.count({
-          where: { tenantId, status: "active" },
-        });
-        if (used >= cap) {
-          const offer = await this.offers
-            ?.forKey(tenantId, "limit.maxBranches")
-            .catch(() => null);
-          throw new EntitlementRequiredException({
-            requirement: {
-              type: "limit",
-              key: "limit.maxBranches",
-              usage: used,
-              cap,
-            },
-            offer: offer ?? null,
-            licenseRequired: set?.features?.["feature.license"] !== true,
-            reason: "not_owned",
-            message: `Şube limitinize ulaştınız (${used}/${cap}). Ek şube satın alarak devam edebilirsiniz.`,
-          });
-        }
-      }
+    const { branch, used } = await this.prisma.$transaction(async (tx) => {
+      // $executeRaw: the lock returns `void`, which $queryRaw cannot read.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`branch-cap:${tenantId}`}, 0))`;
 
-      return tx.branch.create({
+      const used = await tx.branch.count({
+        where: { tenantId, status: "active" },
+      });
+      if (cap !== -1 && used >= cap) return { branch: null, used };
+      const branch = await tx.branch.create({
         data: {
           tenantId,
           name: input.name ?? "New Branch",
@@ -119,6 +106,24 @@ export class BranchesService {
           address: (input.address ?? null) as any,
         },
       });
+      return { branch, used };
+    });
+    if (branch) return branch;
+
+    const offer = await this.offers
+      ?.forKey(tenantId, "limit.maxBranches")
+      .catch(() => null);
+    throw new EntitlementRequiredException({
+      requirement: {
+        type: "limit",
+        key: "limit.maxBranches",
+        usage: used,
+        cap,
+      },
+      offer: offer ?? null,
+      licenseRequired: set?.features?.["feature.license"] !== true,
+      reason: "not_owned",
+      message: `Şube limitinize ulaştınız (${used}/${cap}). Ek şube satın alarak devam edebilirsiniz.`,
     });
   }
 

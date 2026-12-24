@@ -121,7 +121,8 @@ export class CreditService {
     ref?: { type: string; id?: string },
   ): Promise<string> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`credits:${tenantId}:${kind}`}, 0))`;
+      // $executeRaw: the lock returns `void`, which $queryRaw cannot read.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`credits:${tenantId}:${kind}`}, 0))`;
 
       const [granted, used] = await Promise.all([
         tx.creditLot.aggregate({
