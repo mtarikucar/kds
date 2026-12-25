@@ -11,6 +11,7 @@ import { DEFAULT_COUNTRY } from "../../common/country/country-profile.const";
 import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
 import { UserRole } from "../../common/constants/roles.enum";
 import { FloorElementType } from "../tables/dto/floor-element.dto";
+import { captureException } from "../../sentry.config";
 import { DEMO_BRANCHES, restoreDemoRestaurant } from "./demo-restaurant";
 
 /**
@@ -549,6 +550,7 @@ export class DemoService {
           (err as Error).message
         }`,
       );
+      captureException(err as Error, { job: "demo.resetDemoData" });
     }
   }
 
@@ -570,19 +572,18 @@ export class DemoService {
   }
 
   private async resetDemoDataInner(): Promise<void> {
-    const tenant = await this.prisma.tenant.findFirst({
-      where: { subdomain: DemoService.SUBDOMAIN },
-      select: { id: true },
-    });
+    // By its admin, like ensureDemoTenant, and not by its subdomain: a visitor
+    // can change that one in the settings. When somebody did, the restaurant
+    // was not found here any more and stayed as it was for months.
     const admin = await this.prisma.user.findFirst({
       where: { email: DemoService.ADMIN_EMAIL },
-      select: { id: true },
+      select: { id: true, tenantId: true },
     });
-    if (!tenant || !admin) return;
+    if (!admin?.tenantId) return;
     await this.prisma.$transaction(
-      (tx) => restoreDemoRestaurant(tx, tenant.id, admin.id),
+      (tx) => restoreDemoRestaurant(tx, admin.tenantId, admin.id),
       { timeout: 30_000, maxWait: 10_000 },
     );
-    this.logger.log(`Restored the demo restaurant ${tenant.id}`);
+    this.logger.log(`Restored the demo restaurant ${admin.tenantId}`);
   }
 }

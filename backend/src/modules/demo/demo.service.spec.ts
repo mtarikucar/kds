@@ -87,7 +87,7 @@ describe('DemoService', () => {
   });
 
   it('seeds the full demo on a cold start (plan, tenant, branch, sub, admin, content)', async () => {
-    (prisma.user.findFirst as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue({ id: 'admin-demo' });
+    (prisma.user.findFirst as jest.Mock).mockResolvedValueOnce(null).mockResolvedValue({ id: 'admin-demo', tenantId: 'tenant-demo' });
     (prisma.subscriptionPlan.upsert as jest.Mock).mockResolvedValue({ id: 'plan-demo' });
     (prisma.tenant.upsert as jest.Mock).mockResolvedValue({
       id: 'tenant-demo',
@@ -257,6 +257,16 @@ describe('DemoService', () => {
       expect(prisma.order.createMany).toHaveBeenCalledTimes(1);
     });
 
+    it('is put back after a visitor has changed its web address', async () => {
+      (prisma.order.findFirst as jest.Mock).mockResolvedValue({ updatedAt: new Date(Date.now() - 61 * 60_000) });
+      (prisma.tenant.findFirst as jest.Mock).mockImplementation(({ where }) =>
+        Promise.resolve(where?.subdomain ? null : { id: 'demo-tenant' }),
+      );
+      await service.ensureDemoTenant();
+      expect(prisma.order.deleteMany).toHaveBeenCalledWith({ where: { tenantId: 'demo-tenant' } });
+      expect(prisma.order.createMany).toHaveBeenCalledTimes(1);
+    });
+
     it('is put back when it has no plan, as every demo had before', async () => {
       (prisma.floorElement.count as jest.Mock).mockResolvedValue(0);
       await service.ensureDemoTenant();
@@ -280,7 +290,7 @@ describe('DemoService', () => {
   });
 
   it('resetDemoData is a no-op before the demo tenant exists', async () => {
-    (prisma.tenant.findFirst as jest.Mock).mockResolvedValue(null);
+    (prisma.user.findFirst as jest.Mock).mockResolvedValue(null);
     await service.resetDemoData();
     // v2 advisory lock itself opens a $transaction, so assert on the
     // destructive writes instead of the transaction wrapper.
@@ -293,7 +303,7 @@ describe('DemoService', () => {
     await service.resetDemoData();
     // The body never ran: no tenant lookup, no wipe. ($transaction itself
     // fires once as the v2 lock holder — assert on the body's calls.)
-    expect(prisma.tenant.findFirst).not.toHaveBeenCalled();
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
     expect(prisma.order.deleteMany).not.toHaveBeenCalled();
   });
 
