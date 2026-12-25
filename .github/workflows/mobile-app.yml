@@ -110,6 +110,24 @@ jobs:
             echo "ANDROID_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           fi
 
+      # Maven Central answers GitHub's shared machines with "too many requests".
+      # Google keeps an official copy of it for exactly this.
+      - name: Take libraries from the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          def mirror = { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url?.host == 'repo.maven.apache.org') {
+                  repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+              }
+          }
+          beforeSettings { it.pluginManagement.repositories.all(mirror) }
+          allprojects {
+              buildscript.repositories.all(mirror)
+              repositories.all(mirror)
+          }
+          GRADLE
+
       - name: Build
         run: |
           set -euo pipefail
