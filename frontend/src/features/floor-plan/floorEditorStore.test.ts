@@ -274,4 +274,63 @@ describe('floorEditorStore', () => {
     expect(store().dirty).toBe(false);
     expect(store().past).toHaveLength(0);
   });
+
+  describe('sync (a fresh plan while somebody works on it)', () => {
+    const later = () => {
+      const p = plan();
+      p.zones[0].tables[0].status = TableStatus.OCCUPIED;
+      p.zones[0].tables[0].activeOrderCount = 2;
+      p.zones[0].tables.push({ ...p.zones[0].tables[0], id: 't3', number: '3', posX: 400 });
+      p.unplacedTables = [];
+      return p;
+    };
+
+    it('follows the server and keeps what is selected when nothing is unsaved', () => {
+      store().select({ kind: 'table', id: 't1' });
+      store().sync(later());
+      expect(store().tables.t1.status).toBe(TableStatus.OCCUPIED);
+      expect(store().selection).toEqual([{ kind: 'table', id: 't1' }]);
+      expect(store().dirty).toBe(false);
+    });
+
+    it('keeps unsaved places, takes new statuses, new and deleted tables', () => {
+      store().moveTable('t1', 300, 200, 20);
+      store().addElement(FloorElementType.PLANT, 'z1', { x: 5, y: 5, width: 40, height: 40 });
+      store().sync(later());
+      expect(store().tables.t1).toMatchObject({ posX: 300, posY: 200, status: TableStatus.OCCUPIED, activeOrderCount: 2 });
+      expect(store().tables.t3).toBeDefined();
+      expect(store().tables.t2).toBeUndefined();
+      expect(Object.values(store().elements).filter((e) => e._new)).toHaveLength(1);
+      expect(store().dirty).toBe(true);
+    });
+
+    it('undo gives back the place, not the old status or a deleted table', () => {
+      store().moveTable('t1', 300, 200, 20);
+      store().sync(later());
+      store().undo();
+      expect(store().tables.t1).toMatchObject({ posX: 100, posY: 100, status: TableStatus.OCCUPIED });
+      expect(store().tables.t2).toBeUndefined();
+      expect(store().tables.t3).toBeDefined();
+      expect(store().dirty).toBe(false);
+    });
+
+    it('does not bring back an element deleted here', () => {
+      store().select({ kind: 'element', id: 'e1' });
+      store().deleteSelected();
+      store().sync(later());
+      expect(store().elements.e1).toBeUndefined();
+      expect(store().buildSavePayload().deletes).toEqual(['e1']);
+    });
+
+    it('drops unsaved work of another branch', () => {
+      store().moveTable('t1', 300, 200, 20);
+      const other = plan();
+      other.zones = [{ ...other.zones[0], id: 'x1', elements: [], tables: [] }];
+      other.unplacedTables = [];
+      store().sync(other);
+      expect(store().dirty).toBe(false);
+      expect(store().tables).toEqual({});
+      expect(store().activeZoneId).toBe('x1');
+    });
+  });
 });
