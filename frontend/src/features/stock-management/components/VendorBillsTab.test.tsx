@@ -7,6 +7,7 @@ import type {
   VendorBill,
   VendorBillMatch,
   VendorBillPayment,
+  VendorBillReturn,
 } from '../purchasingApi';
 
 // VendorBillsTab owns the AP list + create form + 3-way match panel. We mock
@@ -30,6 +31,19 @@ const paymentsQuery: { data: VendorBillPayment[]; isError: boolean } = {
   isError: false,
 };
 
+const inboxQuery: { data: unknown; error: unknown } = {
+  data: undefined,
+  error: null,
+};
+const returnsQuery: { data: VendorBillReturn[]; isError: boolean } = {
+  data: [],
+  isError: false,
+};
+const importMutation = { mutate: vi.fn(), isPending: false };
+const returnMutation = { mutate: vi.fn(), isPending: false };
+const voidReturnMutation = { mutate: vi.fn(), isPending: false };
+const sendReturnMutation = { mutate: vi.fn(), isPending: false };
+
 vi.mock('../purchasingApi', async (original) => ({
   ...(await original<typeof import('../purchasingApi')>()),
   useVendorBills: () => billsQuery,
@@ -39,9 +53,24 @@ vi.mock('../purchasingApi', async (original) => ({
   useVendorBillPayments: () => paymentsQuery,
   usePayVendorBill: () => payMutation,
   useVoidVendorBillPayment: () => voidMutation,
+  useIncomingInvoices: () => inboxQuery,
+  useIncomingInvoiceLines: () => ({ data: [] }),
+  useImportIncomingInvoice: () => importMutation,
+  useVendorBillReturns: () => returnsQuery,
+  useReturnVendorBillGoods: () => returnMutation,
+  useVoidVendorBillReturn: () => voidReturnMutation,
+  useSendVendorBillReturn: () => sendReturnMutation,
+}));
+
+const entitled = { fiscal: true };
+vi.mock('../../../contexts/SubscriptionContext', () => ({
+  useSubscription: () => ({ hasIntegration: () => entitled.fiscal }),
 }));
 
 vi.mock('../stockManagementApi', () => ({
+  useStockItems: () => ({
+    data: [{ id: 'i1', name: 'Tomatoes', unit: 'KG', costPerUnit: '50' }],
+  }),
   useSuppliers: () => ({
     data: [{ id: 's1', name: 'ACME Foods', isActive: true }],
   }),
@@ -226,5 +255,104 @@ describe('VendorBillsTab', () => {
       id: 'b1',
       paymentId: 'p1',
     });
+  });
+});
+
+describe('VendorBillsTab: received e-invoices and returned goods', () => {
+  beforeEach(() => {
+    entitled.fiscal = true;
+    billsQuery.data = [
+      makeBill({ status: 'APPROVED', returnedAmount: '200', paidAmount: '100' }),
+    ];
+    returnsQuery.data = [];
+    for (const m of [importMutation, returnMutation, sendReturnMutation]) {
+      m.mutate.mockReset();
+    }
+    useAuthStore.setState({ user: { role: 'ADMIN' } as never });
+  });
+
+  it('takes in only what can be taken in', () => {
+    const invoice = {
+      uuid: 'u1',
+      invoiceNumber: 'ABC2026000000001',
+      issueDate: '2026-12-20',
+      senderName: 'Wholesaler',
+      senderTaxId: '1234567890',
+      total: 1010,
+      currency: 'TRY',
+      imported: false,
+      blockedBy: null,
+    };
+    inboxQuery.data = {
+      truncated: false,
+      invoices: [
+        invoice,
+        { ...invoice, uuid: 'u2', imported: true },
+        { ...invoice, uuid: 'u3', currency: 'EUR', blockedBy: 'FOREIGN_CURRENCY' },
+      ],
+    };
+    render(<VendorBillsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Received e-invoices' }));
+    expect(screen.getByText('Taken in')).toBeInTheDocument();
+    expect(screen.getByText('Foreign currency')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Take in' }));
+    expect(importMutation.mutate.mock.calls[0][0]).toBe('u1');
+  });
+
+  it('hides e-documents when the add-on is not owned', () => {
+    entitled.fiscal = false;
+    render(<VendorBillsTab />);
+    expect(screen.queryByRole('button', { name: 'Received e-invoices' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Return goods' })).toBeInTheDocument();
+  });
+
+  it('takes returned goods off what is owed', () => {
+    render(<VendorBillsTab />);
+    expect(screen.getByText('Still owed ₺900.00')).toBeInTheDocument();
+  });
+
+  it('records a return with VAT and refuses more than the bill', () => {
+    render(<VendorBillsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Return goods' }));
+    const save = screen.getByRole('button', { name: 'Record return' });
+    fireEvent.change(screen.getByLabelText('Stock item'), { target: { value: 'i1' } });
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '30' } });
+    fireEvent.change(screen.getByLabelText('VAT'), { target: { value: '1' } });
+    // 30 × 50 + 1% is over the 1000 left on the bill.
+    expect(screen.getByText(/At most ₺1000.00/)).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '4' } });
+    fireEvent.click(save);
+    expect(returnMutation.mutate.mock.calls[0][0]).toMatchObject({
+      id: 'b1',
+      items: [{ stockItemId: 'i1', quantity: 4, unitPrice: 50, taxRate: 1 }],
+    });
+  });
+
+  it('offers to send again after a refusal, and nothing once sent', () => {
+    const ret: VendorBillReturn = {
+      id: 'r1',
+      total: '202',
+      reason: null,
+      documentNumber: 'FTR2026000000007',
+      externalStatus: 'FAILED',
+      syncError: 'Wrong label',
+      voidedAt: null,
+      createdAt: '2026-12-21T00:00:00.000Z',
+      items: [{ id: 'x', description: 'Tomatoes', quantity: '4', unit: 'KG' }],
+    };
+    returnsQuery.data = [ret];
+    const { rerender } = render(<VendorBillsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Return goods' }));
+    expect(screen.getByText('Not sent: Wrong label')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Send return invoice' }));
+    expect(sendReturnMutation.mutate.mock.calls[0][0]).toEqual({
+      id: 'b1',
+      returnId: 'r1',
+    });
+    returnsQuery.data = [{ ...ret, externalStatus: 'SYNCED' }];
+    rerender(<VendorBillsTab />);
+    expect(screen.getByText('Return invoice sent: FTR2026000000007')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });

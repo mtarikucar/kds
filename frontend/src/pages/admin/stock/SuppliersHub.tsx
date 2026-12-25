@@ -79,6 +79,7 @@ function ScorecardSection({ fmt }: { fmt: Fmt }) {
 
 // Lifted from PurchasingPage.tsx's `ApAgingTab`.
 function ApAgingSection({ fmt }: { fmt: Fmt }) {
+  const { t } = useTranslation('stock');
   const { data, isLoading, isError, error, refetch } = useApAging();
   if (isLoading) return <Loading />;
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -91,6 +92,11 @@ function ApAgingSection({ fmt }: { fmt: Fmt }) {
         <Stat label="61-90 gün" value={fmt(b.d61_90 ?? 0)} tone="amber" />
         <Stat label="90+ gün" value={fmt(b.d90plus ?? 0)} tone="rose" />
       </div>
+      {data?.credit > 0 && (
+        <p className="text-sm text-slate-600">
+          {t('vendorBills.credit', { amount: fmt(data.credit) })}
+        </p>
+      )}
       <Card>
         <CardHeader><CardTitle>Tedarikçi bazında ödenmemiş ({fmt(data?.total ?? 0)})</CardTitle></CardHeader>
         <CardContent>

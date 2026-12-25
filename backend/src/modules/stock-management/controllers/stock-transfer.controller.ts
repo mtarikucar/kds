@@ -18,6 +18,9 @@ import { UserRole } from "../../../common/constants/roles.enum";
 import { RequiresFeature } from "../../subscriptions/decorators/requires-feature.decorator";
 import { PlanFeature } from "../../../common/constants/subscription.enum";
 import { StockTransferService } from "../services/stock-transfer.service";
+import { DespatchNotesService } from "../services/despatch-notes.service";
+import { SendDespatchNoteDto } from "../dto/despatch-note.dto";
+import { RequireEntitlement } from "../../entitlements/require-entitlement.decorator";
 import { CreateStockTransferDto } from "../dto/create-stock-transfer.dto";
 import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../../common/scoping/branch-scope";
@@ -28,7 +31,10 @@ import { BranchScope } from "../../../common/scoping/branch-scope";
 @UseGuards(JwtAuthGuard, TenantGuard, RolesGuard)
 @RequiresFeature(PlanFeature.INVENTORY_TRACKING)
 export class StockTransferController {
-  constructor(private readonly service: StockTransferService) {}
+  constructor(
+    private readonly service: StockTransferService,
+    private readonly despatchNotes: DespatchNotesService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
@@ -63,6 +69,21 @@ export class StockTransferController {
     @CurrentScope() scope: BranchScope,
   ) {
     return this.service.complete(scope, id);
+  }
+
+  @Post(":id/despatch-note")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @RequireEntitlement(
+    { feature: "feature.inventoryTracking" },
+    { integration: "integration.fiscal" },
+  )
+  @ApiOperation({ summary: "Send the transfer's e-İrsaliye" })
+  sendDespatchNote(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentScope() scope: BranchScope,
+    @Body() dto: SendDespatchNoteDto,
+  ) {
+    return this.despatchNotes.send(scope, id, dto);
   }
 
   @Patch(":id/cancel")

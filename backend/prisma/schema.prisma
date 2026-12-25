@@ -3808,6 +3808,10 @@ model Supplier {
   email        String?
   phone        String?
   address      String?
+  // VKN/TCKN + tax office: what an incoming e-Fatura is matched on, and what a
+  // return invoice to the supplier needs.
+  taxId        String?
+  taxOffice    String?
   paymentTerms String? // e.g., "Net 30", "COD"
   notes        String?
   isActive     Boolean @default(true)
@@ -3823,6 +3827,7 @@ model Supplier {
   purchaseOrders     PurchaseOrder[]
 
   @@index([tenantId])
+  @@index([tenantId, taxId])
   @@index([isActive])
   @@map("suppliers")
 }
@@ -4024,29 +4029,109 @@ model ExpensePeriodLock {
 // app-enforced (no DB FKs). Unique (tenant, supplier, invoiceNumber) dedupes
 // a re-sent bill.
 model PurchaseInvoice {
-  id              String   @id @default(uuid())
-  tenantId        String
-  branchId        String
-  supplierId      String
-  purchaseOrderId String? // link for the 3-way match
-  invoiceNumber   String
-  invoiceDate     DateTime
-  subtotal        Decimal  @db.Decimal(12, 2) // goods net
-  taxAmount       Decimal  @db.Decimal(12, 2) // indirilecek KDV
-  total           Decimal  @db.Decimal(12, 2) // subtotal + tax
-  status          String   @default("RECEIVED") // RECEIVED, MATCHED, DISCREPANCY, APPROVED, PAID
-  matchVariance   Decimal? @db.Decimal(12, 2) // invoice total − received (GRN) total
-  // Σ of the bill's live SupplierPayment rows; total − paidAmount is still owed.
-  paidAmount      Decimal  @default(0) @db.Decimal(12, 2)
-  notes           String?
-  createdById     String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id               String   @id @default(uuid())
+  tenantId         String
+  branchId         String
+  supplierId       String
+  purchaseOrderId  String? // link for the 3-way match
+  invoiceNumber    String
+  invoiceDate      DateTime
+  subtotal         Decimal  @db.Decimal(12, 2) // goods net
+  taxAmount        Decimal  @db.Decimal(12, 2) // indirilecek KDV
+  total            Decimal  @db.Decimal(12, 2) // subtotal + tax
+  status           String   @default("RECEIVED") // RECEIVED, MATCHED, DISCREPANCY, APPROVED, PAID
+  matchVariance    Decimal? @db.Decimal(12, 2) // invoice total − received (GRN) total
+  // Σ of the bill's live SupplierPayment rows, and Σ of its live returns:
+  // total − paidAmount − returnedAmount is still owed.
+  paidAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  returnedAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  // Set when the bill came in as an e-Fatura through the integrator.
+  externalUuid     String?
+  externalProvider String?
+  notes            String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@unique([tenantId, supplierId, invoiceNumber])
+  @@unique([tenantId, externalUuid])
   @@index([tenantId, branchId, status])
   @@index([tenantId, purchaseOrderId])
   @@map("purchase_invoices")
+}
+
+// Goods of a vendor bill sent back to the supplier. Takes the stock out, lowers
+// what is owed, and can be issued as an IADE e-document. One entered by mistake
+// is voided (stock and debt come back) as long as no document was issued.
+model SupplierReturn {
+  id                String    @id @default(uuid())
+  tenantId          String
+  branchId          String
+  supplierId        String
+  purchaseInvoiceId String
+  subtotal          Decimal   @db.Decimal(12, 2)
+  taxAmount         Decimal   @db.Decimal(12, 2)
+  total             Decimal   @db.Decimal(12, 2)
+  reason            String?
+  idempotencyKey    String?
+  // The e-document. The number is taken once, so a retry sends the same one.
+  documentNumber    String?
+  eDocumentType     String? // EFATURA, EARSIVFATURA
+  externalId        String?
+  externalProvider  String?
+  externalStatus    String? // SYNCING, SYNCED, FAILED
+  syncError         String?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  voidedAt          DateTime?
+  voidedById        String?
+
+  items SupplierReturnItem[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, purchaseInvoiceId])
+  @@map("supplier_returns")
+}
+
+model SupplierReturnItem {
+  id          String         @id @default(uuid())
+  returnId    String
+  return      SupplierReturn @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  stockItemId String
+  description String
+  quantity    Decimal        @db.Decimal(10, 3)
+  unit        String
+  unitPrice   Decimal        @db.Decimal(10, 4) // without VAT
+  taxRate     Int
+  subtotal    Decimal        @db.Decimal(12, 2)
+  taxAmount   Decimal        @db.Decimal(12, 2)
+
+  @@index([returnId])
+  @@map("supplier_return_items")
+}
+
+// The e-İrsaliye of an inter-branch transfer. The driver's identity number goes
+// into the document only and is never stored.
+model DespatchNote {
+  id               String   @id @default(uuid())
+  tenantId         String
+  transferId       String   @unique
+  documentNumber   String
+  despatchAt       DateTime
+  plate            String
+  driverName       String?
+  carrierName      String?
+  externalId       String?
+  externalProvider String?
+  externalStatus   String? // SYNCING, SYNCED, FAILED
+  syncError        String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([tenantId, documentNumber])
+  @@map("despatch_notes")
 }
 
 // A payment made to a supplier against one vendor bill. A bill can be paid in
@@ -4895,6 +4980,7 @@ model AccountingSettings {
 
   invoicePrefix          String @default("FTR")
   nextInvoiceNumber      Int    @default(1)
+  nextDespatchNumber     Int    @default(1)
   defaultPaymentTermDays Int    @default(0)
 
   createdAt DateTime @default(now())
@@ -4963,6 +5049,9 @@ model SalesInvoice {
   payment       Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
   paymentMethod String?
 
+  // What the document went out as (EFATURA / EARSIVFATURA); null = never sent,
+  // or sent before this was recorded.
+  eDocumentType    String?
   externalId       String?
   externalProvider String?
   externalStatus   String?

@@ -16,6 +16,8 @@ import { AccountingInvoiceData } from "../adapters/accounting-adapter.interface"
  *
  * - Decimal-precise totals (kuruş-drift-free), only toFixed(2) at output.
  * - EFATURA → TICARIFATURA, otherwise EARSIVFATURA.
+ * - Goods returned to a supplier (`returnOf`) → InvoiceTypeCode IADE with a
+ *   BillingReference to the supplier's invoice; as e-Fatura under TEMELFATURA.
  * - KDV tevkifatı → InvoiceTypeCode TEVKIFAT + invoice- and line-level
  *   WithholdingTaxTotal.
  * - Parties: 10-digit id → VKN (+PartyName), 11-digit → TCKN (+Person).
@@ -28,10 +30,15 @@ import { AccountingInvoiceData } from "../adapters/accounting-adapter.interface"
  *   because the schema requires it.
  */
 export function generateUblTrXml(invoice: AccountingInvoiceData): string {
-  const uuid = crypto.randomUUID().toUpperCase();
+  const uuid = (invoice.uuid ?? crypto.randomUUID()).toUpperCase();
   const cur = invoice.currency || "TRY";
+  // GİB takes an IADE e-Fatura only under the basic profile.
   const profileId =
-    invoice.eDocumentType === "EFATURA" ? "TICARIFATURA" : "EARSIVFATURA";
+    invoice.eDocumentType !== "EFATURA"
+      ? "EARSIVFATURA"
+      : invoice.returnOf
+        ? "TEMELFATURA"
+        : "TICARIFATURA";
 
   const lineTotals = invoice.items.map((i) => {
     const qty = new Prisma.Decimal(i.quantity);
@@ -138,7 +145,7 @@ ${indent}</cac:TaxSubtotal>`;
       ({ lineExt, lineTax, rate, unit, qty, item }, index) => `
   <cac:InvoiceLine>
     <cbc:ID>${index + 1}</cbc:ID>
-    <cbc:InvoicedQuantity unitCode="C62">${qty.toString()}</cbc:InvoicedQuantity>
+    <cbc:InvoicedQuantity unitCode="${item.unitCode ?? "C62"}">${qty.toString()}</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="${cur}">${lineExt.toFixed(2)}</cbc:LineExtensionAmount>
     <cac:TaxTotal>
       <cbc:TaxAmount currencyID="${cur}">${lineTax.toFixed(2)}</cbc:TaxAmount>${kdvSubtotal("      ", lineExt, lineTax, rate)}
@@ -151,7 +158,7 @@ ${indent}</cac:TaxSubtotal>`;
       <cbc:Name>${escapeXml(item.description || "Urun")}</cbc:Name>
     </cac:Item>
     <cac:Price>
-      <cbc:PriceAmount currencyID="${cur}">${unit.toFixed(2)}</cbc:PriceAmount>
+      <cbc:PriceAmount currencyID="${cur}">${unit.toFixed(Math.max(2, Math.min(8, unit.decimalPlaces())))}</cbc:PriceAmount>
     </cac:Price>
   </cac:InvoiceLine>`,
     )
@@ -170,9 +177,9 @@ ${indent}</cac:TaxSubtotal>`;
     id: invoice.customerTaxId,
     name: invoice.customerName || "Nihai Tuketici",
     taxOffice: invoice.customerTaxOffice,
-    // The buyer's address isn't captured; GİB requires city fields, so a
+    // A guest's address isn't captured; GİB requires city fields, so a
     // walk-in sale is addressed to the seller's district/city.
-    address: invoice.sellerAddress,
+    address: invoice.customerAddress || invoice.sellerAddress,
     fallbackId: "11111111111",
   });
 
@@ -201,9 +208,20 @@ ${indent}</cac:TaxSubtotal>`;
   <cbc:UUID>${uuid}</cbc:UUID>
   <cbc:IssueDate>${invoice.issueDate}</cbc:IssueDate>
   <cbc:IssueTime>${issueTime(invoice.issueTime)}</cbc:IssueTime>
-  <cbc:InvoiceTypeCode>${hasWithholding ? "TEVKIFAT" : "SATIS"}</cbc:InvoiceTypeCode>${note}
+  <cbc:InvoiceTypeCode>${invoice.returnOf ? "IADE" : hasWithholding ? "TEVKIFAT" : "SATIS"}</cbc:InvoiceTypeCode>${note}
   <cbc:DocumentCurrencyCode>${cur}</cbc:DocumentCurrencyCode>
   <cbc:LineCountNumeric>${lineTotals.length}</cbc:LineCountNumeric>${
+    invoice.returnOf
+      ? `
+  <cac:BillingReference>
+    <cac:InvoiceDocumentReference>
+      <cbc:ID>${escapeXml(invoice.returnOf.invoiceNumber)}</cbc:ID>
+      <cbc:IssueDate>${invoice.returnOf.issueDate}</cbc:IssueDate>
+      <cbc:DocumentTypeCode>IADE</cbc:DocumentTypeCode>
+    </cac:InvoiceDocumentReference>
+  </cac:BillingReference>`
+      : ""
+  }${
     profileId === "EARSIVFATURA"
       ? `
   <cac:AdditionalDocumentReference>
@@ -285,6 +303,11 @@ export function istanbulDateTime(d: Date): { date: string; time: string } {
   };
 }
 
+/** 3-char series + year + 9-digit sequence, as on every e-document. */
+export function isGibInvoiceId(id: string): boolean {
+  return /^[A-Z0-9]{3}20\d{2}\d{9}$/.test(id);
+}
+
 /**
  * GİB requires a 16-char invoice ID: 3-char series + 4-digit year + 9-digit
  * sequence (e.g. HTA2026000000001). Internal numbers like "FTR-000123" are
@@ -295,7 +318,7 @@ export function toGibInvoiceId(
   issueDate: string,
 ): string {
   const raw = (invoiceNumber || "").trim().toUpperCase();
-  if (/^[A-Z0-9]{3}20\d{2}\d{9}$/.test(raw)) return raw;
+  if (isGibInvoiceId(raw)) return raw;
   const ascii = raw
     .replace(/Ç/g, "C")
     .replace(/Ğ/g, "G")
@@ -349,7 +372,7 @@ export function splitAddress(address?: string): {
   return { street: a, district: "-", city: "-" };
 }
 
-function buildParty(p: {
+export function buildParty(p: {
   id?: string;
   name: string;
   taxOffice?: string;
@@ -426,11 +449,24 @@ function buildParty(p: {
   return { id, xml };
 }
 
-function escapeXml(str: string): string {
+export function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+/** Stock units → the UN/ECE codes GİB accepts; anything else counts pieces. */
+const GIB_UNIT_CODES: Record<string, string> = {
+  KG: "KGM",
+  G: "GRM",
+  L: "LTR",
+  ML: "MLT",
+  BOX: "BX",
+};
+
+export function gibUnitCode(unit: string): string {
+  return GIB_UNIT_CODES[unit] ?? "C62";
 }

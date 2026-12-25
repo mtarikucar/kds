@@ -5,13 +5,21 @@ export interface BranchAddress {
   line1: string;
   district: string;
   city: string;
+  /** e-İrsaliye needs it for the branch that receives goods. */
+  postalCode: string;
   phone: string;
 }
 
 export function addressOf(branch: Pick<Branch, 'address'>): BranchAddress {
   const a = branch.address ?? {};
   const str = (k: string) => (typeof a[k] === 'string' ? (a[k] as string) : '');
-  return { line1: str('line1'), district: str('district'), city: str('city'), phone: str('phone') };
+  return {
+    line1: str('line1'),
+    district: str('district'),
+    city: str('city'),
+    postalCode: str('postalCode'),
+    phone: str('phone'),
+  };
 }
 
 export function addressLine(a: BranchAddress): string {

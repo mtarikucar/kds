@@ -168,7 +168,9 @@
       "noItems": "Henüz ürün bağlanmadı",
       "selectItem": "Ürün seçin",
       "addLink": "Ürün Bağla"
-    }
+    },
+    "taxId": "Vergi / T.C. kimlik no",
+    "taxOffice": "Vergi dairesi"
   },
   "purchaseOrders": {
     "title": "Satın Alma Siparişleri",
@@ -294,6 +296,45 @@
         "RETURN_CREDIT": "İadeye mahsup",
         "OTHER": "Diğer"
       }
+    },
+    "returned": "İade edilen",
+    "credit": "Tedarikçilerden alacağınız: {{amount}}. Parası ödenmiş mal iade edildi.",
+    "inbox": {
+      "open": "Gelen e-Faturalar",
+      "about": "Tedarikçilerin son 30 günde size kestiği e-Faturalar. İçeri alınan fatura borç olarak kaydedilir, stok değişmez.",
+      "empty": "Son 30 günde gelen e-Fatura yok",
+      "loadError": "Gelen e-Faturalar alınamadı",
+      "truncated": "Yalnız en yeni faturalar gösteriliyor.",
+      "show": "İçindekiler",
+      "take": "İçeri al",
+      "taken": "İçeri alındı",
+      "saved": "Fatura borç olarak kaydedildi",
+      "blocked": {
+        "CUSTOMER_RETURN": "Müşteri iadesi",
+        "FOREIGN_CURRENCY": "Dövizli fatura"
+      }
+    },
+    "returns": {
+      "open": "Mal iadesi",
+      "about": "İade edilen mal stoktan düşer, fatura borcu iade tutarı kadar azalır.",
+      "item": "Stok kalemi",
+      "selectItem": "Seçin",
+      "quantity": "Miktar",
+      "unitPrice": "Birim fiyat (KDV hariç)",
+      "taxRate": "KDV",
+      "addLine": "Kalem ekle",
+      "removeLine": "Kalemi çıkar",
+      "reason": "İade nedeni",
+      "total": "İade tutarı (KDV dahil)",
+      "tooMuch": "Bu faturadan en fazla {{amount}} iade edilebilir.",
+      "submit": "İadeyi kaydet",
+      "saved": "İade kaydedildi, stoktan düşüldü",
+      "undo": "Geri al",
+      "undone": "İade geri alındı, mal stoğa döndü",
+      "send": "İade faturası gönder",
+      "sent": "İade faturası gönderildi: {{number}}",
+      "failed": "Gönderilemedi: {{reason}}",
+      "loadError": "İadeler yüklenemedi."
     }
   },
   "movements": {
@@ -563,5 +604,24 @@
         "3": "Sektör derneği üyeliği (TÜRES/TURYİD/ETÜDER) tedarikçi kampanyası ve özel indirime erişim sağlayabilir."
       }
     }
+  },
+  "despatch": {
+    "open": "e-İrsaliye gönder",
+    "title": "{{number}} için e-İrsaliye",
+    "about": "Mal yola çıkmadan önce gönderin.",
+    "plate": "Araç plakası",
+    "by": "Taşıyan",
+    "byDriver": "Kendi sürücümüz",
+    "byCarrier": "Nakliye firması",
+    "firstName": "Sürücünün adı",
+    "lastName": "Sürücünün soyadı",
+    "nationalId": "Sürücünün T.C. kimlik no",
+    "nationalIdHint": "Belgeye yazılır, sistemde saklanmaz.",
+    "carrierName": "Firma adı",
+    "carrierTaxId": "Vergi no",
+    "submit": "Gönder",
+    "sent": "e-İrsaliye gönderildi: {{number}}",
+    "failed": "e-İrsaliye gönderilemedi: {{reason}}",
+    "sending": "e-İrsaliye gönderiliyor"
   }
 }

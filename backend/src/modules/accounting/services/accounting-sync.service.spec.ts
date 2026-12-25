@@ -916,3 +916,72 @@ describe('AccountingSyncService.cancelInvoiceAtProvider (A3)', () => {
     expect(write.data.syncError).toBe('Manuel iptal gerekli: bad creds');
   });
 });
+
+describe('AccountingSyncService: what a refund does to the guest document', () => {
+  const TENANT = 't-1';
+  const DAY = 86_400_000;
+
+  const run = async (original: object, cancelled = true) => {
+    const prisma = mockPrismaClient();
+    const svc = new AccountingSyncService(
+      prisma as any,
+      {
+        findByTenant: jest.fn().mockResolvedValue({ provider: 'NES' }),
+        getDecryptedCredentials: jest.fn().mockResolvedValue(null),
+      } as any,
+      { name: 'MOCK', isRegisteredEFaturaUser: async () => false } as any,
+      { name: 'MOCK', isConfigured: () => true, sign: async (x: string) => x } as any,
+    );
+    (prisma.salesInvoice.findFirst as any)
+      .mockResolvedValueOnce({
+        id: 'note',
+        type: 'REFUND',
+        originalInvoiceId: 'sale',
+        items: [],
+      })
+      .mockResolvedValueOnce({
+        id: 'sale',
+        externalId: 'EXT',
+        externalStatus: 'SYNCED',
+        eDocumentType: 'EARSIVFATURA',
+        issueDate: new Date(Date.now() - DAY),
+        ...original,
+      });
+    const cancel = jest
+      .spyOn(svc, 'cancelInvoiceAtProvider')
+      .mockResolvedValue({ success: cancelled } as any);
+    await svc.syncInvoice('note', TENANT);
+    const writes = (prisma.salesInvoice.updateMany as any).mock.calls;
+    return {
+      cancels: cancel.mock.calls.length,
+      status: writes.at(-1)?.[0].data.externalStatus,
+    };
+  };
+
+  it('cancels a fresh e-Arşiv at the integrator', async () => {
+    expect(await run({})).toEqual({ cancels: 1, status: 'ORIGINAL_CANCELLED' });
+    expect(await run({}, false)).toEqual({ cancels: 1, status: 'CANCEL_PENDING' });
+  });
+
+  it('asks for a gider pusulası once the 8 days are over', async () => {
+    expect(await run({ issueDate: new Date(Date.now() - 8 * DAY) })).toEqual({
+      cancels: 0,
+      status: 'EXPENSE_NOTE_DUE',
+    });
+  });
+
+  it('leaves an e-Fatura to its buyer, also when only the tax number tells', async () => {
+    const expected = { cancels: 0, status: 'BUYER_RETURNS' };
+    expect(await run({ eDocumentType: 'EFATURA' })).toEqual(expected);
+    expect(
+      await run({ eDocumentType: null, customerTaxId: '1234567890' }),
+    ).toEqual(expected);
+  });
+
+  it('has nothing to do for a sale that was never sent', async () => {
+    expect(await run({ externalId: null })).toEqual({
+      cancels: 0,
+      status: undefined,
+    });
+  });
+});

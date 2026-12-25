@@ -665,7 +665,10 @@
       "CANCELLED": "Sağlayıcıda iptal",
       "SYNCED": "Senkronize",
       "FAILED": "Başarısız",
-      "notSynced": "Bekliyor"
+      "notSynced": "Bekliyor",
+      "ORIGINAL_CANCELLED": "e-Arşiv iptal edildi",
+      "EXPENSE_NOTE_DUE": "Gider pusulası gerekli",
+      "BUYER_RETURNS": "Alıcı kesecek"
     },
     "cancelDone": "Fatura iptal edildi.",
     "cancelManualNeeded": "Fatura HummyTummy'de iptal edildi, ama {{provider}} tarafında otomatik iptal edilemedi. Faturanın geçerli kalmaması için {{provider}} panelinden de iptal edin (e-Fatura ise iade faturası kesin).",
@@ -767,7 +770,13 @@
     "nesApiKey": "NES API Anahtarı",
     "nesApiUrlHint": "Boş bırakırsanız canlı adres (https://api.nes.com.tr) kullanılır. Test anahtarı için https://apitest.nes.com.tr yazın.",
     "nesApiKeyHint": "NES portalında Yönetim Paneli > API Tanımları ekranından ürettiğiniz anahtar.",
-    "credentialStored": "Kayıtlı — değiştirmek için yeni değer girin"
+    "credentialStored": "Kayıtlı — değiştirmek için yeni değer girin",
+    "refundHint": {
+      "ORIGINAL_CANCELLED": "Satışın e-Arşiv faturası iptal edildi, başka işlem gerekmiyor.",
+      "CANCEL_PENDING": "Satışın e-Arşiv faturası otomatik iptal edilemedi. Entegratörünüzün panelinden iptal edin.",
+      "EXPENSE_NOTE_DUE": "e-Arşiv iptal süresi (8 gün) geçti. Bu iade için müşteriye gider pusulası düzenleyin.",
+      "BUYER_RETURNS": "Alıcı e-Fatura mükellefi. İade faturasını alıcının size kesmesi gerekiyor."
+    }
   },
   "emailChannel": {
     "reservationSection": "E-posta — Rezervasyon olayları",

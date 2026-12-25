@@ -665,7 +665,10 @@
       "CANCELLED": "أُلغيت لدى المزوّد",
       "SYNCED": "متزامنة",
       "FAILED": "فشلت",
-      "notSynced": "قيد الانتظار"
+      "notSynced": "قيد الانتظار",
+      "ORIGINAL_CANCELLED": "أُلغي e-Arşiv",
+      "EXPENSE_NOTE_DUE": "يلزم سند مصروف",
+      "BUYER_RETURNS": "يصدرها المشتري"
     },
     "cancelDone": "تم إلغاء الفاتورة.",
     "cancelManualNeeded": "أُلغيت الفاتورة في HummyTummy، لكن تعذّر إلغاؤها تلقائيًا لدى {{provider}}. ألغها من لوحة {{provider}} أيضًا حتى لا تبقى سارية (للفاتورة الإلكترونية أصدر فاتورة مرتجع).",
@@ -767,7 +770,13 @@
     "nesApiKey": "مفتاح API الخاص بـ NES",
     "nesApiUrlHint": "اتركه فارغًا لاستخدام العنوان المباشر (https://api.nes.com.tr). لمفتاح تجريبي أدخل https://apitest.nes.com.tr.",
     "nesApiKeyHint": "المفتاح الذي أنشأته في بوابة NES ضمن لوحة الإدارة > تعريفات API.",
-    "credentialStored": "محفوظ — أدخل قيمة جديدة للاستبدال"
+    "credentialStored": "محفوظ — أدخل قيمة جديدة للاستبدال",
+    "refundHint": {
+      "ORIGINAL_CANCELLED": "أُلغيت فاتورة e-Arşiv الخاصة بالبيع، ولا يلزم أي إجراء آخر.",
+      "CANCEL_PENDING": "تعذّر إلغاء فاتورة e-Arşiv تلقائيًا. ألغها من لوحة شركة الربط.",
+      "EXPENSE_NOTE_DUE": "انقضت مهلة إلغاء e-Arşiv (8 أيام). حرّر للعميل سند مصروف (gider pusulası).",
+      "BUYER_RETURNS": "المشتري مسجّل في e-Fatura، لذا عليه إصدار فاتورة الإرجاع لك."
+    }
   },
   "emailChannel": {
     "reservationSection": "البريد الإلكتروني — أحداث الحجز",

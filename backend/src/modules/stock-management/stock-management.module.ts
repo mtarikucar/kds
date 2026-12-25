@@ -2,6 +2,7 @@ import { Module, forwardRef } from "@nestjs/common";
 import { PrismaModule } from "../../prisma/prisma.module";
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
 import { KdsModule } from "../kds/kds.module";
+import { AccountingModule } from "../accounting/accounting.module";
 
 // Controllers
 import { StockItemCategoriesController } from "./controllers/stock-item-categories.controller";
@@ -11,6 +12,7 @@ import { RecipesController } from "./controllers/recipes.controller";
 import { ModifierIngredientsController } from "./controllers/modifier-ingredients.controller";
 import { SuppliersController } from "./controllers/suppliers.controller";
 import { PurchaseOrdersController } from "./controllers/purchase-orders.controller";
+import { IncomingInvoicesController } from "./controllers/incoming-invoices.controller";
 import { PurchaseInvoicesController } from "./controllers/purchase-invoices.controller";
 import { IngredientMovementsController } from "./controllers/ingredient-movements.controller";
 import { WasteLogsController } from "./controllers/waste-logs.controller";
@@ -29,6 +31,9 @@ import { ModifierIngredientsService } from "./services/modifier-ingredients.serv
 import { RecipeCostingService } from "./services/recipe-costing.service";
 import { SuppliersService } from "./services/suppliers.service";
 import { PurchaseOrdersService } from "./services/purchase-orders.service";
+import { IncomingInvoicesService } from "./services/incoming-invoices.service";
+import { SupplierReturnsService } from "./services/supplier-returns.service";
+import { DespatchNotesService } from "./services/despatch-notes.service";
 import { PurchaseInvoicesService } from "./services/purchase-invoices.service";
 import { IngredientMovementsService } from "./services/ingredient-movements.service";
 import { WasteLogsService } from "./services/waste-logs.service";
@@ -43,7 +48,12 @@ import { StockAlertsScheduler } from "./schedulers/stock-alerts.scheduler";
 import { GuidanceService } from "./services/guidance.service";
 
 @Module({
-  imports: [PrismaModule, SubscriptionsModule, forwardRef(() => KdsModule)],
+  imports: [
+    PrismaModule,
+    SubscriptionsModule,
+    AccountingModule,
+    forwardRef(() => KdsModule),
+  ],
   controllers: [
     StockItemCategoriesController,
     // Before the items controller, whose ":id" would swallow "import".
@@ -54,6 +64,7 @@ import { GuidanceService } from "./services/guidance.service";
     SuppliersController,
     PurchaseOrdersController,
     PurchaseInvoicesController,
+    IncomingInvoicesController,
     IngredientMovementsController,
     WasteLogsController,
     StockCountsController,
@@ -72,6 +83,9 @@ import { GuidanceService } from "./services/guidance.service";
     SuppliersService,
     PurchaseOrdersService,
     PurchaseInvoicesService,
+    IncomingInvoicesService,
+    SupplierReturnsService,
+    DespatchNotesService,
     IngredientMovementsService,
     WasteLogsService,
     StockCountsService,

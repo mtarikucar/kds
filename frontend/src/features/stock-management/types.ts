@@ -133,6 +133,9 @@ export interface Supplier {
   email?: string;
   phone?: string;
   address?: string;
+  /** VKN (10 digits) or TCKN (11). */
+  taxId?: string | null;
+  taxOffice?: string | null;
   paymentTerms?: string;
   notes?: string;
   isActive: boolean;

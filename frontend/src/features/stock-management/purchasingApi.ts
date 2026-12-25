@@ -58,7 +58,16 @@ export interface StockTransfer {
   toBranchId: string;
   status: string;
   items: Array<{ sourceStockItemId: string; destStockItemId: string; quantity: string }>;
+  despatchNote?: DespatchNote | null;
   createdAt: string;
+}
+
+/** The transfer's e-İrsaliye, once one has been tried. */
+export interface DespatchNote {
+  documentNumber: string;
+  /** SYNCING | SYNCED | FAILED */
+  externalStatus: string | null;
+  syncError: string | null;
 }
 
 export const useStockTransfers = () => {
@@ -136,6 +145,31 @@ export const useCancelStockTransfer = () => {
   });
 };
 
+export interface SendDespatchNoteInput {
+  id: string;
+  plate: string;
+  driverFirstName?: string;
+  driverLastName?: string;
+  driverNationalId?: string;
+  carrierName?: string;
+  carrierTaxId?: string;
+}
+
+export const useSendDespatchNote = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...input
+    }: SendDespatchNoteInput): Promise<DespatchNote> => {
+      const r = await api.post(`${BASE}/transfers/${id}/despatch-note`, input);
+      return r.data;
+    },
+    onSettled: () =>
+      qc.invalidateQueries({ queryKey: ['purchasing', 'transfers'] }),
+  });
+};
+
 // ── Vendor bills (AP purchase invoices, 3-way match) ────────────────────────
 export interface VendorBill {
   id: string;
@@ -149,6 +183,8 @@ export interface VendorBill {
   total: string | number;
   /** Paid so far; the bill turns PAID once it reaches the total. */
   paidAmount?: string | number;
+  /** Worth of the goods sent back, VAT included. */
+  returnedAmount?: string | number;
   /** RECEIVED | MATCHED | DISCREPANCY | APPROVED | PAID */
   status: string;
   matchVariance: string | number | null;
@@ -160,7 +196,15 @@ export interface VendorBill {
 export const billRemaining = (b: VendorBill) =>
   b.status === 'PAID'
     ? 0
-    : Math.round((Number(b.total) - Number(b.paidAmount ?? 0)) * 100) / 100;
+    : Math.max(
+        0,
+        Math.round(
+          (Number(b.total) -
+            Number(b.paidAmount ?? 0) -
+            Number(b.returnedAmount ?? 0)) *
+            100
+        ) / 100
+      );
 
 export const SUPPLIER_PAYMENT_METHODS = [
   'CASH',
@@ -310,6 +354,158 @@ export const useVoidVendorBillPayment = () => {
       return r.data;
     },
     onSettled: () => refreshBills(qc),
+  });
+};
+
+// ── e-Faturas received from suppliers ───────────────────────────────────────
+export interface IncomingInvoice {
+  uuid: string;
+  invoiceNumber: string;
+  issueDate: string;
+  senderName: string;
+  senderTaxId: string;
+  total: number;
+  currency: string;
+  imported: boolean;
+  /** Why it can't be taken in: CUSTOMER_RETURN | FOREIGN_CURRENCY */
+  blockedBy: string | null;
+}
+
+export const useIncomingInvoices = () => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<{ invoices: IncomingInvoice[]; truncated: boolean }>({
+    queryKey: ['purchasing', 'incoming-invoices', branchId],
+    queryFn: async () => {
+      const r = await api.get(`${BASE}/incoming-invoices`);
+      return r.data;
+    },
+    // Every try is a call to the integrator; the person can ask again.
+    retry: false,
+  });
+};
+
+export interface IncomingInvoiceLine {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  net: number;
+  taxRate: number | null;
+}
+
+export const useIncomingInvoiceLines = (uuid: string) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<IncomingInvoiceLine[]>({
+    queryKey: ['purchasing', 'incoming-invoice', uuid, branchId],
+    queryFn: async () => {
+      const r = await api.get(`${BASE}/incoming-invoices/${uuid}`);
+      return r.data.lines;
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
+};
+
+export const useImportIncomingInvoice = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (uuid: string): Promise<VendorBill> => {
+      const r = await api.post(`${BASE}/incoming-invoices/${uuid}/import`);
+      return r.data;
+    },
+    onSuccess: () => {
+      refreshBills(qc);
+      qc.invalidateQueries({ queryKey: ['purchasing', 'incoming-invoices'] });
+      // It may have added the supplier.
+      qc.invalidateQueries({ queryKey: ['suppliers'] });
+    },
+  });
+};
+
+// ── Goods of a bill sent back to the supplier ───────────────────────────────
+export interface VendorBillReturn {
+  id: string;
+  total: string | number;
+  reason: string | null;
+  documentNumber: string | null;
+  /** null | SYNCING | SYNCED | FAILED */
+  externalStatus: string | null;
+  syncError: string | null;
+  voidedAt: string | null;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    description: string;
+    quantity: string | number;
+    unit: string;
+  }>;
+}
+
+export const useVendorBillReturns = (billId: string) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<VendorBillReturn[]>({
+    queryKey: ['purchasing', 'vendor-bill-returns', billId, branchId],
+    queryFn: async () => {
+      const r = await api.get(`${BASE}/purchase-invoices/${billId}/returns`);
+      return r.data;
+    },
+  });
+};
+
+const refreshReturns = (qc: ReturnType<typeof useQueryClient>) => {
+  refreshBills(qc);
+  qc.invalidateQueries({ queryKey: ['purchasing', 'vendor-bill-returns'] });
+  qc.invalidateQueries({ queryKey: ['stockItems'] });
+};
+
+export const useReturnVendorBillGoods = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...input
+    }: {
+      id: string;
+      items: Array<{
+        stockItemId: string;
+        quantity: number;
+        unitPrice: number;
+        taxRate: number;
+      }>;
+      reason?: string;
+      idempotencyKey: string;
+    }): Promise<VendorBillReturn> => {
+      const r = await api.post(`${BASE}/purchase-invoices/${id}/returns`, input);
+      return r.data;
+    },
+    onSettled: () => refreshReturns(qc),
+  });
+};
+
+export const useVoidVendorBillReturn = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; returnId: string }) => {
+      await api.delete(
+        `${BASE}/purchase-invoices/${input.id}/returns/${input.returnId}`
+      );
+    },
+    onSettled: () => refreshReturns(qc),
+  });
+};
+
+export const useSendVendorBillReturn = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      returnId: string;
+    }): Promise<VendorBillReturn> => {
+      const r = await api.post(
+        `${BASE}/purchase-invoices/${input.id}/returns/${input.returnId}/send`
+      );
+      return r.data;
+    },
+    onSettled: () => refreshReturns(qc),
   });
 };
 

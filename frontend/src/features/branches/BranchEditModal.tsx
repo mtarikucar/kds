@@ -50,6 +50,7 @@ export default function BranchEditModal({ branch, onClose }: { branch: Branch; o
             line1: trim('line1'),
             district: trim('district'),
             city: trim('city'),
+            postalCode: trim('postalCode'),
             phone: trim('phone'),
           },
         },
@@ -75,6 +76,7 @@ export default function BranchEditModal({ branch, onClose }: { branch: Branch; o
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label={t('branch:edit.district')} maxLength={80} {...field('district')} />
           <Input label={t('branch:edit.city')} maxLength={80} {...field('city')} />
+          <Input label={t('branch:edit.postalCode')} inputMode="numeric" maxLength={10} {...field('postalCode')} />
           <Input label={t('branch:edit.phone')} type="tel" maxLength={30} {...field('phone')} />
           <Input label={t('branch:edit.code')} maxLength={32} placeholder="IST-01" {...field('code')} />
         </div>

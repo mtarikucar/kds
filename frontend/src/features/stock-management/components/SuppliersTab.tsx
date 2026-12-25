@@ -22,6 +22,8 @@ const SupplierForm = ({ supplier, onSave, onClose, isLoading }: SupplierFormProp
     email: supplier?.email || '',
     phone: supplier?.phone || '',
     address: supplier?.address || '',
+    taxId: supplier?.taxId || '',
+    taxOffice: supplier?.taxOffice || '',
     paymentTerms: supplier?.paymentTerms || '',
     notes: supplier?.notes || '',
     isActive: supplier?.isActive ?? true,
@@ -59,6 +61,16 @@ const SupplierForm = ({ supplier, onSave, onClose, isLoading }: SupplierFormProp
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t('suppliers.address')}</label>
             <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <label className="block text-sm font-medium text-gray-700">
+              {t('suppliers.taxId')}
+              <input inputMode="numeric" pattern="\d{10,11}" maxLength={11} value={form.taxId} onChange={(e) => setForm({ ...form, taxId: e.target.value.replace(/\D/g, '') })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" />
+            </label>
+            <label className="block text-sm font-medium text-gray-700">
+              {t('suppliers.taxOffice')}
+              <input maxLength={100} value={form.taxOffice} onChange={(e) => setForm({ ...form, taxOffice: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" />
+            </label>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t('suppliers.paymentTerms')}</label>

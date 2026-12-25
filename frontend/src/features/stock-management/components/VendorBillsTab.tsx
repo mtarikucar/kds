@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Scale, X } from 'lucide-react';
+import { Inbox, Plus, Scale, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Card,
@@ -10,6 +10,7 @@ import {
 } from '../../../components/ui/Card';
 import { useFormatCurrency } from '../../../hooks/useFormatCurrency';
 import { useAuthStore } from '../../../store/authStore';
+import { useSubscription } from '../../../contexts/SubscriptionContext';
 import {
   useVendorBills,
   useCreateVendorBill,
@@ -18,7 +19,9 @@ import {
   billRemaining,
   type VendorBill,
 } from '../purchasingApi';
+import IncomingInvoices from './IncomingInvoices';
 import VendorBillPayments from './VendorBillPayments';
+import VendorBillReturns from './VendorBillReturns';
 import { useSuppliers, usePurchaseOrders } from '../stockManagementApi';
 
 /**
@@ -45,11 +48,15 @@ export default function VendorBillsTab() {
   const role = useAuthStore((s) => s.user?.role);
   const canAct = role === 'ADMIN' || role === 'MANAGER';
 
+  const { hasIntegration } = useSubscription();
+
   const [statusFilter, setStatusFilter] = useState('');
+  const [showInbox, setShowInbox] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [matchBillId, setMatchBillId] = useState<string | null>(null);
   // The bill itself, not its id: once paid it can drop out of a filtered list.
   const [payBill, setPayBill] = useState<VendorBill | null>(null);
+  const [returnBill, setReturnBill] = useState<VendorBill | null>(null);
 
   const {
     data: bills,
@@ -98,12 +105,22 @@ export default function VendorBillsTab() {
             ))}
           </select>
         </div>
-        <button
-          onClick={() => setShowForm((v) => !v)}
-          className="btn-main min-h-11 gap-1 px-5 text-sm"
-        >
-          <Plus className="h-4 w-4" /> {t('vendorBills.new')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {canAct && hasIntegration('fiscal') && (
+            <button
+              onClick={() => setShowInbox(true)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Inbox className="h-4 w-4" /> {t('vendorBills.inbox.open')}
+            </button>
+          )}
+          <button
+            onClick={() => setShowForm((v) => !v)}
+            className="btn-main min-h-11 gap-1 px-5 text-sm"
+          >
+            <Plus className="h-4 w-4" /> {t('vendorBills.new')}
+          </button>
+        </div>
       </div>
 
       {showForm && (
@@ -174,7 +191,14 @@ export default function VendorBillsTab() {
                       </td>
                       <td className="py-2 pr-4 tabular-nums">
                         {fmt(Number(b.total))}
-                        {b.status !== 'PAID' && Number(b.paidAmount) > 0 && (
+                        {Number(b.returnedAmount) > 0 && (
+                          <p className="text-xs text-slate-500">
+                            {t('vendorBills.returned')}{' '}
+                            {fmt(Number(b.returnedAmount))}
+                          </p>
+                        )}
+                        {b.status !== 'PAID' &&
+                          billRemaining(b) < Number(b.total) && (
                           <p className="text-xs text-slate-500">
                             {t('vendorBills.payment.remaining')}{' '}
                             {fmt(billRemaining(b))}
@@ -226,6 +250,14 @@ export default function VendorBillsTab() {
                             )}
                           </button>
                         )}
+                        {canAct && (
+                          <button
+                            onClick={() => setReturnBill(b)}
+                            className="text-slate-600 hover:underline"
+                          >
+                            {t('vendorBills.returns.open')}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -250,6 +282,16 @@ export default function VendorBillsTab() {
           onClose={() => setPayBill(null)}
         />
       )}
+
+      {returnBill && (
+        <VendorBillReturns
+          bill={bills?.find((b) => b.id === returnBill.id) ?? returnBill}
+          supplierName={supplierName(returnBill.supplierId)}
+          onClose={() => setReturnBill(null)}
+        />
+      )}
+
+      {showInbox && <IncomingInvoices onClose={() => setShowInbox(false)} />}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   CardContent,
 } from '../../../components/ui/Card';
 import { ErrorState } from '../../../components/ui/ErrorState';
+import DespatchNoteCell from '../../../features/stock-management/components/DespatchNoteCell';
 import MovementsTab from '../../../features/stock-management/components/MovementsTab';
 import WasteLogTab from '../../../features/stock-management/components/WasteLogTab';
 import StockCountsTab from '../../../features/stock-management/components/StockCountsTab';
@@ -84,7 +85,7 @@ function TransfersTab() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-left text-slate-500">
-                <th className="py-2">No</th><th>Durum</th><th>Kalem</th><th />
+                <th className="py-2">No</th><th>Durum</th><th>Kalem</th><th>e-İrsaliye</th><th />
               </tr></thead>
               <tbody>
                 {data.map((t) => (
@@ -92,6 +93,7 @@ function TransfersTab() {
                     <td className="py-2">{t.transferNumber}</td>
                     <td><StatusPill status={t.status} /></td>
                     <td>{t.items?.length ?? 0}</td>
+                    <td className="py-2 pr-4"><DespatchNoteCell transfer={t} /></td>
                     <td className="text-right space-x-2">
                       {t.status === 'PENDING' && (
                         <>
@@ -182,7 +184,7 @@ function CreateTransferForm() {
           </select>
           <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" min="0" step="0.001" placeholder="Miktar" className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
           <div className="flex gap-2">
-            <input value={unitCost} onChange={(e) => setUnitCost(e.target.value)} type="number" min="0" step="0.01" placeholder="Birim maliyet (ops.)" className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
+            <input value={unitCost} onChange={(e) => setUnitCost(e.target.value)} type="number" min="0" step="0.01" placeholder="Birim maliyet (ops.)" className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
             <button onClick={submit} disabled={!canSubmit || create.isPending} className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11">
               {create.isPending ? '…' : 'Oluştur'}
             </button>
@@ -210,5 +212,10 @@ function StatusPill({ status }: { status: string }) {
     COMPLETED: 'bg-emerald-100 text-emerald-700',
     CANCELLED: 'bg-slate-100 text-slate-500',
   };
-  return <span className={`rounded-chip px-2 py-0.5 text-xs ${map[status] ?? 'bg-slate-100'}`}>{status}</span>;
+  const label: Record<string, string> = {
+    PENDING: 'Beklemede',
+    COMPLETED: 'Tamamlandı',
+    CANCELLED: 'İptal edildi',
+  };
+  return <span className={`rounded-chip px-2 py-0.5 text-xs ${map[status] ?? 'bg-slate-100'}`}>{label[status] ?? status}</span>;
 }

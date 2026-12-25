@@ -82,7 +82,7 @@ export default function VendorBillPayments({
           <Figure label={t('vendorBills.total')} value={fmt(Number(bill.total))} />
           <Figure
             label={t('vendorBills.payment.paid')}
-            value={fmt(round2(Number(bill.total) - remaining))}
+            value={fmt(Number(bill.paidAmount ?? 0))}
           />
           <Figure
             label={t('vendorBills.payment.remaining')}

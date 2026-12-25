@@ -88,3 +88,20 @@ export interface SalesInvoiceItem {
   subtotal: number;
   total: number;
 }
+
+const REFUND_OUTCOMES = [
+  'ORIGINAL_CANCELLED',
+  'CANCEL_PENDING',
+  'EXPENSE_NOTE_DUE',
+  'BUYER_RETURNS',
+];
+
+/** What became of the guest's own document, for a refund note; else null. */
+export const refundOutcomeOf = (
+  invoice: Pick<SalesInvoice, 'type' | 'externalStatus'>
+): string | null =>
+  invoice.type === 'REFUND' &&
+  invoice.externalStatus &&
+  REFUND_OUTCOMES.includes(invoice.externalStatus)
+    ? invoice.externalStatus
+    : null;

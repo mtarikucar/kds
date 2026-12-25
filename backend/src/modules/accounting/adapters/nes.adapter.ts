@@ -3,6 +3,9 @@ import axios, { AxiosInstance } from "axios";
 import {
   AccountingAdapter,
   AccountingInvoiceData,
+  DespatchDispatch,
+  EDocumentInbox,
+  IncomingInvoiceSummary,
 } from "./accounting-adapter.interface";
 import { generateUblTrXml } from "../providers/ubl-tr-builder";
 
@@ -32,8 +35,13 @@ const EARCHIVE_UPLOAD_PATH = "/earchive/v1/uploads/document";
 const EINVOICE_UPLOAD_PATH = "/einvoice/v1/uploads/document";
 const EARCHIVE_CANCEL_PATH = "/earchive/v1/invoices/cancel";
 const CREDIT_SUMMARY_PATH = "/general/v1/management/creditsummary";
-const einvoiceUserPath = (vkn: string) =>
-  `/einvoice/v1/users/${encodeURIComponent(vkn)}/All`;
+const DESPATCH_UPLOAD_PATH = "/edespatch/v1/uploads/document";
+const INCOMING_INVOICES_PATH = "/einvoice/v1/incoming/invoices";
+const userPath = (module: "einvoice" | "edespatch", vkn: string) =>
+  `/${module}/v1/users/${encodeURIComponent(vkn)}/All`;
+// 5 × 100 invoices is far past what a restaurant receives in a month.
+const INBOX_PAGE_SIZE = 100;
+const INBOX_MAX_PAGES = 5;
 
 // NES upload'ı zorunlu bir SourceApp alanı ister (gönderen yazılım adı).
 const SOURCE_APP = "HummyTummy";
@@ -42,7 +50,7 @@ const NES_ALIAS_DOMAIN = "nes.com.tr";
 
 type NesAlias = { alias?: string; type?: string };
 
-export class NesAdapter implements AccountingAdapter {
+export class NesAdapter implements AccountingAdapter, EDocumentInbox {
   readonly name = "NES";
   private readonly logger = new Logger(NesAdapter.name);
   private httpClient: AxiosInstance;
@@ -98,10 +106,11 @@ export class NesAdapter implements AccountingAdapter {
     token: string,
     base: string,
     vkn: string,
+    module: "einvoice" | "edespatch" = "einvoice",
   ): Promise<NesAlias[] | null> {
     try {
       const response = await this.httpClient.get(
-        `${base}${einvoiceUserPath(vkn)}`,
+        `${base}${userPath(module, vkn)}`,
         { headers: this.authHeaders(token) },
       );
       const d = response.data;
@@ -153,11 +162,7 @@ export class NesAdapter implements AccountingAdapter {
     const ublXml = generateUblTrXml(invoice);
     const isEFatura = invoice.eDocumentType === "EFATURA";
 
-    const form = new FormData();
-    form.append("IsDirectSend", "true");
-    form.append("PreviewType", "None");
-    form.append("SourceApp", SOURCE_APP);
-    form.append("AutoSaveCompany", "false");
+    const form = this.uploadForm(ublXml, invoice.invoiceNumber || "invoice");
 
     if (isEFatura) {
       if (!invoice.sellerTaxId) {
@@ -187,13 +192,30 @@ export class NesAdapter implements AccountingAdapter {
       }
     }
 
+    const path = isEFatura ? EINVOICE_UPLOAD_PATH : EARCHIVE_UPLOAD_PATH;
+    return this.upload(token, base, path, form);
+  }
+
+  private uploadForm(xml: string, fileName: string): FormData {
+    const form = new FormData();
+    form.append("IsDirectSend", "true");
+    form.append("PreviewType", "None");
+    form.append("SourceApp", SOURCE_APP);
+    form.append("AutoSaveCompany", "false");
     form.append(
       "File",
-      new Blob([ublXml], { type: "application/xml" }),
-      `${invoice.invoiceNumber || "invoice"}.xml`,
+      new Blob([xml], { type: "application/xml" }),
+      `${fileName}.xml`,
     );
+    return form;
+  }
 
-    const path = isEFatura ? EINVOICE_UPLOAD_PATH : EARCHIVE_UPLOAD_PATH;
+  private async upload(
+    token: string,
+    base: string,
+    path: string,
+    form: FormData,
+  ): Promise<{ externalId: string }> {
     const response = await this.httpClient.post(`${base}${path}`, form, {
       headers: this.authHeaders(token),
     });
@@ -210,6 +232,88 @@ export class NesAdapter implements AccountingAdapter {
     }
     this.logger.log(`NES ${path} dispatched: ${externalId}`);
     return { externalId: String(externalId) };
+  }
+
+  /** The restaurant's e-Fatura inbox (GET /einvoice/v1/incoming/invoices). */
+  async listIncomingInvoices(
+    token: string,
+    range: { from: string; to: string },
+  ): Promise<{ invoices: IncomingInvoiceSummary[]; truncated: boolean }> {
+    const base = this.requireBaseUrl();
+    const invoices: IncomingInvoiceSummary[] = [];
+    let seen = 0;
+    let total = 0;
+    for (let page = 1; page <= INBOX_MAX_PAGES; page++) {
+      const { data } = await this.httpClient.get(
+        `${base}${INCOMING_INVOICES_PATH}`,
+        {
+          headers: this.authHeaders(token),
+          params: {
+            sort: "CreatedAt desc",
+            pageSize: INBOX_PAGE_SIZE,
+            page,
+            startDate: range.from,
+            endDate: range.to,
+          },
+        },
+      );
+      const rows: any[] = Array.isArray(data?.data) ? data.data : [];
+      seen += rows.length;
+      total = Number(data?.totalCount ?? seen);
+      for (const r of rows) {
+        const party = r.accountingSupplierParty ?? {};
+        invoices.push({
+          uuid: String(r.id ?? "").toLowerCase(),
+          invoiceNumber: String(r.documentNumber ?? ""),
+          issueDate: String(r.issueDate ?? r.createdAt ?? "").slice(0, 10),
+          type: String(r.invoiceTypeCode ?? "").toUpperCase(),
+          senderName:
+            party.partyName ||
+            [party.firstName, party.familyName].filter(Boolean).join(" "),
+          senderTaxId: String(party.partyIdentification ?? ""),
+          total: Number(r.payableAmount ?? 0),
+          currency: r.documentCurrencyCode || "TRY",
+        });
+      }
+      if (rows.length < INBOX_PAGE_SIZE || seen >= total) break;
+    }
+    return {
+      invoices: invoices.filter((i) => i.uuid),
+      truncated: seen < total,
+    };
+  }
+
+  async fetchIncomingInvoiceXml(token: string, uuid: string): Promise<string> {
+    const base = this.requireBaseUrl();
+    const { data } = await this.httpClient.get(
+      `${base}${INCOMING_INVOICES_PATH}/${encodeURIComponent(uuid)}/xml`,
+      { headers: this.authHeaders(token), responseType: "text" },
+    );
+    return String(data);
+  }
+
+  async pushDespatch(
+    token: string,
+    despatch: DespatchDispatch,
+  ): Promise<{ externalId: string }> {
+    const base = this.requireBaseUrl();
+    const aliases = await this.fetchAliases(
+      token,
+      base,
+      despatch.taxId,
+      "edespatch",
+    );
+    const sender = this.pickAlias(aliases, "GB", NES_ALIAS_DOMAIN);
+    if (!sender) {
+      throw new Error(
+        `NES e-İrsaliye: no sender (GB) alias found for ${despatch.taxId} — is the company an active e-İrsaliye user at NES?`,
+      );
+    }
+    const form = this.uploadForm(despatch.xml, despatch.documentNumber);
+    form.append("SenderAlias", sender);
+    const receiver = this.pickAlias(aliases, "PK", NES_ALIAS_DOMAIN);
+    if (receiver) form.append("ReceiverAlias", receiver);
+    return this.upload(token, base, DESPATCH_UPLOAD_PATH, form);
   }
 
   /**

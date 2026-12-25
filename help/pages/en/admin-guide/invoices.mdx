@@ -60,6 +60,15 @@ The icons at the end of each row let you perform two actions:
 - **Resend (sync)** — the refresh icon. It appears only on invoices that **haven't been synced yet** and **aren't cancelled**. It re-delivers the invoice to the e-Invoice integration.
 - **Cancel** — the red cross icon. It appears on every invoice that **isn't already cancelled**; it moves the invoice into the cancelled status.
 
+### When you refund a guest
+
+A refunded sale gets a refund record, and its sync status says what happened:
+
+- **e-Arşiv cancelled:** the sale's e-Arşiv invoice was cancelled at your integrator; nothing else to do.
+- **Cancel in provider panel:** the integrator refused the automatic cancellation; cancel the invoice in its panel.
+- **Expense note needed:** an e-Arşiv invoice can be cancelled within 8 days. After that, write the guest an expense note (gider pusulası).
+- **Buyer issues it:** the buyer is an e-Fatura user and issues the return invoice to you.
+
 <Callout type="warning">
   Cancel and sync actions can have consequences that are hard to undo — especially
   after an invoice has been **sent** to the provider. Make sure you're on the correct

@@ -314,7 +314,7 @@ export class StockTransferService {
   }
 
   async list(scope: BranchScope) {
-    return this.prisma.stockTransfer.findMany({
+    const transfers = await this.prisma.stockTransfer.findMany({
       where: {
         tenantId: scope.tenantId,
         OR: [{ fromBranchId: scope.branchId }, { toBranchId: scope.branchId }],
@@ -323,5 +323,21 @@ export class StockTransferService {
       orderBy: { createdAt: "desc" },
       take: 100,
     });
+    const notes = await this.prisma.despatchNote.findMany({
+      where: {
+        tenantId: scope.tenantId,
+        transferId: { in: transfers.map((t) => t.id) },
+      },
+      select: {
+        transferId: true,
+        documentNumber: true,
+        externalStatus: true,
+        syncError: true,
+      },
+    });
+    return transfers.map((t) => ({
+      ...t,
+      despatchNote: notes.find((n) => n.transferId === t.id) ?? null,
+    }));
   }
 }
