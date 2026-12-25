@@ -227,7 +227,8 @@ jobs:
             xcrun simctl spawn booted launchctl list | grep com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }
           }
           start
-          sleep 40
+          # The 3D room works out its light bit by bit, slowly on a simulator.
+          sleep 100
           xcrun simctl io booted screenshot "$out/01-login.png"
           running
           # The same app with a guide in it, for the pictures only.
