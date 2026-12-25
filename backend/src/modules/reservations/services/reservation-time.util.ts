@@ -35,9 +35,10 @@ export function reservationInstant(
   time: string,
   timezone?: string | null,
 ): Date {
-  const key = (
-    date instanceof Date ? date.toISOString() : String(date)
-  ).slice(0, 10);
+  const key = (date instanceof Date ? date.toISOString() : String(date)).slice(
+    0,
+    10,
+  );
   const [h, m] = time.split(":").map(Number);
   const zone = zoneOf(timezone);
   if (zone) {

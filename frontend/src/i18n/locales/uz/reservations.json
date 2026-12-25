@@ -228,7 +228,8 @@
       "tooSoon": "Bu vaqt uchun bron endi qabul qilinmaydi."
     },
     "table": "Stol",
-    "guestsCount": "{{count}} mehmon",
+    "guestsCount_one": "{{count}} mehmon",
+    "guestsCount_other": "{{count}} mehmon",
     "checkYourReservation": "Bronni ko‘rish",
     "slots": {
       "closed": "Restoran tanlangan kuni yopiq. Iltimos, boshqa sanani tanlang."

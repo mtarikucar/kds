@@ -228,7 +228,8 @@
       "tooSoon": "Bu saat için artık rezervasyon alınmıyor."
     },
     "table": "Masa",
-    "guestsCount": "{{count}} kişi",
+    "guestsCount_one": "{{count}} kişi",
+    "guestsCount_other": "{{count}} kişi",
     "checkYourReservation": "Rezervasyonu gör",
     "slots": {
       "closed": "Restoran seçtiğiniz gün kapalı. Lütfen başka bir tarih seçin."

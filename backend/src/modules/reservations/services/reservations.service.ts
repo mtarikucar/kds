@@ -71,9 +71,7 @@ function isBeforeCancelDeadline(
     reservation.startTime,
     timezone,
   );
-  return (
-    start.getTime() - Date.now() >= settings.cancellationDeadline * 60_000
-  );
+  return start.getTime() - Date.now() >= settings.cancellationDeadline * 60_000;
 }
 
 /** What a guest gets back about their own booking: no staff notes, no ids of staff. */

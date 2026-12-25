@@ -140,7 +140,7 @@ describe('ReservationsPage: a day', () => {
     expect(h.queries[0]).toMatchObject({ dateFrom: '2026-07-22', dateTo: '2026-08-04' });
     expect(screen.getByText('Today Guest')).toBeInTheDocument();
     expect(screen.queryByText('Tomorrow Guest')).toBeNull();
-    expect(screen.getByText('1 bookings, 4 guests')).toBeInTheDocument();
+    expect(screen.getByText('Bookings: 1, guests: 4')).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('day-2026-07-23'));
     expect(screen.getByText('Tomorrow Guest')).toBeInTheDocument();

@@ -156,7 +156,7 @@
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "count": "{{count}} booked",
-    "expected": "{{bookings}} bookings, {{guests}} guests",
+    "expected": "Bookings: {{bookings}}, guests: {{guests}}",
     "backToToday": "Back to today"
   },
   "pending": {
@@ -228,7 +228,6 @@
       "tooSoon": "This time can no longer be booked."
     },
     "table": "Table",
-    "guestsCount": "{{count}} guests",
     "checkYourReservation": "View booking",
     "slots": {
       "closed": "The restaurant is closed on the selected day. Please choose another date."

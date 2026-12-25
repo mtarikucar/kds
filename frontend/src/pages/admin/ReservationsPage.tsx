@@ -145,11 +145,14 @@ const ReservationsPage = () => {
   const expected = dayRows.filter((r) => !isInactive(r));
 
   const close = () => setDialog(null);
-  const showDay = (next: string) => {
-    if (!next) return;
-    setView('days');
+  const openView = (next: View) => {
+    setView(next);
     setSearchText('');
     setSearch('');
+  };
+  const showDay = (next: string) => {
+    if (!next) return;
+    openView('days');
     setFilter('all');
     setDay(next);
     if (next < stripStart || next > addDays(stripStart, STRIP_DAYS - 1)) setStripStart(next);
@@ -230,7 +233,7 @@ const ReservationsPage = () => {
               type="button"
               data-testid="viewtab-days"
               className={`tab ${view === 'days' ? 'tab-on' : ''}`}
-              onClick={() => setView('days')}
+              onClick={() => openView('days')}
             >
               {t('views.days')}
             </button>
@@ -238,7 +241,7 @@ const ReservationsPage = () => {
               type="button"
               data-testid="viewtab-pending"
               className={`tab ${view === 'pending' ? 'tab-on' : ''}`}
-              onClick={() => setView('pending')}
+              onClick={() => openView('pending')}
             >
               {t('views.pending')}
               {pendingCount > 0 && (

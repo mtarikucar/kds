@@ -61,7 +61,7 @@ export function GuestShell({
       style={themeStyle(buildMenuTheme(restaurant ?? {}), restaurant?.fontFamily)}
     >
       <header
-        className="bg-qr-primary text-qr-on-primary lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto"
+        className="bg-qr-primary text-qr-on-primary lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto"
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="mx-auto flex h-full max-w-xl flex-col px-5 pb-5 pt-3 lg:px-10 lg:py-8">
