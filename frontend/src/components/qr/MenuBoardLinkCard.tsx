@@ -9,6 +9,7 @@ import {
   DEFAULT_SECONDS,
   type BoardLinkOptions,
 } from '../../pages/menu-board/boardLayout';
+import { publicOrigin } from '../../lib/env';
 
 const SECONDS = [8, DEFAULT_SECONDS, 20, 30];
 
@@ -56,7 +57,7 @@ export default function MenuBoardLinkCard({ tenantId }: { tenantId: string }) {
     categories: [],
   });
   const set = (change: Partial<BoardLinkOptions>) => setOptions((o) => ({ ...o, ...change }));
-  const url = boardUrl(window.location.origin, tenantId, options);
+  const url = boardUrl(publicOrigin(), tenantId, options);
 
   const copy = async () => {
     try {

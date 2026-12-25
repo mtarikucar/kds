@@ -18,6 +18,7 @@ import SocialLoginButtons from '../../components/ui/SocialLoginButtons';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { UserRole, RegisterRequest } from '../../types';
 import { DEFAULT_COUNTRY_CODE, isSupportedCountryCode } from '../../lib/countries';
+import { isNativeApp } from '../../lib/native/platform';
 
 /**
  * Sign-up, shaped for a restaurant owner who has never seen the product:
@@ -197,12 +198,14 @@ const RegisterPage = () => {
           <h1 className="mb-2 pe-14 font-[Gabarito,system-ui] text-[2rem] font-extrabold leading-[1.05] tracking-tight text-[#2c1226] sm:text-[2.5rem] lg:pe-0">
             {joinMode
               ? t('auth:register.staffTitle', 'Join your team')
-              : t('auth:register.ownerTitle', 'Try free for 14 days')}
+              : isNativeApp()
+                ? t('mobile:login.openAccount')
+                : t('auth:register.ownerTitle', 'Try free for 14 days')}
           </h1>
           <p className="text-slate-600">
             {joinMode
               ? t('auth:register.staffSubtitle', 'Enter the restaurant address your manager gave you.')
-              : t('auth:register.ownerSubtitle', 'No credit card needed. The core system is free.')}
+              : !isNativeApp() && t('auth:register.ownerSubtitle', 'No credit card needed. The core system is free.')}
           </p>
         </motion.div>
 
@@ -324,7 +327,9 @@ const RegisterPage = () => {
             >
               {joinMode
                 ? t('auth:register.submitStaff', 'Send join request')
-                : t('auth:register.submitOwner', 'Open my account and start the trial')}
+                : isNativeApp()
+                  ? t('mobile:login.openAccount')
+                  : t('auth:register.submitOwner', 'Open my account and start the trial')}
             </Button>
             <p className="mt-3 text-xs leading-relaxed text-slate-500 text-center">
               <Trans

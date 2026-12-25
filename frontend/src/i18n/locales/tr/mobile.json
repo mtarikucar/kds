@@ -1,0 +1,58 @@
+{
+  "notInApp": {
+    "title": "Bu bölüm telefon uygulamasında yok",
+    "body": "Sipariş, masa, mutfak, menü ve raporlar burada sizinle.",
+    "back": "Devam et"
+  },
+  "locked": "Hesabınız şu an yalnızca görüntülemeye açık.",
+  "push": {
+    "askTitle": "Haber verelim mi?",
+    "askBody": "Yeni sipariş, garson çağrısı ve hesap isteği uygulama kapalıyken de telefonunuza gelsin.",
+    "allow": "Bildirimleri aç",
+    "later": "Şimdi değil",
+    "denied": "Bildirimler telefonunuzda kapalı. Telefonun Ayarlar bölümünden HummyTummy için bildirimleri açabilirsiniz.",
+    "settingsTitle": "Bu telefonun bildirimleri",
+    "saveFailed": "Kaydedilemedi, tekrar deneyin.",
+    "kinds": {
+      "order": "Yeni sipariş",
+      "kitchen": "Mutfağa gelen sipariş",
+      "call": "Garson çağrısı ve hesap isteği",
+      "delivery": "Bana atanan teslimat",
+      "notice": "Rezervasyon ve hesap haberleri"
+    }
+  },
+  "update": {
+    "title": "Uygulamayı güncelleyin",
+    "body": "Bu sürüm artık çalışmıyor. Telefonunuzun uygulama mağazasından HummyTummy'yi güncelleyin."
+  },
+  "login": {
+    "help": "E-posta veya şifre tutmadı. Hesabınızı Google ile açtıysanız \"Şifremi unuttum\" ile kendinize bir şifre belirleyin.",
+    "tryDemo": "Örnek restoranı gezin",
+    "signIn": "Giriş yap",
+    "openAccount": "Restoran hesabı aç"
+  },
+  "printer": {
+    "title": "Fiş yazıcısı",
+    "hint": "Bu telefon fişi doğrudan yazıcıya gönderir. Telefon ve yazıcı aynı Wi-Fi ağında olmalı.",
+    "address": "Yazıcının ağ adresi (IP)",
+    "connect": "Bağla",
+    "badAddress": "Adresi 192.168.1.50 biçiminde yazın.",
+    "bluetooth": "Bluetooth yazıcı seç",
+    "bluetoothOff": "Bluetooth yazıcılara ulaşılamadı. Bluetooth açık ve izin verilmiş olmalı.",
+    "noneFound": "Eşleşmiş yazıcı yok. Önce telefonun Bluetooth ayarından yazıcıyı eşleştirin.",
+    "builtIn": "Cihazın kendi yazıcısı",
+    "receipts": "Ödeme sonrası fiş yazdır",
+    "kitchen": "Yeni siparişte mutfak fişi yazdır",
+    "kitchenHint": "Yalnızca bir cihazda açın, yoksa fiş iki kez basılır.",
+    "paper": "Kâğıt genişliği",
+    "test": "Deneme fişi bas",
+    "remove": "Kaldır",
+    "failed": "Yazıcıya ulaşılamadı. Açık olduğundan ve aynı ağda olduğundan emin olun."
+  },
+  "noAccess": {
+    "title": "Bu ekran hesabınızda açık değil",
+    "body": "Sorularınız için destek ekibimizle iletişime geçebilirsiniz.",
+    "action": "Bu işlem hesabınızda açık değil. Destek ekibimizle iletişime geçebilirsiniz.",
+    "limit": "Hesabınızın sınırına ulaştınız ({{current}}/{{limit}})."
+  }
+}

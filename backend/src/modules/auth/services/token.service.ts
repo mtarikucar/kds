@@ -8,6 +8,9 @@ import { TenantStatus } from "../../../common/constants/subscription.enum";
 import { AuthResponseDto, UserResponseDto } from "../dto/auth-response.dto";
 import { resolvePrimaryBranchId } from "./resolve-primary-branch";
 
+/** How long a replaced refresh token still works for the phone app. */
+const REPEAT_WINDOW_MS = 2 * 60_000;
+
 /**
  * TokenService — owns access/refresh token mint, rotation, and refresh-token
  * verification. Extracted verbatim from AuthService; the logic (including the
@@ -174,11 +177,18 @@ export class TokenService {
    * Reuse detection: if the presented token was already revoked, we treat
    * it as a token-theft signal and revoke every active refresh token for
    * the user (forcing re-login on every session).
+   *
+   * `allowRepeat` is for the phone app. A phone loses the connection or closes
+   * the app between our answer and the new token reaching its storage, and then
+   * comes back with the old one. Within REPEAT_WINDOW_MS that is read as the
+   * same call again, not as theft; without it a waiter walking out of Wi-Fi
+   * would be signed out everywhere.
    */
   async refreshToken(
     refreshToken: string,
     ip?: string,
     userAgent?: string,
+    { allowRepeat = false }: { allowRepeat?: boolean } = {},
   ): Promise<AuthResponseDto> {
     let payload: any;
     try {
@@ -253,16 +263,20 @@ export class TokenService {
     // both pass that check and both mint a fresh pair (TOCTOU). The
     // conditional updateMany on `revokedAt: null` serializes them, and
     // the loser sees count===0 and falls into the replay branch below.
+    const now = new Date();
     const claimed = await this.prisma.refreshToken.updateMany({
       where: {
         tokenHash,
         revokedAt: null,
         expiresAt: { gt: new Date() },
       },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: now, replacedAt: now },
     });
 
-    if (claimed.count === 0) {
+    if (
+      claimed.count === 0 &&
+      !(allowRepeat && (await this.replacedJustNow(tokenHash)))
+    ) {
       // The token was already revoked (legitimate rotation, logout, or
       // replay of a rotated-out token). Treat as a theft signal and
       // revoke the whole family so a stolen token can't keep minting.
@@ -279,6 +293,17 @@ export class TokenService {
 
     const { tenant: _t, tokenVersion: _ver, ...userForToken } = user;
     return this.generateTokens(userForToken, ip, userAgent);
+  }
+
+  private async replacedJustNow(tokenHash: string): Promise<boolean> {
+    const row = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      select: { replacedAt: true },
+    });
+    return (
+      !!row?.replacedAt &&
+      Date.now() - row.replacedAt.getTime() < REPEAT_WINDOW_MS
+    );
   }
 
   /**

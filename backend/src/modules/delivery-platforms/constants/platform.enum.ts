@@ -7,6 +7,15 @@ export enum DeliveryPlatform {
   SEMT = "SEMT",
 }
 
+/** How each platform writes its own name. */
+export const PLATFORM_NAMES: Partial<Record<string, string>> = {
+  [DeliveryPlatform.YEMEKSEPETI]: "Yemeksepeti",
+  [DeliveryPlatform.GETIR]: "Getir",
+  [DeliveryPlatform.TRENDYOL]: "Trendyol",
+  [DeliveryPlatform.MIGROS]: "Migros",
+  [DeliveryPlatform.SEMT]: "Semt",
+};
+
 export type PlatformAvailability = "available" | "coming_soon";
 
 /**

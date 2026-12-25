@@ -1,0 +1,58 @@
+{
+  "notInApp": {
+    "title": "This section is not in the phone app",
+    "body": "Orders, tables, kitchen, menu and reports are here with you.",
+    "back": "Continue"
+  },
+  "locked": "Your account is view-only at the moment.",
+  "push": {
+    "askTitle": "Shall we let you know?",
+    "askBody": "Get new orders, waiter calls and bill requests on your phone even when the app is closed.",
+    "allow": "Turn on notifications",
+    "later": "Not now",
+    "denied": "Notifications are off on your phone. You can turn them on for HummyTummy in the phone's Settings.",
+    "settingsTitle": "Notifications on this phone",
+    "saveFailed": "Could not save, please try again.",
+    "kinds": {
+      "order": "New order",
+      "kitchen": "Order for the kitchen",
+      "call": "Waiter call and bill request",
+      "delivery": "Delivery assigned to me",
+      "notice": "Reservation and account news"
+    }
+  },
+  "update": {
+    "title": "Please update the app",
+    "body": "This version no longer works. Update HummyTummy from your phone's app store."
+  },
+  "login": {
+    "help": "The email or password did not match. If you opened your account with Google, use \"Forgot password\" to set a password.",
+    "tryDemo": "Look around the sample restaurant",
+    "signIn": "Sign in",
+    "openAccount": "Open a restaurant account"
+  },
+  "printer": {
+    "title": "Receipt printer",
+    "hint": "This phone sends receipts straight to the printer. Both must be on the same Wi-Fi.",
+    "address": "Network address of the printer (IP)",
+    "connect": "Connect",
+    "badAddress": "Write the address like 192.168.1.50.",
+    "bluetooth": "Choose a Bluetooth printer",
+    "bluetoothOff": "Could not reach Bluetooth printers. Bluetooth must be on and allowed.",
+    "noneFound": "No paired printer. Pair it in the phone's Bluetooth settings first.",
+    "builtIn": "The device's own printer",
+    "receipts": "Print a receipt after payment",
+    "kitchen": "Print a kitchen ticket for new orders",
+    "kitchenHint": "Turn this on for one device only, or tickets print twice.",
+    "paper": "Paper width",
+    "test": "Print a test receipt",
+    "remove": "Remove",
+    "failed": "Could not reach the printer. Make sure it is on and on the same network."
+  },
+  "noAccess": {
+    "title": "This screen is not open on your account",
+    "body": "Our support team is happy to help with any questions.",
+    "action": "This is not open on your account. Our support team can help.",
+    "limit": "You have reached the limit of your account ({{current}}/{{limit}})."
+  }
+}

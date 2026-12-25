@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import AuthLayout from '../../components/auth/AuthLayout';
 import { useState } from 'react';
+import { canSignUpHere } from '../../features/nativeApp/appPages';
 
 const ForgotPasswordPage = () => {
   const { t } = useTranslation(['auth', 'validation']);
@@ -157,15 +158,17 @@ const ForgotPasswordPage = () => {
                 {t('auth:forgotPassword.backToLogin')}
               </Link>
             </div>
-            <div className="text-slate-600">
-              {t('auth:forgotPassword.noAccount')}{' '}
-              <Link
-                to="/register"
-                className="text-primary-600 hover:text-primary-700 font-medium transition-colors"
-              >
-                {t('auth:forgotPassword.register')}
-              </Link>
-            </div>
+            {canSignUpHere() && (
+              <div className="text-slate-600">
+                {t('auth:forgotPassword.noAccount')}{' '}
+                <Link
+                  to="/register"
+                  className="text-primary-600 hover:text-primary-700 font-medium transition-colors"
+                >
+                  {t('auth:forgotPassword.register')}
+                </Link>
+              </div>
+            )}
           </motion.div>
         </motion.form>
       </motion.div>

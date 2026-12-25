@@ -11,6 +11,8 @@
  * once at module load rather than hidden behind dozens of call sites.
  */
 
+import { isNativeApp } from './native/platform';
+
 // Vite's `import.meta.env.MODE` is 'development' when running `vite` and
 // 'production' for `vite build`. Treating them the same keeps local dev
 // working with the sensible fallback, while production builds that lost
@@ -58,3 +60,13 @@ export function assetUrl(path: string | null | undefined): string {
   const cleaned = path.startsWith('/') ? path : `/${path}`;
   return `${ASSETS_ORIGIN}${cleaned}`;
 }
+
+/**
+ * The address guests and colleagues open: QR codes, menu board, reservation
+ * and screen links. Inside the phone and desktop apps the page itself has an
+ * address that exists on that device only.
+ */
+export const publicOrigin = (): string =>
+  isNativeApp() || (typeof window !== 'undefined' && '__TAURI__' in window)
+    ? 'https://hummytummy.com'
+    : window.location.origin;

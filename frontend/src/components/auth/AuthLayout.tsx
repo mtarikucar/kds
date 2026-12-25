@@ -8,6 +8,7 @@ import LiveRestaurant from '../../marketing/scene/LiveRestaurant';
 import Studio from '../../marketing/scene/Studio';
 import { SHOTS } from '../../marketing/scene/shots';
 import { display } from '../../marketing/theme';
+import { isNativeApp } from '../../lib/native/platform';
 
 type AuthVariant = 'login' | 'register' | 'forgot-password';
 
@@ -86,7 +87,7 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ children, variant = 'login', si
             <h2 style={display} className="text-[clamp(2.4rem,4vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.02em]">
               {t(copy.titleKey)}
             </h2>
-            <p className="mt-3 max-w-sm text-lg leading-relaxed">{t(copy.subtitleKey)}</p>
+            <p className="mt-3 max-w-sm text-lg leading-relaxed">{t(isNativeApp() ? panelCopy.login.subtitleKey : copy.subtitleKey)}</p>
           </div>
         </div>
       </aside>

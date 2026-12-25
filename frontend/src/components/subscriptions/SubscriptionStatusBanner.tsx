@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
+import { isNativeApp } from '../../lib/native/platform';
 import { formatCents } from '../../features/licensing/licensingApi';
 
 /**
@@ -20,6 +21,20 @@ const RenewalBanner = () => {
     useEntitlements();
 
   if (isLoading) return null;
+
+  // The phone app sells nothing: it says why saving fails, and no more
+  // (features/nativeApp/appPages.ts).
+  if (isNativeApp()) {
+    const locked =
+      license.status === 'expired' ||
+      (license.status === 'none' && !!snapshot && !snapshot.trial && !hasFeature('coreAccess'));
+    return locked ? (
+      <p role="status" className="flex w-full items-center gap-2 bg-red-600 px-4 py-2 text-sm font-medium text-white">
+        <AlertTriangle size={16} aria-hidden />
+        {t('mobile:locked')}
+      </p>
+    ) : null;
+  }
 
   if (license.status === 'expired') {
     return (

@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from '../ui/dialog';
+import { isNativeApp } from '../../lib/native/platform';
 
 // Subdomain validation regex: lowercase alphanumeric and hyphens, cannot start/end with hyphen
 const SUBDOMAIN_REGEX = /^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]{1,2}$/;
@@ -198,15 +199,17 @@ export default function SubdomainSettings({ compact = false }: SubdomainSettings
           <p className="text-xs text-slate-600 mb-2">
             {t('subdomain.unavailableDescription')}
           </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleOpenLicense}
-            className="inline-flex items-center gap-1"
-          >
-            {t('subdomain.openLicense')}
-            <ArrowRight className="w-3 h-3" />
-          </Button>
+          {!isNativeApp() && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleOpenLicense}
+              className="inline-flex items-center gap-1"
+            >
+              {t('subdomain.openLicense')}
+              <ArrowRight className="w-3 h-3" />
+            </Button>
+          )}
         </div>
       </div>
     </div>
@@ -239,12 +242,14 @@ export default function SubdomainSettings({ compact = false }: SubdomainSettings
               <p className="text-xs text-amber-800">
                 {t('subdomain.lockedNotice')}
               </p>
-              <button
-                onClick={handleOpenLicense}
-                className="text-xs text-blue-600 hover:text-blue-700 font-medium underline mt-0.5"
-              >
-                {t('subdomain.openLicense')}
-              </button>
+              {!isNativeApp() && (
+                <button
+                  onClick={handleOpenLicense}
+                  className="text-xs text-blue-600 hover:text-blue-700 font-medium underline mt-0.5"
+                >
+                  {t('subdomain.openLicense')}
+                </button>
+              )}
             </div>
           </div>
         </div>

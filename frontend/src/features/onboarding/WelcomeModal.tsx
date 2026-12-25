@@ -88,11 +88,11 @@ export function WelcomeModal({
 
         {/* Feature cards */}
         <div className="px-8 py-6">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
             {FEATURE_CARDS.map((feature) => (
               <div
                 key={feature.titleKey}
-                className="p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100"
+                className="p-3 sm:p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-100"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-2xl" aria-hidden="true">{feature.icon}</span>

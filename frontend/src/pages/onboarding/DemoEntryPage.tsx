@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import Spinner from '../../components/ui/Spinner';
+import { canSignUpHere } from '../../features/nativeApp/appPages';
 import { useEnterDemo } from '../../features/demo/useDemo';
+import { isNativeApp } from '../../lib/native/platform';
 
 /**
  * /demo — try the product without an account. Opens the shared demo
@@ -38,8 +40,10 @@ export default function DemoEntryPage() {
             >
               {t('demo.retry', 'Try again')}
             </button>
-            <Link to="/register" className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-white">
-              {t('demo.signUp', 'Open my restaurant for free')}
+            <Link to={canSignUpHere() ? '/register' : '/login'} className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-700 hover:bg-white">
+              {!isNativeApp()
+                ? t('demo.signUp', 'Open my restaurant for free')
+                : t(canSignUpHere() ? 'mobile:login.openAccount' : 'mobile:login.signIn')}
             </Link>
           </div>
         </>

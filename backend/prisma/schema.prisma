@@ -41,6 +41,7 @@ model Tenant {
   registeredDomainExpiresAt DateTime?
   registeredDomainAutoRenew Boolean            @default(false)
   registeredDomainUpdatedAt DateTime?
+  mobileDevices             MobileDevice[]
   pushSubscriptions         PushSubscription[]
   pushCampaigns             PushCampaign[]
 
@@ -235,19 +236,44 @@ model Tenant {
  * sets revokedAt on all of a user's tokens.
  */
 model RefreshToken {
-  id        String    @id @default(uuid())
-  tokenHash String    @unique
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  revokedAt DateTime?
-  ip        String?
-  userAgent String?
-  createdAt DateTime  @default(now())
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  /// Set only when a newer token took this one's place (not on logout).
+  replacedAt DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
 
   @@index([userId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+/// A phone or tablet with the HummyTummy app, signed in and allowed to notify.
+/// Goes away on logout, or when Apple/Google say the app was removed.
+model MobileDevice {
+  id         String   @id @default(uuid())
+  /// APNs device token (ios) or FCM registration token (android).
+  token      String   @unique @db.VarChar(500)
+  platform   String   @db.VarChar(10) // ios, android
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  locale     String?  @db.VarChar(8)
+  appVersion String?  @db.VarChar(20)
+  /// Kinds this person switched off on this device: order, kitchen, call, notice.
+  muted      String[] @default([])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("mobile_devices")
 }
 
 /**
@@ -363,6 +389,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
+  mobileDevices               MobileDevice[]
   refreshTokens               RefreshToken[]
   screenDevice                Device?
   orders                      Order[]

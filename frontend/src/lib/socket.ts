@@ -156,6 +156,15 @@ export const forceDisconnectNotificationSocket = () => {
   }
 };
 
+/**
+ * After the phone slept, a socket can still call itself connected while
+ * nothing arrives any more. Start over rather than wait for its time-out.
+ */
+export const reviveSockets = () => {
+  socket?.disconnect().connect();
+  notificationSocket?.disconnect().connect();
+};
+
 export default {
   initializeSocket,
   getSocket,

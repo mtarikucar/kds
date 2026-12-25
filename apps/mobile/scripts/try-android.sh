@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Starts the release build and then the tour build on the running emulator.
+#   try-android.sh <release.apk> <tour.apk> <output folder>
+set -euo pipefail
+release=$1 tour=$2 out=$3
+here=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out"
+
+start() {
+  adb uninstall com.hummytummy.app >/dev/null 2>&1 || true
+  adb install "$1"
+  adb logcat -c
+  adb shell am start -W -n com.hummytummy.app/.MainActivity
+}
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put global window_animation_scale 0
+
+start "$release"
+sleep 40
+adb exec-out screencap -p > "$out/01-login.png"
+adb logcat -d > "$out/release.log"
+adb shell pidof com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }
+
+start "$tour"
+"$here/pictures.sh" android "$out" 02-dashboard 03-tables 04-kitchen 05-menu 06-reports 07-profile
+adb logcat -d > "$out/tour.log"
+adb shell pidof com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }

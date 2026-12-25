@@ -7,7 +7,7 @@ import { CurrentUser } from "../decorators/current-user.decorator";
 import { Public } from "../decorators/public.decorator";
 import { SkipBranchScope } from "../decorators/skip-branch-scope.decorator";
 import { JwtAuthGuard } from "../guards/jwt-auth.guard";
-import { setRefreshCookie, stripRefresh } from "../refresh-cookie";
+import { deliverSession } from "../refresh-cookie";
 import { ConnectScreenDto } from "./screen.dto";
 import { ScreenService } from "./screen.service";
 
@@ -35,8 +35,7 @@ export class ScreenController {
       getClientIp(req),
       req.headers["user-agent"],
     );
-    setRefreshCookie(res, auth.refreshToken);
-    return { ...stripRefresh(auth), screen };
+    return { ...deliverSession(req, res, auth), screen };
   }
 
   @UseGuards(JwtAuthGuard)

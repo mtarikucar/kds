@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import GrowthMove from './GrowthMove';
+import { isNativeApp } from '../../lib/native/platform';
 import { useGrowth } from './useGrowth';
 
 /** The top suggestions on the plain dashboard. Renders nothing when there are none. */
 export default function GrowthCard() {
   const { t } = useTranslation('grow');
   const { next } = useGrowth();
-  if (next.length === 0) return null;
+  // The phone app has no growth page to lead to.
+  if (next.length === 0 || isNativeApp()) return null;
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between gap-3">

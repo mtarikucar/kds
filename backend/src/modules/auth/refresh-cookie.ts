@@ -1,4 +1,5 @@
-import { Response } from "express";
+import { Request, Response } from "express";
+import { isMobileAppOrigin } from "../../common/net/mobile-app-origin";
 import { AuthResponseDto } from "./dto/auth-response.dto";
 
 // Refresh-token cookie. `/api/auth` path scopes it to refresh + logout;
@@ -37,4 +38,23 @@ export function stripRefresh(
 ): Omit<AuthResponseDto, "refreshToken"> {
   const { refreshToken: _r, ...rest } = result;
   return rest;
+}
+
+/**
+ * Hand a new session to whoever signed in.
+ *
+ * A browser gets the refresh token as the httpOnly cookie. The phone app gets
+ * it in the body and keeps it in the Keychain / Keystore: its pages have an
+ * origin of their own, so iOS drops our cookie as a third party's. Which of
+ * the two it is follows from the Origin header, which a page cannot choose;
+ * a script on the web panel therefore still has no way to read the token.
+ */
+export function deliverSession(
+  req: Request,
+  res: Response,
+  result: AuthResponseDto,
+): Omit<AuthResponseDto, "refreshToken"> & { refreshToken?: string } {
+  if (isMobileAppOrigin(req.headers.origin)) return result;
+  if (result.refreshToken) setRefreshCookie(res, result.refreshToken);
+  return stripRefresh(result);
 }

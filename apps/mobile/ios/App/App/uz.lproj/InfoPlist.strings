@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "Menyu uchun mahsulot suratini olish uchun.";
+NSPhotoLibraryUsageDescription = "Telefoningizdagi mahsulot suratlarini menyuga qoʻshish uchun.";
+NSLocalNetworkUsageDescription = "Cheklarni shu tarmoqdagi printerga yuborish uchun.";
+NSLocationWhenInUseUsageDescription = "Filialingiz joyini xaritada belgilash uchun.";

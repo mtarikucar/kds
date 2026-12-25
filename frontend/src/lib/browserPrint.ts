@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import QRCode from 'react-qr-code';
 import type { KitchenTicketSnapshot, ReceiptSnapshot } from '../types/hardware';
 import { MEAL_CARD_LABELS } from './mealCards';
+import { isNativeApp } from './native/platform';
+import { printOnPhone } from './native/printer';
 import { encodeKitchenTicket, encodeReceipt, toBase64 } from './escposEncoder';
 
 /**
@@ -259,8 +261,10 @@ export function printViaAndroid(bytes: Uint8Array): Promise<void> {
 
 export const BrowserPrint = {
   printReceipt: (r: ReceiptSnapshot, width?: PaperWidth) =>
+    isNativeApp() ? printOnPhone(encodeReceipt(r, width)) :
     isAndroidShell() ? printViaAndroid(encodeReceipt(r, width)) : printHtml(renderReceiptHtml(r, width)),
   printKitchenTicket: (k: KitchenTicketSnapshot, width?: PaperWidth) =>
+    isNativeApp() ? printOnPhone(encodeKitchenTicket(k, width)) :
     isAndroidShell()
       ? printViaAndroid(encodeKitchenTicket(k, width))
       : printHtml(renderKitchenTicketHtml(k, width)),

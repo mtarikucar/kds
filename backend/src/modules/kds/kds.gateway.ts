@@ -1,4 +1,5 @@
 import { isCustomDomainOrigin } from "../../common/net/custom-domain-origins";
+import { isMobileAppOrigin } from "../../common/net/mobile-app-origin";
 import {
   WebSocketGateway,
   WebSocketServer,
@@ -62,7 +63,10 @@ import { BranchGuard } from "../auth/guards/branch.guard";
         : ["http://localhost:5173"];
       cb(
         null,
-        !origin || list.includes(origin) || isCustomDomainOrigin(origin),
+        !origin ||
+          list.includes(origin) ||
+          isCustomDomainOrigin(origin) ||
+          isMobileAppOrigin(origin),
       );
     },
     credentials: true,

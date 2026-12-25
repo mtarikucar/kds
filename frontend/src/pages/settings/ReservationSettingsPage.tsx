@@ -33,6 +33,7 @@ import {
 import FeatureGate from '../../components/subscriptions/FeatureGate';
 import type { UpdateReservationSettingsDto } from '../../types';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { publicOrigin } from '../../lib/env';
 
 interface ReservationSettingsState {
   isEnabled: boolean;
@@ -114,7 +115,7 @@ const ReservationSettingsPage = () => {
 
   const basePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   const reservationLink = user?.tenantId
-    ? `${window.location.origin}${basePath}/reserve/${user.tenantId}`
+    ? `${publicOrigin()}${basePath}/reserve/${user.tenantId}`
     : '';
 
   const handleCopyLink = async () => {

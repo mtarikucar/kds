@@ -1,0 +1,10 @@
+node_modules/
+www/
+ios/App/build/
+
+# Keys and store settings come from CI secrets, never from git.
+google-services.json
+GoogleService-Info.plist
+*.jks
+*.keystore
+*.p8

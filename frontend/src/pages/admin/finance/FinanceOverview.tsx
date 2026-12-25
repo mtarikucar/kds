@@ -13,6 +13,7 @@ import { useAccountingSyncStatus } from '../../../features/accounting/accounting
 import { useTerminalReconciliation } from '../../../features/payment-terminal/paymentTerminalApi';
 import { useSalesReport } from '../../../features/reports/reportsApi';
 import api from '../../../lib/api';
+import { isNativeApp } from '../../../lib/native/platform';
 
 /**
  * Finans → Genel Bakış. "Bugün ne durumdayım?" tek ekranda: kasadaki beklenen
@@ -124,6 +125,7 @@ function FiscalStatusCard() {
 /** Dürüst upsell — eski "cihaz yapılandırılmamış" sessizliğinin yerine. */
 function FiscalUpsellCard() {
   const { t } = useTranslation('common');
+  if (isNativeApp()) return null;
   return (
     <div className="rounded-2xl border-2 border-dashed border-slate-400/50 p-5 text-sm text-slate-700">
       <p className="font-medium">{t('finance.overview.fiscalUpsellTitle', 'Yazarkasa bağlantısı')}</p>

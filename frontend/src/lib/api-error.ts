@@ -24,6 +24,15 @@ import { AxiosError, isAxiosError } from 'axios';
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 import i18n from '../i18n/config';
+import { isNativeApp } from './native/platform';
+
+const SOLD_ON_THE_WEB = new Set([
+  'SUBSCRIPTION_REQUIRED',
+  'FEATURE_NOT_AVAILABLE',
+  'QUOTA_EXCEEDED',
+  'LICENSE_REQUIRED',
+  'PACKAGE_REQUIRED',
+]);
 
 /**
  * The error response shape used by every NestJS HttpException in this
@@ -100,6 +109,10 @@ export function getApiErrorMessage(err: unknown, fallback: string): string {
   // field-specific class-validator messages under VALIDATION_ERROR) keeps the
   // more-specific backend message below.
   const code = api?.response?.data?.errorCode;
+  // These sentences send people to the Store, which the phone app does not have.
+  if (code && SOLD_ON_THE_WEB.has(code) && isNativeApp()) {
+    return i18n.t(code === 'PACKAGE_REQUIRED' ? 'mobile:locked' : 'mobile:noAccess.action');
+  }
   if (code) {
     // i18n.exists() (not t() with a defaultValue) — for an unmapped code
     // i18next returns the key string itself, which is truthy and would leak

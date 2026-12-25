@@ -11,12 +11,13 @@ import {
   sendTestCall,
   useCallerSettings,
 } from './callerApi';
+import { publicOrigin } from '../../lib/env';
 
 /** Absolute API base, whether axios was configured with a full or relative URL. */
 function apiBase(): string {
   const base = String(api.defaults.baseURL ?? '');
   if (/^https?:\/\//.test(base)) return base.replace(/\/$/, '');
-  return `${window.location.origin}${base.startsWith('/') ? '' : '/'}${base}`.replace(/\/$/, '');
+  return `${publicOrigin()}${base.startsWith('/') ? '' : '/'}${base}`.replace(/\/$/, '');
 }
 
 /**

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Lock, ArrowRight, RefreshCw } from 'lucide-react';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
+import { isNativeApp } from '../../lib/native/platform';
 import { formatCents } from '../../features/licensing/licensingApi';
 import Button from '../ui/Button';
 
@@ -28,7 +29,22 @@ interface PurchasePromptProps {
  * month ten costs a tenth of the year, and quoting the full annual price would
  * overstate what the customer is about to pay by an order of magnitude.
  */
-const UpgradePrompt = ({
+const UpgradePrompt = (props: PurchasePromptProps) =>
+  isNativeApp() ? <NoAccessInApp {...props} /> : <Offer {...props} />;
+
+/** The phone app sells nothing and names no price (features/nativeApp/appPages.ts). */
+const NoAccessInApp = ({ limitKey, currentCount, limit }: PurchasePromptProps) => {
+  const { t } = useTranslation('mobile');
+  return (
+    <p className="rounded-xl bg-slate-50 p-4 text-center text-sm text-slate-600">
+      {limitKey && limit !== undefined
+        ? t('noAccess.limit', { current: currentCount ?? 0, limit })
+        : t('noAccess.action')}
+    </p>
+  );
+};
+
+const Offer = ({
   feature,
   limitKey,
   currentCount,

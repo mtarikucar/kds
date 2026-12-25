@@ -8,6 +8,9 @@ import {
 import { useAuthStore } from "../store/authStore";
 import { useBranchScopeStore } from "../store/branchScopeStore";
 import { API_URL } from "./env";
+import { isNativeApp } from "./native/platform";
+import { keepSession } from "./native/session";
+import { isSessionOver, refreshSession } from "./refreshSession";
 
 /**
  * v3.0.0 strict — endpoints that legitimately operate above the
@@ -60,6 +63,8 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // could not place an order. Bare segment so it does NOT widen to the
   // branch-scoped /tables/:id routes the staff app uses.
   "/tables/public",
+  // The phone app itself: its version, and which phone to notify.
+  "/mobile/",
   // First-run setup progress is tenant-wide (@SkipBranchScope): a brand-new
   // owner may reach /setup before the branch scope has resolved.
   "/onboarding/",
@@ -190,49 +195,14 @@ api.interceptors.request.use(
   },
 );
 
-// Single-flight refresh: when N requests receive 401 in parallel (common on
-// page load where every dashboard hook fires at once), we must NOT fire N
-// concurrent /auth/refresh calls. The second through Nth would either
-// - race against the first rotation, invalidating the fresh token, or
-// - trip the backend's refresh-reuse revocation and log the user out.
-// All concurrent 401s now await the same in-flight promise, then retry with
-// whatever access token that single refresh produced.
-let refreshInFlight: Promise<string> | null = null;
-
-// Bound the refresh round so a hung /auth/refresh (network stall, server
-// pause) can't permanently block every queued 401 retry. 10s comfortably
-// exceeds the backend's own request timeout while still failing the
-// queue fast enough to bounce to /login.
-const REFRESH_TIMEOUT_MS = 10_000;
-
-function refreshAccessToken(): Promise<string> {
-  if (refreshInFlight) return refreshInFlight;
-  const refresh = axios
-    .post(
-      `${API_BASE_URL}/auth/refresh`,
-      {},
-      { withCredentials: true, timeout: REFRESH_TIMEOUT_MS },
-    )
-    .then((response) => {
-      const { accessToken } = response.data;
-      useAuthStore.getState().setAccessToken(accessToken);
-      return accessToken as string;
-    });
-  const timeout = new Promise<string>((_, reject) =>
-    setTimeout(() => reject(new Error("refresh timeout")), REFRESH_TIMEOUT_MS),
-  );
-  refreshInFlight = Promise.race([refresh, timeout]).finally(() => {
-    // Clear the slot only after the promise settles so late-arriving 401s
-    // during the same tick join this round; the next tick starts fresh.
-    refreshInFlight = null;
-  });
-  return refreshInFlight;
-}
-
 // Response interceptor: on 401, try a single refresh using the cookie.
 // If that also fails, clear the store and bounce to login.
 api.interceptors.response.use(
-  (response) => response,
+  // Phone app: whichever way someone signed in, the answer carries the session.
+  (response) =>
+    isNativeApp()
+      ? keepSession(response.data).then(() => response)
+      : response,
   async (error) => {
     const originalRequest = error.config;
 
@@ -333,10 +303,14 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        const accessToken = await refreshAccessToken();
+        const accessToken = await refreshSession();
+        useAuthStore.getState().setAccessToken(accessToken);
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
+        // No answer is not a "no": keep the session and let the caller deal
+        // with being offline.
+        if (!isSessionOver(refreshError)) return Promise.reject(refreshError);
         useAuthStore.getState().logout();
         // v3.0.0 — drop the persisted branch scope on logout so a
         // fresh login on the same device gets a clean slate.

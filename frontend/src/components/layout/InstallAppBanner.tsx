@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Smartphone, X } from 'lucide-react';
+import { isNativeApp } from '../../lib/native/platform';
 
 const DISMISS_KEY = 'installAppBannerDismissed';
 
@@ -42,7 +43,7 @@ const InstallAppBanner = () => {
     } catch {
       /* private mode: show it, it can be closed */
     }
-    if (dismissed || isStandalone() || !isPhone()) return;
+    if (dismissed || isNativeApp() || isStandalone() || !isPhone()) return;
     if (isIos()) setVisible(true);
     const onPrompt = (e: Event) => {
       e.preventDefault();

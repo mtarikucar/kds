@@ -14,7 +14,7 @@ on:
     # Quality Gates is the gate; the slower side checks (macOS build) are
     # listed too so a PR whose last check finishes after Quality Gates is
     # still picked up instead of waiting for a new push.
-    workflows: ['Quality Gates', 'Desktop macOS build check', 'Android POS app']
+    workflows: ['Quality Gates', 'Desktop macOS build check', 'Android POS app', 'Mobile app']
     types: [completed]
   pull_request:
     types: [ready_for_review, unlabeled, reopened]

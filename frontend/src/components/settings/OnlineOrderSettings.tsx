@@ -8,6 +8,7 @@ import { SettingsSection, SettingsGroup, SettingsDivider } from './SettingsSecti
 import { SettingsToggle } from './SettingsToggle';
 import { normalizeWhatsApp } from './normalizeWhatsApp';
 import { useGetTenantSettings } from '../../hooks/useCurrency';
+import { publicOrigin } from '../../lib/env';
 
 // Leaflet is heavy; only load it when the zone section is on screen.
 const DeliveryZoneMap = lazy(() => import('./DeliveryZoneMap'));
@@ -51,7 +52,7 @@ const OnlineOrderSettings = () => {
   }, [data]);
 
   const basePath = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-  const link = tenantId ? `${window.location.origin}${basePath}/qr-menu/${tenantId}` : '';
+  const link = tenantId ? `${publicOrigin()}${basePath}/qr-menu/${tenantId}` : '';
 
   const save = async () => {
     const min = parseMoney(minText);

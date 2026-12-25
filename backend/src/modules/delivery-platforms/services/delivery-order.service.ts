@@ -17,6 +17,7 @@ import { NormalizedOrder } from "../interfaces/platform-order.interface";
 import {
   PlatformLogDirection,
   PlatformLogAction,
+  PLATFORM_NAMES,
 } from "../constants/platform.enum";
 import { OrderStatus } from "../../../common/constants/order-status.enum";
 import { CommandQueueService } from "../../device-mesh/command-queue.service";
@@ -25,6 +26,7 @@ import { ReceiptSnapshotBuilder } from "../../orders/services/receipt-snapshot.b
 import { OutboxService } from "../../outbox/outbox.service";
 import { SalesInvoiceService } from "../../accounting/services/sales-invoice.service";
 import { captureSwallowedEmit } from "../../../common/observability/capture-swallowed-emit";
+import { MobilePushService } from "../../mobile-push/mobile-push.service";
 
 /**
  * Versioned domain events for inbound delivery money/cart mutations. Kept
@@ -97,6 +99,9 @@ export class DeliveryOrderService {
     // @Optional for the same bare-unit-test reason; the credit-note emit on a
     // platform full-refund is best-effort and must never break the refund write.
     @Optional() private readonly salesInvoiceService?: SalesInvoiceService,
+    // Phone app notifications (global module); absent in bare specs.
+    @Optional()
+    private readonly mobilePush?: MobilePushService,
   ) {}
 
   /**
@@ -398,6 +403,15 @@ export class DeliveryOrderService {
 
     // 6. Emit via KDS WebSocket
     this.kdsGateway.emitNewOrder(tenantId, createdOrder.branchId, createdOrder);
+    this.mobilePush?.notifyBranch(
+      "platformOrder",
+      { tenantId, branchId: createdOrder.branchId },
+      {
+        platform: PLATFORM_NAMES[platform] ?? platform,
+        items: createdOrder.orderItems?.length,
+        orderNumber: createdOrder.orderNumber,
+      },
+    );
 
     // 6b. Auto-print the kitchen ticket — ONLY for an auto-accepted order that
     // is NOT gated into approval. An order that drifted on totals or had
