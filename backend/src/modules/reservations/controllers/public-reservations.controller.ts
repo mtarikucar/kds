@@ -117,14 +117,14 @@ export class PublicReservationsController {
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Get(":tenantId/lookup")
-  @ApiOperation({ summary: "Lookup reservation by phone and number" })
+  @ApiOperation({ summary: "Lookup reservation by phone or email and number" })
   lookup(
     @Param("tenantId") tenantId: string,
     @Query() dto: LookupReservationDto,
   ) {
     return this.reservationsService.lookupReservation(
       tenantId,
-      dto.phone,
+      dto.phone ?? dto.email,
       dto.reservationNumber,
     );
   }
@@ -142,6 +142,7 @@ export class PublicReservationsController {
   ) {
     return this.reservationsService.cancelPublic(tenantId, id, {
       customerPhone: dto.customerPhone,
+      customerEmail: dto.customerEmail,
       reservationNumber: dto.reservationNumber,
     });
   }

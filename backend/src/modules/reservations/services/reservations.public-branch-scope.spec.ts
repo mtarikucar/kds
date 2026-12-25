@@ -112,10 +112,25 @@ describe("ReservationAvailabilityService — public availability branch scoping 
   });
 
   describe("listPublicBranches", () => {
-    it("returns active branches (id+name only) oldest-first, tenant-scoped", async () => {
+    it("returns active branches with what a guest needs to find them, oldest-first, tenant-scoped", async () => {
       (prisma.branch.findMany as any).mockResolvedValue([
-        { id: "b-1", name: "Kadıköy" },
-        { id: "b-2", name: "Beşiktaş" },
+        {
+          id: "b-1",
+          name: "Kadıköy",
+          address: {
+            line1: "Moda Cad. 1",
+            district: "Kadıköy",
+            city: "İstanbul",
+            phone: "+902161112233",
+            taxNote: "internal",
+          },
+          latitude: 40.98,
+          longitude: 29.02,
+        },
+        { id: "b-2", name: "Beşiktaş", address: null },
+      ]);
+      (prisma.table.groupBy as any).mockResolvedValue([
+        { branchId: "b-1", _max: { capacity: 8 } },
       ]);
 
       const res = await svc.listPublicBranches("t-1");
@@ -126,10 +141,32 @@ describe("ReservationAvailabilityService — public availability branch scoping 
       // Oldest-first so the first entry is the same default resolvePublicBranchId picks.
       expect(args.orderBy).toEqual({ createdAt: "asc" });
       // Public-safe projection: never leak more than the picker needs.
-      expect(args.select).toEqual({ id: true, name: true });
+      expect(args.select).toEqual({
+        id: true,
+        name: true,
+        address: true,
+        latitude: true,
+        longitude: true,
+      });
       expect(res).toEqual([
-        { id: "b-1", name: "Kadıköy" },
-        { id: "b-2", name: "Beşiktaş" },
+        {
+          id: "b-1",
+          name: "Kadıköy",
+          address: "Moda Cad. 1, Kadıköy, İstanbul",
+          phone: "+902161112233",
+          latitude: 40.98,
+          longitude: 29.02,
+          largestTable: 8,
+        },
+        {
+          id: "b-2",
+          name: "Beşiktaş",
+          address: null,
+          phone: null,
+          latitude: null,
+          longitude: null,
+          largestTable: null,
+        },
       ]);
     });
   });

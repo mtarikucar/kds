@@ -9,6 +9,7 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { UpdateReservationSettingsDto } from "../dto/update-reservation-settings.dto";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { isReservationFeatureEnabled } from "./reservation-entitlement.util";
+import { reservationToday } from "./reservation-time.util";
 
 @Injectable()
 export class ReservationSettingsService {
@@ -144,9 +145,21 @@ export class ReservationSettingsService {
   }
 
   async getPublicSettings(tenantId: string) {
-    await this.validateTenant(tenantId);
+    const tenant = await this.validateTenant(tenantId);
 
     const settings = await this.getOrCreate(tenantId);
+    // The page wears the look the restaurant gave its QR menu: a guest should
+    // see whose table they are booking, not an unnamed form.
+    const look = await this.prisma.qrMenuSettings.findFirst({
+      where: { tenantId, branchId: null },
+      select: {
+        logoUrl: true,
+        primaryColor: true,
+        secondaryColor: true,
+        backgroundColor: true,
+        fontFamily: true,
+      },
+    });
 
     // Plan-gate the PUBLIC surface server-side so it matches the admin gate
     // (PlanFeatureGuard + @RequiresFeature(RESERVATION_SYSTEM)). Without this,
@@ -173,6 +186,21 @@ export class ReservationSettingsService {
       customMessage: settings.customMessage,
       allowCancellation: settings.allowCancellation,
       cancellationDeadline: settings.cancellationDeadline,
+      // Whether the guest sends a request or gets the table at once: the
+      // button and the confirmation have to say which.
+      needsApproval: settings.requireApproval,
+      // The calendar day it is at the restaurant, whatever the visitor's own
+      // clock says.
+      today: reservationToday(tenant.timezone),
+      restaurant: {
+        name: tenant.name,
+        whatsapp: tenant.socialWhatsapp ?? null,
+        logoUrl: look?.logoUrl ?? null,
+        primaryColor: look?.primaryColor ?? null,
+        secondaryColor: look?.secondaryColor ?? null,
+        backgroundColor: look?.backgroundColor ?? null,
+        fontFamily: look?.fontFamily ?? null,
+      },
     };
   }
 }

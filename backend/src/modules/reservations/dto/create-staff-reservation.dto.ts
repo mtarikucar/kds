@@ -54,10 +54,12 @@ export class CreateStaffReservationDto {
   @Max(100)
   guestCount: number;
 
-  @ApiProperty({ description: "Customer name", example: "John Doe" })
+  // A walk-in is already standing at the door; nobody asks for a name first.
+  @ApiPropertyOptional({ description: "Customer name (walk-in: optional)" })
+  @ValidateIf((o) => o.source !== "WALKIN" || !!o.customerName)
   @IsString()
   @MaxLength(100)
-  customerName: string;
+  customerName?: string;
 
   @ApiPropertyOptional({
     description: "Customer phone (E.164 or digits)",

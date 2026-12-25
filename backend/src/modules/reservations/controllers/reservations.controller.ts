@@ -29,10 +29,14 @@ import { BranchScope } from "../../../common/scoping/branch-scope";
 import { ReservationsService } from "../services/reservations.service";
 import { ReservationSettingsService } from "../services/reservation-settings.service";
 import { UpdateReservationDto } from "../dto/update-reservation.dto";
-import { RejectReservationDto } from "../dto/update-reservation.dto";
+import {
+  RejectReservationDto,
+  SeatReservationDto,
+} from "../dto/update-reservation.dto";
 import { UpdateReservationSettingsDto } from "../dto/update-reservation-settings.dto";
 import { ReservationQueryDto } from "../dto/reservation-query.dto";
 import { CreateStaffReservationDto } from "../dto/create-staff-reservation.dto";
+import { ReservationAvailabilityService } from "../services/reservation-availability.service";
 import { ReservationDepositService } from "../services/reservation-deposit.service";
 import {
   RefundReservationDepositDto,
@@ -49,6 +53,7 @@ export class ReservationsController {
     private readonly reservationsService: ReservationsService,
     private readonly settingsService: ReservationSettingsService,
     private readonly depositService: ReservationDepositService,
+    private readonly availabilityService: ReservationAvailabilityService,
   ) {}
 
   @Get()
@@ -84,6 +89,26 @@ export class ReservationsController {
   @ApiOperation({ summary: "Count of pending reservations from today onward" })
   getPendingCount(@CurrentScope() scope: BranchScope) {
     return this.reservationsService.getPendingCount(scope);
+  }
+
+  // The host's own slot list: the notice guests have to give does not bind the
+  // person who answers the phone.
+  @Get("available-slots")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Free start times for a booking made by staff" })
+  getAvailableSlots(
+    @CurrentScope() scope: BranchScope,
+    @Query("date") date: string,
+    @Query("guestCount") guestCount?: string,
+  ) {
+    const guests = guestCount ? parseInt(guestCount, 10) : NaN;
+    return this.availabilityService.getAvailableSlots(
+      scope.tenantId,
+      date,
+      Number.isFinite(guests) ? guests : undefined,
+      scope.branchId,
+      { ignoreNotice: true },
+    );
   }
 
   @Get(":id")
@@ -125,8 +150,14 @@ export class ReservationsController {
   @Patch(":id/seat")
   @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.WAITER)
   @ApiOperation({ summary: "Mark reservation as seated" })
-  seat(@CurrentScope() scope: BranchScope, @Param("id") id: string) {
-    return this.reservationsService.seat(scope, id);
+  seat(
+    @CurrentScope() scope: BranchScope,
+    @Param("id") id: string,
+    @Body() dto?: SeatReservationDto,
+  ) {
+    return dto?.tableId
+      ? this.reservationsService.seat(scope, id, dto.tableId)
+      : this.reservationsService.seat(scope, id);
   }
 
   @Patch(":id/complete")
