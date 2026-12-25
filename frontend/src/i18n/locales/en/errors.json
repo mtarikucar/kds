@@ -73,7 +73,9 @@
     "RETURN_STOCK_SHORT": "There isn’t that much in stock to return.",
     "RETURN_NOT_VOIDABLE": "This return can’t be undone: its invoice was sent or it was undone already.",
     "ALREADY_SENDING": "This document is being sent right now.",
-    "DESPATCH_ALREADY_SENT": "This transfer’s e-İrsaliye is already sent or being sent."
+    "DESPATCH_ALREADY_SENT": "This transfer’s e-İrsaliye is already sent or being sent.",
+    "ACCOUNT_CODE_INVALID": "A ledger code can only contain letters, digits, dots and dashes.",
+    "EXPORT_RANGE_TOO_LONG": "You can select at most 3 months at a time."
   },
   "errors": {
     "title": "Error",

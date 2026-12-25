@@ -24,6 +24,7 @@ const SupplierForm = ({ supplier, onSave, onClose, isLoading }: SupplierFormProp
     address: supplier?.address || '',
     taxId: supplier?.taxId || '',
     taxOffice: supplier?.taxOffice || '',
+    accountCode: supplier?.accountCode || '',
     paymentTerms: supplier?.paymentTerms || '',
     notes: supplier?.notes || '',
     isActive: supplier?.isActive ?? true,
@@ -72,6 +73,10 @@ const SupplierForm = ({ supplier, onSave, onClose, isLoading }: SupplierFormProp
               <input maxLength={100} value={form.taxOffice} onChange={(e) => setForm({ ...form, taxOffice: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" />
             </label>
           </div>
+          <label className="block text-sm font-medium text-gray-700">
+            {t('suppliers.accountCode')}
+            <input maxLength={30} value={form.accountCode} placeholder="320" onChange={(e) => setForm({ ...form, accountCode: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-normal" />
+          </label>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t('suppliers.paymentTerms')}</label>
             <input value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />

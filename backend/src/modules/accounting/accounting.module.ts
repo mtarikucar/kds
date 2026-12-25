@@ -7,6 +7,8 @@ import { AccountingSyncService } from "./services/accounting-sync.service";
 import { AccountingSettingsController } from "./controllers/accounting-settings.controller";
 import { SalesInvoiceController } from "./controllers/sales-invoice.controller";
 import { EDocumentController } from "./controllers/e-document.controller";
+import { AccountingExportController } from "./controllers/accounting-export.controller";
+import { AccountingExportService } from "./services/accounting-export.service";
 import { SubscriptionsModule } from "../subscriptions/subscriptions.module";
 import {
   MUKELLEF_QUERY,
@@ -38,12 +40,14 @@ function assertMockAllowed(): void {
     AccountingSettingsController,
     SalesInvoiceController,
     EDocumentController,
+    AccountingExportController,
   ],
   providers: [
     TaxCalculationService,
     AccountingSettingsService,
     SalesInvoiceService,
     AccountingSyncService,
+    AccountingExportService,
     AccountingResyncScheduler,
     // e-Belge external-integration providers. EBELGE_PROVIDER=mock enables the
     // in-memory mükellef query + signer for the full flow; otherwise the Null

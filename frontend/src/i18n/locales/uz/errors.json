@@ -73,7 +73,9 @@
     "RETURN_STOCK_SHORT": "Omborda qaytarish uchun shuncha mol yo‘q.",
     "RETURN_NOT_VOIDABLE": "Bu qaytarishni bekor qilib bo‘lmaydi: fakturasi yuborilgan yoki allaqachon bekor qilingan.",
     "ALREADY_SENDING": "Hujjat hozir yuborilmoqda.",
-    "DESPATCH_ALREADY_SENT": "Bu transferning e-İrsaliyesi allaqachon yuborilgan yoki yuborilmoqda."
+    "DESPATCH_ALREADY_SENT": "Bu transferning e-İrsaliyesi allaqachon yuborilgan yoki yuborilmoqda.",
+    "ACCOUNT_CODE_INVALID": "Hisob kodida faqat harf, raqam, nuqta va chiziqcha bo‘lishi mumkin.",
+    "EXPORT_RANGE_TOO_LONG": "Bir martada ko‘pi bilan 3 oy tanlash mumkin."
   },
   "errors": {
     "title": "Xatolik",

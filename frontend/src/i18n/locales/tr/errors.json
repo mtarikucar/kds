@@ -73,7 +73,9 @@
     "RETURN_STOCK_SHORT": "Stokta iade etmek istediğiniz kadar mal yok.",
     "RETURN_NOT_VOIDABLE": "Bu iade geri alınamaz: iade faturası gönderilmiş ya da zaten geri alınmış.",
     "ALREADY_SENDING": "Bu belge şu anda gönderiliyor.",
-    "DESPATCH_ALREADY_SENT": "Bu transferin e-İrsaliyesi zaten gönderildi ya da gönderiliyor."
+    "DESPATCH_ALREADY_SENT": "Bu transferin e-İrsaliyesi zaten gönderildi ya da gönderiliyor.",
+    "ACCOUNT_CODE_INVALID": "Hesap kodu yalnız harf, rakam, nokta ve tire içerebilir.",
+    "EXPORT_RANGE_TOO_LONG": "Tek seferde en çok 3 ay seçebilirsiniz."
   },
   "errors": {
     "title": "Hata",

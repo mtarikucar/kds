@@ -3812,6 +3812,8 @@ model Supplier {
   // return invoice to the supplier needs.
   taxId        String?
   taxOffice    String?
+  // The accountant's own ledger code for this supplier (e.g. 320.01.014).
+  accountCode  String?
   paymentTerms String? // e.g., "Net 30", "COD"
   notes        String?
   isActive     Boolean @default(true)
@@ -4982,6 +4984,10 @@ model AccountingSettings {
   nextInvoiceNumber      Int    @default(1)
   nextDespatchNumber     Int    @default(1)
   defaultPaymentTermDays Int    @default(0)
+
+  // Ledger codes for the accounting-program export: { cash: "100.01", ... }.
+  // Only codes the restaurant changed; the rest come from DEFAULT_ACCOUNT_CODES.
+  exportAccountCodes Json?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
