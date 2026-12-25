@@ -66,6 +66,40 @@
     "deleteError": "O'chirib bo'lmadi",
     "confirmDelete": "Bu ingredientni o'chirmoqchimisiz?"
   },
+  "import": {
+    "title": "Excel’dan yuklash",
+    "intro": "Mahsulotlar ro‘yxatini Excel yoki CSV fayldan oling. Saqlashdan oldin har bir qatorda nima bo‘lishini ko‘rasiz. Mahsulot, birlik va miqdor ustunlari yetarli.",
+    "download": "Ro‘yxatimni Excel qilib yuklab olish",
+    "fileName": "ombor-royxati",
+    "choose": "Fayl tanlash",
+    "downloadError": "Faylni yuklab bo‘lmadi",
+    "line": "Qator",
+    "effect": "Nima bo‘ladi",
+    "willCreate": "Yangi mahsulot qo‘shiladi",
+    "stockStays": "Miqdor o‘zgarmaydi",
+    "willSet": "Miqdor {{from}} o‘rniga {{to}} bo‘ladi",
+    "summary": "{{create}} yangi, {{update}} ro‘yxatda bor. Muammoli {{skip}} qator saqlanmaydi. Ro‘yxatdagi mahsulot tannarxi o‘zgarmaydi.",
+    "pickUnit": "Birlikni tanlang",
+    "otherFile": "Boshqa fayl tanlash",
+    "save": "Saqlash ({{lines}} qator)",
+    "done": "{{created}} mahsulot qo‘shildi, {{updated}} yangilandi",
+    "saveError": "Ro‘yxat saqlanmadi, hech narsa o‘zgarmadi.",
+    "problems": {
+      "NAME_MISSING": "Mahsulot nomi yo‘q",
+      "UNIT_MISSING": "Birlik tushunarsiz",
+      "UNIT_DIFFERS": "Birligi ombordagidan farq qiladi",
+      "NUMBER_INVALID": "Son o‘qilmadi",
+      "TOO_LONG": "Matn juda uzun",
+      "DUPLICATE": "Faylda ikki marta bor"
+    },
+    "errors": {
+      "NO_HEADER": "Ustun sarlavhalari topilmadi. Birinchi qatorda Mahsulot, Birlik va Miqdor yozilishi kerak.",
+      "EMPTY": "Faylda mahsulot qatorlari yo‘q.",
+      "TOO_MANY": "Bir martada ko‘pi bilan 2000 qator yuklanadi.",
+      "OLD_EXCEL": "Bu eski Excel fayli (.xls). Excel’da .xlsx qilib saqlab, qayta urinib ko‘ring.",
+      "UNREADABLE": "Fayl o‘qilmadi. Excel (.xlsx) yoki CSV fayl tanlang."
+    }
+  },
   "recipes": {
     "title": "Retseptlar",
     "create": "Retsept qo'shish",

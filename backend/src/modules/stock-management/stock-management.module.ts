@@ -6,6 +6,7 @@ import { KdsModule } from "../kds/kds.module";
 // Controllers
 import { StockItemCategoriesController } from "./controllers/stock-item-categories.controller";
 import { StockItemsController } from "./controllers/stock-items.controller";
+import { StockImportController } from "./controllers/stock-import.controller";
 import { RecipesController } from "./controllers/recipes.controller";
 import { ModifierIngredientsController } from "./controllers/modifier-ingredients.controller";
 import { SuppliersController } from "./controllers/suppliers.controller";
@@ -22,6 +23,7 @@ import { GuidanceController } from "./controllers/guidance.controller";
 // Services
 import { StockItemCategoriesService } from "./services/stock-item-categories.service";
 import { StockItemsService } from "./services/stock-items.service";
+import { StockImportService } from "./services/stock-import.service";
 import { RecipesService } from "./services/recipes.service";
 import { ModifierIngredientsService } from "./services/modifier-ingredients.service";
 import { RecipeCostingService } from "./services/recipe-costing.service";
@@ -44,6 +46,8 @@ import { GuidanceService } from "./services/guidance.service";
   imports: [PrismaModule, SubscriptionsModule, forwardRef(() => KdsModule)],
   controllers: [
     StockItemCategoriesController,
+    // Before the items controller, whose ":id" would swallow "import".
+    StockImportController,
     StockItemsController,
     RecipesController,
     ModifierIngredientsController,
@@ -61,6 +65,7 @@ import { GuidanceService } from "./services/guidance.service";
   providers: [
     StockItemCategoriesService,
     StockItemsService,
+    StockImportService,
     RecipesService,
     ModifierIngredientsService,
     RecipeCostingService,

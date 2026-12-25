@@ -66,6 +66,40 @@
     "deleteError": "Failed to delete ingredient",
     "confirmDelete": "Delete this ingredient?"
   },
+  "import": {
+    "title": "Load from Excel",
+    "intro": "Bring in your stock list from an Excel or CSV file. You see what every line will do before anything is saved. Item, unit and quantity columns are enough.",
+    "download": "Download my list as Excel",
+    "fileName": "stock-list",
+    "choose": "Choose a file",
+    "downloadError": "The file could not be downloaded",
+    "line": "Line",
+    "effect": "What will happen",
+    "willCreate": "New item will be added",
+    "stockStays": "Quantity stays the same",
+    "willSet": "Quantity goes from {{from}} to {{to}}",
+    "summary": "{{create}} new, {{update}} already listed. {{skip}} lines with a problem will not be saved. The cost of a listed item does not change.",
+    "pickUnit": "Pick a unit",
+    "otherFile": "Choose another file",
+    "save": "Save ({{lines}} lines)",
+    "done": "{{created}} items added, {{updated}} updated",
+    "saveError": "The list could not be saved; nothing was changed.",
+    "problems": {
+      "NAME_MISSING": "Item name is missing",
+      "UNIT_MISSING": "Unit was not understood",
+      "UNIT_DIFFERS": "Unit differs from the one in stock",
+      "NUMBER_INVALID": "Number could not be read",
+      "TOO_LONG": "Text is too long",
+      "DUPLICATE": "Listed twice in the file"
+    },
+    "errors": {
+      "NO_HEADER": "No column headers found. The first row should say Item, Unit and Quantity.",
+      "EMPTY": "The file has no item lines.",
+      "TOO_MANY": "At most 2000 lines can be loaded at once.",
+      "OLD_EXCEL": "This is an old Excel file (.xls). Save it as .xlsx in Excel and try again.",
+      "UNREADABLE": "The file could not be read. Choose an Excel (.xlsx) or CSV file."
+    }
+  },
   "recipes": {
     "title": "Recipes",
     "create": "Add Recipe",

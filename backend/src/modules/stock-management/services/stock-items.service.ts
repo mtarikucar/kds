@@ -8,6 +8,7 @@ import { CreateStockItemDto } from "../dto/create-stock-item.dto";
 import { UpdateStockItemDto } from "../dto/update-stock-item.dto";
 import { StockItemQueryDto } from "../dto/stock-item-query.dto";
 import { Prisma } from "@prisma/client";
+import { IngredientMovementType } from "../../../common/constants/stock-management.enum";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 
 @Injectable()
@@ -69,7 +70,23 @@ export class StockItemsService {
   }
 
   async create(dto: CreateStockItemDto, tenantId: string, branchId: string) {
-    return this.prisma.stockItem.create({
+    return this.prisma.$transaction((tx) =>
+      this.createIn(tx, dto, tenantId, branchId),
+    );
+  }
+
+  /**
+   * Create an item inside the caller's transaction. What is already on the
+   * shelf becomes its first cost layer, so the stock value and the cost of
+   * dishes count it like any later delivery.
+   */
+  async createIn(
+    tx: Prisma.TransactionClient,
+    dto: CreateStockItemDto,
+    tenantId: string,
+    branchId: string,
+  ) {
+    const item = await tx.stockItem.create({
       // v3 branch-scope: SKU uniqueness is the compound
       // @@unique([tenantId, branchId, sku]) — branch A and branch B may
       // each carry SKU "COKE". Empty-string SKU still collides within a
@@ -77,6 +94,29 @@ export class StockItemsService {
       data: { ...dto, sku: dto.sku ? dto.sku : null, tenantId, branchId },
       include: { category: true },
     });
+    if (dto.currentStock && dto.currentStock > 0) {
+      await tx.stockBatch.create({
+        data: {
+          quantity: dto.currentStock,
+          costPerUnit: dto.costPerUnit ?? 0,
+          stockItemId: item.id,
+          tenantId,
+          branchId,
+        },
+      });
+      await tx.ingredientMovement.create({
+        data: {
+          type: IngredientMovementType.IN,
+          quantity: dto.currentStock,
+          costPerUnit: dto.costPerUnit,
+          referenceType: "OPENING_STOCK",
+          stockItemId: item.id,
+          tenantId,
+          branchId,
+        },
+      });
+    }
+    return item;
   }
 
   async update(id: string, dto: UpdateStockItemDto, scope: BranchScope) {

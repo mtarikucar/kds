@@ -1,10 +1,10 @@
 import { Logger } from "@nestjs/common";
 import ExcelJS from "exceljs";
 import {
-  MenuSourceService,
   csvToRows,
   sniffCsvDelimiter,
-} from "./menu-source.service";
+} from "../../../common/utils/tabular.util";
+import { MenuSourceService } from "./menu-source.service";
 
 /** A minimal EntitlementSet, entitled or not, for getForTenant to resolve. */
 function entitlementSet(aiContentGeneration: boolean) {
@@ -646,6 +646,12 @@ describe("MenuSourceService", () => {
       // Previously (delimiter: [",",";","\t"]) this came back as 5 fields:
       // ["Adana Kebap","Acılı","180","50","Ana Yemekler"].
       expect(rows[1]).toEqual(["Adana Kebap", "Acılı", "180,50", "Ana Yemekler"]);
+    });
+
+    it("csvToRows reads the windows-1254 file a Turkish Excel saves as plain CSV", () => {
+      // "Şiş;Ğ" in windows-1254: Ş=DE ş=FE Ğ=D0
+      const bytes = Buffer.from([0xde, 0x69, 0xfe, 0x3b, 0xd0]);
+      expect(csvToRows(bytes)).toEqual([["Şiş", "Ğ"]]);
     });
 
     it("csvToRows parses a plain comma file correctly", () => {
