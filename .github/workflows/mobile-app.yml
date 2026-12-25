@@ -60,6 +60,9 @@ jobs:
         working-directory: frontend
       - name: Build
         working-directory: apps/mobile
+        env:
+          # The same (public) address the website reports its errors to.
+          VITE_SENTRY_DSN: https://23aec0cd753af21e186a52e332bb8f54@o4510782030675968.ingest.de.sentry.io/4510782104469584
         run: |
           # Without Google's settings file, registering for notifications would end the app.
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then export VITE_PUSH_ANDROID=true; fi
