@@ -18,7 +18,7 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
   const { t } = useTranslation(['floorPlan']);
 
   return (
-    <div className="flex items-center gap-1 overflow-x-auto p-2">
+    <div className="flex items-center gap-1 overflow-x-auto px-2 md:py-1">
       {zones.map((z) => {
         const active = z.id === activeZoneId;
         const Icon = z.kind === FloorZoneKind.OUTDOOR ? Trees : Building2;
@@ -34,7 +34,7 @@ export default function ZoneTabs({ zones, activeZoneId, alerts, editable, onSele
           >
             <Icon className="w-3.5 h-3.5" />
             {z.name}
-            <span className="text-xs opacity-70">({z.tables.length})</span>
+            {!editable && <span className="text-xs opacity-70">({z.tables.length})</span>}
             {alerts && z.tables.some((tb) => alerts.has(tb.id)) && <span className="h-2 w-2 shrink-0 rounded-full bg-[#c2185b]" aria-hidden />}
             {active && editable && (
               <span

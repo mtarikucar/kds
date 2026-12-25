@@ -1,6 +1,7 @@
 {
   "title": "Floor Plan",
   "subtitle": "Draw your restaurant on the plan and see it in 3D: floors, gardens, tables and more",
+  "list": "Table list",
   "addTable": "Table",
   "addElement": "Add",
   "undo": "Undo",
@@ -41,7 +42,6 @@
     "column": "Column"
   },
   "inspector": {
-    "empty": "Select a table or element to edit it",
     "multi": "{{count}} items selected",
     "removeSelected": "Remove selected",
     "table": "Table",

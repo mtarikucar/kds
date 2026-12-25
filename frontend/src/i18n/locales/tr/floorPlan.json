@@ -1,6 +1,7 @@
 {
   "title": "Salon Planı",
   "subtitle": "Restoranınızı planda çizin, 3D görün: katlar, bahçeler, masalar ve daha fazlası",
+  "list": "Masa listesi",
   "addTable": "Masa",
   "addElement": "Ekle",
   "undo": "Geri al",
@@ -41,7 +42,6 @@
     "column": "Kolon"
   },
   "inspector": {
-    "empty": "Düzenlemek için bir masa veya öğe seçin",
     "multi": "{{count}} öğe seçildi",
     "removeSelected": "Seçilenleri kaldır",
     "table": "Masa",

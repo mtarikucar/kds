@@ -1,4 +1,4 @@
-import { FloorElementType, TableShape } from '../../types';
+import { FloorElementType, TableShape, TableStatus } from '../../types';
 
 /** Default footprint for a newly-dropped table (design units). */
 export const DEFAULT_TABLE_SIZE = { width: 80, height: 80 };
@@ -126,3 +126,10 @@ export const ZOOM_STEP = 1.15;
 
 /** The kind of thing currently selected / being placed in the editor. */
 export type EditorTool = 'select' | FloorElementType | 'table';
+
+/** The colours the tables have on the plan. */
+export const STATUS_DOT: Record<TableStatus, string> = {
+  [TableStatus.AVAILABLE]: 'bg-emerald-500',
+  [TableStatus.OCCUPIED]: 'bg-orange-500',
+  [TableStatus.RESERVED]: 'bg-amber-500',
+};

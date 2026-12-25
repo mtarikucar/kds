@@ -1,6 +1,7 @@
 {
   "title": "Zal rejasi",
   "subtitle": "Restoraningizni rejada chizing va 3D ko'ring: qavatlar, bog'lar, stollar va boshqalar",
+  "list": "Stollar roʻyxati",
   "addTable": "Stol",
   "addElement": "Qo'shish",
   "undo": "Bekor qilish",
@@ -41,7 +42,6 @@
     "column": "Ustun"
   },
   "inspector": {
-    "empty": "Tahrirlash uchun stol yoki elementni tanlang",
     "multi": "{{count}} ta element tanlandi",
     "removeSelected": "Tanlanganlarni o'chirish",
     "table": "Stol",
