@@ -236,6 +236,8 @@ jobs:
           start
           scripts/pictures.sh ios "$out" 02-dashboard 03-tables 04-kitchen 05-menu 06-reports 07-profile
           running
+          # Left running, it takes the whole processor from the next build.
+          xcrun simctl shutdown all
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -246,6 +248,7 @@ jobs:
             ${{ runner.temp }}/xcodebuild.log
 
       - name: Build for a real iPhone
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/archive.log"
