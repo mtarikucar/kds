@@ -170,7 +170,8 @@
       "addLink": "Ürün Bağla"
     },
     "taxId": "Vergi / T.C. kimlik no",
-    "taxOffice": "Vergi dairesi"
+    "taxOffice": "Vergi dairesi",
+    "accountCode": "Muhasebe hesap kodu"
   },
   "purchaseOrders": {
     "title": "Satın Alma Siparişleri",

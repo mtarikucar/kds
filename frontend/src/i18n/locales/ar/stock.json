@@ -170,7 +170,8 @@
       "addLink": "ربط صنف"
     },
     "taxId": "الرقم الضريبي",
-    "taxOffice": "مكتب الضرائب"
+    "taxOffice": "مكتب الضرائب",
+    "accountCode": "رمز الحساب المحاسبي"
   },
   "purchaseOrders": {
     "title": "أوامر الشراء",

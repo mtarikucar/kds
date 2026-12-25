@@ -776,6 +776,99 @@
       "CANCEL_PENDING": "Satışın e-Arşiv faturası otomatik iptal edilemedi. Entegratörünüzün panelinden iptal edin.",
       "EXPENSE_NOTE_DUE": "e-Arşiv iptal süresi (8 gün) geçti. Bu iade için müşteriye gider pusulası düzenleyin.",
       "BUYER_RETURNS": "Alıcı e-Fatura mükellefi. İade faturasını alıcının size kesmesi gerekiyor."
+    },
+    "export": {
+      "tab": "Muhasebeciye",
+      "title": "Muhasebe programına aktar",
+      "about": "Satış, alış, ödeme ve giderleriniz muhasebecinizin programına yüklenecek Excel dosyası olarak iner.",
+      "startDate": "Başlangıç",
+      "endDate": "Bitiş",
+      "lastMonth": "Geçen ay",
+      "thisMonth": "Bu ay",
+      "program": "Muhasebecinizin programı",
+      "programs": {
+        "luca": {
+          "name": "Luca",
+          "about": "Luca’daki Excel Veri Aktarımı ekranından yüklenir."
+        },
+        "general": {
+          "name": "Diğer programlar",
+          "about": "Fişler, alış ve satış faturaları tek Excel’de. Excel’den aktarımı olan programlarda sütunlar eşleştirilerek alınır."
+        }
+      },
+      "rangeInvalid": "Bitiş tarihi başlangıçtan önce olamaz.",
+      "loadError": "Kayıtlar alınamadı",
+      "loading": "Hazırlanıyor…",
+      "empty": "Bu tarihlerde aktarılacak kayıt yok",
+      "content": "İçerik",
+      "vouchers": "Fiş",
+      "amount": "Tutar",
+      "kinds": {
+        "SALES": "Günlük satışlar",
+        "MEAL_CARD_SALES": "Yemek kartı satışları",
+        "PLATFORM_SALES": "Paket servis platformu satışları",
+        "HOTEL_SALES": "Oda hesabına satışlar",
+        "COLLECTION": "Cari tahsilatlar",
+        "PURCHASE": "Alış faturaları",
+        "PURCHASE_RETURN": "Alış iadeleri",
+        "SUPPLIER_PAYMENT": "Tedarikçi ödemeleri",
+        "EXPENSE": "Giderler",
+        "BANK_DEPOSIT": "Kasadan bankaya yatan"
+      },
+      "warnings": {
+        "UNPAID_SALES": "Ödemesi görünmeyen kapalı adisyon: {{records}} ({{amount}}). Müşteri alacağı olarak yazıldı.",
+        "OTHER_METHOD": "Nasıl ödendiği belli olmayan kayıt: {{records}} ({{amount}}). Diğer borçlar hesabına yazıldı, muhasebeciniz düzeltmeli.",
+        "PAST_REFUNDS": "Daha eski adisyonlara yapılan iade: {{records}} ({{amount}}). Bu dosyada yok; o dönemi daha önce verdiyseniz muhasebecinize söyleyin."
+      },
+      "download": "Excel’i indir",
+      "downloadPart": "Dosya {{part}} / {{total}}",
+      "partsWhy": "Luca bir dosyadan en çok 50 fiş alır. Dosyaları sırayla yükleyin.",
+      "once": "Aynı dönem programa iki kez yüklenirse kayıtlar çift olur.",
+      "downloadError": "Dosya indirilemedi",
+      "fileName": "muhasebe",
+      "codes": {
+        "title": "Hesap kodları",
+        "about": "Muhasebecinizden bir kez alıp girin; dosya bu kodlarla yazılır. Kodların programda açılmış olması gerekir. Tedarikçinin kendi kodu tedarikçi kartına girilir.",
+        "save": "Kodları kaydet",
+        "saved": "Hesap kodları kaydedildi",
+        "saveError": "Hesap kodları kaydedilemedi",
+        "groups": {
+          "money": "Kasa, banka ve alacaklar",
+          "sales": "Satış",
+          "purchases": "Alış",
+          "expenses": "Giderler"
+        },
+        "keys": {
+          "cash": "Kasa",
+          "bank": "Banka",
+          "cardReceivable": "Kart ve online tahsilat",
+          "businessCard": "İşletme kredi kartı",
+          "customers": "Müşteriler (cari)",
+          "mealCards": "Yemek kartı şirketleri",
+          "platforms": "Paket servis platformları",
+          "hotel": "Otel (oda hesabı)",
+          "sales1": "Satış %1 KDV",
+          "sales10": "Satış %10 KDV",
+          "sales20": "Satış %20 KDV",
+          "salesVat1": "Hesaplanan KDV %1",
+          "salesVat10": "Hesaplanan KDV %10",
+          "salesVat20": "Hesaplanan KDV %20",
+          "loyalty": "Puanla ödeme (indirim)",
+          "goods": "Alınan mal",
+          "inputVat": "İndirilecek KDV",
+          "suppliers": "Tedarikçiler",
+          "returnVat": "Alış iadesi KDV",
+          "otherPayable": "Diğer borçlar",
+          "expenseRent": "Kira",
+          "expenseSalary": "Maaş",
+          "expenseUtilities": "Faturalar",
+          "expenseSupplies": "Sarf malzemesi",
+          "expenseMaintenance": "Bakım ve onarım",
+          "expenseMarketing": "Pazarlama",
+          "expenseTax": "Vergi ve harç",
+          "expenseOther": "Diğer gider"
+        }
+      }
     }
   },
   "emailChannel": {

@@ -77,6 +77,23 @@ A refunded sale gets a refund record, and its sync status says what happened:
   breaks the rules is rejected server-side.
 </Callout>
 
+## Sending an Excel file to your accountant
+
+The **Finance → Documents → For the accountant** tab turns the sales, purchases, payments and expenses of a period into an Excel file for accounting software. It is on every plan and takes at most 3 months at a time.
+
+1. Pick the period (it opens on last month).
+2. Pick the software. The **Luca** file is loaded from Luca's **Excel Veri Aktarımı** screen; Luca takes at most 50 vouchers per file, so there may be several files to load one after another. The **Other software** file has vouchers, purchase invoices and sales invoices on separate sheets; software with an Excel import can map the columns.
+3. Press **Download Excel** and send the file to your accountant.
+
+**Ledger codes:** the file uses the main accounts of the Turkish uniform chart of accounts (100 cash, 600 sales, 391 output VAT and so on). If your accountant uses sub-accounts, enter the codes once on the same tab. A supplier's own code goes in the **Accounting ledger code** field of the supplier card.
+
+**Good to know:**
+
+- Meal card, delivery platform and hotel room sales are in vouchers of their own. If your accountant books them from the invoice issued to the card company or platform, those vouchers can be left out.
+- Bills the house wrote off are not booked as sales.
+- Loading the same period twice doubles the records.
+- When an older bill is refunded later, the screen warns you; tell your accountant if that period was already handed over.
+
 ## Related pages
 
 - e-Invoice/e-Archive provider connection and fiscal settings: **[Integrations](https://developer.hummytummy.com/en/integrations/e-invoice)**

@@ -776,6 +776,99 @@
       "CANCEL_PENDING": "Sotuvning e-Arşiv fakturasi avtomatik bekor bo‘lmadi. Integrator panelidan bekor qiling.",
       "EXPENSE_NOTE_DUE": "e-Arşiv bekor qilish muddati (8 kun) o‘tgan. Mijozga gider pusulası yozing.",
       "BUYER_RETURNS": "Xaridor e-Fatura foydalanuvchisi, qaytarish fakturasini u sizga yozishi kerak."
+    },
+    "export": {
+      "tab": "Buxgalterga",
+      "title": "Buxgalteriya dasturiga eksport",
+      "about": "Savdo, xarid, to‘lov va xarajatlaringiz buxgalter yuklaydigan Excel faylida.",
+      "startDate": "Dan",
+      "endDate": "Gacha",
+      "lastMonth": "O‘tgan oy",
+      "thisMonth": "Shu oy",
+      "program": "Buxgalteringiz dasturi",
+      "programs": {
+        "luca": {
+          "name": "Luca",
+          "about": "Luca’dagi Excel Veri Aktarımı oynasidan yuklanadi."
+        },
+        "general": {
+          "name": "Boshqa dasturlar",
+          "about": "Provodkalar, xarid va savdo fakturalari bitta Excel faylida. Excel importi bor dasturlar ustunlarni moslaydi."
+        }
+      },
+      "rangeInvalid": "Tugash sanasi boshlanishdan oldin bo‘lishi mumkin emas.",
+      "loadError": "Yozuvlarni yuklab bo‘lmadi",
+      "loading": "Tayyorlanmoqda…",
+      "empty": "Bu sanalarda eksport qilinadigan yozuv yo‘q",
+      "content": "Tarkibi",
+      "vouchers": "Provodkalar",
+      "amount": "Summa",
+      "kinds": {
+        "SALES": "Kunlik savdo",
+        "MEAL_CARD_SALES": "Ovqat kartasi savdosi",
+        "PLATFORM_SALES": "Yetkazish platformasi savdosi",
+        "HOTEL_SALES": "Xona hisobiga savdo",
+        "COLLECTION": "Mijoz qarzi to‘lovlari",
+        "PURCHASE": "Xarid fakturalari",
+        "PURCHASE_RETURN": "Xarid qaytarishlari",
+        "SUPPLIER_PAYMENT": "Yetkazib beruvchi to‘lovlari",
+        "EXPENSE": "Xarajatlar",
+        "BANK_DEPOSIT": "Bankka topshirilgan naqd pul"
+      },
+      "warnings": {
+        "UNPAID_SALES": "To‘lovi ko‘rinmaydigan yopiq hisoblar: {{records}} ({{amount}}). Mijoz qarzi sifatida yozildi.",
+        "OTHER_METHOD": "To‘lov usuli noma’lum yozuvlar: {{records}} ({{amount}}). Boshqa qarzlarga yozildi, buxgalter tuzatishi kerak.",
+        "PAST_REFUNDS": "Eski hisoblar bo‘yicha qaytarishlar: {{records}} ({{amount}}). Bu faylda yo‘q; o‘sha davr topshirilgan bo‘lsa, buxgalterga ayting."
+      },
+      "download": "Excelni yuklab olish",
+      "downloadPart": "Fayl {{part}} / {{total}}",
+      "partsWhy": "Luca bitta fayldan ko‘pi bilan 50 ta provodka oladi. Fayllarni ketma-ket yuklang.",
+      "once": "Bir davr ikki marta yuklansa, yozuvlar ikki barobar bo‘ladi.",
+      "downloadError": "Faylni yuklab bo‘lmadi",
+      "fileName": "buxgalteriya",
+      "codes": {
+        "title": "Hisob kodlari",
+        "about": "Buxgalterdan bir marta olib kiriting; fayl shu kodlar bilan yoziladi. Kodlar dasturda ochilgan bo‘lishi kerak. Yetkazib beruvchining kodi uning kartasiga yoziladi.",
+        "save": "Kodlarni saqlash",
+        "saved": "Hisob kodlari saqlandi",
+        "saveError": "Hisob kodlarini saqlab bo‘lmadi",
+        "groups": {
+          "money": "Kassa, bank va debitorlar",
+          "sales": "Savdo",
+          "purchases": "Xarid",
+          "expenses": "Xarajatlar"
+        },
+        "keys": {
+          "cash": "Kassa",
+          "bank": "Bank",
+          "cardReceivable": "Karta va onlayn tushum",
+          "businessCard": "Biznes kredit kartasi",
+          "customers": "Mijozlar (qarzga)",
+          "mealCards": "Ovqat kartasi kompaniyalari",
+          "platforms": "Yetkazish platformalari",
+          "hotel": "Mehmonxona (xona hisobi)",
+          "sales1": "Savdo, QQS 1%",
+          "sales10": "Savdo, QQS 10%",
+          "sales20": "Savdo, QQS 20%",
+          "salesVat1": "Hisoblangan QQS 1%",
+          "salesVat10": "Hisoblangan QQS 10%",
+          "salesVat20": "Hisoblangan QQS 20%",
+          "loyalty": "Ball bilan to‘lov (chegirma)",
+          "goods": "Xarid qilingan mol",
+          "inputVat": "Chegiriladigan QQS",
+          "suppliers": "Yetkazib beruvchilar",
+          "returnVat": "Xarid qaytarish QQSi",
+          "otherPayable": "Boshqa qarzlar",
+          "expenseRent": "Ijara",
+          "expenseSalary": "Ish haqi",
+          "expenseUtilities": "Kommunal xizmatlar",
+          "expenseSupplies": "Sarf materiallari",
+          "expenseMaintenance": "Ta’mirlash",
+          "expenseMarketing": "Marketing",
+          "expenseTax": "Soliq va yig‘imlar",
+          "expenseOther": "Boshqa xarajatlar"
+        }
+      }
     }
   },
   "emailChannel": {

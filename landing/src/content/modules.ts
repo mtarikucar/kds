@@ -1197,6 +1197,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
           "Şirket künyesi: unvan, VKN, vergi dairesi ve adres bir kez tanımlanır, her faturaya işlenir",
           "e-Fatura ve e-Arşiv: mükellef olan ve olmayan alıcılar için ilgili belge sağlayıcı üzerinden kesilir",
           "Muhasebe senkronizasyonu: kesilen faturalar sağlayıcı hesabınıza aktarılır, gün sonu mutabakatı kolaylaşır",
+          "Muhasebeciye Excel: dönemin satış, alış, ödeme ve giderleri Luca'nın Excel aktarımına uygun fiş dosyası olarak iner",
         ],
       },
       {

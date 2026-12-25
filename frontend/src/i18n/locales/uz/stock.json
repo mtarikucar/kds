@@ -170,7 +170,8 @@
       "addLink": "Mahsulot bog'lash"
     },
     "taxId": "Soliq raqami",
-    "taxOffice": "Soliq idorasi"
+    "taxOffice": "Soliq idorasi",
+    "accountCode": "Buxgalteriya hisob kodi"
   },
   "purchaseOrders": {
     "title": "Xarid buyurtmalari",

@@ -776,6 +776,99 @@
       "CANCEL_PENDING": "The sale’s e-Arşiv invoice could not be cancelled automatically. Cancel it in your integrator’s panel.",
       "EXPENSE_NOTE_DUE": "The 8-day limit for cancelling the e-Arşiv has passed. Write the customer an expense note (gider pusulası).",
       "BUYER_RETURNS": "The buyer is an e-Fatura user, so the buyer has to issue the return invoice to you."
+    },
+    "export": {
+      "tab": "For the accountant",
+      "title": "Export to accounting software",
+      "about": "Your sales, purchases, payments and expenses as an Excel file your accountant can load.",
+      "startDate": "From",
+      "endDate": "To",
+      "lastMonth": "Last month",
+      "thisMonth": "This month",
+      "program": "Your accountant’s software",
+      "programs": {
+        "luca": {
+          "name": "Luca",
+          "about": "Loaded from the Excel Veri Aktarımı screen in Luca."
+        },
+        "general": {
+          "name": "Other software",
+          "about": "Vouchers, purchase and sales invoices in one Excel file. Software with an Excel import can map the columns."
+        }
+      },
+      "rangeInvalid": "The end date cannot be before the start date.",
+      "loadError": "Could not load the records",
+      "loading": "Preparing…",
+      "empty": "Nothing to export for these dates",
+      "content": "Content",
+      "vouchers": "Vouchers",
+      "amount": "Amount",
+      "kinds": {
+        "SALES": "Daily sales",
+        "MEAL_CARD_SALES": "Meal card sales",
+        "PLATFORM_SALES": "Delivery platform sales",
+        "HOTEL_SALES": "Sales to hotel rooms",
+        "COLLECTION": "Customer account collections",
+        "PURCHASE": "Purchase invoices",
+        "PURCHASE_RETURN": "Purchase returns",
+        "SUPPLIER_PAYMENT": "Supplier payments",
+        "EXPENSE": "Expenses",
+        "BANK_DEPOSIT": "Cash deposited in the bank"
+      },
+      "warnings": {
+        "UNPAID_SALES": "Closed bills with no payment on record: {{records}} ({{amount}}). Written as customer receivables.",
+        "OTHER_METHOD": "Records with no clear payment method: {{records}} ({{amount}}). Written to other payables for your accountant to correct.",
+        "PAST_REFUNDS": "Refunds of older bills: {{records}} ({{amount}}). Not in this file; tell your accountant if that period was already handed over."
+      },
+      "download": "Download Excel",
+      "downloadPart": "File {{part}} / {{total}}",
+      "partsWhy": "Luca takes at most 50 vouchers per file. Load the files one after another.",
+      "once": "Loading the same period twice doubles the records.",
+      "downloadError": "Could not download the file",
+      "fileName": "accounting",
+      "codes": {
+        "title": "Ledger codes",
+        "about": "Get these from your accountant once; the file is written with them. The codes must already exist in the software. A supplier’s own code goes on the supplier card.",
+        "save": "Save codes",
+        "saved": "Ledger codes saved",
+        "saveError": "Could not save the ledger codes",
+        "groups": {
+          "money": "Cash, bank and receivables",
+          "sales": "Sales",
+          "purchases": "Purchases",
+          "expenses": "Expenses"
+        },
+        "keys": {
+          "cash": "Cash",
+          "bank": "Bank",
+          "cardReceivable": "Card and online takings",
+          "businessCard": "Business credit card",
+          "customers": "Customers (on account)",
+          "mealCards": "Meal card companies",
+          "platforms": "Delivery platforms",
+          "hotel": "Hotel (room account)",
+          "sales1": "Sales 1% VAT",
+          "sales10": "Sales 10% VAT",
+          "sales20": "Sales 20% VAT",
+          "salesVat1": "Output VAT 1%",
+          "salesVat10": "Output VAT 10%",
+          "salesVat20": "Output VAT 20%",
+          "loyalty": "Paid with points (discount)",
+          "goods": "Goods purchased",
+          "inputVat": "Input VAT",
+          "suppliers": "Suppliers",
+          "returnVat": "VAT on purchase returns",
+          "otherPayable": "Other payables",
+          "expenseRent": "Rent",
+          "expenseSalary": "Salaries",
+          "expenseUtilities": "Utilities",
+          "expenseSupplies": "Supplies",
+          "expenseMaintenance": "Maintenance",
+          "expenseMarketing": "Marketing",
+          "expenseTax": "Taxes and fees",
+          "expenseOther": "Other expenses"
+        }
+      }
     }
   },
   "emailChannel": {

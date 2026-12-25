@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Receipt, FileCheck, Settings2, RefreshCw } from 'lucide-react';
+import { Receipt, FileCheck, Settings2, RefreshCw, FileSpreadsheet } from 'lucide-react';
 import {
   Card,
   CardHeader,
@@ -14,17 +14,19 @@ import {
   useResyncFailedEDocuments,
 } from '../../features/accounting/eBelgeApi';
 import { InvoicesPanel } from './invoices/InvoicesPage';
+import AccountingExportPanel from './invoices/AccountingExportPanel';
 import { AccountingSettingsPanel } from '../settings/AccountingSettingsPage';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import FiscalRecoveryPage from '../../features/fiscal/FiscalRecoveryPage';
 import { PageTitle } from '../../components/layout/PageTitle';
 
-type Tab = 'invoices' | 'edoc' | 'settings';
-const VALID_TABS: readonly Tab[] = ['invoices', 'edoc', 'settings'];
+type Tab = 'invoices' | 'export' | 'edoc' | 'settings';
+const VALID_TABS: readonly Tab[] = ['invoices', 'export', 'edoc', 'settings'];
 
 /**
- * Muhasebe — the single home for everything e-Belge. Three tabs:
+ * Muhasebe — the single home for everything e-Belge. Four tabs:
  *  • Faturalar    — the issued legal documents (list + sync/credit-note/cancel)
+ *  • Muhasebeciye — sales, purchases and expenses as Excel for the accountant
  *  • e-Belge Durumu — go-live readiness checklist + FAILED-document resync
  *  • Ayarlar      — company identity + integrator credentials + certificate
  * Management reports (budget / consolidated P&L / forecast) live under Raporlar.
@@ -52,6 +54,7 @@ export default function AccountingBackOfficePage({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'invoices', label: t('accounting.backoffice.tabInvoices'), icon: Receipt },
+    { id: 'export', label: t('accounting.export.tab'), icon: FileSpreadsheet },
     { id: 'edoc', label: t('accounting.backoffice.tabEdoc'), icon: FileCheck },
     { id: 'settings', label: t('accounting.backoffice.tabSettings'), icon: Settings2 },
   ];
@@ -80,6 +83,7 @@ export default function AccountingBackOfficePage({
         })}
       </div>
       {tab === 'invoices' && <InvoicesPanel />}
+      {tab === 'export' && <AccountingExportPanel />}
       {tab === 'edoc' && <EDocTab />}
       {tab === 'settings' && <AccountingSettingsPanel />}
     </div>

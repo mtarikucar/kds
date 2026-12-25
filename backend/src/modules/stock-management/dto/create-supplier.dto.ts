@@ -14,6 +14,7 @@ import { Transform, Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PartialType } from "@nestjs/swagger";
 import { NormalizePhone } from "../../../common/dto/normalize-phone";
+import { ACCOUNT_CODE } from "../../accounting/export/account-codes";
 import { E164_PATTERN } from "../../../common/phone/e164.const";
 
 export class SupplierStockItemDto {
@@ -89,6 +90,17 @@ export class CreateSupplierDto {
   @IsOptional()
   @MaxLength(100)
   taxOffice?: string;
+
+  @ApiPropertyOptional({
+    description: "Ledger code of this supplier in the accounting program",
+  })
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.trim() || null : value,
+  )
+  @IsString()
+  @IsOptional()
+  @Matches(ACCOUNT_CODE, { message: "Hesap kodu geçersiz." })
+  accountCode?: string | null;
 
   @ApiPropertyOptional({ description: "Payment terms (e.g. Net 30, COD)" })
   @IsString()

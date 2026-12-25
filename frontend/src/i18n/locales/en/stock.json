@@ -170,7 +170,8 @@
       "addLink": "Link item"
     },
     "taxId": "Tax number",
-    "taxOffice": "Tax office"
+    "taxOffice": "Tax office",
+    "accountCode": "Accounting ledger code"
   },
   "purchaseOrders": {
     "title": "Purchase Orders",
