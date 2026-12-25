@@ -161,7 +161,7 @@ const OrderCard = ({ order, onUpdateStatus, onCancelOrder, isUpdating, actionTou
         <div className="flex items-start justify-between gap-2 mb-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
             {/* Where it goes is what the kitchen reads first. */}
-            <span className={cn('whitespace-nowrap', kioskTitleText(kiosk))}>
+            <span className={cn(order.table ? 'whitespace-nowrap' : 'min-w-0 break-all', kioskTitleText(kiosk))}>
               {order.table ? `${t('kitchen.table')} ${order.table.number}` : `#${order.orderNumber}`}
             </span>
             <BrandBadge
