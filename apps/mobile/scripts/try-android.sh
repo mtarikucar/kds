@@ -27,6 +27,9 @@ adb shell settings put system accelerometer_rotation 0
 adb shell settings put global window_animation_scale 0
 # "Pixel Launcher isn't responding" would lie over every picture.
 adb shell settings put global hide_error_dialogs 1
+# That setting does not take away one that is open already, from the slow
+# start of the emulator. Nothing here needs the launcher, so it goes.
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
 adb shell cmd alarm set-timezone Europe/Istanbul
 # A tidy status bar, as the store pictures want it.
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
