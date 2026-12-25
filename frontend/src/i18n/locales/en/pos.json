@@ -188,6 +188,7 @@
     "bills": "Bills",
     "newRequest": "New {{type}} Request",
     "lowStockAlert": "Low stock: {{count}} item(s) below minimum",
+    "lowStockNames": "Stock is low or used up: {{names}}. Please check the count.",
     "stockExpiryAlert": "Expiring soon: {{count}} stock batch(es)",
     "stockReversalFailed": "Stock reversal failed for order #{{orderNumber}} — verify inventory"
   },

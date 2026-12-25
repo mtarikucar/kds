@@ -7,6 +7,7 @@ import { KdsModule } from "../kds/kds.module";
 import { StockItemCategoriesController } from "./controllers/stock-item-categories.controller";
 import { StockItemsController } from "./controllers/stock-items.controller";
 import { RecipesController } from "./controllers/recipes.controller";
+import { ModifierIngredientsController } from "./controllers/modifier-ingredients.controller";
 import { SuppliersController } from "./controllers/suppliers.controller";
 import { PurchaseOrdersController } from "./controllers/purchase-orders.controller";
 import { PurchaseInvoicesController } from "./controllers/purchase-invoices.controller";
@@ -22,6 +23,7 @@ import { GuidanceController } from "./controllers/guidance.controller";
 import { StockItemCategoriesService } from "./services/stock-item-categories.service";
 import { StockItemsService } from "./services/stock-items.service";
 import { RecipesService } from "./services/recipes.service";
+import { ModifierIngredientsService } from "./services/modifier-ingredients.service";
 import { RecipeCostingService } from "./services/recipe-costing.service";
 import { SuppliersService } from "./services/suppliers.service";
 import { PurchaseOrdersService } from "./services/purchase-orders.service";
@@ -44,6 +46,7 @@ import { GuidanceService } from "./services/guidance.service";
     StockItemCategoriesController,
     StockItemsController,
     RecipesController,
+    ModifierIngredientsController,
     SuppliersController,
     PurchaseOrdersController,
     PurchaseInvoicesController,
@@ -59,6 +62,7 @@ import { GuidanceService } from "./services/guidance.service";
     StockItemCategoriesService,
     StockItemsService,
     RecipesService,
+    ModifierIngredientsService,
     RecipeCostingService,
     SuppliersService,
     PurchaseOrdersService,

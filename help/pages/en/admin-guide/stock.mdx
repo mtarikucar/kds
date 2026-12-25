@@ -60,6 +60,9 @@ The Guide tab has two sections:
 
 - **Set critical thresholds:** give each ingredient a critical level; the Guide and Ingredients tabs surface low stock so you don't miss reorder time.
 - **Recipes are the key to auto-drawdown:** without a recipe, a sale won't reduce stock automatically — you'd have to enter a manual movement. Always define recipes for your best-sellers.
+- **Extras draw stock too:** under **Options and extras** on the Recipe & Costing tab, link a stock item and a quantity to an option such as "extra cheese". An option without a link draws nothing.
+- **Stock can go below zero:** a sold dish always draws its ingredients, even when the books say there is not enough, and the screen names the item that ran low. A negative figure means a purchase was not entered or a count is off.
+- **Profit is calculated without VAT:** gross margin, food cost and the Finance (P&L) report use the selling price without VAT. Enter purchase order unit prices without VAT as well.
 - **Menu engineering:** the menu-engineering block on the Recipe & Costing tab is gated on `advancedReports`; the Pro package includes it too, so it is open on every account that uses Stock.
 - **Cancellation returns stock:** if a `PENDING` order is cancelled in the kitchen, stock is restored. So when answering "why is this short/over" during a count, account for cancellations too.
 - **Deep-link a tab:** use the `?tab=` parameter to link directly to a tab (e.g. `/admin/stock?tab=suppliers`); the bare URL always opens the Procurement Guide.

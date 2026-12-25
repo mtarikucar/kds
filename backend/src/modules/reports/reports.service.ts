@@ -120,12 +120,14 @@ export class ReportsService {
       },
       _sum: {
         finalAmount: true,
+        taxAmount: true,
         discount: true,
       },
       _count: true,
     });
 
     const totalSalesCents = decimalToCents(orderStats._sum.finalAmount);
+    const totalTaxCents = decimalToCents(orderStats._sum.taxAmount);
     const totalSales = centsToCurrency(totalSalesCents);
     const totalOrders = orderStats._count;
     const averageOrderValue =
@@ -210,6 +212,8 @@ export class ReportsService {
 
     return {
       totalSales,
+      totalTax: centsToCurrency(totalTaxCents),
+      netSales: centsToCurrency(totalSalesCents - totalTaxCents),
       totalOrders,
       averageOrderValue,
       totalDiscount,
@@ -311,6 +315,10 @@ export class ReportsService {
    * product-of-two-columns sum can't be expressed via Prisma groupBy, so it is
    * a single parameterized aggregate query. Un-costed movements (null
    * costPerUnit) contribute nothing rather than understating as zero.
+   *
+   * Prices include KDV, which is collected for the state and is not income,
+   * while stock costs are kept without it. Profit and every percentage are
+   * therefore taken on sales without KDV (`netSales`).
    */
   async getCogsReport(
     tenantId: string,
@@ -328,10 +336,12 @@ export class ReportsService {
         status: OrderStatus.PAID,
         createdAt: { gte: dateRange.start, lte: dateRange.end },
       },
-      _sum: { finalAmount: true },
+      _sum: { finalAmount: true, taxAmount: true },
       _count: true,
     });
     const totalSalesCents = decimalToCents(sales._sum.finalAmount);
+    const netSalesCents =
+      totalSalesCents - decimalToCents(sales._sum.taxAmount);
 
     const branchFilter = branchId
       ? Prisma.sql`AND "branchId" = ${branchId}`
@@ -356,15 +366,14 @@ export class ReportsService {
     const wasteCostCents = decimalToCents(
       new Prisma.Decimal((rows[0]?.waste_net ?? 0) as any).neg(),
     );
-    const grossProfitCents = totalSalesCents - cogsCents;
+    const grossProfitCents = netSalesCents - cogsCents;
 
     const pct = (part: number) =>
-      totalSalesCents > 0
-        ? Math.round((part / totalSalesCents) * 1000) / 10
-        : null;
+      netSalesCents > 0 ? Math.round((part / netSalesCents) * 1000) / 10 : null;
 
     return {
       totalSales: centsToCurrency(totalSalesCents),
+      netSales: centsToCurrency(netSalesCents),
       totalOrders: sales._count,
       cogs: centsToCurrency(cogsCents),
       wasteCost: centsToCurrency(wasteCostCents),
@@ -384,7 +393,7 @@ export class ReportsService {
    * products can sync their plate cost into costPrice). Popularity is "high"
    * when a product's units-sold is at least 70% of the average (the classic
    * menu-mix rule); profitability is "high" when unit margin ≥ the average unit
-   * margin. Products without a cost basis are surfaced separately (uncosted) and
+   * margin. The margin is price without KDV less cost. Products without a cost basis are surfaced separately (uncosted) and
    * excluded from the averages so they don't skew the quadrant.
    */
   async getMenuEngineering(
@@ -416,6 +425,7 @@ export class ReportsService {
         id: true,
         name: true,
         price: true,
+        taxRate: true,
         costPrice: true,
         category: { select: { name: true } },
       },
@@ -429,7 +439,8 @@ export class ReportsService {
       const price = p ? new Prisma.Decimal(p.price) : new Prisma.Decimal(0);
       const hasCost = !!p && p.costPrice != null;
       const cost = hasCost ? new Prisma.Decimal(p!.costPrice as any) : null;
-      const unitMarginCents = cost ? decimalToCents(price.sub(cost)) : null;
+      const netPrice = price.div(1 + (p?.taxRate ?? 0) / 100);
+      const unitMarginCents = cost ? decimalToCents(netPrice.sub(cost)) : null;
       return {
         productId: s.productId,
         productName: p?.name ?? "Unknown",
@@ -437,6 +448,7 @@ export class ReportsService {
         unitsSold: qty,
         revenue: centsToCurrency(revenueCents),
         unitPrice: centsToCurrency(decimalToCents(price)),
+        unitPriceNet: centsToCurrency(decimalToCents(netPrice)),
         unitCost: cost ? centsToCurrency(decimalToCents(cost)) : null,
         unitMargin:
           unitMarginCents != null ? centsToCurrency(unitMarginCents) : null,
@@ -645,7 +657,7 @@ export class ReportsService {
   }
 
   /**
-   * Profit & Loss snapshot — revenue → COGS → gross profit → operating expenses
+   * Profit & Loss snapshot — revenue (sales without KDV) → COGS → gross profit → operating expenses
    * → net profit, with margins. Revenue + COGS reuse the sales/COGS reports;
    * OpEx is summed from the expense ledger over the same window. The full
    * management P&L a restaurateur reads to know whether the branch made money.
@@ -672,15 +684,15 @@ export class ReportsService {
     const expGroups = await this.prisma.expense.groupBy({
       by: ["category"],
       where: expWhere,
-      _sum: { amount: true },
+      _sum: { amount: true, taxAmount: true },
     });
+    // KDV entered on an expense is deducted from the KDV owed, not a cost.
+    const netExpenseCents = (g: (typeof expGroups)[number]) =>
+      decimalToCents(g._sum.amount) - decimalToCents(g._sum.taxAmount);
 
-    const revenueCents = decimalToCents(sales.totalSales);
+    const revenueCents = decimalToCents(sales.netSales);
     const cogsCents = decimalToCents(cogsReport.cogs);
-    const opexCents = expGroups.reduce(
-      (s, g) => s + decimalToCents(g._sum.amount),
-      0,
-    );
+    const opexCents = expGroups.reduce((s, g) => s + netExpenseCents(g), 0);
     const grossProfitCents = revenueCents - cogsCents;
     const netProfitCents = grossProfitCents - opexCents;
 
@@ -688,6 +700,8 @@ export class ReportsService {
       revenueCents > 0 ? Math.round((part / revenueCents) * 1000) / 10 : null;
 
     return {
+      grossSales: sales.totalSales,
+      salesTax: sales.totalTax,
       revenue: centsToCurrency(revenueCents),
       cogs: centsToCurrency(cogsCents),
       grossProfit: centsToCurrency(grossProfitCents),
@@ -696,7 +710,7 @@ export class ReportsService {
       expensesByCategory: expGroups
         .map((g) => ({
           category: g.category,
-          amount: centsToCurrency(decimalToCents(g._sum.amount)),
+          amount: centsToCurrency(netExpenseCents(g)),
         }))
         .sort((a, b) => b.amount - a.amount),
       netProfit: centsToCurrency(netProfitCents),
@@ -792,7 +806,7 @@ export class ReportsService {
       }),
       this.getCogsReport(tenantId, dateRange.start, dateRange.end, branchId),
     ]);
-    const revenueCents = decimalToCents(sales.totalSales);
+    const revenueCents = decimalToCents(sales.netSales);
     const cogsCents = decimalToCents(cogsReport.cogs);
     const primeCostCents = cogsCents + totalCostCents;
     const totalHours = Math.round((totalMinutes / 60) * 100) / 100;
@@ -822,7 +836,7 @@ export class ReportsService {
       primeCost: centsToCurrency(primeCostCents),
       primeCostPct: pct(primeCostCents),
       cogs: cogsReport.cogs,
-      revenue: sales.totalSales,
+      revenue: sales.netSales,
       startDate: dateRange.start,
       endDate: dateRange.end,
     };
@@ -917,6 +931,7 @@ export class ReportsService {
         return {
           branchId: b.id,
           branchName: b.name,
+          grossSales: pnl.grossSales,
           revenue: pnl.revenue,
           cogs: pnl.cogs,
           grossProfit: pnl.grossProfit,

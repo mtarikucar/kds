@@ -48,3 +48,18 @@ export async function drawDownBatchesFifo(
   }
   return { consumed, weightedCost };
 }
+
+/**
+ * How much of an incoming quantity gets its own cost layer. When the books
+ * were below zero (sold before the delivery was entered), the first units only
+ * fill that hole: they are already gone, so a layer for them would leave the
+ * layers adding up to more than what is on the shelf.
+ */
+export function layerQuantity(
+  stockBefore: Prisma.Decimal | number | string,
+  incoming: Prisma.Decimal | number | string,
+): Prisma.Decimal {
+  const qty = new Prisma.Decimal(incoming);
+  const after = new Prisma.Decimal(stockBefore).add(qty);
+  return Prisma.Decimal.max(Prisma.Decimal.min(qty, after), 0);
+}

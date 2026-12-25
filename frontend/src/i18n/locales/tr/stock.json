@@ -92,6 +92,15 @@
     "deleteError": "Tarif silinemedi",
     "confirmDelete": "Bu tarifi silmek istiyor musunuz?"
   },
+  "optionStock": {
+    "title": "Seçenek ve ekstralar",
+    "hint": "Ekstra peynir gibi seçenekler satıldığında stoktan ne düşeceğini buradan bağlayın.",
+    "none": "Stoktan düşmüyor",
+    "edit": "{{name}} için stok bağla",
+    "perPortion": "Bir porsiyonda kullanılan miktar",
+    "saved": "Seçenek stoka bağlandı",
+    "saveError": "Kaydedilemedi"
+  },
   "suppliers": {
     "title": "Tedarikçiler",
     "create": "Tedarikçi Ekle",
@@ -138,7 +147,7 @@
     "addItem": "Kalem Ekle",
     "quantityOrdered": "Sipariş Miktarı",
     "quantityReceived": "Teslim Miktarı",
-    "unitPrice": "Birim Fiyat",
+    "unitPrice": "Birim fiyat (KDV hariç)",
     "total": "Toplam",
     "submit": "Gönder",
     "receive": "Teslim Al",
@@ -332,7 +341,8 @@
     "filters": "Filtreler",
     "all": "Tümü",
     "active": "Aktif",
-    "inactive": "Pasif"
+    "inactive": "Pasif",
+    "loadError": "Yüklenemedi, tekrar deneyin"
   },
   "groups": {
     "inventory": "Envanter",
