@@ -3,6 +3,9 @@ import axios, { AxiosInstance } from "axios";
 import {
   AccountingAdapter,
   AccountingInvoiceData,
+  DespatchDispatch,
+  EDocumentInbox,
+  IncomingInvoiceSummary,
 } from "./accounting-adapter.interface";
 import { EDocumentSigner } from "../providers/e-document-signer";
 import { generateUblTrXml } from "../providers/ubl-tr-builder";
@@ -27,6 +30,11 @@ import { generateUblTrXml } from "../providers/ubl-tr-builder";
  */
 const EARCHIVE_SEND_XML_PATH = "/earchive/Send/Xml";
 const EINVOICE_SEND_XML_PATH = "/einvoice/Send/Xml";
+const EDESPATCH_SEND_XML_PATH = "/edespatch/Send/Xml";
+const INCOMING_INVOICES_PATH = "/einvoice/Purchase";
+// 5 × 100 invoices is far past what a restaurant receives in a month.
+const INBOX_PAGE_SIZE = 100;
+const INBOX_MAX_PAGES = 5;
 // e-Arşiv iptali: PUT /earchive/Invoices/{UUID}/Cancel, gövdesiz (doküman:
 // e-arsiv-api/e-arsiv-faturalar/faturayi-iptal-eder).
 const earchiveCancelPath = (uuid: string) =>
@@ -40,7 +48,7 @@ const GENERAL_COMPANY_PATH = "/general/Company";
 // Bir VKN'nin kayıtlı e-Fatura kullanıcısı olup olmadığı (mükellef sorgusu).
 const CHECK_TAXNUMBER_PATH = "/general/GlobalCompany/Check/TaxNumber";
 
-export class NilveraAdapter implements AccountingAdapter {
+export class NilveraAdapter implements AccountingAdapter, EDocumentInbox {
   readonly name = "Nilvera";
   private readonly logger = new Logger(NilveraAdapter.name);
   private httpClient: AxiosInstance;
@@ -121,13 +129,23 @@ export class NilveraAdapter implements AccountingAdapter {
         ? EINVOICE_SEND_XML_PATH
         : EARCHIVE_SEND_XML_PATH;
 
+    return this.sendXml(token, base, path, ublXml, invoice.invoiceNumber);
+  }
+
+  private async sendXml(
+    token: string,
+    base: string,
+    path: string,
+    xml: string,
+    fileName: string,
+  ): Promise<{ externalId: string }> {
     // Send/Xml multipart dosya bekler (doküman: form-data "file"). Node 18+
     // global FormData/Blob kullanılır — ek bağımlılık yok.
     const form = new FormData();
     form.append(
       "file",
-      new Blob([ublXml], { type: "application/xml" }),
-      `${invoice.invoiceNumber || "invoice"}.xml`,
+      new Blob([xml], { type: "application/xml" }),
+      `${fileName || "invoice"}.xml`,
     );
 
     const response = await this.httpClient.post(`${base}${path}`, form, {
@@ -148,6 +166,76 @@ export class NilveraAdapter implements AccountingAdapter {
     }
     this.logger.log(`Nilvera ${path} dispatched: ${externalId}`);
     return { externalId: String(externalId) };
+  }
+
+  /** The restaurant's e-Fatura inbox (GET /einvoice/Purchase). */
+  async listIncomingInvoices(
+    token: string,
+    range: { from: string; to: string },
+  ): Promise<{ invoices: IncomingInvoiceSummary[]; truncated: boolean }> {
+    const base = this.requireBaseUrl();
+    const invoices: IncomingInvoiceSummary[] = [];
+    let seen = 0;
+    let total = 0;
+    for (let page = 1; page <= INBOX_MAX_PAGES; page++) {
+      const { data } = await this.httpClient.get(
+        `${base}${INCOMING_INVOICES_PATH}`,
+        {
+          headers: this.authHeaders(token),
+          params: {
+            StartDate: range.from,
+            EndDate: range.to,
+            Page: page,
+            PageSize: INBOX_PAGE_SIZE,
+            IsArchive: false,
+            SortColumn: "IssueDate",
+            SortType: "DESC",
+          },
+        },
+      );
+      const rows: any[] = Array.isArray(data?.Content) ? data.Content : [];
+      seen += rows.length;
+      total = Number(data?.TotalCount ?? seen);
+      for (const r of rows) {
+        invoices.push({
+          uuid: String(r.UUID ?? "").toLowerCase(),
+          invoiceNumber: String(r.InvoiceNumber ?? ""),
+          issueDate: String(r.IssueDate ?? "").slice(0, 10),
+          type: String(r.InvoiceType ?? "").toUpperCase(),
+          senderName: String(r.SenderName ?? ""),
+          senderTaxId: String(r.SenderTaxNumber ?? ""),
+          total: Number(r.PayableAmount ?? 0),
+          currency: r.CurrencyCode || "TRY",
+        });
+      }
+      if (rows.length < INBOX_PAGE_SIZE || seen >= total) break;
+    }
+    return {
+      invoices: invoices.filter((i) => i.uuid),
+      truncated: seen < total,
+    };
+  }
+
+  async fetchIncomingInvoiceXml(token: string, uuid: string): Promise<string> {
+    const base = this.requireBaseUrl();
+    const { data } = await this.httpClient.get(
+      `${base}${INCOMING_INVOICES_PATH}/${encodeURIComponent(uuid)}/xml`,
+      { headers: this.authHeaders(token), responseType: "text" },
+    );
+    return String(data);
+  }
+
+  async pushDespatch(
+    token: string,
+    despatch: DespatchDispatch,
+  ): Promise<{ externalId: string }> {
+    return this.sendXml(
+      token,
+      this.requireBaseUrl(),
+      EDESPATCH_SEND_XML_PATH,
+      despatch.xml,
+      despatch.documentNumber,
+    );
   }
 
   /**

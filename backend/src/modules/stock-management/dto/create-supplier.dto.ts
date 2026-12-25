@@ -10,7 +10,7 @@ import {
   Matches,
   MaxLength,
 } from "class-validator";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { PartialType } from "@nestjs/swagger";
 import { NormalizePhone } from "../../../common/dto/normalize-phone";
@@ -72,6 +72,23 @@ export class CreateSupplierDto {
   @IsString()
   @IsOptional()
   address?: string;
+
+  @ApiPropertyOptional({ description: "VKN (10) or TCKN (11 digits)" })
+  // An emptied form field clears it.
+  @Transform(({ value }) =>
+    typeof value === "string" ? value.replace(/\s+/g, "") || null : value,
+  )
+  @IsOptional()
+  @Matches(/^(\d{10}|\d{11})$/, {
+    message: "Vergi numarası 10, T.C. kimlik numarası 11 haneli olmalı.",
+  })
+  taxId?: string | null;
+
+  @ApiPropertyOptional({ description: "Tax office" })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  taxOffice?: string;
 
   @ApiPropertyOptional({ description: "Payment terms (e.g. Net 30, COD)" })
   @IsString()

@@ -21,6 +21,9 @@ import { PlanFeature } from "../../../common/constants/subscription.enum";
 import { PurchaseInvoicesService } from "../services/purchase-invoices.service";
 import { CreatePurchaseInvoiceDto } from "../dto/create-purchase-invoice.dto";
 import { PayPurchaseInvoiceDto } from "../dto/pay-purchase-invoice.dto";
+import { SupplierReturnsService } from "../services/supplier-returns.service";
+import { BillReturnDto } from "../dto/bill-return.dto";
+import { RequireEntitlement } from "../../entitlements/require-entitlement.decorator";
 import { SupplierReturnDto } from "../dto/supplier-return.dto";
 import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../../common/scoping/branch-scope";
@@ -31,7 +34,10 @@ import { BranchScope } from "../../../common/scoping/branch-scope";
 @UseGuards(JwtAuthGuard, TenantGuard, RolesGuard)
 @RequiresFeature(PlanFeature.INVENTORY_TRACKING)
 export class PurchaseInvoicesController {
-  constructor(private readonly service: PurchaseInvoicesService) {}
+  constructor(
+    private readonly service: PurchaseInvoicesService,
+    private readonly returns: SupplierReturnsService,
+  ) {}
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
@@ -52,7 +58,7 @@ export class PurchaseInvoicesController {
     @CurrentScope() scope: BranchScope,
     @Body() dto: SupplierReturnDto,
   ) {
-    return this.service.createSupplierReturn(scope, scope.userId, dto);
+    return this.service.createSupplierReturn(scope, dto);
   }
 
   @Get()
@@ -135,5 +141,52 @@ export class PurchaseInvoicesController {
     @CurrentScope() scope: BranchScope,
   ) {
     return this.service.voidPayment(scope, id, paymentId);
+  }
+
+  @Get(":id/returns")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Goods of this bill sent back to the supplier" })
+  listReturns(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.returns.list(scope, id);
+  }
+
+  @Post(":id/returns")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Send goods of this bill back to the supplier" })
+  returnGoods(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentScope() scope: BranchScope,
+    @Body() dto: BillReturnDto,
+  ) {
+    return this.returns.create(scope, id, dto);
+  }
+
+  @Delete(":id/returns/:returnId")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Void a return entered by mistake" })
+  voidReturn(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("returnId", ParseUUIDPipe) returnId: string,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.returns.void(scope, id, returnId);
+  }
+
+  @Post(":id/returns/:returnId/send")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @RequireEntitlement(
+    { feature: "feature.inventoryTracking" },
+    { integration: "integration.fiscal" },
+  )
+  @ApiOperation({ summary: "Issue the return as an e-Fatura / e-Arşiv" })
+  sendReturn(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("returnId", ParseUUIDPipe) returnId: string,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.returns.send(scope, id, returnId);
   }
 }

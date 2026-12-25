@@ -8,6 +8,13 @@ export interface AccountingInvoiceData {
   customerName?: string;
   customerTaxId?: string;
   customerTaxOffice?: string;
+  customerAddress?: string;
+  // Document UUID. Passing the same one again makes the integrator refuse a
+  // second copy of a document whose first answer got lost. Random when unset.
+  uuid?: string;
+  // Set on goods returned to a supplier: the supplier's own invoice. Turns the
+  // document into an IADE invoice that refers to it.
+  returnOf?: { invoiceNumber: string; issueDate: string };
   // Resolved e-document type (e-document-routing.resolveEDocumentType). Selects
   // the UBL-TR ProfileID: EFATURA → TICARIFATURA (B2B), EARSIVFATURA → e-Arşiv
   // (B2C). Defaults to EARSIVFATURA when unset — the safe final-consumer path.
@@ -29,6 +36,8 @@ export interface AccountingInvoiceData {
   items: Array<{
     description: string;
     quantity: number;
+    // UN/ECE unit code; C62 (piece) when unset.
+    unitCode?: string;
     unitPrice: number;
     taxRate: number;
     // Stored net line subtotal + tax (already reconciled with the order total).
@@ -67,4 +76,42 @@ export interface AccountingAdapter {
     externalInvoiceId: string,
   ): Promise<{ success: boolean; error?: string }>;
   testConnection(credentials: Record<string, string>): Promise<boolean>;
+}
+
+/** One e-Fatura in the tenant's inbox at the integrator. */
+export interface IncomingInvoiceSummary {
+  uuid: string;
+  invoiceNumber: string;
+  /** YYYY-MM-DD */
+  issueDate: string;
+  /** SATIS, IADE, TEVKIFAT, ... */
+  type: string;
+  senderName: string;
+  senderTaxId: string;
+  total: number;
+  currency: string;
+}
+
+export interface DespatchDispatch {
+  xml: string;
+  documentNumber: string;
+  /** Sender and receiver are the same company on an inter-branch transfer. */
+  taxId: string;
+}
+
+/**
+ * What an integrator offers beyond sending sales documents: reading the
+ * tenant's e-Fatura inbox and sending an e-İrsaliye.
+ */
+export interface EDocumentInbox {
+  /** Newest first. `truncated`: there were more than could be read. */
+  listIncomingInvoices(
+    token: string,
+    range: { from: string; to: string },
+  ): Promise<{ invoices: IncomingInvoiceSummary[]; truncated: boolean }>;
+  fetchIncomingInvoiceXml(token: string, uuid: string): Promise<string>;
+  pushDespatch(
+    token: string,
+    despatch: DespatchDispatch,
+  ): Promise<{ externalId: string }>;
 }

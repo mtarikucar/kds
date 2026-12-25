@@ -665,7 +665,10 @@
       "CANCELLED": "Provayderda bekor qilingan",
       "SYNCED": "Sinxronlangan",
       "FAILED": "Xato",
-      "notSynced": "Kutilmoqda"
+      "notSynced": "Kutilmoqda",
+      "ORIGINAL_CANCELLED": "e-Arşiv bekor qilindi",
+      "EXPENSE_NOTE_DUE": "Xarajat varaqasi kerak",
+      "BUYER_RETURNS": "Xaridor yozadi"
     },
     "cancelDone": "Hisob-faktura bekor qilindi.",
     "cancelManualNeeded": "Hisob-faktura HummyTummy'da bekor qilindi, lekin {{provider}} uni avtomatik bekor qila olmadi. Amalda qolmasligi uchun {{provider}} panelida ham bekor qiling (e-Faktura bo'lsa, qaytarish hisob-fakturasini yozing).",
@@ -767,7 +770,13 @@
     "nesApiKey": "NES API kaliti",
     "nesApiUrlHint": "Boʻsh qoldirsangiz, jonli manzil (https://api.nes.com.tr) ishlatiladi. Test kaliti uchun https://apitest.nes.com.tr kiriting.",
     "nesApiKeyHint": "NES portalida Boshqaruv paneli > API taʼriflari boʻlimida yaratilgan kalit.",
-    "credentialStored": "Saqlangan — almashtirish uchun yangi qiymat kiriting"
+    "credentialStored": "Saqlangan — almashtirish uchun yangi qiymat kiriting",
+    "refundHint": {
+      "ORIGINAL_CANCELLED": "Sotuvning e-Arşiv fakturasi bekor qilindi, boshqa ish kerak emas.",
+      "CANCEL_PENDING": "Sotuvning e-Arşiv fakturasi avtomatik bekor bo‘lmadi. Integrator panelidan bekor qiling.",
+      "EXPENSE_NOTE_DUE": "e-Arşiv bekor qilish muddati (8 kun) o‘tgan. Mijozga gider pusulası yozing.",
+      "BUYER_RETURNS": "Xaridor e-Fatura foydalanuvchisi, qaytarish fakturasini u sizga yozishi kerak."
+    }
   },
   "emailChannel": {
     "reservationSection": "Email — Bron hodisalari",

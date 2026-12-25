@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Undo2 } from 'lucide-react';
 import { useInvoice } from '../../../features/accounting/accountingApi';
+import { refundOutcomeOf } from '../../../features/accounting/types';
 import { useFormatCurrencyExtended } from '../../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { paymentMethodLabel } from '../../../lib/mealCards';
@@ -53,6 +54,7 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
   }, [onClose]);
 
   const currency = invoice?.currency || 'TRY';
+  const refundOutcome = invoice ? refundOutcomeOf(invoice) : null;
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
@@ -246,7 +248,17 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                 <div className="border border-slate-200 rounded-lg px-3 py-2">
                   <div className="flex justify-between gap-3 py-1 text-sm">
                     <span className="text-slate-500">{t('accounting.drawer.status')}</span>
-                    {invoice.externalStatus === 'CANCEL_PENDING' ? (
+                    {refundOutcome ? (
+                      <span
+                        className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-chip ${
+                          refundOutcome === 'ORIGINAL_CANCELLED'
+                            ? 'bg-green-100 text-green-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {t(`accounting.syncLabel.${refundOutcome}`)}
+                      </span>
+                    ) : invoice.externalStatus === 'CANCEL_PENDING' ? (
                       <span className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-800">
                         {t('accounting.syncLabel.CANCEL_PENDING')}
                       </span>
@@ -281,7 +293,12 @@ export default function InvoiceDetailDrawer({ invoiceId, onClose }: Props) {
                   />
                   <Field label={t('accounting.provider')} value={invoice.externalProvider} />
                   <Field label={t('accounting.drawer.externalId')} value={invoice.externalId} />
-                  {invoice.externalStatus === 'CANCEL_PENDING' && (
+                  {refundOutcome && (
+                    <p className="py-1 text-sm text-slate-700">
+                      {t(`accounting.refundHint.${refundOutcome}`)}
+                    </p>
+                  )}
+                  {!refundOutcome && invoice.externalStatus === 'CANCEL_PENDING' && (
                     <p className="py-1 text-sm font-medium text-amber-800">
                       {t('accounting.cancelManualHint', { provider: invoice.externalProvider ?? '' })}
                     </p>

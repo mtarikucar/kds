@@ -61,6 +61,15 @@ Her satırın sonundaki simgelerle iki işlem yapabilirsiniz:
 - **Yeniden gönder (senkron)** — yenile simgesi. Yalnızca **henüz senkronlanmamış** ve **iptal edilmemiş** faturalarda görünür. Faturayı e-Fatura entegrasyonuna yeniden iletir.
 - **İptal** — kırmızı çarpı simgesi. **İptal edilmemiş** her faturada görünür; faturayı iptal durumuna alır.
 
+### Müşteriye iade yapılınca
+
+İade edilen satış için iade kaydı oluşur ve senkron durumunda ne olduğu yazar:
+
+- **e-Arşiv iptal edildi:** satışın e-Arşiv faturası entegratörünüzde iptal edildi, başka işlem gerekmez.
+- **Panelden iptal edin:** entegratör otomatik iptali kabul etmedi; faturayı onun panelinden iptal edin.
+- **Gider pusulası gerekli:** e-Arşiv faturası 8 gün içinde iptal edilebilir. Süre geçtiyse müşteriye gider pusulası düzenleyin.
+- **Alıcı kesecek:** alıcı e-Fatura mükellefi; iade faturasını o size keser.
+
 <Callout type="warning">
   İptal ve senkron işlemleri geri dönülmesi güç sonuçlar doğurabilir — özellikle
   fatura sağlayıcıya **gönderildikten** sonra. İşlemi onaylamadan önce doğru faturada

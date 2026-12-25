@@ -10,7 +10,7 @@ import {
   useGetAccountingSettings,
 } from '../../../features/accounting/accountingApi';
 import { useIssueCreditNote } from '../../../features/accounting/eBelgeApi';
-import type { SalesInvoice } from '../../../features/accounting/types';
+import { refundOutcomeOf, type SalesInvoice } from '../../../features/accounting/types';
 import { useFormatCurrencyExtended } from '../../../hooks/useFormatCurrency';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import CreateInvoiceFromOrderModal from './CreateInvoiceFromOrderModal';
@@ -315,7 +315,14 @@ export const InvoicesPanel = () => {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      {inv.externalStatus === 'CANCEL_PENDING' ? (
+                      {refundOutcomeOf(inv) ? (
+                        <span
+                          className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-chip ${refundOutcomeOf(inv) === 'ORIGINAL_CANCELLED' ? syncColors.SYNCED : 'bg-amber-100 text-amber-800'}`}
+                          title={t(`accounting.refundHint.${refundOutcomeOf(inv)}`)}
+                        >
+                          {t(`accounting.syncLabel.${refundOutcomeOf(inv)}`)}
+                        </span>
+                      ) : inv.externalStatus === 'CANCEL_PENDING' ? (
                         <span
                           className="inline-flex px-2 py-0.5 text-xs font-medium rounded-chip bg-amber-100 text-amber-800"
                           title={t('accounting.cancelManualHint', { provider: inv.externalProvider ?? '' })}

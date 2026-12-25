@@ -665,7 +665,10 @@
       "CANCELLED": "Отменён у провайдера",
       "SYNCED": "Синхронизирован",
       "FAILED": "Ошибка",
-      "notSynced": "Ожидает"
+      "notSynced": "Ожидает",
+      "ORIGINAL_CANCELLED": "e-Arşiv аннулирована",
+      "EXPENSE_NOTE_DUE": "Нужна расходная накладная",
+      "BUYER_RETURNS": "Выставляет покупатель"
     },
     "cancelDone": "Счёт отменён.",
     "cancelManualNeeded": "Счёт отменён в HummyTummy, но {{provider}} не смог отменить его автоматически. Отмените его и в панели {{provider}}, чтобы он не остался действительным (для e-Fatura выставьте счёт на возврат).",
@@ -767,7 +770,13 @@
     "nesApiKey": "Ключ API NES",
     "nesApiUrlHint": "Оставьте пустым, чтобы использовать рабочий адрес (https://api.nes.com.tr). Для тестового ключа укажите https://apitest.nes.com.tr.",
     "nesApiKeyHint": "Ключ, созданный в портале NES в разделе «Панель управления > Определения API».",
-    "credentialStored": "Сохранено — введите новое значение для замены"
+    "credentialStored": "Сохранено — введите новое значение для замены",
+    "refundHint": {
+      "ORIGINAL_CANCELLED": "e-Arşiv по продаже аннулирована, больше ничего не нужно.",
+      "CANCEL_PENDING": "e-Arşiv по продаже не удалось аннулировать автоматически. Отмените её в панели интегратора.",
+      "EXPENSE_NOTE_DUE": "Срок аннулирования e-Arşiv (8 дней) истёк. Оформите клиенту gider pusulası.",
+      "BUYER_RETURNS": "Покупатель зарегистрирован в e-Fatura, счёт на возврат должен выставить он."
+    }
   },
   "emailChannel": {
     "reservationSection": "Email — события брони",

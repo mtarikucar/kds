@@ -113,8 +113,12 @@ describe('PurchaseInvoicesService.getApAging', () => {
     expect(res.buckets.d61_90).toBe(200);
     expect(res.buckets.d90plus).toBe(400);
     expect(res.bySupplier[0]).toMatchObject({ supplierId: 'S2', total: 400 });
-    // only unpaid queried
-    expect(prisma.purchaseInvoice.findMany.mock.calls[0][0].where.status).toEqual({ not: 'PAID' });
+    // unpaid bills, plus those whose goods went back (they may leave a credit)
+    expect(prisma.purchaseInvoice.findMany.mock.calls[0][0].where.OR).toEqual([
+      { status: { not: 'PAID' } },
+      { returnedAmount: { gt: 0 } },
+    ]);
+    expect(res.credit).toBe(0);
   });
 });
 
@@ -139,7 +143,7 @@ describe('PurchaseInvoicesService.createSupplierReturn', () => {
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(txMock));
 
-    const res = await svc.createSupplierReturn(SCOPE, 'u1', {
+    const res = await svc.createSupplierReturn(SCOPE, {
       supplierId: 'S1', reason: 'Damaged', items: [{ stockItemId: 'sA', quantity: 3, unitCost: 5 }],
     });
     expect(res.returnedItems).toEqual([{ stockItemId: 'sA', quantity: 3 }]);
@@ -158,7 +162,7 @@ describe('PurchaseInvoicesService.createSupplierReturn', () => {
     };
     prisma.$transaction.mockImplementation(async (cb: any) => cb(txMock));
     await expect(
-      svc.createSupplierReturn(SCOPE, 'u1', { supplierId: 'S1', items: [{ stockItemId: 'sA', quantity: 99 }] }),
+      svc.createSupplierReturn(SCOPE, { supplierId: 'S1', items: [{ stockItemId: 'sA', quantity: 99 }] }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 });

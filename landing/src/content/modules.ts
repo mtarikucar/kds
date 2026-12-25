@@ -631,6 +631,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         body: "Stoğun yalnızca azalan tarafını değil, artan tarafını da aynı yerden yönetirsiniz. Tedarikçilerinizi kartlarıyla kaydeder, üzerlerine satınalma siparişi oluşturursunuz. Mal geldiğinde siparişi 'mal kabul' ile karşılarsınız; kabul edilen miktar stoğa otomatik eklenir ve alış fiyatı üzerinden malzeme maliyetiniz güncel kalır. Sipariş bir seferde tam gelmediyse kısmi kabul yapabilir, kalanı sonra karşılayabilirsiniz. Bir siparişi iptal etmeniz gerekirse eklenen stok da geri alınır; böylece kayıtlar her zaman fiili durumla örtüşür.",
         bullets: [
           "Tedarikçi kartları ve iletişim bilgileri tek yerde toplanır",
+          "Tedarikçiye iade edilen mal stoktan ve o faturanın borcundan birlikte düşer",
           "Satınalma siparişi oluşturun, geleni mal kabul ile stoğa alın",
           "Kısmi mal kabulü: eksik gelen siparişin kalanını sonra karşılayın",
           "Mal kabulünde stok otomatik artar, iptalde geri alınır; maliyet alış fiyatına göre güncellenir",
@@ -1185,7 +1186,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
           "Ödenen sipariş → satış faturası: kalemler, adet ve tutarlar siparişten birebir taşınır, çift veri girişi olmaz",
           "Fatura durumu izleme: taslak / kesildi / gönderildi / iptal aşamalarını sipariş bazında takip edin",
           "İsteğe bağlı otomatik senkronizasyon: sağlayıcı bağlıyken faturaların üretimini ve gönderimini tek ayarla açın",
-          "Satış ve iade ayrımı: normal satış faturasının yanında iade işlemleri için iade faturası desteği",
+          "Müşteri iadesi: iade edilen satışın e-Arşiv faturası 8 günlük süre içinde sağlayıcınızda iptal edilir, süre geçtiyse ne yapmanız gerektiği ekranda yazar",
         ],
       },
       {
@@ -1222,7 +1223,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
         },
         {
           title: "Sipariş ödendiğinde fatura oluşsun",
-          body: "POS'ta ödemesi tamamlanan sipariş, kalemleri ve satır bazlı KDV'siyle birlikte bir satış faturasına dönüşür. İade işlemleri için ise iade faturası hazırlanır.",
+          body: "POS'ta ödemesi tamamlanan sipariş, kalemleri ve satır bazlı KDV'siyle birlikte bir satış faturasına dönüşür. Satış iade edilirse e-Arşiv faturası da iptal edilir.",
         },
         {
           title: "Sağlayıcı üzerinden kesilsin ve izlensin",
@@ -1234,7 +1235,7 @@ export const MODULE_CONTENT: Record<string, ModuleCopy> = {
       "Ödemeden faturaya kesintisiz akış: ödenen sipariş, çift giriş olmadan satış faturasına dönüşür",
       "Nilvera, Paraşüt, Foriba ve Logo entegrasyonu — kendi muhasebe hesabınıza bağlanır",
       "Satır bazlı KDV (%0 / %1 / %10 / %20) yerleşik hesaplanır, varsayılan %10",
-      "e-Fatura ve e-Arşiv ile satış ve iade faturası desteği",
+      "Tedarikçilerin size kestiği e-Faturaları içeri alma, iade edilen mal için iade faturası ve şubeler arası e-İrsaliye (NES veya Nilvera hesabıyla)",
       "Varsayılan kapalı (NONE): sağlayıcı tanımlanana kadar hiçbir fatura sessizce gönderilmez",
       "Sağlayıcı değişiminde yeniden senkronizasyon ve mükerrer faturaya karşı koruma",
     ],

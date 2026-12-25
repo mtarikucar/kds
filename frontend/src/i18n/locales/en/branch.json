@@ -104,7 +104,8 @@
     "code": "Short code",
     "timezone": "Time zone",
     "saved": "Branch details saved",
-    "failed": "Could not save, try again"
+    "failed": "Could not save, try again",
+    "postalCode": "Postal code"
   },
   "screens": {
     "kind": {

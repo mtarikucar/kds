@@ -104,7 +104,8 @@
     "code": "Kısa kod",
     "timezone": "Saat dilimi",
     "saved": "Şube bilgileri kaydedildi",
-    "failed": "Kaydedilemedi, tekrar deneyin"
+    "failed": "Kaydedilemedi, tekrar deneyin",
+    "postalCode": "Posta kodu"
   },
   "screens": {
     "kind": {

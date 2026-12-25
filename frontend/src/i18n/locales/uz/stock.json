@@ -168,7 +168,9 @@
       "noItems": "Hali mahsulot bog'lanmagan",
       "selectItem": "Mahsulot tanlang",
       "addLink": "Mahsulot bog'lash"
-    }
+    },
+    "taxId": "Soliq raqami",
+    "taxOffice": "Soliq idorasi"
   },
   "purchaseOrders": {
     "title": "Xarid buyurtmalari",
@@ -294,6 +296,45 @@
         "RETURN_CREDIT": "Qaytarish hisobiga",
         "OTHER": "Boshqa"
       }
+    },
+    "returned": "Qaytarilgan",
+    "credit": "Yetkazib beruvchilar sizga {{amount}} qarzdor: puli to‘langan mol qaytarilgan.",
+    "inbox": {
+      "open": "Kelgan e-Fatura",
+      "about": "Oxirgi 30 kunda yetkazib beruvchilar sizga yozgan e-Faturalar. Qabul qilinganda qarz yoziladi, ombor o‘zgarmaydi.",
+      "empty": "Oxirgi 30 kunda e-Fatura yo‘q",
+      "loadError": "Kelgan e-Faturalarni yuklab bo‘lmadi",
+      "truncated": "Faqat eng yangi fakturalar ko‘rsatilgan.",
+      "show": "Tarkibi",
+      "take": "Qabul qilish",
+      "taken": "Qabul qilingan",
+      "saved": "Faktura yozildi",
+      "blocked": {
+        "CUSTOMER_RETURN": "Mijoz qaytarishi",
+        "FOREIGN_CURRENCY": "Chet el valyutasida"
+      }
+    },
+    "returns": {
+      "open": "Mol qaytarish",
+      "about": "Qaytarilgan mol ombordan chiqadi, faktura qarzi shuncha kamayadi.",
+      "item": "Ombor mahsuloti",
+      "selectItem": "Tanlang",
+      "quantity": "Miqdor",
+      "unitPrice": "Birlik narxi (QQSsiz)",
+      "taxRate": "QQS",
+      "addLine": "Mahsulot qo‘shish",
+      "removeLine": "Mahsulotni olib tashlash",
+      "reason": "Qaytarish sababi",
+      "total": "Qaytarish summasi (QQS bilan)",
+      "tooMuch": "Bu faktura bo‘yicha ko‘pi bilan {{amount}} qaytarish mumkin.",
+      "submit": "Qaytarishni saqlash",
+      "saved": "Qaytarish yozildi, ombordan chiqarildi",
+      "undo": "Bekor qilish",
+      "undone": "Qaytarish bekor qilindi, mol omborga qaytdi",
+      "send": "Qaytarish fakturasini yuborish",
+      "sent": "Qaytarish fakturasi yuborildi: {{number}}",
+      "failed": "Yuborilmadi: {{reason}}",
+      "loadError": "Qaytarishlarni yuklab bo‘lmadi."
     }
   },
   "movements": {
@@ -563,5 +604,24 @@
         "3": "Tarmoq uyushmasi a'zoligi (TÜRES/TURYİD/ETÜDER) yetkazib beruvchi kampaniyalari va maxsus chegirmalarga kirish imkonini berishi mumkin."
       }
     }
+  },
+  "despatch": {
+    "open": "e-İrsaliye yuborish",
+    "title": "{{number}} uchun e-İrsaliye",
+    "about": "Mol yo‘lga chiqishidan oldin yuboring.",
+    "plate": "Mashina raqami",
+    "by": "Tashuvchi",
+    "byDriver": "O‘z haydovchimiz",
+    "byCarrier": "Transport kompaniyasi",
+    "firstName": "Haydovchi ismi",
+    "lastName": "Haydovchi familiyasi",
+    "nationalId": "Haydovchining Turkiya ID raqami",
+    "nationalIdHint": "Hujjatga yoziladi, tizimda saqlanmaydi.",
+    "carrierName": "Kompaniya nomi",
+    "carrierTaxId": "Soliq raqami",
+    "submit": "Yuborish",
+    "sent": "e-İrsaliye yuborildi: {{number}}",
+    "failed": "e-İrsaliye yuborilmadi: {{reason}}",
+    "sending": "e-İrsaliye yuborilmoqda"
   }
 }

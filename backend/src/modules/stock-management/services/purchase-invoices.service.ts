@@ -7,13 +7,13 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
-import { drawDownBatchesFifo } from "../../../common/stock/batch-drawdown";
 import {
   countedSince,
   returnToTill,
   takeFromTill,
 } from "../../cash-drawer/cash-out";
 import { PayPurchaseInvoiceDto } from "../dto/pay-purchase-invoice.dto";
+import { takeOutReturned } from "./supplier-return-stock";
 
 interface CreateInvoiceInput {
   supplierId: string;
@@ -27,6 +27,13 @@ interface CreateInvoiceInput {
 
 const D = (v: Prisma.Decimal | number | string | null | undefined) =>
   v == null ? new Prisma.Decimal(0) : new Prisma.Decimal(v as any);
+
+/** Below zero: paid for goods that went back, so the supplier owes us. */
+const owedOn = (b: {
+  total: Prisma.Decimal;
+  paidAmount: Prisma.Decimal;
+  returnedAmount: Prisma.Decimal;
+}) => D(b.total).sub(D(b.paidAmount)).sub(D(b.returnedAmount));
 
 /**
  * Accounts-Payable vendor bills with a 3-way match. A bill can be linked to a
@@ -195,6 +202,19 @@ export class PurchaseInvoicesService {
         "Invoice not found or not in an approvable state",
       );
     }
+    // Everything on it already went back: approved with nothing left to pay.
+    await this.prisma.purchaseInvoice.updateMany({
+      where: {
+        id: invoiceId,
+        ...branchScope(scope),
+        status: "APPROVED",
+        returnedAmount: {
+          gt: 0,
+          gte: this.prisma.purchaseInvoice.fields.total,
+        },
+      },
+      data: { status: "PAID" },
+    });
     return this.prisma.purchaseInvoice.findFirst({
       where: { id: invoiceId, ...branchScope(scope) },
     });
@@ -204,12 +224,17 @@ export class PurchaseInvoicesService {
    * Accounts-Payable aging — unpaid vendor bills bucketed by how overdue they
    * are from the invoice date (current / 31-60 / 61-90 / 90+), counting only
    * what is still owed on each, totalled and
-   * broken down by supplier. The classic "what do we owe and how late" view.
+   * broken down by supplier. `credit` is what suppliers owe us: goods returned
+   * after they were paid for, less what was already set off against another
+   * bill (RETURN_CREDIT). The classic "what do we owe and how late" view.
    */
   async getApAging(scope: BranchScope, asOf?: Date) {
     const now = asOf ?? new Date();
-    const unpaid = await this.prisma.purchaseInvoice.findMany({
-      where: { ...branchScope(scope), status: { not: "PAID" } },
+    const bills = await this.prisma.purchaseInvoice.findMany({
+      where: {
+        ...branchScope(scope),
+        OR: [{ status: { not: "PAID" } }, { returnedAmount: { gt: 0 } }],
+      },
       select: {
         id: true,
         supplierId: true,
@@ -217,9 +242,15 @@ export class PurchaseInvoicesService {
         invoiceDate: true,
         total: true,
         paidAmount: true,
+        returnedAmount: true,
         status: true,
       },
     });
+    const unpaid = bills.filter((b) => b.status !== "PAID");
+    const credit = await this.supplierCredit(
+      scope,
+      bills.filter((b) => owedOn(b).lt(0)),
+    );
 
     const dayMs = 24 * 60 * 60 * 1000;
     const bucketOf = (age: number) =>
@@ -242,7 +273,7 @@ export class PurchaseInvoicesService {
       const age = Math.floor(
         (now.getTime() - new Date(inv.invoiceDate).getTime()) / dayMs,
       );
-      const amt = D(inv.total).sub(D(inv.paidAmount)).toNumber();
+      const amt = Math.max(owedOn(inv).toNumber(), 0);
       buckets[bucketOf(age)] += amt;
       total += amt;
       const s = bySupplier.get(inv.supplierId) ?? {
@@ -269,6 +300,7 @@ export class PurchaseInvoicesService {
     return {
       asOf: now,
       total: r2(total),
+      credit: r2(credit),
       buckets: {
         current: r2(buckets.current),
         d31_60: r2(buckets.d31_60),
@@ -285,6 +317,44 @@ export class PurchaseInvoicesService {
     };
   }
 
+  private async supplierCredit(
+    scope: BranchScope,
+    overpaid: Array<{
+      supplierId: string;
+      total: Prisma.Decimal;
+      paidAmount: Prisma.Decimal;
+      returnedAmount: Prisma.Decimal;
+    }>,
+  ): Promise<number> {
+    if (overpaid.length === 0) return 0;
+    const credits = new Map<string, Prisma.Decimal>();
+    for (const b of overpaid) {
+      credits.set(
+        b.supplierId,
+        (credits.get(b.supplierId) ?? D(0)).sub(owedOn(b)),
+      );
+    }
+    const used = await this.prisma.supplierPayment.groupBy({
+      by: ["supplierId"],
+      where: {
+        ...branchScope(scope),
+        supplierId: { in: [...credits.keys()] },
+        method: "RETURN_CREDIT",
+        voidedAt: null,
+      },
+      _sum: { amount: true },
+    });
+    for (const u of used) {
+      credits.set(
+        u.supplierId,
+        credits.get(u.supplierId)!.sub(D(u._sum.amount)),
+      );
+    }
+    return [...credits.values()]
+      .reduce((s, c) => s.add(Prisma.Decimal.max(c, 0)), D(0))
+      .toNumber();
+  }
+
   /**
    * Supplier return (RMA) — send received stock back to a supplier. Decrements
    * each item's on-hand (guarded so it can't drive stock negative) and records
@@ -293,7 +363,6 @@ export class PurchaseInvoicesService {
    */
   async createSupplierReturn(
     scope: BranchScope,
-    userId: string,
     dto: {
       supplierId: string;
       reason?: string;
@@ -318,44 +387,13 @@ export class PurchaseInvoicesService {
           [];
         for (const item of dto.items) {
           const qty = D(item.quantity);
-          const dec = await tx.stockItem.updateMany({
-            where: {
-              id: item.stockItemId,
-              ...branchScope(scope),
-              currentStock: { gte: qty as any },
-            },
-            data: { currentStock: { decrement: qty as any } },
-          });
-          if (dec.count === 0) {
-            throw new ConflictException(
-              "Insufficient stock to return this item",
-            );
-          }
-          // Keep the FIFO batch ledger in sync (mirrors waste/deduction) so
-          // batch valuation + FIFO-COGS don't retain a phantom returned layer.
-          await drawDownBatchesFifo(
-            tx,
-            {
-              stockItemId: item.stockItemId,
-              tenantId: scope.tenantId,
-              branchId: scope.branchId,
-            },
-            qty,
-          );
-          await tx.ingredientMovement.create({
-            data: {
-              type: "SUPPLIER_RETURN",
-              quantity: qty.neg() as any,
-              costPerUnit:
-                item.unitCost != null ? (D(item.unitCost) as any) : undefined,
-              notes: dto.reason ?? "Supplier return",
-              referenceType: "SUPPLIER",
-              referenceId: dto.supplierId,
-              stockItemId: item.stockItemId,
-              tenantId: scope.tenantId,
-              branchId: scope.branchId,
-              createdById: userId,
-            },
+          await takeOutReturned(tx, scope, {
+            stockItemId: item.stockItemId,
+            quantity: qty,
+            unitCost: item.unitCost != null ? D(item.unitCost) : null,
+            notes: dto.reason ?? "Supplier return",
+            referenceType: "SUPPLIER",
+            referenceId: dto.supplierId,
           });
           returnedItems.push({
             stockItemId: item.stockItemId,
@@ -379,7 +417,7 @@ export class PurchaseInvoicesService {
       );
     }
     return this.pay(scope, invoiceId, {
-      amount: D(invoice.total).sub(D(invoice.paidAmount)).toNumber(),
+      amount: owedOn(invoice).toNumber(),
       method: "OTHER",
     });
   }
@@ -412,10 +450,10 @@ export class PurchaseInvoicesService {
             "Invoice must be APPROVED before it can be paid",
           );
         }
-        const paid = D(invoice.paidAmount).add(amount);
-        if (paid.gt(invoice.total)) {
+        const owed = owedOn(invoice);
+        if (amount.gt(owed)) {
           throw new BadRequestException(
-            `Payment exceeds what is owed (${D(invoice.total).sub(D(invoice.paidAmount)).toFixed(2)})`,
+            `Payment exceeds what is owed (${owed.toFixed(2)})`,
           );
         }
 
@@ -427,10 +465,11 @@ export class PurchaseInvoicesService {
             ...branchScope(scope),
             status: "APPROVED",
             paidAmount: invoice.paidAmount,
+            returnedAmount: invoice.returnedAmount,
           },
           data: {
-            paidAmount: paid,
-            ...(paid.equals(invoice.total) ? { status: "PAID" } : {}),
+            paidAmount: D(invoice.paidAmount).add(amount),
+            ...(amount.equals(owed) ? { status: "PAID" } : {}),
           },
         });
         if (claim.count === 0) {
@@ -523,13 +562,17 @@ export class PurchaseInvoicesService {
       const payment = await tx.supplierPayment.findUniqueOrThrow({
         where: { id: paymentId },
       });
-      await tx.purchaseInvoice.updateMany({
-        where: { id: invoiceId, ...branchScope(scope) },
-        data: {
-          paidAmount: { decrement: payment.amount },
-          status: "APPROVED",
-        },
+      const bill = await tx.purchaseInvoice.update({
+        where: { id: invoiceId },
+        data: { paidAmount: { decrement: payment.amount } },
       });
+      // Still PAID when returned goods cover what this payment did.
+      if (owedOn(bill).gt(0)) {
+        await tx.purchaseInvoice.updateMany({
+          where: { id: invoiceId, ...branchScope(scope) },
+          data: { status: "APPROVED" },
+        });
+      }
       const linked = payment.cashMovementId;
       if (linked && !(await countedSince(tx, scope, linked))) {
         await returnToTill(tx, scope, linked);

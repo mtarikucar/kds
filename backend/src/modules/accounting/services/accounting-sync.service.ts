@@ -1,8 +1,19 @@
 import { istanbulDateTime } from "../providers/ubl-tr-builder";
-import { Injectable, Logger, Inject } from "@nestjs/common";
+import {
+  BadGatewayException,
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from "@nestjs/common";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { AccountingSettingsService } from "./accounting-settings.service";
-import { resolveEDocumentType, validateBuyerFor } from "../e-document-routing";
+import {
+  EDocumentType,
+  resolveEDocumentType,
+  validateBuyerFor,
+} from "../e-document-routing";
+import { parseUblTrInvoice } from "../providers/ubl-tr-invoice-parser";
 import {
   MUKELLEF_QUERY,
   MukellefQueryProvider,
@@ -14,16 +25,32 @@ import {
 import {
   AccountingAdapter,
   AccountingInvoiceData,
+  DespatchDispatch,
+  EDocumentInbox,
 } from "../adapters/accounting-adapter.interface";
 import { ParasutAdapter } from "../adapters/parasut.adapter";
 import { ForibaEfaturaAdapter } from "../adapters/foriba-efatura.adapter";
 import { LogoAdapter } from "../adapters/logo.adapter";
 import { NilveraAdapter } from "../adapters/nilvera.adapter";
 import { NesAdapter } from "../adapters/nes.adapter";
+import { integratorMessage } from "../adapters/integrator-message";
 import {
   AccountingProvider,
+  CreditNoteStatus,
   STUCK_SYNCING_THRESHOLD_MS,
 } from "../constants/accounting.enum";
+
+/** An e-Arşiv invoice can be cancelled within 8 days of its date. */
+const EARCHIVE_CANCEL_MS = 8 * 24 * 60 * 60 * 1000;
+
+const hasInbox = (
+  a: AccountingAdapter | null,
+): a is AccountingAdapter & EDocumentInbox =>
+  a instanceof NesAdapter || a instanceof NilveraAdapter;
+
+/** Logo and Paraşüt take their own format, which has no return invoice. */
+const sendsUbl = (a: AccountingAdapter | null): a is AccountingAdapter =>
+  hasInbox(a) || a instanceof ForibaEfaturaAdapter;
 
 @Injectable()
 export class AccountingSyncService {
@@ -110,14 +137,10 @@ export class AccountingSyncService {
     });
     if (!invoice) return;
 
-    // Do NOT transmit a credit note (İade Faturası) through the sale path — the
-    // adapters emit it as a positive SATIS with no İade/return marker, so the
-    // provider would book it as another sale. Until a dedicated İade payload
-    // exists, credit notes stay local documents.
+    // A refund to a guest is never an invoice of its own: the seller cancels
+    // the e-Arşiv, or the reversal is documented outside the integrator.
     if (invoice.type === "REFUND") {
-      this.logger.log(
-        `Invoice ${invoiceId} is a credit note (REFUND); skipping provider sync (no İade transmission yet).`,
-      );
+      await this.settleCreditNote(invoice, tenantId);
       return;
     }
 
@@ -136,6 +159,19 @@ export class AccountingSyncService {
           `Invoice ${invoiceId} already issued at ${invoice.externalProvider}; NOT re-issuing at ${settings.provider} — manual/provider-side migration required`,
         );
       }
+      return;
+    }
+
+    // Refunded in full before it was ever sent: there is no sale left to
+    // report, and sending it now would leave it standing at the tax office.
+    const refunded = await this.prisma.salesInvoice.count({
+      where: { tenantId, type: "REFUND", originalInvoiceId: invoiceId },
+    });
+    if (refunded) {
+      await this.prisma.salesInvoice.updateMany({
+        where: { id: invoiceId, tenantId, externalId: null },
+        data: { externalStatus: "CANCELLED", syncError: null },
+      });
       return;
     }
 
@@ -177,6 +213,7 @@ export class AccountingSyncService {
     }
 
     let result: { externalId: string };
+    let sentAs: EDocumentType;
     try {
       const adapter = this.getAdapter(settings.provider);
       if (!adapter) return;
@@ -191,60 +228,13 @@ export class AccountingSyncService {
       const creds =
         await this.settingsService.getDecryptedCredentials(tenantId);
 
-      // Route e-Fatura (B2B) vs e-Arşiv (B2C). isRegisteredEFaturaUser comes
-      // from a GİB mükellef query via the pluggable provider (mock in dev,
-      // HTTP in prod). Registered VKN → e-Fatura, otherwise e-Arşiv — the
-      // safe final-consumer default that never wrongly issues a B2B e-Fatura
-      // the buyer can't receive.
-      //
-      // Nilvera bridge: when the tenant's provider is Nilvera, its own
-      // GlobalCompany/Check endpoint IS the authoritative mükellef query —
-      // prefer it over the injected (mock/null) provider. `null` means the
-      // HTTP check couldn't answer; fall back to the injected provider so
-      // behaviour degrades to the pre-Nilvera path instead of guessing.
-      const registered = invoice.customerTaxId
-        ? ((await this.nilveraMukellefCheck(
-            adapter,
-            creds ?? settings,
-            invoice.customerTaxId,
-          )) ??
-          (await this.mukellefQuery.isRegisteredEFaturaUser(
-            invoice.customerTaxId,
-          )))
-        : false;
-      const eDocumentType = resolveEDocumentType({
-        taxId: invoice.customerTaxId,
-        taxOffice: invoice.customerTaxOffice,
-        isRegisteredEFaturaUser: registered,
-      });
-
-      // A5: validate the buyer party for the chosen document type BEFORE any
-      // provider traffic. An e-Fatura with an incomplete
-      // AccountingCustomerParty produces invalid XML that GİB rejects — fail
-      // the sync locally (the throw lands in the FAILED + syncError catch
-      // below, the same re-claimable path as an adapter error) instead of
-      // transmitting a document we already know is bad.
-      const buyerProblems = validateBuyerFor(eDocumentType, {
+      const eDocumentType = await this.routeBuyer(adapter, creds ?? settings, {
         taxId: invoice.customerTaxId,
         taxOffice: invoice.customerTaxOffice,
       });
-      if (buyerProblems.length > 0) {
-        throw new Error(`Buyer validation failed: ${buyerProblems.join("; ")}`);
-      }
+      sentAs = eDocumentType;
 
-      // Pin the dispatch host to the configured apiUrl on EVERY sync — the
-      // adapter is freshly constructed per call and getToken() may skip
-      // authenticate() on a cached token, so the baseURL set inside
-      // authenticate wouldn't be applied to this instance. Foriba would fall
-      // back to its hardcoded prod host; Nilvera has NO fallback and would
-      // fail closed ("apiUrl is not configured") for the whole 24h token TTL.
-      if (adapter instanceof ForibaEfaturaAdapter) {
-        adapter.setApiBase(((creds ?? settings) as any).foribaApiUrl || "");
-      } else if (adapter instanceof NilveraAdapter) {
-        adapter.setApiBase(((creds ?? settings) as any).nilveraApiUrl || "");
-      } else if (adapter instanceof NesAdapter) {
-        adapter.setApiBase(((creds ?? settings) as any).nesApiUrl || "");
-      }
+      this.pinApiBase(adapter, creds ?? settings);
       const token = await this.getToken(tenantId, creds ?? settings, adapter);
       const companyId = this.getCompanyId(creds ?? settings);
 
@@ -296,10 +286,11 @@ export class AccountingSyncService {
       // The push (or the auth/setup preceding it) FAILED — the remote does
       // NOT have this invoice, so marking FAILED is safe: a later re-claim
       // (FAILED is in the claim allow-list) re-pushes without duplicating.
-      this.logger.error(`Sync failed for invoice ${invoiceId}: ${err.message}`);
+      const reason = integratorMessage(err);
+      this.logger.error(`Sync failed for invoice ${invoiceId}: ${reason}`);
       await this.prisma.salesInvoice.updateMany({
         where: { id: invoiceId, tenantId },
-        data: { syncError: err.message, externalStatus: "FAILED" },
+        data: { syncError: reason, externalStatus: "FAILED" },
       });
       return;
     }
@@ -321,6 +312,7 @@ export class AccountingSyncService {
         data: {
           externalId: result.externalId,
           externalProvider: settings.provider,
+          eDocumentType: sentAs,
           externalStatus: "SYNCED",
           syncedAt: new Date(),
           syncError: null,
@@ -336,6 +328,212 @@ export class AccountingSyncService {
           `leaving the row SYNCING to avoid a duplicate push — recover/confirm ` +
           `the externalId from the provider. ${recordErr?.message ?? recordErr}`,
       );
+    }
+  }
+
+  /**
+   * What a refund means for the document the guest already has. A sent e-Arşiv
+   * is cancelled at the integrator while the law allows it (8 days). After
+   * that the seller writes a gider pusulası, and a company that received an
+   * e-Fatura issues the return invoice itself: neither goes through us, so the
+   * credit note records which of the two is due.
+   */
+  private async settleCreditNote(
+    creditNote: { id: string; originalInvoiceId: string | null },
+    tenantId: string,
+  ): Promise<void> {
+    if (!creditNote.originalInvoiceId) return;
+    const original = await this.prisma.salesInvoice.findFirst({
+      where: { id: creditNote.originalInvoiceId, tenantId },
+    });
+    // Not sent (yet): syncInvoice won't send a refunded invoice either.
+    if (!original?.externalId) return;
+
+    const record = (externalStatus: string) =>
+      this.prisma.salesInvoice.updateMany({
+        where: { id: creditNote.id, tenantId },
+        data: { externalStatus, syncError: null },
+      });
+    if (original.externalStatus === "CANCELLED") {
+      await record(CreditNoteStatus.ORIGINAL_CANCELLED);
+      return;
+    }
+
+    // Rows sent before the type was recorded: a company tax number means the
+    // buyer may hold an e-Fatura, which only the buyer can return.
+    const isEFatura = original.eDocumentType
+      ? original.eDocumentType === "EFATURA"
+      : original.customerTaxId?.length === 10;
+    if (isEFatura) {
+      await record(CreditNoteStatus.BUYER_RETURNS);
+      return;
+    }
+    if (Date.now() - original.issueDate.getTime() >= EARCHIVE_CANCEL_MS) {
+      await record(CreditNoteStatus.EXPENSE_NOTE_DUE);
+      return;
+    }
+    const outcome = await this.cancelInvoiceAtProvider(original.id, tenantId);
+    await record(
+      outcome.success
+        ? CreditNoteStatus.ORIGINAL_CANCELLED
+        : CreditNoteStatus.CANCEL_PENDING,
+    );
+  }
+
+  /**
+   * The tenant's integrator, signed in and ready. Null when none is connected.
+   */
+  private async openProvider(tenantId: string) {
+    const settings =
+      (await this.settingsService.getDecryptedCredentials(tenantId)) ??
+      (await this.settingsService.findByTenant(tenantId));
+    const adapter = this.getAdapter(settings.provider);
+    if (!adapter) return null;
+    this.pinApiBase(adapter, settings);
+    return { adapter, settings, provider: settings.provider };
+  }
+
+  /** Which e-documents beyond sales the connected integrator can do for us. */
+  async eDocumentCapabilities(tenantId: string) {
+    const { provider } = await this.settingsService.findByTenant(tenantId);
+    const adapter = this.getAdapter(provider);
+    return {
+      provider,
+      inbox: hasInbox(adapter),
+      despatch: hasInbox(adapter),
+      returnInvoice: sendsUbl(adapter),
+    };
+  }
+
+  private async openInbox(tenantId: string) {
+    const open = await this.openProvider(tenantId);
+    if (!open || !hasInbox(open.adapter)) {
+      throw new BadRequestException({
+        code: "E_DOCUMENT_PROVIDER_REQUIRED",
+        message:
+          "Connect a NES or Nilvera account in the accounting settings first",
+      });
+    }
+    const token = await this.getToken(tenantId, open.settings, open.adapter);
+    return { inbox: open.adapter as EDocumentInbox, token, ...open };
+  }
+
+  async listIncomingInvoices(
+    tenantId: string,
+    range: { from: string; to: string },
+  ) {
+    const { inbox, token, provider } = await this.openInbox(tenantId);
+    return {
+      provider,
+      ...(await this.atProvider(() =>
+        inbox.listIncomingInvoices(token, range),
+      )),
+    };
+  }
+
+  async readIncomingInvoice(tenantId: string, uuid: string) {
+    const { inbox, token, provider } = await this.openInbox(tenantId);
+    const xml = await this.atProvider(() =>
+      inbox.fetchIncomingInvoiceXml(token, uuid),
+    );
+    try {
+      return { provider, invoice: parseUblTrInvoice(xml) };
+    } catch (err: any) {
+      this.logger.warn(`Incoming invoice ${uuid} unreadable: ${err?.message}`);
+      throw new BadGatewayException({
+        code: "INVOICE_UNREADABLE",
+        message: "The invoice file could not be read",
+      });
+    }
+  }
+
+  async pushDespatch(tenantId: string, despatch: DespatchDispatch) {
+    const { inbox, token, provider } = await this.openInbox(tenantId);
+    const { externalId } = await inbox.pushDespatch(token, despatch);
+    return { externalId, provider };
+  }
+
+  /** Send goods returned to a supplier as an IADE invoice. */
+  async pushReturnInvoice(tenantId: string, invoice: AccountingInvoiceData) {
+    const open = await this.openProvider(tenantId);
+    if (!open || !sendsUbl(open.adapter)) {
+      throw new Error("No integrator that can send a return invoice");
+    }
+    const { adapter, settings, provider } = open;
+    const eDocumentType = await this.routeBuyer(adapter, settings, {
+      taxId: invoice.customerTaxId,
+      taxOffice: invoice.customerTaxOffice,
+    });
+    const token = await this.getToken(tenantId, settings, adapter);
+    const { externalId } = await adapter.pushInvoice(
+      token,
+      this.getCompanyId(settings),
+      { ...invoice, eDocumentType },
+    );
+    return { externalId, provider, eDocumentType };
+  }
+
+  /** A failed read at the integrator as a 502 that says why. */
+  private async atProvider<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch (err: any) {
+      const status = err?.response?.status;
+      this.logger.warn(`Integrator call failed: ${err?.message ?? err}`);
+      throw new BadGatewayException(
+        status === 401 || status === 403
+          ? {
+              code: "INTEGRATOR_KEY_REJECTED",
+              message: "The integrator refused the API key",
+            }
+          : {
+              code: "INTEGRATOR_UNREACHABLE",
+              message: "The integrator could not be reached",
+            },
+      );
+    }
+  }
+
+  /**
+   * e-Fatura (B2B) or e-Arşiv (B2C) for this buyer; throws when the buyer's
+   * details don't suffice for it, before anything is sent.
+   *
+   * The connected integrator's own taxpayer query wins; when it can't answer
+   * (null) the injected provider decides. Unknown buyers get an e-Arşiv, which
+   * never wrongly issues an e-Fatura the buyer can't receive.
+   */
+  private async routeBuyer(
+    adapter: AccountingAdapter,
+    settings: any,
+    buyer: { taxId?: string | null; taxOffice?: string | null },
+  ): Promise<EDocumentType> {
+    const registered = buyer.taxId
+      ? ((await this.nilveraMukellefCheck(adapter, settings, buyer.taxId)) ??
+        (await this.mukellefQuery.isRegisteredEFaturaUser(buyer.taxId)))
+      : false;
+    const type = resolveEDocumentType({
+      ...buyer,
+      isRegisteredEFaturaUser: registered,
+    });
+    const problems = validateBuyerFor(type, buyer);
+    if (problems.length > 0) {
+      throw new Error(`Buyer validation failed: ${problems.join("; ")}`);
+    }
+    return type;
+  }
+
+  /**
+   * Point a fresh adapter at the tenant's configured host. Needed on every
+   * call: getToken() skips authenticate(), the only other place it is set,
+   * whenever the token is still cached.
+   */
+  private pinApiBase(adapter: AccountingAdapter, settings: any): void {
+    if (adapter instanceof ForibaEfaturaAdapter) {
+      adapter.setApiBase(settings.foribaApiUrl || "");
+    } else if (adapter instanceof NilveraAdapter) {
+      adapter.setApiBase(settings.nilveraApiUrl || "");
+    } else if (adapter instanceof NesAdapter) {
+      adapter.setApiBase(settings.nesApiUrl || "");
     }
   }
 
@@ -403,13 +601,7 @@ export class AccountingSyncService {
         const settings = await this.settingsService.findByTenant(tenantId);
         const creds =
           await this.settingsService.getDecryptedCredentials(tenantId);
-        if (adapter instanceof ForibaEfaturaAdapter) {
-          adapter.setApiBase(((creds ?? settings) as any).foribaApiUrl || "");
-        } else if (adapter instanceof NilveraAdapter) {
-          adapter.setApiBase(((creds ?? settings) as any).nilveraApiUrl || "");
-        } else if (adapter instanceof NesAdapter) {
-          adapter.setApiBase(((creds ?? settings) as any).nesApiUrl || "");
-        }
+        this.pinApiBase(adapter, creds ?? settings);
         const token = await this.getToken(
           tenantId,
           creds ?? settings,

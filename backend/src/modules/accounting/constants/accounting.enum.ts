@@ -50,3 +50,17 @@ export enum InvoiceType {
  * so both use the same definition of "stuck".
  */
 export const STUCK_SYNCING_THRESHOLD_MS = 15 * 60 * 1000;
+
+/**
+ * externalStatus of a REFUND note: what became of the guest's document.
+ */
+export enum CreditNoteStatus {
+  /** The e-Arşiv was cancelled at the integrator; nothing left to do. */
+  ORIGINAL_CANCELLED = "ORIGINAL_CANCELLED",
+  /** The integrator refused; cancel it in its panel. */
+  CANCEL_PENDING = "CANCEL_PENDING",
+  /** Too late to cancel: the restaurant writes a gider pusulası. */
+  EXPENSE_NOTE_DUE = "EXPENSE_NOTE_DUE",
+  /** The company that got the e-Fatura issues the return invoice. */
+  BUYER_RETURNS = "BUYER_RETURNS",
+}

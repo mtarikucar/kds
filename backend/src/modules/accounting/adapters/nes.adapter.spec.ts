@@ -196,4 +196,44 @@ describe("NesAdapter", () => {
     http.get.mockRejectedValueOnce(new Error("timeout"));
     expect(await adapter.isRegisteredEFaturaUser("k1", "", "1")).toBeNull();
   });
+
+  it("sends an e-İrsaliye with the company's own NES labels", async () => {
+    const { adapter, http } = withHttp();
+    http.get.mockResolvedValue({
+      data: {
+        aliases: [
+          { alias: "urn:mail:defaultgb@other.com", type: "GB" },
+          { alias: "urn:mail:defaultgb@nes.com.tr", type: "GB" },
+          { alias: "urn:mail:defaultpk@nes.com.tr", type: "PK" },
+        ],
+      },
+    });
+    http.post.mockResolvedValue({ data: { uuid: "d-1" } });
+    await adapter.pushDespatch("k1", {
+      xml: "<DespatchAdvice/>",
+      documentNumber: "IRS2026000000001",
+      taxId: "1234567890",
+    });
+    const [url, form] = http.post.mock.calls[0];
+    expect(url).toBe(`${NES_LIVE_API_URL}/edespatch/v1/uploads/document`);
+    expect(form.get("SenderAlias")).toBe("urn:mail:defaultgb@nes.com.tr");
+    expect(form.get("ReceiverAlias")).toBe("urn:mail:defaultpk@nes.com.tr");
+  });
+
+  it("reads the inbox page by page and says when it had to stop", async () => {
+    const { adapter, http } = withHttp();
+    http.get.mockResolvedValue({
+      data: {
+        totalCount: 700,
+        data: Array.from({ length: 100 }, (_, i) => ({ id: `U-${i}` })),
+      },
+    });
+    const out = await adapter.listIncomingInvoices("k1", {
+      from: "2026-12-01",
+      to: "2026-12-25",
+    });
+    expect(http.get).toHaveBeenCalledTimes(5);
+    expect(out.truncated).toBe(true);
+    expect(out.invoices).toHaveLength(500);
+  });
 });

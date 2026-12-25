@@ -168,7 +168,9 @@
       "noItems": "No items linked yet",
       "selectItem": "Select item",
       "addLink": "Link item"
-    }
+    },
+    "taxId": "Tax number",
+    "taxOffice": "Tax office"
   },
   "purchaseOrders": {
     "title": "Purchase Orders",
@@ -294,6 +296,45 @@
         "RETURN_CREDIT": "Set off against a return",
         "OTHER": "Other"
       }
+    },
+    "returned": "Returned",
+    "credit": "Suppliers owe you {{amount}} for returned goods you had already paid for.",
+    "inbox": {
+      "open": "Received e-invoices",
+      "about": "e-Faturas suppliers issued to you in the last 30 days. Taking one in records the debt; stock does not change.",
+      "empty": "No e-invoices in the last 30 days",
+      "loadError": "Could not load received e-invoices",
+      "truncated": "Only the newest invoices are shown.",
+      "show": "Contents",
+      "take": "Take in",
+      "taken": "Taken in",
+      "saved": "The bill was recorded",
+      "blocked": {
+        "CUSTOMER_RETURN": "Customer return",
+        "FOREIGN_CURRENCY": "Foreign currency"
+      }
+    },
+    "returns": {
+      "open": "Return goods",
+      "about": "Returned goods leave your stock and the bill owes that much less.",
+      "item": "Stock item",
+      "selectItem": "Select",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price (excl. VAT)",
+      "taxRate": "VAT",
+      "addLine": "Add item",
+      "removeLine": "Remove item",
+      "reason": "Reason",
+      "total": "Return total (incl. VAT)",
+      "tooMuch": "At most {{amount}} can be returned on this bill.",
+      "submit": "Record return",
+      "saved": "Return recorded and taken out of stock",
+      "undo": "Undo",
+      "undone": "Return undone, goods are back in stock",
+      "send": "Send return invoice",
+      "sent": "Return invoice sent: {{number}}",
+      "failed": "Not sent: {{reason}}",
+      "loadError": "Could not load returns."
     }
   },
   "movements": {
@@ -563,5 +604,24 @@
         "3": "Trade-association membership (TÜRES/TURYİD/ETÜDER) can unlock supplier campaigns and special discounts."
       }
     }
+  },
+  "despatch": {
+    "open": "Send e-İrsaliye",
+    "title": "e-İrsaliye for {{number}}",
+    "about": "Send it before the goods leave.",
+    "plate": "Vehicle plate",
+    "by": "Carried by",
+    "byDriver": "Our own driver",
+    "byCarrier": "Transport company",
+    "firstName": "Driver’s first name",
+    "lastName": "Driver’s last name",
+    "nationalId": "Driver’s Turkish ID number",
+    "nationalIdHint": "Goes on the document; we do not store it.",
+    "carrierName": "Company name",
+    "carrierTaxId": "Tax number",
+    "submit": "Send",
+    "sent": "e-İrsaliye sent: {{number}}",
+    "failed": "e-İrsaliye not sent: {{reason}}",
+    "sending": "Sending e-İrsaliye"
   }
 }

@@ -104,7 +104,8 @@
     "code": "Qisqa kod",
     "timezone": "Vaqt mintaqasi",
     "saved": "Filial ma’lumotlari saqlandi",
-    "failed": "Saqlab bo‘lmadi, qayta urinib ko‘ring"
+    "failed": "Saqlab bo‘lmadi, qayta urinib ko‘ring",
+    "postalCode": "Pochta indeksi"
   },
   "screens": {
     "kind": {

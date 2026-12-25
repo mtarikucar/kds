@@ -5,6 +5,7 @@ import {
   splitAddress,
   toGibInvoiceId,
 } from "./ubl-tr-builder";
+import { parseUblTrInvoice } from "./ubl-tr-invoice-parser";
 import { AccountingInvoiceData } from "../adapters/accounting-adapter.interface";
 
 const base: AccountingInvoiceData = {
@@ -216,5 +217,66 @@ describe("issue date/time on the Istanbul clock", () => {
     expect(generateUblTrXml({ ...base, issueTime: "14:15:16" })).toContain(
       "<cbc:IssueTime>14:15:16</cbc:IssueTime>",
     );
+  });
+});
+
+describe("generateUblTrXml for goods returned to a supplier", () => {
+  const ret: AccountingInvoiceData = {
+    ...base,
+    uuid: "0f8fad5b-d9cb-469f-a165-70867728950e",
+    returnOf: { invoiceNumber: "TDR2026000000042", issueDate: "2026-12-20" },
+    customerName: "Toptancı A.Ş.",
+    customerTaxId: "9876543210",
+    customerAddress: "Hal Yolu, Meram, Konya",
+    items: [
+      {
+        description: "Domates",
+        quantity: 4,
+        unitCode: "KGM",
+        unitPrice: 12.3456,
+        taxRate: 1,
+        lineSubtotal: 49.38,
+        lineTax: 0.49,
+      },
+    ],
+    totalAmount: 49.87,
+  };
+
+  it("is an IADE document that names the supplier's invoice", () => {
+    const xml = generateUblTrXml({ ...ret, eDocumentType: "EFATURA" });
+    expect(xml).toContain("<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>");
+    expect(xml).toContain("<cbc:InvoiceTypeCode>IADE</cbc:InvoiceTypeCode>");
+    expect(xml).toContain(
+      "<cbc:UUID>0F8FAD5B-D9CB-469F-A165-70867728950E</cbc:UUID>",
+    );
+    expect(xml).toMatch(
+      /<cac:InvoiceDocumentReference>\s*<cbc:ID>TDR2026000000042<\/cbc:ID>\s*<cbc:IssueDate>2026-12-20</,
+    );
+    expect(xml).toContain('unitCode="KGM">4<');
+    expect(xml).toContain(">12.3456</cbc:PriceAmount>");
+    const order = topLevelOrder(xml);
+    expect(order.indexOf("cac:BillingReference")).toBe(
+      order.indexOf("cbc:LineCountNumeric") + 1,
+    );
+  });
+
+  it("goes out as e-Arşiv when the supplier is not registered", () => {
+    expect(
+      generateUblTrXml({ ...ret, eDocumentType: "EARSIVFATURA" }),
+    ).toContain("<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>");
+  });
+
+  it("is read back by our own parser", () => {
+    expect(
+      parseUblTrInvoice(generateUblTrXml({ ...ret, eDocumentType: "EFATURA" })),
+    ).toMatchObject({
+      uuid: ret.uuid,
+      type: "IADE",
+      subtotal: 49.38,
+      taxAmount: 0.49,
+      total: 49.87,
+      seller: { name: "Lezzet Lokantası", taxId: "1234567801" },
+      lines: [{ name: "Domates", quantity: 4, unitCode: "KGM", taxRate: 1 }],
+    });
   });
 });
