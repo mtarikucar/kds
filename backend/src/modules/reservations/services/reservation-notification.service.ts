@@ -1,6 +1,7 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, Optional } from "@nestjs/common";
 import { EmailService } from "../../../common/services/email.service";
 import { SmsNotificationService } from "../../sms-settings/sms-notification.service";
+import { PrismaService } from "../../../prisma/prisma.service";
 import { SmsSettingsService } from "../../sms-settings/sms-settings.service";
 
 /**
@@ -28,7 +29,7 @@ export interface ReservationNotificationCtx {
   customerName: string;
   customerEmail?: string | null;
   customerPhone?: string | null;
-  date: string; // pre-formatted (YYYY-MM-DD) — same as SMS layer expects
+  date: string; // YYYY-MM-DD; written out the Turkish way below
   startTime: string; // HH:mm
   reservationNumber: string;
   reason?: string; // populated only for rejection
@@ -49,6 +50,8 @@ export class ReservationNotificationService {
     private email: EmailService,
     private smsNotificationService: SmsNotificationService,
     private smsSettingsService: SmsSettingsService,
+    // The guest booked a table at a restaurant, so the message names it.
+    @Optional() private prisma?: PrismaService,
   ) {}
 
   async notify(
@@ -65,15 +68,25 @@ export class ReservationNotificationService {
     const emailKey = `emailOnReservation${cap(event)}` as keyof typeof settings;
     const emailToggleOn = Boolean(settings[emailKey]);
 
+    const tenant = await this.prisma?.tenant.findUnique({
+      where: { id: tenantId },
+      select: { name: true },
+    });
+    const restaurantName = tenant?.name;
+    const date = ctx.date.slice(0, 10).split("-").reverse().join(".");
+
     if (ctx.customerEmail && emailToggleOn) {
       try {
         const ok = await this.email.sendEmail({
           to: ctx.customerEmail,
-          subject: EMAIL_SUBJECTS[event],
+          subject: restaurantName
+            ? `${EMAIL_SUBJECTS[event]} - ${restaurantName}`
+            : EMAIL_SUBJECTS[event],
           template: `reservation-${event}`,
           context: {
             customerName: ctx.customerName,
-            date: ctx.date,
+            restaurantName,
+            date,
             startTime: ctx.startTime,
             reservationNumber: ctx.reservationNumber,
             reason: ctx.reason,
@@ -103,7 +116,8 @@ export class ReservationNotificationService {
     const data = {
       customerPhone: ctx.customerPhone,
       customerName: ctx.customerName,
-      date: ctx.date,
+      restaurantName,
+      date,
       startTime: ctx.startTime,
       reservationNumber: ctx.reservationNumber,
       reason: ctx.reason,

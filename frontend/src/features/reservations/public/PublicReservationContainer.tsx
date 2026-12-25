@@ -1,428 +1,286 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { useForm, FormProvider } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Loader2, ChevronLeft, ChevronRight, AlertCircle, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import {
-  usePublicReservationSettings,
-  usePublicBranches,
+  classifyCreateReservationError,
+  createReservationErrorKey,
   useAvailableSlots,
   useAvailableTables,
   useCreatePublicReservation,
-  classifyCreateReservationError,
-  createReservationErrorKey,
+  usePublicBranches,
+  usePublicReservationSettings,
+  type GuestReservation,
 } from '../publicReservationsApi';
-import type { CreateReservationDto, Reservation } from '../../../types';
-import { reservationFormSchema } from './schema';
-import type { ReservationFormValues, WizardStep } from './types';
-import { formatReservationDate, formatTimeRange } from './utils';
-import { BannerHeader, WizardStepper, SuccessCard } from './parts';
-import {
-  Step1DateAndGuests,
-  Step2TimeSlots,
-  Step3Table,
-  Step4Contact,
-  Step5Review,
-} from './steps';
+import { addDays, addMinutes, formatDay, hoursOn, isClosed, localToday, nextOpenDay } from './days';
+import { DetailsForm, emptyDetails } from './DetailsForm';
+import { GuestNotice, GuestShell, mainButton, quietButton } from './GuestShell';
+import { BranchPicker, DayPicker, PartyPicker, TimePicker } from './pickers';
+import { readBooking, saveBooking } from './savedBooking';
+import { Ticket } from './Ticket';
+
+const DEFAULT_DURATION = 60;
 
 /**
- * Public reservation wizard — the rebuilt version of the old 836-line
- * monolithic PublicReservationPage. State lives in a single
- * `useForm<ReservationFormValues>` shared via FormProvider with the
- * step subcomponents. Step gating is done with `form.trigger([fields])`
- * before `setStep`. Inline edit from the review step is implemented as
- * a "jump back, return on Next" flow so we reuse every step UI
- * verbatim — no modal duplicates.
+ * Booking a table, as a guest does it: how many, which day, what time, all on
+ * one screen with the free times already there; then who is coming.
+ *
+ * What was picked is state; everything that follows from it (the last day, the
+ * largest party, whether the time is still free) is worked out on each render,
+ * so changing one answer can never leave a stale one behind another.
  */
 const PublicReservationContainer: React.FC = () => {
-  const { tenantId } = useParams<{ tenantId: string }>();
-  const { t } = useTranslation('reservations');
+  const { tenantId = '' } = useParams<{ tenantId: string }>();
+  const { t, i18n } = useTranslation('reservations');
 
-  const [step, setStep] = useState<WizardStep>(1);
-  const [furthestReached, setFurthestReached] = useState<WizardStep>(1);
-  const returnToReviewRef = useRef(false);
-  const [createdReservation, setCreatedReservation] = useState<Reservation | null>(null);
+  const { data: settings, isLoading, error } = usePublicReservationSettings(tenantId);
+  const { data: branches } = usePublicBranches(tenantId);
+  const create = useCreatePublicReservation();
 
-  const form = useForm<ReservationFormValues>({
-    resolver: zodResolver(reservationFormSchema),
-    mode: 'onChange',
-    defaultValues: {
-      date: '',
-      guestCount: 2,
-      startTime: '',
-      endTime: '',
-      tableId: '',
-      customerName: '',
-      customerPhone: '',
-      customerEmail: '',
-      notes: '',
-    },
-  });
+  const [pickedBranch, setBranch] = useState<string>();
+  const [pickedGuests, setGuests] = useState(2);
+  const [pickedDay, setDay] = useState<string>();
+  const [pickedTime, setTime] = useState('');
+  const [details, setDetails] = useState(emptyDetails);
+  const [step, setStep] = useState<'when' | 'who'>('when');
+  const [booked, setBooked] = useState<GuestReservation | null>(null);
 
-  const date = form.watch('date');
-  const guestCount = form.watch('guestCount');
-  const startTime = form.watch('startTime');
-  const endTime = form.watch('endTime');
-  const tableId = form.watch('tableId');
+  const branch = branches?.find((b) => b.id === pickedBranch) ?? branches?.[0];
+  const maxGuests = Math.max(
+    1,
+    Math.min(settings?.maxGuestsPerReservation ?? 20, branch?.largestTable ?? Infinity),
+  );
+  const guests = Math.min(pickedGuests, maxGuests);
+  const hours = settings?.operatingHours;
+  const today = settings?.today ?? localToday();
+  const last = addDays(today, settings?.maxAdvanceDays || 365);
+  const day = pickedDay ?? nextOpenDay(today, last, hours) ?? today;
 
-  const { data: settings, isLoading: settingsLoading, error: settingsError } =
-    usePublicReservationSettings(tenantId || '');
-  // Bookable branches for multi-branch tenants. branchId scopes availability
-  // to one location and is sent with the booking; single-branch tenants get a
-  // 1-entry list and the picker stays hidden (unchanged UX).
-  const { data: branches } = usePublicBranches(tenantId || '');
-  const [branchId, setBranchId] = useState<string | undefined>(undefined);
+  const ready = !!settings?.isEnabled && !!branches;
+  const slotsQuery = useAvailableSlots(tenantId, ready ? day : '', guests, branch?.id);
+  const slots = slotsQuery.data;
+  const time = slots?.some((s) => s.time === pickedTime && s.available) ? pickedTime : '';
+  const endTime = time ? addMinutes(time, settings?.defaultDuration ?? DEFAULT_DURATION) : '';
+  const lostTime = !!pickedTime && !!slots && !slotsQuery.isFetching && !time;
 
-  // Default to the first (oldest-active) branch once the list loads — matches
-  // the backend's resolvePublicBranchId fallback, so behavior is identical
-  // until the guest actively switches.
-  useEffect(() => {
-    if (!branchId && branches && branches.length > 0) {
-      setBranchId(branches[0].id);
-    }
-  }, [branches, branchId]);
-
-  const {
-    data: slots,
-    isLoading: slotsLoading,
-    refetch: refetchSlots,
-  } = useAvailableSlots(tenantId || '', date, guestCount, branchId);
-  const { data: tables, isLoading: tablesLoading } = useAvailableTables(
-    tenantId || '',
-    date,
-    startTime,
+  const tables = useAvailableTables(
+    tenantId,
+    step === 'who' ? day : '',
+    time,
     endTime,
-    guestCount,
-    branchId,
+    guests,
+    branch?.id,
   );
-  const createReservation = useCreatePublicReservation();
+  const freeTables = useMemo(() => tables.data ?? [], [tables.data]);
+  const tableId = freeTables.some((x) => x.id === details.tableId) ? details.tableId : '';
 
-  // Today (YYYY-MM-DD) for the <input min> + tenant max-advance for
-  // the <input max>. Memoized so the date input doesn't shake on
-  // every re-render.
-  const minDate = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const maxDate = useMemo(() => {
-    if (!settings?.maxAdvanceDays) return '';
-    const max = new Date();
-    max.setDate(max.getDate() + settings.maxAdvanceDays);
-    return max.toISOString().split('T')[0];
-  }, [settings?.maxAdvanceDays]);
+  const failure = create.isError ? classifyCreateReservationError(create.error) : null;
+  const saved = useMemo(() => readBooking(tenantId), [tenantId]);
 
-  const selectedTable = useMemo(
-    () => (tables ?? []).find((tt) => tt.id === tableId) || null,
-    [tables, tableId],
-  );
-
-  // Whether the tenant is closed on the picked day — mirrors the backend's
-  // operating-hours gate (weekday name, lowercased) so step 2's empty state
-  // can say "closed" instead of the ambiguous "no times". Build the weekday
-  // from the calendar parts (NOT `new Date('2026-03-01')`, which is UTC
-  // midnight and can read as the previous day for negative-offset visitors).
-  const isClosedDay = useMemo(() => {
-    if (!date || !settings?.operatingHours) return false;
-    const [y, mo, d] = date.slice(0, 10).split('-').map(Number);
-    if (!y || !mo || !d) return false;
-    const weekday = new Date(y, mo - 1, d)
-      .toLocaleDateString('en-US', { weekday: 'long' })
-      .toLowerCase();
-    return settings.operatingHours[weekday]?.closed === true;
-  }, [date, settings?.operatingHours]);
-
-  // Persistent, translated submit-error surfaced on the review step. The
-  // transient toast is fired by the mutation hook; here we drive the inline
-  // alert + (for conflicts) the "refresh times" recovery action.
-  const submitError = createReservation.isError
-    ? classifyCreateReservationError(createReservation.error)
-    : null;
-
-  // Reset downstream choices when an earlier choice changes — picking
-  // a new date should invalidate the chosen time, etc.
   useEffect(() => {
-    form.setValue('startTime', '');
-    form.setValue('endTime', '');
-  }, [date]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (startTime && tableId) form.setValue('tableId', '');
-  }, [startTime]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Switching branch changes which slots/tables exist — clear the
-  // downstream time + table picks so a stale selection can't be submitted.
-  useEffect(() => {
-    form.setValue('startTime', '');
-    form.setValue('endTime', '');
-    form.setValue('tableId', '');
-  }, [branchId]); // eslint-disable-line react-hooks/exhaustive-deps
+    window.scrollTo?.({ top: 0 });
+  }, [step, booked]);
 
-  // Fields each step gates on. Step 3 (table) is optional so it has
-  // no required fields — `trigger([])` passes vacuously.
-  const stepFields: Record<WizardStep, Array<keyof ReservationFormValues>> = {
-    1: ['date', 'guestCount'],
-    2: ['startTime', 'endTime'],
-    3: [],
-    4: ['customerName', 'customerPhone', 'customerEmail'],
-    5: [],
+  const repick = () => {
+    create.reset();
+    setTime('');
+    setStep('when');
+    void slotsQuery.refetch();
   };
 
-  const goTo = (next: WizardStep) => {
-    setStep(next);
-    if (next > furthestReached) setFurthestReached(next);
-  };
-
-  const handleNext = async () => {
-    const fields = stepFields[step];
-    const valid = fields.length === 0 ? true : await form.trigger(fields);
-    if (!valid) return;
-    if (returnToReviewRef.current) {
-      returnToReviewRef.current = false;
-      goTo(5);
-      return;
-    }
-    goTo(Math.min(5, step + 1) as WizardStep);
-  };
-
-  const handleBack = () => {
-    if (returnToReviewRef.current) {
-      // Aborted an edit — drop the flag and return to the review.
-      returnToReviewRef.current = false;
-      goTo(5);
-      return;
-    }
-    goTo(Math.max(1, step - 1) as WizardStep);
-  };
-
-  const handleEditFromReview = async (targetStep: 1 | 2 | 3 | 4) => {
-    // Editing any field clears a stale submit error so the guest isn't
-    // nagged by a failure they're already correcting.
-    if (createReservation.isError) createReservation.reset();
-    returnToReviewRef.current = true;
-    goTo(targetStep);
-  };
-
-  // Conflict-recovery: the table/slot filled while the guest was booking.
-  // Send them to step 2 with fresh availability and the stale pick cleared.
-  const handleRefreshSlots = () => {
-    createReservation.reset();
-    form.setValue('startTime', '');
-    form.setValue('endTime', '');
-    form.setValue('tableId', '');
-    refetchSlots();
-    goTo(2);
-  };
-
-  const handleSubmit = form.handleSubmit(async (values) => {
-    if (!tenantId) return;
-    const payload: CreateReservationDto = {
-      date: values.date,
-      startTime: values.startTime,
-      endTime: values.endTime,
-      guestCount: values.guestCount,
-      customerName: values.customerName,
-      ...(values.customerPhone ? { customerPhone: values.customerPhone } : {}),
-      ...(values.customerEmail ? { customerEmail: values.customerEmail } : {}),
-      ...(values.notes ? { notes: values.notes } : {}),
-      ...(values.tableId ? { tableId: values.tableId } : {}),
-      ...(branchId ? { branchId } : {}),
-    };
+  const submit = async () => {
+    if (!time) return repick();
+    const email = details.customerEmail.trim();
+    const notes = details.notes.trim();
     try {
-      const reservation = await createReservation.mutateAsync({ tenantId, data: payload });
-      setCreatedReservation(reservation);
+      const reservation = await create.mutateAsync({
+        tenantId,
+        data: {
+          date: day,
+          startTime: time,
+          endTime,
+          guestCount: guests,
+          customerName: details.customerName.trim(),
+          ...(details.customerPhone && { customerPhone: details.customerPhone }),
+          ...(email && { customerEmail: email }),
+          ...(notes && { notes }),
+          ...(tableId && { tableId }),
+          ...(branch && { branchId: branch.id }),
+        },
+      });
+      saveBooking(tenantId, {
+        reservationNumber: reservation.reservationNumber,
+        contact: details.customerPhone || email,
+      });
+      setBooked(reservation);
     } catch {
-      // Transient toast is fired by the mutation hook's onError; the
-      // persistent inline alert (+ conflict recovery) renders on the review
-      // step from `createReservation.error`. Nothing to do here but stay put.
+      // Shown above the button, from `failure`.
     }
-  });
+  };
 
-  if (settingsLoading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex min-h-screen items-center justify-center" role="status" aria-label={t('settings.loading')}>
+        <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
       </div>
     );
   }
 
-  if (settingsError || !settings?.isEnabled) {
+  if (error || !settings?.isEnabled) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="rounded-2xl border border-border bg-card p-8 max-w-md text-center space-y-3">
-          <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
-          <h1 className="text-lg font-semibold text-foreground">{t('public.unavailable.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('public.unavailable.description')}</p>
-        </div>
-      </div>
+      <GuestShell settings={settings} branch={branch}>
+        <GuestNotice title={t('public.unavailable.title')} description={t('public.unavailable.description')} />
+      </GuestShell>
     );
   }
 
-  // Post-submit success view. The form values are still in scope so we
-  // can render a rich summary; the createdReservation drives the
-  // confirmation number and an "email-only" hint banner.
-  if (createdReservation) {
-    const isEmailOnly = !form.getValues('customerPhone');
+  const longDay = formatDay(day, i18n.language, { weekday: 'long', day: 'numeric', month: 'long' });
+  const guestsLabel = t('public.guestsCount', { count: guests });
+  const lookupPath = `/reserve/${tenantId}/lookup`;
+
+  if (booked) {
+    const waiting = booked.status === 'PENDING';
     return (
-      <div className="min-h-screen bg-background py-6 px-4">
-        <div className="mx-auto max-w-2xl">
-          <SuccessCard
-            status={createdReservation.status}
-            reservationNumber={createdReservation.reservationNumber}
-            formattedDate={formatReservationDate(form.getValues('date'))}
-            formattedTime={formatTimeRange(
-              form.getValues('startTime'),
-              form.getValues('endTime'),
-            )}
-            guestCount={form.getValues('guestCount')}
-            tableName={
-              selectedTable ? `${t('public.table')} ${selectedTable.number}` : null
-            }
-            isEmailOnly={isEmailOnly}
-            lookupHref={`/reserve/${tenantId}/lookup`}
-          />
-        </div>
-      </div>
+      <GuestShell settings={settings} branch={branch}>
+        <h2 className="text-balance text-[26px] font-semibold leading-tight">
+          {waiting ? t('public.doneRequested') : t('public.doneConfirmed')}
+        </h2>
+        <p className="mb-6 mt-2 text-[17px] leading-relaxed text-qr-muted">
+          {waiting
+            ? t('public.doneRequestedText')
+            : t('public.doneConfirmedText', { restaurant: settings.restaurant?.name })}
+        </p>
+        <Ticket reservation={booked} restaurant={settings.restaurant?.name ?? ''} branch={branch} />
+        <Link to={lookupPath} className={`${quietButton} mt-4 w-full`}>
+          {settings.allowCancellation ? t('public.manage') : t('public.checkYourReservation')}
+        </Link>
+      </GuestShell>
     );
   }
+
+  const dayHours = hoursOn(day, hours);
+  const summary = (
+    <div aria-hidden="true">
+      <p className="text-[15px] opacity-80">{t('public.summary')}</p>
+      <p className="mt-3 text-balance text-[34px] font-semibold leading-[1.25]">
+        {guestsLabel}
+        <br />
+        {longDay}
+        {time && (
+          <>
+            <br />
+            <span className="tabular-nums">{time}</span>
+          </>
+        )}
+      </p>
+    </div>
+  );
 
   return (
-    <FormProvider {...form}>
-      <div className="min-h-screen bg-background py-6 px-4">
-        <div className="mx-auto max-w-2xl space-y-6">
-          <BannerHeader
-            imageUrl={settings.bannerImageUrl}
-            title={settings.bannerTitle || t('public.title')}
-            description={settings.bannerDescription}
-            customMessage={settings.customMessage}
-          />
-
-          <WizardStepper
-            current={step}
-            furthestReached={furthestReached}
-            onJump={(s) => {
-              // Jumping back from review to edit a step counts as an
-              // edit — set the flag so Next returns to review.
-              if (step === 5 && s < 5) returnToReviewRef.current = true;
-              goTo(s);
+    <GuestShell
+      settings={settings}
+      branch={branch}
+      aside={summary}
+      openHours={dayHours && !dayHours.closed ? `${dayHours.open} - ${dayHours.close}` : undefined}
+      headerLink={
+        <Link to={lookupPath} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+          {saved ? t('public.myReservation') : t('public.haveReservation')}
+        </Link>
+      }
+    >
+      {step === 'when' ? (
+        <>
+          {settings.customMessage && (
+            <p className="mb-7 whitespace-pre-line rounded-2xl bg-qr-soft px-5 py-4 text-[16px] leading-relaxed">
+              {settings.customMessage}
+            </p>
+          )}
+          <div className="space-y-8">
+            {branches && branches.length > 1 && (
+              <BranchPicker branches={branches} value={branch?.id} onChange={setBranch} />
+            )}
+            <PartyPicker value={guests} max={maxGuests} phone={branch?.phone} onChange={setGuests} />
+            <DayPicker value={day} today={today} last={last} hours={hours} onChange={setDay} />
+            <TimePicker
+              slots={slots}
+              isLoading={slotsQuery.isLoading}
+              isToday={day === today}
+              value={time}
+              emptyText={
+                slotsQuery.isError
+                  ? t('public.slotsError')
+                  : isClosed(day, hours)
+                    ? t('public.slots.closed')
+                    : t('public.dayFull', { day: longDay, guests: guestsLabel })
+              }
+              onNextDay={
+                nextOpenDay(addDays(day, 1), last, hours)
+                  ? () => setDay(nextOpenDay(addDays(day, 1), last, hours)!)
+                  : undefined
+              }
+              onChange={setTime}
+            />
+          </div>
+          {lostTime && (
+            <p role="status" className="mt-4 text-[15px] text-qr-muted">
+              {t('public.timeLost', { time: pickedTime })}
+            </p>
+          )}
+          <div
+            className="sticky bottom-0 -mx-5 mt-8 border-t border-qr-line bg-qr-bg px-5 pt-3 lg:static lg:mx-0 lg:border-0 lg:px-0"
+            style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+          >
+            <p className="mb-2 text-center text-[15px] lg:hidden">
+              {guestsLabel}, {formatDay(day, i18n.language, { weekday: 'short', day: 'numeric', month: 'long' })}
+              {time && <strong className="font-semibold">, {time}</strong>}
+            </p>
+            <button type="button" disabled={!time} onClick={() => setStep('who')} className={mainButton}>
+              {time ? t('public.continue') : t('public.pickTimeFirst')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              create.reset();
+              setStep('when');
             }}
+            className="mb-5 flex w-full items-center gap-3 rounded-2xl bg-qr-soft px-4 py-3.5 text-start"
+          >
+            <ArrowLeft className="rtl-flip h-5 w-5 shrink-0 text-qr-accent" aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-[16px] font-medium">
+              {guestsLabel}, {longDay}
+              {time && `, ${time}`}
+            </span>
+            <span className="text-[15px] font-semibold text-qr-accent">{t('public.change')}</span>
+          </button>
+          <h2 className="mb-5 text-2xl font-semibold leading-tight">{t('public.yourInfo')}</h2>
+          <DetailsForm
+            value={{ ...details, tableId }}
+            onChange={setDetails}
+            tables={freeTables}
+            isSubmitting={create.isPending}
+            submitLabel={settings.needsApproval ? t('public.sendRequest') : t('public.submit')}
+            footnote={settings.needsApproval ? t('public.approvalNote') : undefined}
+            onSubmit={submit}
+            error={
+              failure && (
+                <div role="alert" className="rounded-2xl border border-red-600 px-5 py-4 text-[16px]">
+                  <p>{t(createReservationErrorKey(failure.code))}</p>
+                  {failure.isConflict && (
+                    <button type="button" onClick={repick} className="mt-1 flex h-11 items-center font-semibold underline underline-offset-4">
+                      {t('public.pickAnotherTime')}
+                    </button>
+                  )}
+                </div>
+              )
+            }
           />
-
-          <form onSubmit={handleSubmit} noValidate>
-            {step === 1 && (
-              <div className="space-y-4">
-                {branches && branches.length > 1 && (
-                  <div>
-                    <label
-                      htmlFor="branch-select"
-                      className="block text-sm font-medium text-foreground mb-1.5"
-                    >
-                      {t('public.branch')}
-                    </label>
-                    <select
-                      id="branch-select"
-                      value={branchId ?? ''}
-                      onChange={(e) => setBranchId(e.target.value)}
-                      className="w-full h-12 px-3 rounded-xl border border-border bg-background text-sm text-foreground"
-                    >
-                      {branches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                <Step1DateAndGuests
-                  minDate={minDate}
-                  maxDate={maxDate}
-                  maxGuests={settings.maxGuestsPerReservation ?? 20}
-                />
-              </div>
-            )}
-            {step === 2 && (
-              <Step2TimeSlots
-                slots={slots}
-                isLoading={slotsLoading}
-                defaultDuration={settings.defaultDuration ?? 60}
-                date={date}
-                isClosedDay={isClosedDay}
-              />
-            )}
-            {step === 3 && <Step3Table tables={tables} isLoading={tablesLoading} />}
-            {step === 4 && <Step4Contact />}
-            {step === 5 && (
-              <>
-                <Step5Review
-                  tableName={
-                    selectedTable ? `${t('public.table')} ${selectedTable.number}` : null
-                  }
-                  onEditStep={handleEditFromReview}
-                />
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="mt-4 rounded-xl border border-destructive/40 bg-destructive/5 p-4 flex items-start gap-3"
-                  >
-                    <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <p className="text-sm text-destructive">
-                        {t(createReservationErrorKey(submitError.code))}
-                      </p>
-                      {submitError.isConflict && (
-                        <button
-                          type="button"
-                          onClick={handleRefreshSlots}
-                          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-destructive/40 bg-background text-xs font-semibold text-destructive hover:bg-destructive/10 transition"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                          {t('public.refreshSlots')}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-
-            <div className="mt-6 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={handleBack}
-                disabled={step === 1}
-                className="inline-flex items-center gap-1.5 h-12 px-4 rounded-xl border border-border bg-background text-sm font-medium text-foreground disabled:opacity-40 hover:bg-muted/50 transition"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {t('public.back')}
-              </button>
-              {step < 5 ? (
-                <button
-                  key="wizard-next"
-                  type="button"
-                  onClick={handleNext}
-                  className="inline-flex items-center gap-1.5 h-12 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition"
-                >
-                  {t('public.next')}
-                  <ChevronRight className="h-4 w-4" />
-                </button>
-              ) : (
-                // Distinct key so React doesn't reuse the Next button's
-                // DOM node. If the same <button> element is recycled,
-                // an in-flight click event can bubble to the form
-                // AFTER the type attribute has been mutated to
-                // "submit", triggering an unintended form submission.
-                <button
-                  key="wizard-submit"
-                  type="submit"
-                  disabled={createReservation.isPending}
-                  className="inline-flex items-center gap-1.5 h-12 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition disabled:opacity-60"
-                >
-                  {createReservation.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : null}
-                  {t('public.submit')}
-                </button>
-              )}
-            </div>
-          </form>
-        </div>
-      </div>
-    </FormProvider>
+        </>
+      )}
+    </GuestShell>
   );
 };
 

@@ -1,272 +1,210 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Loader2 } from 'lucide-react';
 import {
-  Search,
-  CalendarDays,
-  Clock,
-  Users,
-  MapPin,
-  Phone,
-  X,
-  AlertCircle,
-  Loader2,
-  ArrowLeft,
-  Hash,
-} from 'lucide-react';
-import {
-  useLookupReservation,
-  useCancelPublicReservation,
-  classifyLookupError,
-  classifyCancelError,
   cancelReservationErrorKey,
+  classifyCancelError,
+  classifyLookupError,
+  useCancelPublicReservation,
+  useLookupReservation,
+  usePublicBranches,
+  usePublicReservationSettings,
+  type GuestReservation,
 } from '../../features/reservations/publicReservationsApi';
-import PhoneInput from '../../components/ui/PhoneInput';
-import Modal from '../../components/ui/Modal';
-import type { Reservation, ReservationStatus } from '../../types';
 import {
-  formatReservationDate,
-  formatTimeRange,
-} from '../../features/reservations/public/utils';
-import { ReviewRow } from '../../features/reservations/public/parts';
+  GuestShell,
+  fieldClass,
+  mainButton,
+  quietButton,
+} from '../../features/reservations/public/GuestShell';
+import { forgetBooking, readBooking } from '../../features/reservations/public/savedBooking';
+import { Ticket } from '../../features/reservations/public/Ticket';
+import BottomSheet from '../../components/qr-menu/BottomSheet';
 
-const STATUS_STYLES: Record<string, { dot: string; bg: string; text: string }> = {
-  PENDING: { dot: 'bg-yellow-500', bg: 'bg-yellow-500/15', text: 'text-yellow-700 dark:text-yellow-300' },
-  CONFIRMED: { dot: 'bg-emerald-500', bg: 'bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300' },
-  REJECTED: { dot: 'bg-red-500', bg: 'bg-red-500/15', text: 'text-red-700 dark:text-red-300' },
-  SEATED: { dot: 'bg-primary', bg: 'bg-primary/15', text: 'text-primary' },
-  COMPLETED: { dot: 'bg-slate-500', bg: 'bg-slate-500/15', text: 'text-slate-700 dark:text-slate-300' },
-  CANCELLED: { dot: 'bg-red-400', bg: 'bg-red-500/10', text: 'text-red-600 dark:text-red-400' },
-  NO_SHOW: { dot: 'bg-amber-500', bg: 'bg-amber-500/15', text: 'text-amber-700 dark:text-amber-300' },
-};
-
+/** "My reservation": find it, see where it stands, cancel it. */
 const ReservationLookupPage: React.FC = () => {
-  const { tenantId } = useParams<{ tenantId: string }>();
+  const { tenantId = '' } = useParams<{ tenantId: string }>();
   const { t } = useTranslation('reservations');
+  const { data: settings } = usePublicReservationSettings(tenantId);
+  const { data: branches } = usePublicBranches(tenantId);
+  const lookup = useLookupReservation();
+  const cancel = useCancelPublicReservation();
 
-  const [phone, setPhone] = useState('');
-  const [reservationNumber, setReservationNumber] = useState('');
-  const [reservation, setReservation] = useState<Reservation | null>(null);
-  // Distinguish a definitive "no such booking" (404/4xx) from a temporary
-  // failure (429 throttle / 5xx) so a rate-limited guest isn't told their
-  // reservation is gone.
-  const [lookupError, setLookupError] = useState<'notFound' | 'temporary' | null>(null);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  // Translation key for an inline cancel failure (deadline passed / cancellation
-  // disabled / etc.), rendered inside the confirm modal.
-  const [cancelErrorKey, setCancelErrorKey] = useState<string | null>(null);
+  const [saved] = useState(() => readBooking(tenantId));
+  const [contact, setContact] = useState(saved?.contact ?? '');
+  const [number, setNumber] = useState(saved?.reservationNumber ?? '');
+  const [reservation, setReservation] = useState<GuestReservation | null>(null);
+  const [asking, setAsking] = useState(false);
 
-  const lookupMutation = useLookupReservation();
-  const cancelMutation = useCancelPublicReservation();
-
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tenantId || !phone.trim() || !reservationNumber.trim()) return;
-    setLookupError(null);
-    setReservation(null);
+  const find = async () => {
     try {
-      const result = await lookupMutation.mutateAsync({
-        tenantId,
-        phone: phone.trim(),
-        reservationNumber: reservationNumber.trim(),
-      });
-      setReservation(result);
-    } catch (err) {
-      setLookupError(classifyLookupError(err));
+      setReservation(
+        await lookup.mutateAsync({
+          tenantId,
+          contact: contact.trim(),
+          reservationNumber: number.trim().toUpperCase(),
+        }),
+      );
+    } catch {
+      setReservation(null);
     }
   };
 
-  const openCancelConfirm = () => {
-    setCancelErrorKey(null);
-    setShowCancelConfirm(true);
+  // Booked on this phone: show it straight away.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (saved && !opened.current) {
+      opened.current = true;
+      void find();
+    }
+  }, [saved]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (contact.trim() && number.trim() && !lookup.isPending) void find();
   };
 
-  const handleCancel = async () => {
-    if (!tenantId || !reservation) return;
-    setCancelErrorKey(null);
+  const confirmCancel = async () => {
+    if (!reservation) return;
     try {
-      const updated = await cancelMutation.mutateAsync({
+      const updated = await cancel.mutateAsync({
         tenantId,
         id: reservation.id,
-        customerPhone: phone.trim(),
-        reservationNumber: reservationNumber.trim(),
+        contact: contact.trim(),
+        reservationNumber: reservation.reservationNumber,
       });
-      setReservation({ ...reservation, ...updated });
-      setShowCancelConfirm(false);
-    } catch (err) {
-      // Surface WHY inline in the modal (deadline passed, cancellation
-      // disabled, …) and keep it open so the guest sees the reason.
-      setCancelErrorKey(cancelReservationErrorKey(classifyCancelError(err)));
+      setReservation({ ...reservation, ...updated, cancellable: false });
+      forgetBooking(tenantId);
+      setAsking(false);
+    } catch {
+      // Shown in the sheet, from `cancel.error`.
     }
   };
 
-  const canCancel = (status: ReservationStatus | string): boolean =>
-    status === 'PENDING' || status === 'CONFIRMED';
-
-  const statusStyle = (status: string) => STATUS_STYLES[status] || STATUS_STYLES.PENDING;
+  const branch = branches?.find((b) => b.id === reservation?.branchId) ?? (branches?.length === 1 ? branches[0] : undefined);
+  const active = reservation?.status === 'PENDING' || reservation?.status === 'CONFIRMED';
 
   return (
-    <div className="min-h-screen bg-background py-6 px-4">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <GuestShell
+      settings={settings}
+      branch={branch}
+      headerLink={
         <Link
           to={`/reserve/${tenantId}`}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition"
+          className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" />
-          {t('public.title')}
+          {t('public.newReservation')}
         </Link>
+      }
+    >
+      <h2 className="text-[26px] font-semibold leading-tight">{t('public.myReservation')}</h2>
 
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">{t('lookup.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('lookup.description')}</p>
-        </div>
-
-        <form
-          onSubmit={handleSearch}
-          className="rounded-2xl border border-border bg-card p-5 sm:p-6 space-y-4"
-        >
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Phone className="h-3.5 w-3.5" /> {t('lookup.phone')}
-            </label>
-            <PhoneInput value={phone} onChange={setPhone} />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Hash className="h-3.5 w-3.5" /> {t('lookup.reservationNumber')}
-            </label>
-            <input
-              type="text"
-              value={reservationNumber}
-              onChange={(e) => setReservationNumber(e.target.value)}
-              className="w-full h-12 rounded-xl border border-border bg-background px-4 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary font-mono"
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={lookupMutation.isPending}
-            className="w-full h-12 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition disabled:opacity-60 inline-flex items-center justify-center gap-2"
-          >
-            {lookupMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Search className="h-4 w-4" />
+      {reservation ? (
+        <div className="mt-5">
+          <Ticket reservation={reservation} restaurant={settings?.restaurant?.name ?? ''} branch={branch}>
+            {reservation.rejectionReason && (
+              <p className="border-t border-qr-line px-5 py-4 text-[16px] sm:px-7">{reservation.rejectionReason}</p>
             )}
-            {t('lookup.search')}
-          </button>
-        </form>
-
-        {lookupError && (
-          <div className="rounded-xl border border-border bg-card p-4 flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
-            <p className="text-sm text-foreground">
-              {lookupError === 'temporary' ? t('lookup.tempError') : t('lookup.notFound')}
+          </Ticket>
+          {active && !reservation.cancellable && (
+            <p className="mt-4 text-[15px] leading-relaxed text-qr-muted">
+              {settings?.allowCancellation ? t('lookup.tooLateToCancel') : t('lookup.cancelDisabled')}
             </p>
-          </div>
-        )}
-
-        {reservation && (
-          <div className="rounded-2xl border border-border bg-card overflow-hidden">
-            <div className="p-5 sm:p-6 space-y-1 border-b border-border">
-              <p className="text-xs text-muted-foreground">{t('public.yourReservationNumber')}</p>
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <p className="text-xl sm:text-2xl font-bold text-foreground font-mono break-all">
-                  {reservation.reservationNumber}
-                </p>
-                <span
-                  className={[
-                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-chip text-xs font-medium',
-                    statusStyle(reservation.status).bg,
-                    statusStyle(reservation.status).text,
-                  ].join(' ')}
-                >
-                  <span className={['h-1.5 w-1.5 rounded-full', statusStyle(reservation.status).dot].join(' ')} />
-                  {t(`status.${reservation.status}`)}
-                </span>
-              </div>
-            </div>
-            <div className="px-5 sm:px-6">
-              <ReviewRow
-                icon={<CalendarDays className="h-4 w-4" />}
-                label={t('public.selectDate')}
-                value={formatReservationDate(reservation.date)}
-              />
-              <ReviewRow
-                icon={<Clock className="h-4 w-4" />}
-                label={t('public.selectTime')}
-                value={formatTimeRange(reservation.startTime, reservation.endTime)}
-              />
-              <ReviewRow
-                icon={<Users className="h-4 w-4" />}
-                label={t('public.selectGuests')}
-                value={t('public.guestsCount', { count: reservation.guestCount })}
-              />
-              {reservation.table && (
-                <ReviewRow
-                  icon={<MapPin className="h-4 w-4" />}
-                  label={t('public.table')}
-                  value={`${t('public.table')} ${reservation.table.number}${reservation.table.section ? ` — ${reservation.table.section}` : ''}`}
-                />
-              )}
-            </div>
-            {canCancel(reservation.status) && (
-              <div className="p-5 sm:p-6 pt-0">
-                <button
-                  type="button"
-                  onClick={openCancelConfirm}
-                  className="w-full h-12 rounded-xl border border-destructive/40 bg-destructive/5 text-destructive text-sm font-semibold hover:bg-destructive/10 transition inline-flex items-center justify-center gap-2"
-                >
-                  <X className="h-4 w-4" />
-                  {t('lookup.cancel')}
-                </button>
-              </div>
+          )}
+          <div className="mt-4 grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
+            {reservation.cancellable && (
+              <button
+                type="button"
+                className={quietButton}
+                onClick={() => {
+                  cancel.reset();
+                  setAsking(true);
+                }}
+              >
+                {t('lookup.cancel')}
+              </button>
             )}
+            <button
+              type="button"
+              className={quietButton}
+              onClick={() => {
+                setReservation(null);
+                setContact('');
+                setNumber('');
+                lookup.reset();
+              }}
+            >
+              {t('lookup.another')}
+            </button>
           </div>
-        )}
-
-        {reservation && (
-          <Modal
-            isOpen={showCancelConfirm}
-            onClose={() => !cancelMutation.isPending && setShowCancelConfirm(false)}
-            title={t('lookup.cancelTitle')}
-            size="sm"
-          >
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">{t('lookup.cancelConfirm')}</p>
-              {cancelErrorKey && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 flex items-start gap-2.5"
-                >
-                  <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
-                  <p className="text-sm text-destructive">{t(cancelErrorKey)}</p>
-                </div>
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCancelConfirm(false)}
-                  disabled={cancelMutation.isPending}
-                  className="flex-1 h-11 rounded-xl border border-border bg-background text-sm font-medium hover:bg-muted/50 transition disabled:opacity-50"
-                >
-                  {t('lookup.keep')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  disabled={cancelMutation.isPending}
-                  className="flex-1 h-11 rounded-xl bg-destructive text-destructive-foreground text-sm font-semibold hover:bg-destructive/90 transition inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
-                >
-                  {cancelMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {t('lookup.confirmCancel')}
-                </button>
-              </div>
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 text-[17px] leading-relaxed text-qr-muted">{t('lookup.description')}</p>
+          <form onSubmit={submit} noValidate className="mt-6 space-y-5">
+            <div>
+              <label htmlFor="lookup-number" className="mb-1.5 block text-[15px] font-medium">
+                {t('lookup.reservationNumber')}
+              </label>
+              <input
+                id="lookup-number"
+                autoComplete="off"
+                autoCapitalize="characters"
+                maxLength={32}
+                placeholder="R-20261226-0001"
+                value={number}
+                onChange={(e) => setNumber(e.target.value)}
+                className={`${fieldClass} h-[52px]`}
+              />
             </div>
-          </Modal>
-        )}
-      </div>
-    </div>
+            <div>
+              <label htmlFor="lookup-contact" className="mb-1.5 block text-[15px] font-medium">
+                {t('lookup.contact')}
+              </label>
+              <input
+                id="lookup-contact"
+                maxLength={254}
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                className={`${fieldClass} h-[52px]`}
+              />
+            </div>
+            {lookup.isError && (
+              <p role="alert" className="rounded-2xl border border-red-600 px-5 py-4 text-[16px]">
+                {classifyLookupError(lookup.error) === 'temporary' ? t('lookup.tempError') : t('lookup.notFoundHelp')}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={!contact.trim() || !number.trim() || lookup.isPending}
+              className={mainButton}
+            >
+              {lookup.isPending && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+              {t('lookup.search')}
+            </button>
+          </form>
+        </>
+      )}
+
+      <BottomSheet isOpen={asking} onClose={() => setAsking(false)} title={t('lookup.cancelTitle')}>
+        <div className="space-y-4 px-5 pb-6">
+          <p className="text-[17px] leading-relaxed text-qr-muted">{t('lookup.cancelText')}</p>
+          {cancel.isError && (
+            <p role="alert" className="rounded-2xl border border-red-600 px-5 py-4 text-[16px]">
+              {t(cancelReservationErrorKey(classifyCancelError(cancel.error)))}
+            </p>
+          )}
+          <button type="button" disabled={cancel.isPending} onClick={confirmCancel} className={mainButton}>
+            {cancel.isPending && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+            {t('lookup.confirmCancel')}
+          </button>
+          <button type="button" onClick={() => setAsking(false)} className={`${quietButton} w-full`}>
+            {t('lookup.keepReservation')}
+          </button>
+        </div>
+      </BottomSheet>
+    </GuestShell>
   );
 };
 

@@ -173,6 +173,18 @@ describe("uploads /uploads ACL", () => {
       expect(res.headers["content-type"]).toMatch(/image\/png/);
     });
 
+    it("SERVES the photo of the public reservation page, but no other reservations path", async () => {
+      const dir = path.join(uploadsRoot, "reservation-photos");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, "a.webp"), "x");
+      expect(
+        (await request(app).get("/uploads/reservation-photos/a.webp")).status,
+      ).toBe(200);
+      expect(
+        (await request(app).get("/uploads/reservations/a.webp")).status,
+      ).toBe(404);
+    });
+
     it("returns 404 for a missing file inside a public category (not a 500/leak)", async () => {
       const res = await request(app).get(
         `/uploads/products/${TENANT_A}/does-not-exist.jpg`,

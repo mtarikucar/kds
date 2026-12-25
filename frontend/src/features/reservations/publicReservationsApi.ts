@@ -1,6 +1,4 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import axios from 'axios';
 import type {
   Reservation,
@@ -42,6 +40,7 @@ export type CreateReservationErrorCode =
   | 'tableTaken'
   | 'slotFull'
   | 'duplicate'
+  | 'tooSoon'
   | 'rateLimited'
   | 'generic';
 
@@ -58,7 +57,10 @@ export function classifyCreateReservationError(error: unknown): {
   if (status === 429) return { code: 'rateLimited', isConflict: false };
   const m = message.toLowerCase();
   if (m.includes('already reserved')) return { code: 'tableTaken', isConflict: true };
-  if (m.includes('fully booked')) return { code: 'slotFull', isConflict: true };
+  if (m.includes('fully booked') || m.includes('no free table') || m.includes('no table can seat'))
+    return { code: 'slotFull', isConflict: true };
+  if (m.includes('too soon') || m.includes('in the past') || m.includes('past dates'))
+    return { code: 'tooSoon', isConflict: true };
   if (m.includes('already have a reservation'))
     return { code: 'duplicate', isConflict: false };
   return { code: 'generic', isConflict: false };
@@ -68,6 +70,7 @@ const CREATE_ERROR_KEYS: Record<CreateReservationErrorCode, string> = {
   tableTaken: 'public.errorTableTaken',
   slotFull: 'public.errorSlotFull',
   duplicate: 'public.errorDuplicate',
+  tooSoon: 'public.errors.tooSoon',
   rateLimited: 'public.errorRateLimited',
   generic: 'public.errorGeneric',
 };
@@ -118,8 +121,45 @@ export function classifyLookupError(error: unknown): 'notFound' | 'temporary' {
   return 'notFound';
 }
 
+/** What the public page needs: the booking rules plus the restaurant's look. */
+export interface PublicReservationSettings extends Partial<ReservationSettings> {
+  needsApproval?: boolean;
+  /** `YYYY-MM-DD` at the restaurant. */
+  today?: string;
+  restaurant?: {
+    name: string;
+    logoUrl: string | null;
+    primaryColor: string | null;
+    secondaryColor: string | null;
+    backgroundColor: string | null;
+    fontFamily: string | null;
+  };
+}
+
+/** A booking as its own guest sees it. */
+export type GuestReservation = Pick<
+  Reservation,
+  | 'id'
+  | 'reservationNumber'
+  | 'status'
+  | 'date'
+  | 'startTime'
+  | 'endTime'
+  | 'guestCount'
+  | 'customerName'
+> & {
+  notes?: string | null;
+  rejectionReason?: string | null;
+  branchId?: string;
+  cancellable?: boolean;
+};
+
+/** The guest types whichever contact they booked with into one field. */
+const contactParam = (contact: string, phoneKey: string, emailKey: string) =>
+  contact.includes('@') ? { [emailKey]: contact.trim() } : { [phoneKey]: contact.trim() };
+
 export const usePublicReservationSettings = (tenantId: string) => {
-  return useQuery<Partial<ReservationSettings>>({
+  return useQuery<PublicReservationSettings>({
     queryKey: ['publicReservationSettings', tenantId],
     queryFn: async () => {
       const response = await publicApi.get(`/public/reservations/${tenantId}/settings`);
@@ -132,6 +172,11 @@ export const usePublicReservationSettings = (tenantId: string) => {
 export interface PublicBranch {
   id: string;
   name: string;
+  address?: string | null;
+  phone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  largestTable?: number | null;
 }
 
 /** Bookable (active) branches for the public branch picker. */
@@ -185,30 +230,31 @@ export const useAvailableTables = (
 };
 
 export const useCreatePublicReservation = () => {
-  const { t } = useTranslation('reservations');
+  // No toast: the page shows the failure where the guest is looking, with the
+  // way out next to it.
   return useMutation({
     mutationFn: async ({ tenantId, data }: { tenantId: string; data: CreateReservationDto }) => {
       const response = await publicApi.post(`/public/reservations/${tenantId}`, data);
-      return response.data as Reservation;
-    },
-    // Surface every failure — the audit found this path was 100% silent.
-    // The transient toast fires here; the container additionally renders a
-    // persistent inline alert (with a "refresh times" action on conflicts)
-    // off the same mutation error state.
-    onError: (error: unknown) => {
-      const { code } = classifyCreateReservationError(error);
-      toast.error(t(createReservationErrorKey(code)));
+      return response.data as GuestReservation;
     },
   });
 };
 
 export const useLookupReservation = () => {
   return useMutation({
-    mutationFn: async ({ tenantId, phone, reservationNumber }: { tenantId: string; phone: string; reservationNumber: string }) => {
+    mutationFn: async ({
+      tenantId,
+      contact,
+      reservationNumber,
+    }: {
+      tenantId: string;
+      contact: string;
+      reservationNumber: string;
+    }) => {
       const response = await publicApi.get(`/public/reservations/${tenantId}/lookup`, {
-        params: { phone, reservationNumber },
+        params: { ...contactParam(contact, 'phone', 'email'), reservationNumber },
       });
-      return response.data as Reservation;
+      return response.data as GuestReservation;
     },
   });
 };
@@ -218,19 +264,19 @@ export const useCancelPublicReservation = () => {
     mutationFn: async ({
       tenantId,
       id,
-      customerPhone,
+      contact,
       reservationNumber,
     }: {
       tenantId: string;
       id: string;
-      customerPhone: string;
+      contact: string;
       reservationNumber: string;
     }) => {
-      const response = await publicApi.patch(
-        `/public/reservations/${tenantId}/${id}/cancel`,
-        { customerPhone, reservationNumber },
-      );
-      return response.data as Reservation;
+      const response = await publicApi.patch(`/public/reservations/${tenantId}/${id}/cancel`, {
+        ...contactParam(contact, 'customerPhone', 'customerEmail'),
+        reservationNumber,
+      });
+      return response.data as GuestReservation;
     },
   });
 };

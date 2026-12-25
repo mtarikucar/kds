@@ -22,32 +22,76 @@ import { ReservationStatus } from "../constants/reservation-status.enum";
 import { ReservationNotificationService } from "./reservation-notification.service";
 import { KdsGateway } from "../../kds/kds.gateway";
 import {
+  DEFAULT_SLOT_CAP,
   ReservationAvailabilityService,
   timeToMinutes,
 } from "./reservation-availability.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { isReservationFeatureEnabled } from "./reservation-entitlement.util";
-
-/**
- * Start of TODAY anchored at UTC midnight — reservations store `date` as
- * `new Date("YYYY-MM-DD")` (UTC midnight), so any `date >= today` comparison
- * must anchor in UTC too, else a non-UTC pod (TZ=Europe/Istanbul) computes
- * process-local midnight and shifts the window by the offset. Mirrors the
- * tables.service `startOfUtcToday` helper the ported hardening added.
- */
-function startOfUtcToday(): Date {
-  const now = new Date();
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
-}
+import {
+  reservationInstant,
+  reservationToday,
+  weekdayKey,
+} from "./reservation-time.util";
+import { freeTablesFor } from "./reservation-tables.util";
 
 /** Normalize a stored `date` (Date or string) to a YYYY-MM-DD key. */
 function toDateKey(date: Date | string): string {
   return date instanceof Date
     ? date.toISOString().slice(0, 10)
     : String(date).slice(0, 10);
+}
+
+/** `26.12.2026`, for the notices the restaurant's people read. */
+function shortDate(date: Date | string): string {
+  return toDateKey(date).split("-").reverse().join(".");
+}
+
+/**
+ * Which column proves that a guest owns a booking. A missing contact must
+ * match nothing: an undefined Prisma filter would match every guest.
+ */
+function guestContact(contact?: string) {
+  if (!contact) throw new NotFoundException("Reservation not found");
+  return contact.includes("@")
+    ? {
+        customerEmail: { equals: contact.trim(), mode: "insensitive" as const },
+      }
+    : { customerPhone: contact };
+}
+
+function isBeforeCancelDeadline(
+  reservation: { date: Date; startTime: string },
+  settings: { cancellationDeadline: number },
+  timezone?: string | null,
+): boolean {
+  const start = reservationInstant(
+    reservation.date,
+    reservation.startTime,
+    timezone,
+  );
+  return start.getTime() - Date.now() >= settings.cancellationDeadline * 60_000;
+}
+
+/** What a guest gets back about their own booking: no staff notes, no ids of staff. */
+function toGuestView(r: any) {
+  return {
+    id: r.id,
+    reservationNumber: r.reservationNumber,
+    status: r.status,
+    date: r.date,
+    startTime: r.startTime,
+    endTime: r.endTime,
+    guestCount: r.guestCount,
+    customerName: r.customerName,
+    notes: r.notes ?? null,
+    rejectionReason: r.rejectionReason ?? null,
+    branchId: r.branchId,
+    table: r.table
+      ? { number: r.table.number, section: r.table.section ?? null }
+      : null,
+  };
 }
 
 /** Add `minutes` to an HH:mm string, clamped to 23:59 (same-day booking). */
@@ -233,7 +277,7 @@ export class ReservationsService {
   }
 
   async createPublicReservation(tenantId: string, dto: CreateReservationDto) {
-    await this.validateTenant(tenantId);
+    const tenant = await this.validateTenant(tenantId);
 
     // Plan-gate the PUBLIC create path server-side BEFORE persisting, matching
     // the admin gate (PlanFeatureGuard + @RequiresFeature(RESERVATION_SYSTEM)).
@@ -262,72 +306,44 @@ export class ReservationsService {
       throw new BadRequestException("End time must be after start time");
     }
 
-    // Validate date is not in the past. `new Date("YYYY-MM-DD")` parses
-    // as UTC midnight; calling setHours(0,0,0,0) on it then shifts to
-    // *local* midnight. In Turkey (UTC+3) that crosses the day boundary
-    // and a "tomorrow" reservation can read as "past" between 21:00 and
-    // 23:59 local. Parsing the components as local-time avoids the drift.
-    const parseLocalDate = (s: string) => {
-      const [y, m, d] = s.split("-").map(Number);
-      return new Date(y, m - 1, d);
-    };
+    // Every date rule below is about the restaurant's calendar and clock.
+    // YYYY-MM-DD strings compare correctly as text.
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const reservationDate = parseLocalDate(dto.date);
-
-    if (reservationDate < today) {
+    const day = dto.date.slice(0, 10);
+    const today = reservationToday(tenant.timezone, now);
+    if (day < today) {
       throw new BadRequestException("Cannot book past dates");
     }
 
-    // Validate maxAdvanceDays
     if (settings.maxAdvanceDays) {
-      const maxDate = new Date();
-      maxDate.setHours(0, 0, 0, 0);
-      maxDate.setDate(maxDate.getDate() + settings.maxAdvanceDays);
-      if (reservationDate > maxDate) {
+      const last = new Date(`${today}T00:00:00.000Z`);
+      last.setUTCDate(last.getUTCDate() + settings.maxAdvanceDays);
+      if (day > toDateKey(last)) {
         throw new BadRequestException(
           `Cannot book more than ${settings.maxAdvanceDays} days in advance`,
         );
       }
     }
 
-    // Validate slot time against now. The earlier `reservationDate <
-    // today` check rejects past *dates* but a today-with-past-time
-    // slot (e.g. 09:00 booked at 13:00) slips past it — so this is a
-    // separate, always-on check. The minAdvanceBooking buffer below
-    // is layered on top.
-    const [startHour, startMinute] = dto.startTime.split(":").map(Number);
-    const slotDateTime = new Date(dto.date);
-    slotDateTime.setHours(startHour, startMinute, 0, 0);
-    if (slotDateTime.getTime() < now.getTime()) {
+    const startsIn =
+      reservationInstant(day, dto.startTime, tenant.timezone).getTime() -
+      now.getTime();
+    if (startsIn < 0) {
       throw new BadRequestException("Reservation time is in the past");
     }
-
-    // Validate minAdvanceBooking (additional buffer beyond "not past").
-    // Guarded by truthy because 0 means "no buffer required" — the
-    // past-time check above already covers the floor.
-    if (settings.minAdvanceBooking) {
-      if (
-        slotDateTime.getTime() - now.getTime() <
-        settings.minAdvanceBooking * 60 * 1000
-      ) {
-        throw new BadRequestException(
-          "Reservation time is too soon. Please book further in advance.",
-        );
-      }
+    // 0 means "no notice needed"; the check above is the floor.
+    if (
+      settings.minAdvanceBooking &&
+      startsIn < settings.minAdvanceBooking * 60 * 1000
+    ) {
+      throw new BadRequestException(
+        "Reservation time is too soon. Please book further in advance.",
+      );
     }
 
-    // Validate operating hours (closed day check). Use parseLocalDate
-    // — `new Date(dto.date)` is UTC-midnight, and on UTC+3 a Monday
-    // booking could read as Sunday's day-of-week and trigger a false
-    // "restaurant is closed" reject. parseLocalDate keeps the day in
-    // tenant-local time.
     if (settings.operatingHours) {
-      const dayOfWeek = parseLocalDate(dto.date)
-        .toLocaleDateString("en-US", { weekday: "long" })
-        .toLowerCase();
       const hours = settings.operatingHours as any;
-      if (hours[dayOfWeek]?.closed) {
+      if (hours[weekdayKey(day)]?.closed) {
         throw new BadRequestException("Restaurant is closed on this day");
       }
     }
@@ -434,8 +450,11 @@ export class ReservationsService {
     // Notify admins
     try {
       await this.notificationsService.notifyAdmins(tenantId, {
-        title: "New Reservation",
-        message: `${dto.customerName} - ${dto.guestCount} guests on ${dto.date} at ${dto.startTime}`,
+        title:
+          reservation.status === ReservationStatus.PENDING
+            ? "Onay bekleyen rezervasyon"
+            : "Yeni rezervasyon",
+        message: `${dto.customerName}, ${dto.guestCount} kişi, ${shortDate(dto.date)} saat ${dto.startTime}`,
         type: NotificationType.RESERVATION,
         data: {
           reservationId: reservation.id,
@@ -452,7 +471,12 @@ export class ReservationsService {
     // Notify customer. Channel chosen at call time: email if the
     // customer left one and the emailOnReservationCreated toggle is on;
     // SMS otherwise (or as fallback when email send fails).
-    this.notifyCustomer(tenantId, "created", {
+    // An auto-approved booking must not be told that it waits for approval.
+    const event =
+      reservation.status === ReservationStatus.CONFIRMED
+        ? "confirmed"
+        : "created";
+    this.notifyCustomer(tenantId, event, {
       customerName: reservation.customerName,
       customerEmail: reservation.customerEmail,
       customerPhone: reservation.customerPhone,
@@ -461,7 +485,7 @@ export class ReservationsService {
       reservationNumber: reservation.reservationNumber,
     });
 
-    return reservation;
+    return toGuestView(reservation);
   }
 
   /**
@@ -502,6 +526,8 @@ export class ReservationsService {
       throw new BadRequestException("End time must be after start time");
     }
 
+    const customerName = dto.customerName?.trim() || "Misafir";
+
     if (dto.autoSeat && !dto.tableId) {
       throw new BadRequestException(
         "A table is required to seat a walk-in immediately",
@@ -527,6 +553,9 @@ export class ReservationsService {
       if (dto.guestCount > table.capacity) {
         throw new BadRequestException(`Table capacity is ${table.capacity}`);
       }
+      if (dto.autoSeat && table.status === "OCCUPIED") {
+        throw new BadRequestException("This table is not free right now");
+      }
     } else {
       // Enforce the "no single table can seat this party" guard only when the
       // branch actually HAS tables (mirrors public create).
@@ -550,7 +579,7 @@ export class ReservationsService {
         startTime: dto.startTime,
         endTime,
         guestCount: dto.guestCount,
-        customerName: dto.customerName,
+        customerName,
         customerPhone: dto.customerPhone,
         customerEmail: dto.customerEmail,
         notes: dto.notes,
@@ -579,8 +608,11 @@ export class ReservationsService {
     // action lets the bell click navigate to the reservations view (B5).
     try {
       await this.notificationsService.notifyAdmins(scope.tenantId, {
-        title: "New Reservation",
-        message: `${dto.customerName} - ${dto.guestCount} guests on ${dto.date} at ${dto.startTime}`,
+        title:
+          reservation.status === ReservationStatus.PENDING
+            ? "Onay bekleyen rezervasyon"
+            : "Yeni rezervasyon",
+        message: `${customerName}, ${dto.guestCount} kişi, ${shortDate(dto.date)} saat ${dto.startTime}`,
         type: NotificationType.RESERVATION,
         data: {
           reservationId: reservation.id,
@@ -617,11 +649,9 @@ export class ReservationsService {
    * index race (P2002) and Postgres serialization failures (P2034).
    *
    * Table path: reject on any time overlap with a PENDING/CONFIRMED/SEATED row
-   * on that table. No-table path (B1 double-booking fix): when the branch has
-   * ≥1 table, ensure a capacity-fitting table stays free after existing
-   * overlapping table-assigned rows AND previously-accepted no-table rows claim
-   * theirs (reject when freeFittingTables ≤ overlappingNoTableCount); when the
-   * branch has 0 tables, fall back to a `maxReservationsPerSlot ?? 10` slot cap.
+   * on that table. No-table path: when the branch has ≥1 table, take the
+   * smallest free one that seats the party (freeTablesFor) and reject when none
+   * is left; when the branch has 0 tables, fall back to a slot cap.
    */
   private async persistReservationWithConflictChecks(
     tenantId: string,
@@ -636,6 +666,7 @@ export class ReservationsService {
           async (tx) => {
             const requestStart = timeToMinutes(input.startTime);
             const requestEnd = timeToMinutes(input.endTime);
+            let tableId = input.tableId || null;
 
             if (input.tableId) {
               // Explicit table: reject on any overlapping row on that table.
@@ -674,10 +705,10 @@ export class ReservationsService {
 
               if (branchTables.length === 0) {
                 // Zero physical tables ⇒ table management not in use here. Cap
-                // the slot so it can't be booked without limit. Code-level
-                // default of 10 when the tenant left maxReservationsPerSlot NULL
-                // (no schema default change).
-                const cap = settings.maxReservationsPerSlot ?? 10;
+                // the slot so it can't be booked without limit. The settings
+                // page stores "unlimited" as 0: that is no cap of its own, not
+                // a cap of zero bookings.
+                const cap = settings.maxReservationsPerSlot || DEFAULT_SLOT_CAP;
                 const slotCount = await tx.reservation.count({
                   where: {
                     tenantId,
@@ -699,12 +730,9 @@ export class ReservationsService {
                   );
                 }
               } else {
-                // ≥1 table: a no-table booking implicitly consumes one free
-                // capacity-fitting table for its window. Count overlapping
-                // rows: table-assigned ones occupy a specific table; no-table
-                // ones each still need a spare fitting table. Reject when there
-                // aren't strictly more free fitting tables than existing
-                // overlapping no-table parties (this one needs the last spare).
+                // "Any table" means the restaurant picks, so pick: the smallest
+                // free table that seats the party. Without one the booking had
+                // no place on the floor plan and nothing held a table for it.
                 const overlappingRows = await tx.reservation.findMany({
                   where: {
                     tenantId,
@@ -720,29 +748,19 @@ export class ReservationsService {
                   },
                   select: { tableId: true, startTime: true, endTime: true },
                 });
-                const overlapping = overlappingRows.filter((r) => {
-                  const s = timeToMinutes(r.startTime);
-                  const e = timeToMinutes(r.endTime);
-                  return requestStart < e && requestEnd > s;
-                });
-                const occupiedTableIds = new Set(
-                  overlapping
-                    .filter((r) => r.tableId != null)
-                    .map((r) => r.tableId as string),
+                const [best] = freeTablesFor(
+                  branchTables,
+                  overlappingRows,
+                  input.guestCount,
+                  requestStart,
+                  requestEnd,
                 );
-                const overlappingNoTableCount = overlapping.filter(
-                  (r) => r.tableId == null,
-                ).length;
-                const freeFittingTables = branchTables.filter(
-                  (t) =>
-                    t.capacity >= input.guestCount &&
-                    !occupiedTableIds.has(t.id),
-                ).length;
-                if (freeFittingTables <= overlappingNoTableCount) {
+                if (!best) {
                   throw new BadRequestException(
                     "No free table is available for the selected time period",
                   );
                 }
+                tableId = best.id;
               }
             }
 
@@ -819,7 +837,7 @@ export class ReservationsService {
                 customerEmail: input.customerEmail,
                 notes: input.notes,
                 adminNotes: input.adminNotes,
-                tableId: input.tableId,
+                tableId,
                 tenantId,
                 branchId: input.branchId,
                 status: input.status,
@@ -917,18 +935,29 @@ export class ReservationsService {
     };
   }
 
+  /** Today at the restaurant, as the UTC midnight `@db.Date` columns hold. */
+  private async today(tenantId: string): Promise<string> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { timezone: true },
+    });
+    return reservationToday(tenant?.timezone);
+  }
+
   /**
    * Count of PENDING reservations from today onward — drives the sidebar
    * "needs approval" badge. Branch-scoped exactly like findAll. `date >= today`
-   * is anchored at UTC midnight (startOfUtcToday) to match how the @db.Date
-   * column is STORED, so a non-UTC pod doesn't shift the day boundary.
+   * is the restaurant's own today, keyed at UTC midnight like the @db.Date
+   * column is stored.
    */
   async getPendingCount(scope: BranchScope): Promise<{ count: number }> {
     const count = await this.prisma.reservation.count({
       where: {
         ...branchScope(scope),
         status: ReservationStatus.PENDING,
-        date: { gte: startOfUtcToday() },
+        date: {
+          gte: new Date(`${await this.today(scope.tenantId)}T00:00:00.000Z`),
+        },
       },
     });
     return { count };
@@ -948,23 +977,8 @@ export class ReservationsService {
   }
 
   async getStats(scope: BranchScope, date?: string) {
-    // Anchor the day key at UTC midnight to match how reservations are
-    // STORED — createPublicReservation/update/findAll all write/read the
-    // @db.Date column via `new Date(dateStr)` = UTC midnight. The previous
-    // `new Date(targetDate.getFullYear(), getMonth(), getDate())` used
-    // process-LOCAL midnight, which on a server east of UTC (e.g.
-    // Europe/Istanbul, the primary market) serialized to the PREVIOUS UTC
-    // calendar date — so getStats(date) returned the day-BEFORE's counts and
-    // disagreed with the reservation list. (personnel H6/M7 @db.Date class.)
-    let ymd: string;
-    if (date) {
-      ymd = date.slice(0, 10);
-    } else {
-      // Default "today" from the server's local calendar day (prior
-      // behavior), then key it at UTC midnight like storage does.
-      const n = new Date();
-      ymd = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
-    }
+    // Keyed at UTC midnight, which is how the @db.Date column is stored.
+    const ymd = date ? date.slice(0, 10) : await this.today(scope.tenantId);
     const startOfDay = new Date(`${ymd}T00:00:00.000Z`);
     if (Number.isNaN(startOfDay.getTime())) {
       throw new BadRequestException("Invalid date");
@@ -1012,9 +1026,18 @@ export class ReservationsService {
     // branchId rewrite is needed (and must NOT be allowed, lest a foreign
     // branchId leak in). This also keeps the overlap query (which already
     // filters by branchScope) accurate.
-    if (dto.tableId && dto.tableId !== reservation.tableId) {
+    //
+    // A changed party size is checked against the table it keeps, too.
+    const nextTableId =
+      dto.tableId === undefined ? reservation.tableId : dto.tableId || null;
+    if (
+      nextTableId &&
+      (nextTableId !== reservation.tableId ||
+        (dto.guestCount !== undefined &&
+          dto.guestCount !== reservation.guestCount))
+    ) {
       const table = await this.prisma.table.findFirst({
-        where: { id: dto.tableId, ...branchScope(scope) },
+        where: { id: nextTableId, ...branchScope(scope) },
       });
       if (!table) {
         throw new NotFoundException("Table not found");
@@ -1028,15 +1051,26 @@ export class ReservationsService {
     }
 
     const data: any = { ...dto };
+    if (dto.tableId !== undefined) data.tableId = nextTableId;
+    // An emptied table field reads "any table" on the form: pick one, the way
+    // a new booking does.
+    const pickTable = dto.tableId !== undefined && !nextTableId;
     if (dto.date) {
       data.date = new Date(dto.date);
     }
 
     // Check table time overlap if relevant fields are changing
-    const effectiveTableId = dto.tableId ?? reservation.tableId;
+    const effectiveTableId = nextTableId;
     const effectiveDate = dto.date ?? reservation.date;
     const effectiveStartTime = dto.startTime ?? reservation.startTime;
     const effectiveEndTime = dto.endTime ?? reservation.endTime;
+
+    if (
+      (dto.startTime !== undefined || dto.endTime !== undefined) &&
+      timeToMinutes(effectiveEndTime) <= timeToMinutes(effectiveStartTime)
+    ) {
+      throw new BadRequestException("End time must be after start time");
+    }
 
     const needsOverlapCheck =
       !!effectiveTableId &&
@@ -1091,6 +1125,44 @@ export class ReservationsService {
               }
             }
 
+            if (pickTable) {
+              const tables = await tx.table.findMany({
+                where: branchScope(scope),
+                select: { id: true, capacity: true },
+              });
+              if (tables.length > 0) {
+                const day = toDateKey(effectiveDate);
+                const booked = await tx.reservation.findMany({
+                  where: {
+                    ...branchScope(scope),
+                    date: new Date(day),
+                    status: {
+                      in: [
+                        ReservationStatus.PENDING,
+                        ReservationStatus.CONFIRMED,
+                        ReservationStatus.SEATED,
+                      ],
+                    },
+                    id: { not: id },
+                  },
+                  select: { tableId: true, startTime: true, endTime: true },
+                });
+                const [best] = freeTablesFor(
+                  tables,
+                  booked,
+                  dto.guestCount ?? reservation.guestCount,
+                  timeToMinutes(effectiveStartTime),
+                  timeToMinutes(effectiveEndTime),
+                );
+                if (!best) {
+                  throw new BadRequestException(
+                    "No free table is available for the selected time period",
+                  );
+                }
+                data.tableId = best.id;
+              }
+            }
+
             return tx.reservation.update({
               where: { id: reservation.id },
               data,
@@ -1119,7 +1191,7 @@ export class ReservationsService {
     // so the release cron (which frees the table the hold points to) never
     // touches the old one and it is stranded RESERVED. Release the OLD table's
     // hold here and refresh the floor map.
-    if (dto.tableId !== undefined && dto.tableId !== reservation.tableId) {
+    if ((result.tableId ?? null) !== (reservation.tableId ?? null)) {
       await this.releaseHoldIfOwned(reservation.id, reservation.tableId);
       this.emitFloorRefresh(scope.tenantId, scope.branchId);
     }
@@ -1167,8 +1239,8 @@ export class ReservationsService {
     // Notify admins about confirmation
     try {
       await this.notificationsService.notifyAdmins(scope.tenantId, {
-        title: "Reservation Confirmed",
-        message: `${reservation.customerName}'s reservation for ${reservation.startTime} has been confirmed`,
+        title: "Rezervasyon onaylandı",
+        message: `${reservation.customerName}, ${shortDate(reservation.date)} saat ${reservation.startTime}`,
         type: NotificationType.RESERVATION,
         data: {
           reservationId: reservation.id,
@@ -1246,8 +1318,8 @@ export class ReservationsService {
     // Notify admins about rejection
     try {
       await this.notificationsService.notifyAdmins(scope.tenantId, {
-        title: "Reservation Rejected",
-        message: `${reservation.customerName}'s reservation for ${reservation.startTime} has been rejected`,
+        title: "Rezervasyon reddedildi",
+        message: `${reservation.customerName}, ${shortDate(reservation.date)} saat ${reservation.startTime}`,
         type: NotificationType.RESERVATION,
         data: {
           reservationId: reservation.id,
@@ -1279,13 +1351,38 @@ export class ReservationsService {
     return updated;
   }
 
-  async seat(scope: BranchScope, id: string) {
+  async seat(scope: BranchScope, id: string, tableId?: string) {
     const reservation = await this.findOne(scope, id);
 
-    if (reservation.status !== ReservationStatus.CONFIRMED) {
+    // The scheduler marks a party that is half an hour late as a no-show. When
+    // they do walk in later that day they are still that booking.
+    const cameLate =
+      reservation.status === ReservationStatus.NO_SHOW &&
+      toDateKey(reservation.date) === (await this.today(scope.tenantId));
+    if (reservation.status !== ReservationStatus.CONFIRMED && !cameLate) {
       throw new BadRequestException(
         "Only confirmed reservations can be seated",
       );
+    }
+
+    // The host may seat the party somewhere else than planned (or the booking
+    // never had a table): take that table, if it is free or held for them.
+    const seatAt = tableId || reservation.tableId;
+    if (tableId) {
+      const table = await this.prisma.table.findFirst({
+        where: { id: tableId, ...branchScope(scope) },
+      });
+      if (!table) {
+        throw new NotFoundException("Table not found");
+      }
+      const free =
+        table.status === "AVAILABLE" ||
+        (table.status === "RESERVED" &&
+          (!table.reservationHoldId ||
+            table.reservationHoldId === reservation.id));
+      if (!free) {
+        throw new BadRequestException("This table is not free right now");
+      }
     }
 
     // Status-guarded claim FIRST: only the caller that still sees CONFIRMED
@@ -1295,9 +1392,13 @@ export class ReservationsService {
       where: {
         id: reservation.id,
         ...branchScope(scope),
-        status: ReservationStatus.CONFIRMED,
+        status: reservation.status,
       },
-      data: { status: ReservationStatus.SEATED, seatedAt: new Date() },
+      data: {
+        status: ReservationStatus.SEATED,
+        seatedAt: new Date(),
+        ...(seatAt !== reservation.tableId && { tableId: seatAt }),
+      },
     });
     if (claim.count === 0) {
       throw new ConflictException(
@@ -1305,14 +1406,29 @@ export class ReservationsService {
       );
     }
 
+    if (seatAt !== reservation.tableId) {
+      await this.releaseHoldIfOwned(reservation.id, reservation.tableId);
+    }
+    if (cameLate) {
+      // The no-show kept their deposit; they came, so it counts again.
+      await this.prisma.reservation.updateMany({
+        where: {
+          id: reservation.id,
+          ...branchScope(scope),
+          depositStatus: "FORFEITED",
+        },
+        data: { depositStatus: "HELD", depositSettledAt: null },
+      });
+    }
+
     // Occupy the assigned table — but only if it is AVAILABLE or held for THIS
     // reservation. The OR/status guard prevents stealing a table actively held
     // or occupied by a DIFFERENT reservation (the prior unconditional flip
     // stomped a sister hold). Branch-scope is the B41-B45 IDOR guard.
-    if (reservation.tableId) {
+    if (seatAt) {
       await this.prisma.table.updateMany({
         where: {
-          id: reservation.tableId,
+          id: seatAt,
           ...branchScope(scope),
           status: { in: ["AVAILABLE", "RESERVED"] },
           OR: [
@@ -1558,15 +1674,19 @@ export class ReservationsService {
   async cancelPublic(
     tenantId: string,
     id: string,
-    proof: { customerPhone: string; reservationNumber: string },
+    proof: {
+      customerPhone?: string;
+      customerEmail?: string;
+      reservationNumber: string;
+    },
   ) {
-    await this.validateTenant(tenantId);
+    const tenant = await this.validateTenant(tenantId);
 
     const matched = await this.prisma.reservation.findFirst({
       where: {
         id,
         tenantId,
-        customerPhone: proof.customerPhone,
+        ...guestContact(proof.customerPhone ?? proof.customerEmail),
         reservationNumber: proof.reservationNumber,
       },
     });
@@ -1599,15 +1719,7 @@ export class ReservationsService {
       throw new BadRequestException("This reservation cannot be cancelled");
     }
 
-    // Check cancellation deadline
-    const reservationDateTime = new Date(reservation.date);
-    const [hours, minutes] = reservation.startTime.split(":").map(Number);
-    reservationDateTime.setHours(hours, minutes, 0, 0);
-
-    const deadlineMs = settings.cancellationDeadline * 60 * 1000;
-    const now = new Date();
-
-    if (reservationDateTime.getTime() - now.getTime() < deadlineMs) {
+    if (!isBeforeCancelDeadline(reservation, settings, tenant.timezone)) {
       throw new BadRequestException("Cancellation deadline has passed");
     }
 
@@ -1654,8 +1766,8 @@ export class ReservationsService {
     // Notify admins about customer cancellation
     try {
       await this.notificationsService.notifyAdmins(tenantId, {
-        title: "Reservation Cancelled by Customer",
-        message: `${reservation.customerName} cancelled their reservation for ${reservation.startTime}`,
+        title: "Müşteri rezervasyonunu iptal etti",
+        message: `${reservation.customerName}, ${shortDate(reservation.date)} saat ${reservation.startTime}`,
         type: NotificationType.RESERVATION,
         data: {
           reservationId: reservation.id,
@@ -1683,7 +1795,7 @@ export class ReservationsService {
       reservationNumber: reservation.reservationNumber,
     });
 
-    return updated;
+    return toGuestView(updated);
   }
 
   async remove(scope: BranchScope, id: string) {
@@ -1708,15 +1820,16 @@ export class ReservationsService {
 
   async lookupReservation(
     tenantId: string,
-    phone: string,
+    /** The phone (E.164) or the email the booking was made with. */
+    contact: string,
     reservationNumber: string,
   ) {
-    await this.validateTenant(tenantId);
+    const tenant = await this.validateTenant(tenantId);
 
     const reservation = await this.prisma.reservation.findFirst({
       where: {
         tenantId,
-        customerPhone: phone,
+        ...guestContact(contact),
         reservationNumber,
       },
       include: { table: true },
@@ -1726,6 +1839,15 @@ export class ReservationsService {
       throw new NotFoundException("Reservation not found");
     }
 
-    return reservation;
+    const settings = await this.settingsService.getOrCreate(tenantId);
+    return {
+      ...toGuestView(reservation),
+      cancellable:
+        settings.allowCancellation &&
+        [ReservationStatus.PENDING, ReservationStatus.CONFIRMED].includes(
+          reservation.status as ReservationStatus,
+        ) &&
+        isBeforeCancelDeadline(reservation, settings, tenant.timezone),
+    };
   }
 }

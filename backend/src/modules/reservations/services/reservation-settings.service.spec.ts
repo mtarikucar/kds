@@ -12,6 +12,7 @@ import { ReservationSettingsService } from './reservation-settings.service';
 function makePrisma() {
   return {
     tenant: { findUnique: jest.fn() },
+    qrMenuSettings: { findFirst: jest.fn().mockResolvedValue(null) },
     reservationSettings: {
       findFirst: jest.fn(),
       findFirstOrThrow: jest.fn(),
@@ -176,6 +177,8 @@ describe('ReservationSettingsService.getPublicSettings', () => {
     const res = await svc.getPublicSettings('t1');
     expect(res.isEnabled).toBe(true);
     expect(res.maxAdvanceDays).toBe(30);
+    // The guest's button says "request" or "book", so the page has to know.
+    expect(res.needsApproval).toBe(true);
     expect(res).not.toHaveProperty('requireApproval');
     expect(res).not.toHaveProperty('holdOffsetMinutes');
     expect(res).not.toHaveProperty('id');

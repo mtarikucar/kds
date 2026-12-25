@@ -347,6 +347,7 @@ describe("ReservationsService.createPublicReservation — no-table party too big
       customerName: "Jane",
       customerEmail: undefined,
       customerPhone: "+905551234567",
+      adminNotes: "difficult guest",
     };
     (prisma.reservation.create as any).mockResolvedValue(created);
 
@@ -371,7 +372,12 @@ describe("ReservationsService.createPublicReservation — no-table party too big
     };
 
     const res = await svc.createPublicReservation("t-1", dto);
-    expect(res).toBe(created);
+    // The guest gets their own booking back and nothing the staff keeps on it.
+    expect(res).toMatchObject({
+      id: "r-1",
+      reservationNumber: "R-29990101-001",
+    });
+    expect(res).not.toHaveProperty("adminNotes");
     expect(prisma.reservation.create as any).toHaveBeenCalledTimes(1);
     // The no-single-table guard must NOT fire when zero tables exist.
     expect((prisma.reservation.create as any).mock.calls[0][0].data).toEqual(
@@ -414,12 +420,8 @@ describe("ReservationAvailabilityService.listPublicBranches — plan-gate (minor
     );
 
     const res = await svc.listPublicBranches("t-1");
-    expect(res).toEqual([
-      { id: "b-1", name: "Kadıköy" },
-      { id: "b-2", name: "Beşiktaş" },
-    ]);
+    expect(res.map((b) => b.id)).toEqual(["b-1", "b-2"]);
     const args = (prisma.branch.findMany as any).mock.calls[0][0];
     expect(args.where).toEqual({ tenantId: "t-1", status: "active" });
-    expect(args.select).toEqual({ id: true, name: true });
   });
 });

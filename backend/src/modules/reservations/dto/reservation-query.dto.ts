@@ -60,6 +60,7 @@ export class ReservationQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  // The staff screen loads its two-week strip in one request.
+  @Max(500)
   limit?: number = 50;
 }

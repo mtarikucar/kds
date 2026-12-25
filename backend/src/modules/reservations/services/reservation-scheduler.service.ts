@@ -2,6 +2,7 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReservationStatus } from "../constants/reservation-status.enum";
+import { reservationInstant, reservationToday } from "./reservation-time.util";
 import { TableStatus } from "../../tables/dto/create-table.dto";
 import { KdsGateway } from "../../kds/kds.gateway";
 // v2.8.95 — both autoHoldUpcoming and releaseExpiredHolds mutate
@@ -93,23 +94,19 @@ export class ReservationSchedulerService {
     // and whose startTime falls inside [now, now+offset]. SQL can't
     // compare the composed timestamp directly without a join+cast, so
     // we pull a small candidate set per day and filter in memory.
-    // Key the candidate-date window at UTC midnight to match how reservations
-    // are STORED: createPublicReservation writes new Date(dto.date) (UTC
-    // midnight) into the @db.Date column. Building `today` via
-    // new Date(y, m, d) (process-LOCAL midnight) serialized to the PREVIOUS
-    // UTC date on a server east of UTC (e.g. Europe/Istanbul), shifting the
-    // {today, tomorrow} `in` set off by one and dropping the real next-day
-    // reservations this window is meant to cover. Take the server-local
-    // calendar day, then anchor it at UTC midnight like storage does.
-    const ymd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const today = new Date(`${ymd}T00:00:00.000Z`);
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    // Restaurants keep their own clocks, so take the days around the server's
+    // today; the exact instant is compared per reservation below.
+    const today = new Date(`${reservationToday(null, now)}T00:00:00.000Z`);
+    const around = [-1, 0, 1].map((n) => {
+      const day = new Date(today);
+      day.setUTCDate(day.getUTCDate() + n);
+      return day;
+    });
 
     const candidates = await this.prisma.reservation.findMany({
       where: {
         status: ReservationStatus.CONFIRMED,
-        date: { in: [today, tomorrow] },
+        date: { in: around },
         tableId: { not: null },
       },
       select: {
@@ -119,6 +116,7 @@ export class ReservationSchedulerService {
         date: true,
         startTime: true,
         tableId: true,
+        tenant: { select: { timezone: true } },
       },
     });
 
@@ -136,9 +134,11 @@ export class ReservationSchedulerService {
         offsetByTenant.get(r.tenantId) ?? DEFAULT_HOLD_OFFSET_MINUTES;
       const windowEnd = new Date(now.getTime() + offsetMin * 60_000);
 
-      const [sh, sm] = r.startTime.split(":").map(Number);
-      const startDt = new Date(r.date);
-      startDt.setHours(sh, sm, 0, 0);
+      const startDt = reservationInstant(
+        r.date,
+        r.startTime,
+        r.tenant?.timezone,
+      );
 
       if (startDt < now || startDt > windowEnd) continue;
 
@@ -191,7 +191,10 @@ export class ReservationSchedulerService {
     // the eligibility check is one query, not N.
     const heldTables = await this.prisma.table.findMany({
       where: { reservationHoldId: { not: null } },
-      include: { reservationHold: true },
+      include: {
+        reservationHold: true,
+        tenant: { select: { timezone: true } },
+      },
     });
 
     if (heldTables.length === 0) return { released: 0 };
@@ -229,13 +232,9 @@ export class ReservationSchedulerService {
         //       waiter can use it for a walk-in. The dialog UX only
         //       exposes "seat" within this grace, after which the row
         //       has no actionable path anyway.
-        const [eh, em] = r.endTime.split(":").map(Number);
-        const endDt = new Date(r.date);
-        endDt.setHours(eh, em, 0, 0);
-
-        const [sh, sm] = r.startTime.split(":").map(Number);
-        const startDt = new Date(r.date);
-        startDt.setHours(sh, sm, 0, 0);
+        const timezone = table.tenant?.timezone;
+        const endDt = reservationInstant(r.date, r.endTime, timezone);
+        const startDt = reservationInstant(r.date, r.startTime, timezone);
         const graceEnd = new Date(
           startDt.getTime() + GRACE_AFTER_START_MINUTES * 60_000,
         );
@@ -246,7 +245,7 @@ export class ReservationSchedulerService {
           // Mark the reservation as NO_SHOW so the customer report and
           // history reflect what happened. Guarded by status filter so
           // a concurrent SEAT/CANCEL can't be overwritten.
-          await this.prisma.reservation.updateMany({
+          const marked = await this.prisma.reservation.updateMany({
             where: {
               id: r.id,
               status: {
@@ -255,6 +254,13 @@ export class ReservationSchedulerService {
             },
             data: { status: ReservationStatus.NO_SHOW },
           });
+          // Same as marking it by hand: the deposit is kept.
+          if (marked?.count && r.depositStatus === "HELD") {
+            await this.prisma.reservation.updateMany({
+              where: { id: r.id, depositStatus: "HELD" },
+              data: { depositStatus: "FORFEITED", depositSettledAt: now },
+            });
+          }
           shouldRelease = true;
         }
       }

@@ -10,16 +10,37 @@ import { ReservationSettingsService } from "./reservation-settings.service";
 import { ReservationStatus } from "../constants/reservation-status.enum";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { isReservationFeatureEnabled } from "./reservation-entitlement.util";
+import {
+  reservationInstant,
+  timeToMinutes,
+  weekdayKey,
+} from "./reservation-time.util";
+import { freeTablesFor } from "./reservation-tables.util";
 
-/**
- * Pure string→minutes helper shared between the availability reads here and
- * the overlap checks that remain in ReservationsService. Module-level so
- * both files import the single definition (no duplication, no class
- * back-dependency).
- */
-export function timeToMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
+export { timeToMinutes };
+
+/** Bookings one start time takes in a branch that has no tables defined. */
+export const DEFAULT_SLOT_CAP = 10;
+
+export interface PublicBranch {
+  id: string;
+  name: string;
+  /** One readable line, so the guest knows which door to walk to. */
+  address: string | null;
+  phone: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Seats at the biggest table; null when the branch has no tables. */
+  largestTable: number | null;
+}
+
+function assertDateKey(date: string): void {
+  if (
+    !/^\d{4}-\d{2}-\d{2}/.test(date ?? "") ||
+    Number.isNaN(Date.parse(date.slice(0, 10)))
+  ) {
+    throw new BadRequestException("Invalid date");
+  }
 }
 
 /**
@@ -99,23 +120,14 @@ export class ReservationAvailabilityService {
   }
 
   /**
-   * Public list of a tenant's bookable branches for the reservation branch
-   * picker. Active-only (a suspended branch can't take bookings) and
-   * oldest-first so the first entry matches the default resolvePublicBranchId
-   * falls back to. Projection is intentionally minimal (id + name) — this is
-   * an anonymous, unauthenticated surface, so it must never leak operational
-   * branch fields (address internals, status flags, settings, etc.).
+   * The branches a guest can book, oldest first so the first entry matches
+   * the default resolvePublicBranchId falls back to. This is an anonymous
+   * surface: only what a restaurant prints on its own door goes out (name,
+   * address, phone, map position), never status flags or settings.
    */
-  async listPublicBranches(
-    tenantId: string,
-  ): Promise<{ id: string; name: string }[]> {
-    // Plan-gate this PUBLIC, anonymous read so it matches the sibling public
-    // surfaces (getPublicSettings / getAvailableSlots / getAvailableTables) and
-    // the admin gate. Without it, a tenant whose plan excludes reservations
-    // still leaks its branch roster (id + name) on the booking branch-picker —
-    // an info leak the pre-prod audit flagged. Return [] when not granted, the
-    // same shape as a tenant with no active branches. @Optional() entitlements
-    // ⇒ ungated for bare-constructed unit-test instances (prod DI always sets).
+  async listPublicBranches(tenantId: string): Promise<PublicBranch[]> {
+    // Plan-gated like the sibling public reads; [] is what a tenant with no
+    // active branch gets too.
     if (this.entitlements) {
       const featureEnabled = await isReservationFeatureEnabled(
         this.entitlements,
@@ -126,10 +138,40 @@ export class ReservationAvailabilityService {
       }
     }
 
-    return this.prisma.branch.findMany({
+    const branches = await this.prisma.branch.findMany({
       where: { tenantId, status: "active" },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        address: true,
+        latitude: true,
+        longitude: true,
+      },
+    });
+    const largest = await this.prisma.table.groupBy({
+      by: ["branchId"],
+      where: { tenantId },
+      _max: { capacity: true },
+    });
+    const largestOf = new Map(
+      (largest ?? []).map((g) => [g.branchId, g._max.capacity]),
+    );
+    return branches.map(({ address, latitude, longitude, ...branch }) => {
+      const a = (address ?? {}) as Record<string, unknown>;
+      const text = (key: string) =>
+        typeof a[key] === "string" ? (a[key] as string).trim() : "";
+      return {
+        ...branch,
+        address:
+          [text("line1"), text("district"), text("city")]
+            .filter(Boolean)
+            .join(", ") || null,
+        phone: text("phone") || null,
+        latitude: latitude ?? null,
+        longitude: longitude ?? null,
+        largestTable: largestOf.get(branch.id) ?? null,
+      };
     });
   }
 
@@ -138,8 +180,12 @@ export class ReservationAvailabilityService {
     date: string,
     guestCount?: number,
     branchId?: string,
+    // Staff taking a booking by phone are not held to the notice a guest must
+    // give; only times that have already passed stay closed to them.
+    options: { ignoreNotice?: boolean } = {},
   ) {
-    await this.validateTenant(tenantId);
+    assertDateKey(date);
+    const tenant = await this.validateTenant(tenantId);
 
     // PUBLIC read — no @CurrentScope. Resolve the single branch this
     // availability view is for (explicit branchId when valid, else the
@@ -169,9 +215,7 @@ export class ReservationAvailabilityService {
       return [];
     }
 
-    const dayOfWeek = new Date(date)
-      .toLocaleDateString("en-US", { weekday: "long" })
-      .toLowerCase();
+    const dayOfWeek = weekdayKey(date);
     let openTime = "09:00";
     let closeTime = "22:00";
     let isClosed = false;
@@ -226,43 +270,26 @@ export class ReservationAvailabilityService {
       },
     });
 
-    // When the caller passes a party size, a slot must only be "available" if
-    // at least one table that can SEAT the party is free for that slot's
-    // window — otherwise the wizard shows a slot that can never be honored
-    // (e.g. a party of 50 at a venue whose biggest table seats 8). Load the
-    // branch's tables once (capacity-filtered) and compute per-slot freeness
-    // using the same overlap math getAvailableTables uses. Guarded on
-    // guestCount so the no-party-size view (and existing callers) are
-    // unchanged.
-    //
-    // BUT: only apply the capacity gate when the branch ACTUALLY HAS tables.
-    // A reservation-enabled tenant that never defined tables would otherwise
-    // produce an empty capableTables array → every slot forced
-    // available:false → the whole day greyed out, bricking the no-table /
-    // walk-in flow. A branch with zero tables means "table management is not
-    // in use here", so leave capableTables=null (the per-slot gate below is
-    // skipped) and let slots stay bookable on capacity grounds; the
-    // createPublicReservation path bounds party size by
-    // settings.maxGuestsPerReservation instead.
-    let capableTables: { id: string; capacity: number }[] | null = null;
+    // With a party size, a slot is only open when a table that seats the party
+    // is free for it; the booking applies the same rule (freeTablesFor), so a
+    // time shown here is a time that can be booked. A branch with no tables
+    // does not use table management: there a slot takes a number of bookings.
+    let branchTables: { id: string; capacity: number }[] | null = null;
     if (guestCount) {
       const tables =
         (await this.prisma.table.findMany({
           where: { tenantId, branchId: resolvedBranchId },
           select: { id: true, capacity: true },
         })) ?? [];
-      // Only gate on capacity when tables exist for this branch. Zero tables
-      // ⇒ table management not in use ⇒ don't force slots unavailable.
-      if (tables.length > 0) {
-        capableTables = tables.filter((t) => t.capacity >= guestCount);
-      }
+      if (tables.length > 0) branchTables = tables;
     }
-
-    // Reservations that hold a specific table (for the per-table freeness
-    // check above). Reservations with no table don't block a specific table.
-    const tableReservations = existingReservations.filter(
-      (r) => r.tableId != null,
-    );
+    const slotCap =
+      settings.maxReservationsPerSlot ||
+      (guestCount && !branchTables ? DEFAULT_SLOT_CAP : 0);
+    const notice = options.ignoreNotice
+      ? 0
+      : (settings.minAdvanceBooking ?? 0) * 60 * 1000;
+    const now = Date.now();
 
     while (currentMinutes + settings.defaultDuration <= closeMinutes) {
       const h = Math.floor(currentMinutes / 60);
@@ -271,50 +298,29 @@ export class ReservationAvailabilityService {
 
       let available = true;
 
-      // Check min advance booking
-      const now = new Date();
-      const slotDateTime = new Date(date);
-      slotDateTime.setHours(h, m, 0, 0);
-      if (
-        slotDateTime.getTime() - now.getTime() <
-        settings.minAdvanceBooking * 60 * 1000
-      ) {
+      const startsAt = reservationInstant(date, timeStr, tenant.timezone);
+      if (startsAt.getTime() - now < notice) {
         available = false;
       }
 
-      // Check max reservations per slot
-      if (available && settings.maxReservationsPerSlot) {
-        const slotReservations = existingReservations.filter(
+      if (available && slotCap) {
+        const sameStart = existingReservations.filter(
           (r) => r.startTime === timeStr,
         );
-        if (slotReservations.length >= settings.maxReservationsPerSlot) {
+        if (sameStart.length >= slotCap) {
           available = false;
         }
       }
 
-      // Party-size capacity: a slot is only bookable if at least one table
-      // that can seat the party is free for [slotStart, slotStart+duration).
-      // capableTables is non-null only when guestCount was supplied; when the
-      // venue has no table big enough it is empty → every slot is unavailable.
-      if (available && capableTables !== null) {
-        const slotStart = currentMinutes;
-        const slotEnd = currentMinutes + settings.defaultDuration;
-        const hasFreeTable = capableTables.some((table) => {
-          for (const res of tableReservations) {
-            if (res.tableId !== table.id) continue;
-            const resStart = timeToMinutes(res.startTime);
-            const resEnd = timeToMinutes(res.endTime);
-            // Strict overlap (boundary-touch is not an overlap), same as
-            // getAvailableTables.
-            if (slotStart < resEnd && slotEnd > resStart) {
-              return false; // this table is busy for the slot window
-            }
-          }
-          return true; // table can seat the party and is free
-        });
-        if (!hasFreeTable) {
-          available = false;
-        }
+      if (available && branchTables && guestCount) {
+        available =
+          freeTablesFor(
+            branchTables,
+            existingReservations,
+            guestCount,
+            currentMinutes,
+            currentMinutes + settings.defaultDuration,
+          ).length > 0;
       }
 
       slots.push({ time: timeStr, available });
@@ -332,6 +338,7 @@ export class ReservationAvailabilityService {
     guestCount?: number,
     branchId?: string,
   ) {
+    assertDateKey(date);
     await this.validateTenant(tenantId);
 
     // Plan-gate the PUBLIC table read so it matches the admin gate and the

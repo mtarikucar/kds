@@ -105,13 +105,23 @@ export class CreateReservationDto {
   branchId?: string;
 }
 
+@AtLeastOneOf(["customerEmail", "customerPhone"], {
+  message: "Either customerEmail or customerPhone must be provided",
+})
 export class CancelPublicReservationDto {
-  @ApiProperty({ description: "Customer phone used at booking time" })
+  @ApiPropertyOptional({ description: "Customer phone used at booking time" })
   @NormalizePhone()
+  @IsOptional()
   @IsString()
   @MaxLength(20)
   @Matches(PHONE_REGEX, { message: PHONE_MESSAGE })
-  customerPhone: string;
+  customerPhone?: string;
+
+  @ApiPropertyOptional({ description: "Customer email used at booking time" })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  customerEmail?: string;
 
   @ApiProperty({ description: "Reservation number issued at booking time" })
   @IsString()
