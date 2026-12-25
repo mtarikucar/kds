@@ -7,7 +7,7 @@ import { AppModule } from "./app.module";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { join } from "path";
 import helmet from "helmet";
-import * as bodyParser from "body-parser";
+import { useBodyParsers } from "./common/http/body-parsers";
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const cookieParser = require("cookie-parser");
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter";
@@ -65,45 +65,7 @@ async function bootstrap() {
     app.set("trust proxy", 1);
   }
 
-  // Body parsers: register path-scoped /api/webhooks FIRST so the generic
-  // 100KB parser doesn't match it first (body-parser no-ops once a parser
-  // matches). Delivery-platform webhooks can carry 200KB+ line-item bodies;
-  // the generic path stays tight to block DoS.
-  app.use(
-    "/api/webhooks",
-    bodyParser.json({
-      limit: "2mb",
-      verify: (req: any, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
-  // Same reasoning, same pattern: /api/menu/import/commit posts the
-  // operator-reviewed menu-import draft as plain JSON. Conflict annotation
-  // (existingProductId + existingPrice + onConflict on every row) inflates
-  // the draft by ~45% over what the AI/CSV extraction produced, and the
-  // DTO's own caps (500 products x 200 categories) allow a draft an order
-  // of magnitude bigger than the generic 100KB limit — a realistic 500-row
-  // annotated draft measures ~116KB and 413s under it, discarding a draft
-  // the operator may have spent import credits producing.
-  app.use(
-    "/api/menu/import",
-    bodyParser.json({
-      limit: "2mb",
-      verify: (req: any, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
-  app.use(
-    bodyParser.json({
-      limit: "100kb",
-      verify: (req: any, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
-  app.use(bodyParser.urlencoded({ limit: "100kb", extended: true }));
+  useBodyParsers(app);
   app.use(cookieParser());
 
   // Security headers with Helmet. CSP hardened with frame-ancestors 'none'

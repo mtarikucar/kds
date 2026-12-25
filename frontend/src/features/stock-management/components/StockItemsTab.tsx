@@ -1,10 +1,11 @@
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Search, Edit2, Trash2, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, AlertTriangle, FileSpreadsheet } from 'lucide-react';
 import { useStockItems, useStockCategories, useCreateStockItem, useUpdateStockItem, useDeleteStockItem } from '../stockManagementApi';
 import { type StockItem } from '../types';
 import StockItemForm from './StockItemForm';
+import StockImportModal from './StockImportModal';
 import { isLowStock } from './isLowStock';
 
 const StockItemsTab = () => {
@@ -12,6 +13,7 @@ const StockItemsTab = () => {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [editItem, setEditItem] = useState<StockItem | null>(null);
 
   const { data: items = [], isLoading } = useStockItems({ search: search || undefined, categoryId: categoryFilter || undefined });
@@ -62,13 +64,22 @@ const StockItemsTab = () => {
             ))}
           </select>
         </div>
-        <button
-          onClick={() => { setEditItem(null); setShowForm(true); }}
-          className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
-        >
-          <Plus className="h-4 w-4" />
-          {t('items.create')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setShowImport(true)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-btn border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            {t('import.title')}
+          </button>
+          <button
+            onClick={() => { setEditItem(null); setShowForm(true); }}
+            className="btn-main gap-2 px-4 py-2 text-sm min-h-11"
+          >
+            <Plus className="h-4 w-4" />
+            {t('items.create')}
+          </button>
+        </div>
       </div>
 
       {/* Table */}
@@ -123,6 +134,8 @@ const StockItemsTab = () => {
           </table>
         </div>
       )}
+
+      {showImport && <StockImportModal onClose={() => setShowImport(false)} />}
 
       {/* Form Modal */}
       {showForm && (

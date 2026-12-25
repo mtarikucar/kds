@@ -66,6 +66,40 @@
     "deleteError": "Malzeme silinemedi",
     "confirmDelete": "Bu malzemeyi silmek istiyor musunuz?"
   },
+  "import": {
+    "title": "Excel'den yükle",
+    "intro": "Malzeme listenizi Excel ya da CSV dosyasından alın. Kaydetmeden önce her satırda ne olacağını görürsünüz. Malzeme, birim ve miktar sütunları yeterlidir.",
+    "download": "Listemi Excel olarak indir",
+    "fileName": "stok-listesi",
+    "choose": "Dosya seç",
+    "downloadError": "Dosya indirilemedi",
+    "line": "Satır",
+    "effect": "Ne olacak",
+    "willCreate": "Yeni malzeme eklenecek",
+    "stockStays": "Miktar değişmeyecek",
+    "willSet": "Miktar {{from}} yerine {{to}} olacak",
+    "summary": "{{create}} yeni malzeme, {{update}} listede olan. Sorunlu {{skip}} satır kaydedilmeyecek. Listede olan malzemenin maliyeti değişmez.",
+    "pickUnit": "Birim seçin",
+    "otherFile": "Başka dosya seç",
+    "save": "{{lines}} satırı kaydet",
+    "done": "{{created}} malzeme eklendi, {{updated}} malzeme güncellendi",
+    "saveError": "Liste kaydedilemedi, hiçbir şey değişmedi.",
+    "problems": {
+      "NAME_MISSING": "Malzeme adı yok",
+      "UNIT_MISSING": "Birim anlaşılmadı",
+      "UNIT_DIFFERS": "Birimi stoktakinden farklı",
+      "NUMBER_INVALID": "Sayı okunamadı",
+      "TOO_LONG": "Yazı çok uzun",
+      "DUPLICATE": "Dosyada iki kez geçiyor"
+    },
+    "errors": {
+      "NO_HEADER": "Sütun başlıkları bulunamadı. İlk satırda Malzeme, Birim ve Miktar yazmalı.",
+      "EMPTY": "Dosyada malzeme satırı yok.",
+      "TOO_MANY": "Bir seferde en fazla 2000 satır yüklenebilir.",
+      "OLD_EXCEL": "Bu eski bir Excel dosyası (.xls). Excel'de Farklı Kaydet ile .xlsx yapıp yeniden deneyin.",
+      "UNREADABLE": "Dosya okunamadı. Excel (.xlsx) ya da CSV dosyası seçin."
+    }
+  },
   "recipes": {
     "title": "Tarifler",
     "create": "Tarif Ekle",

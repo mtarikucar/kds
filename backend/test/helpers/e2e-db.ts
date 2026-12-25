@@ -5,6 +5,7 @@ import { SchedulerRegistry } from "@nestjs/schedule";
 import * as bcrypt from "bcryptjs";
 import request from "supertest";
 import { AppModule } from "../../src/app.module";
+import { useBodyParsers } from "../../src/common/http/body-parsers";
 import { PrismaService } from "../../src/prisma/prisma.service";
 import { HttpExceptionFilter } from "../../src/common/filters/http-exception.filter";
 
@@ -164,7 +165,8 @@ export async function bootHttpApp(
     builder = configure(builder);
   }
   const mod = await builder.compile();
-  const app = mod.createNestApplication();
+  const app = mod.createNestApplication({ bodyParser: false });
+  useBodyParsers(app);
   app.setGlobalPrefix("api");
   app.use(cookieParser());
   app.useGlobalFilters(new HttpExceptionFilter());

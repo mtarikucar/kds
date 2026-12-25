@@ -34,6 +34,7 @@ describe("StockItemsService", () => {
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma.$transaction as any).mockImplementation((cb: any) => cb(prisma));
     svc = new StockItemsService(prisma as any);
   });
 

@@ -115,6 +115,70 @@ export const useCreateStockItem = () => {
   });
 };
 
+// ─── Excel ──────────────────────────────────
+/** One line of an uploaded list; `problem` lines can't be saved. */
+export interface StockImportRow {
+  line: number;
+  name?: string;
+  sku?: string;
+  barcode?: string;
+  category?: string;
+  unit?: string;
+  currentStock?: number;
+  minStock?: number;
+  costPerUnit?: number;
+  existing: { name: string; unit: string; currentStock: number } | null;
+  problem: string | null;
+}
+
+export const fetchStockSheet = async (lang: string): Promise<Blob> =>
+  (
+    await api.get(`${BASE}/items/import/sheet`, {
+      params: { lang },
+      responseType: 'blob',
+    })
+  ).data;
+
+export const useParseStockSheet = () =>
+  useMutation({
+    mutationFn: async (file: File): Promise<StockImportRow[]> => {
+      const form = new FormData();
+      form.append('file', file);
+      return (
+        await api.post(`${BASE}/items/import/parse`, form, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        })
+      ).data.rows;
+    },
+  });
+
+export const useCommitStockImport = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      rows: StockImportRow[]
+    ): Promise<{ created: number; updated: number }> =>
+      (
+        await api.post(`${BASE}/items/import/commit`, {
+          rows: rows.map(
+            ({ line: _line, existing: _existing, problem: _problem, ...row }) =>
+              row
+          ),
+        })
+      ).data,
+    onSuccess: () => {
+      for (const key of [
+        'stockItems',
+        'stockCategories',
+        'stockDashboard',
+        'stockValuation',
+      ]) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+};
+
 export const useUpdateStockItem = () => {
   const qc = useQueryClient();
   return useMutation({
