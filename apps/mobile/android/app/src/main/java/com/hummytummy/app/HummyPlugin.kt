@@ -129,7 +129,13 @@ class HummyPlugin : Plugin() {
         activity.runOnUiThread {
             val window = activity.window
             // The web view is laid out between the bars, so behind them shows the window itself.
-            window.decorView.background = TwoColours(top, bottom)
+            window.decorView.run {
+                // A new background takes the room kept free for the bars away again.
+                val (left, above, right, below) = listOf(paddingLeft, paddingTop, paddingRight, paddingBottom)
+                background = TwoColours(top, bottom)
+                setPadding(left, above, right, below)
+                requestApplyInsets()
+            }
             if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
             WindowCompat.getInsetsController(window, window.decorView).run {
                 isAppearanceLightStatusBars = call.getBoolean("darkTop") != true

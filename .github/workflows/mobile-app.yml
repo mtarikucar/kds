@@ -221,7 +221,7 @@ jobs:
           start() {
             xcrun simctl uninstall booted com.hummytummy.app || true
             xcrun simctl install booted "$app"
-            xcrun simctl launch booted com.hummytummy.app -AppleLanguages '(tr)' -AppleLocale tr_TR
+            SIMCTL_CHILD_TZ=Europe/Istanbul xcrun simctl launch booted com.hummytummy.app -AppleLanguages '(tr)' -AppleLocale tr_TR
           }
           running() {
             xcrun simctl spawn booted launchctl list | grep com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }

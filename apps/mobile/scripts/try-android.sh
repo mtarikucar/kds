@@ -25,6 +25,14 @@ start() {
 }
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put global window_animation_scale 0
+adb shell cmd alarm set-timezone Europe/Istanbul
+# A tidy status bar, as the store pictures want it.
+demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+adb shell settings put global sysui_demo_allowed 1
+demo enter
+demo clock -e hhmm 0941
+demo battery -e level 100 -e plugged false
+demo notifications -e visible false
 
 start "$release"
 sleep 40
