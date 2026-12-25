@@ -275,6 +275,30 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
             -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
 
+  pictures:
+    name: Keep the pictures
+    needs: [android, ios]
+    # Also when one of the two failed: that is when they are looked at.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-pictures'
+      - name: Put them on the mobile-pictures branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Always one commit: the newest pictures, no history of old ones.
+          git init -q -b mobile-pictures
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Mobile app $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" mobile-pictures
+
   publish:
     name: Publish APK
     needs: android
