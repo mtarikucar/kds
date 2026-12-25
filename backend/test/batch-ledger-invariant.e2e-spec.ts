@@ -112,14 +112,10 @@ describe("Batch-ledger invariant Σ(batch)==currentStock (real DB)", () => {
     });
 
     const invoices = app.get(PurchaseInvoicesService);
-    await invoices.createSupplierReturn(
-      scopeOf(tenantId, branchId, userId),
-      userId,
-      {
-        supplierId: supplier.id,
-        items: [{ stockItemId: item.id, quantity: 4, unitCost: 2 }],
-      },
-    );
+    await invoices.createSupplierReturn(scopeOf(tenantId, branchId, userId), {
+      supplierId: supplier.id,
+      items: [{ stockItemId: item.id, quantity: 4, unitCost: 2 }],
+    });
 
     expect(await invariant(item.id)).toEqual({ stock: 6, batches: 6 });
   });
@@ -178,8 +174,8 @@ describe("Batch-ledger invariant Σ(batch)==currentStock (real DB)", () => {
     const scope = scopeOf(tenantId, branchId, userId);
 
     await sessions.open(scope, userId, 500);
-    await expect(sessions.open(scope, "other-user", 300)).rejects.toBeInstanceOf(
-      ConflictException,
-    );
+    await expect(
+      sessions.open(scope, "other-user", 300),
+    ).rejects.toBeInstanceOf(ConflictException);
   });
 });
