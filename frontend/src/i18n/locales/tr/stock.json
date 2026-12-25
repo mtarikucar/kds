@@ -197,9 +197,7 @@
     "status": "Durum",
     "linkedPo": "Bağlı Sipariş",
     "approve": "Onayla",
-    "markPaid": "Ödendi işaretle",
     "approved": "Fatura onaylandı",
-    "paidMarked": "Fatura ödendi olarak işaretlendi",
     "actionError": "İşlem başarısız",
     "statusLabels": {
       "RECEIVED": "Alındı",
@@ -239,6 +237,29 @@
       "invoiced": "Faturalanan",
       "variance": "Fark",
       "tolerance": "Tolerans"
+    },
+    "payment": {
+      "open": "Öde",
+      "history": "Ödemeler",
+      "paid": "Ödenen",
+      "remaining": "Kalan",
+      "amount": "Ödenecek tutar",
+      "method": "Ödeme şekli",
+      "selectMethod": "Seçin",
+      "cashHint": "Tutar açık vardiyanın kasasından düşer.",
+      "tooMuch": "En fazla kalan borç kadar ödenebilir: {{amount}}",
+      "submit": "Ödemeyi kaydet",
+      "saved": "Ödeme kaydedildi",
+      "undo": "Geri al",
+      "undone": "Ödeme geri alındı",
+      "loadError": "Ödemeler yüklenemedi.",
+      "methods": {
+        "CASH": "Kasadan nakit",
+        "CARD": "Kart",
+        "BANK_TRANSFER": "Havale / EFT",
+        "RETURN_CREDIT": "İadeye mahsup",
+        "OTHER": "Diğer"
+      }
     }
   },
   "movements": {

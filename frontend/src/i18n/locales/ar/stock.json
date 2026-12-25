@@ -197,9 +197,7 @@
     "status": "الحالة",
     "linkedPo": "أمر الشراء المرتبط",
     "approve": "اعتماد",
-    "markPaid": "وضع علامة مدفوعة",
     "approved": "تم اعتماد الفاتورة",
-    "paidMarked": "تم وضع علامة مدفوعة على الفاتورة",
     "actionError": "فشلت العملية",
     "statusLabels": {
       "RECEIVED": "مستلمة",
@@ -239,6 +237,29 @@
       "invoiced": "المفوتر",
       "variance": "الفرق",
       "tolerance": "حد السماح"
+    },
+    "payment": {
+      "open": "دفع",
+      "history": "الدفعات",
+      "paid": "المدفوع",
+      "remaining": "المتبقي",
+      "amount": "المبلغ المراد دفعه",
+      "method": "طريقة الدفع",
+      "selectMethod": "اختر",
+      "cashHint": "يُخصم المبلغ من صندوق الوردية المفتوحة.",
+      "tooMuch": "لا يمكن دفع أكثر من المتبقي: {{amount}}",
+      "submit": "تسجيل الدفعة",
+      "saved": "تم تسجيل الدفعة",
+      "undo": "تراجع",
+      "undone": "تم التراجع عن الدفعة",
+      "loadError": "تعذر تحميل الدفعات.",
+      "methods": {
+        "CASH": "نقدًا من الصندوق",
+        "CARD": "بطاقة",
+        "BANK_TRANSFER": "تحويل بنكي",
+        "RETURN_CREDIT": "خصم من مرتجع",
+        "OTHER": "أخرى"
+      }
     }
   },
   "movements": {

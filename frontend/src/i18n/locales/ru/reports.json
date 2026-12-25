@@ -207,6 +207,16 @@
       "MARKETING": "Маркетинг",
       "TAX": "Налоги",
       "OTHER": "Прочее"
+    },
+    "taxAmount": "В том числе НДС (если есть)",
+    "paymentMethod": "Способ оплаты",
+    "paymentUnknown": "Не указано",
+    "cashHint": "Сумма спишется из кассы открытой смены.",
+    "paymentMethods": {
+      "CASH": "Наличные из кассы",
+      "CARD": "Карта",
+      "BANK_TRANSFER": "Банковский перевод",
+      "OTHER": "Другое"
     }
   },
   "budget": {

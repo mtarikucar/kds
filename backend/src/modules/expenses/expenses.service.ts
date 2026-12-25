@@ -1,11 +1,17 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
+import {
+  countedSince,
+  returnToTill,
+  takeFromTill,
+} from "../cash-drawer/cash-out";
 
 interface CreateExpenseInput {
   category: string;
@@ -13,6 +19,7 @@ interface CreateExpenseInput {
   amount: number;
   taxAmount?: number;
   expenseDate: string;
+  paymentMethod?: string;
   supplierId?: string;
   notes?: string;
 }
@@ -33,23 +40,43 @@ const toCurrency = (cents: number) => Math.round(cents) / 100;
 export class ExpensesService {
   constructor(private prisma: PrismaService) {}
 
+  /** A CASH expense also leaves the till, in the same transaction. */
   async create(scope: BranchScope, userId: string, dto: CreateExpenseInput) {
     await this.assertPeriodUnlocked(scope.tenantId, new Date(dto.expenseDate));
-    return this.prisma.expense.create({
-      data: {
-        tenantId: scope.tenantId,
-        branchId: scope.branchId,
-        category: dto.category,
-        description: dto.description,
-        amount: new Prisma.Decimal(dto.amount),
-        taxAmount:
-          dto.taxAmount != null ? new Prisma.Decimal(dto.taxAmount) : null,
-        expenseDate: new Date(dto.expenseDate),
-        supplierId: dto.supplierId ?? null,
-        notes: dto.notes ?? null,
-        createdById: userId,
-      },
+    this.assertTaxWithinAmount(dto.amount, dto.taxAmount);
+    return this.prisma.$transaction(async (tx) => {
+      const cashMovementId =
+        dto.paymentMethod === "CASH" && dto.amount > 0
+          ? await takeFromTill(tx, scope, {
+              amount: dto.amount,
+              reason: "EXPENSE",
+              notes: dto.description,
+            })
+          : null;
+      return tx.expense.create({
+        data: {
+          tenantId: scope.tenantId,
+          branchId: scope.branchId,
+          category: dto.category,
+          description: dto.description,
+          amount: new Prisma.Decimal(dto.amount),
+          taxAmount:
+            dto.taxAmount != null ? new Prisma.Decimal(dto.taxAmount) : null,
+          expenseDate: new Date(dto.expenseDate),
+          supplierId: dto.supplierId ?? null,
+          notes: dto.notes ?? null,
+          paymentMethod: dto.paymentMethod ?? null,
+          cashMovementId,
+          createdById: userId,
+        },
+      });
     });
+  }
+
+  private assertTaxWithinAmount(amount: number, taxAmount?: number | null) {
+    if (taxAmount != null && taxAmount > amount) {
+      throw new BadRequestException("VAT cannot exceed the expense amount");
+    }
   }
 
   async list(
@@ -80,14 +107,23 @@ export class ExpensesService {
    * itself carries (tenantId, branchId) so a cross-tenant/cross-branch id can
    * never be claimed even if the pre-read regresses. Period-lock is enforced
    * on BOTH sides of a date move: the month the record currently sits in and
-   * the month it is being moved into.
+   * the month it is being moved into. The till follows a changed amount or
+   * payment method as long as it hasn't been counted since the expense.
    */
   async update(scope: BranchScope, id: string, dto: UpdateExpenseInput) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, ...branchScope(scope) },
-      select: { expenseDate: true },
     });
     if (!existing) throw new NotFoundException("Expense not found");
+
+    const amount = dto.amount ?? Number(existing.amount);
+    const taxAmount =
+      dto.taxAmount !== undefined
+        ? dto.taxAmount
+        : existing.taxAmount != null
+          ? Number(existing.taxAmount)
+          : null;
+    this.assertTaxWithinAmount(amount, taxAmount);
 
     await this.assertPeriodUnlocked(scope.tenantId, existing.expenseDate);
     if (dto.expenseDate !== undefined) {
@@ -110,28 +146,70 @@ export class ExpensesService {
     }
     if (dto.supplierId !== undefined) data.supplierId = dto.supplierId ?? null;
     if (dto.notes !== undefined) data.notes = dto.notes ?? null;
+    if (dto.paymentMethod !== undefined) {
+      data.paymentMethod = dto.paymentMethod ?? null;
+    }
 
-    const claim = await this.prisma.expense.updateMany({
-      where: { id, ...branchScope(scope) },
-      data,
+    const method =
+      dto.paymentMethod !== undefined
+        ? dto.paymentMethod
+        : existing.paymentMethod;
+    const cash = method === "CASH" && amount > 0;
+    const linked = existing.cashMovementId;
+    const tillChanges =
+      cash !== !!linked || (cash && !existing.amount.equals(amount));
+
+    return this.prisma.$transaction(async (tx) => {
+      if (tillChanges && !(linked && (await countedSince(tx, scope, linked)))) {
+        if (linked) await returnToTill(tx, scope, linked);
+        data.cashMovementId = cash
+          ? await takeFromTill(tx, scope, {
+              amount,
+              reason: "EXPENSE",
+              notes: dto.description ?? existing.description,
+            })
+          : null;
+      }
+      // The version read above must still be the one being replaced, or two
+      // edits at once would both correct the till.
+      const claim = await tx.expense.updateMany({
+        where: {
+          id,
+          ...branchScope(scope),
+          updatedAt: existing.updatedAt,
+        },
+        data,
+      });
+      if (claim.count === 0) {
+        throw new ConflictException("Expense changed meanwhile, try again");
+      }
+      return tx.expense.findUnique({ where: { id } });
     });
-    if (claim.count === 0) throw new NotFoundException("Expense not found");
-    return this.prisma.expense.findUnique({ where: { id } });
   }
 
   async remove(scope: BranchScope, id: string) {
     const existing = await this.prisma.expense.findFirst({
       where: { id, ...branchScope(scope) },
-      select: { expenseDate: true },
+      select: { expenseDate: true, cashMovementId: true },
     });
     if (!existing) throw new NotFoundException("Expense not found");
     await this.assertPeriodUnlocked(scope.tenantId, existing.expenseDate);
 
-    const claim = await this.prisma.expense.deleteMany({
-      where: { id, ...branchScope(scope) },
+    return this.prisma.$transaction(async (tx) => {
+      const claim = await tx.expense.deleteMany({
+        where: {
+          id,
+          ...branchScope(scope),
+          cashMovementId: existing.cashMovementId,
+        },
+      });
+      if (claim.count === 0) throw new NotFoundException("Expense not found");
+      const linked = existing.cashMovementId;
+      if (linked && !(await countedSince(tx, scope, linked))) {
+        await returnToTill(tx, scope, linked);
+      }
+      return { id };
     });
-    if (claim.count === 0) throw new NotFoundException("Expense not found");
-    return { id };
   }
 
   // ── Accounting period locks ────────────────────────────────────────────

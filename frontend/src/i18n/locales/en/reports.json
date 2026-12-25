@@ -207,6 +207,16 @@
       "MARKETING": "Marketing",
       "TAX": "Tax",
       "OTHER": "Other"
+    },
+    "taxAmount": "VAT included (if any)",
+    "paymentMethod": "Payment method",
+    "paymentUnknown": "Not stated",
+    "cashHint": "The amount is taken out of the open shift's till.",
+    "paymentMethods": {
+      "CASH": "Cash from the till",
+      "CARD": "Card",
+      "BANK_TRANSFER": "Bank transfer",
+      "OTHER": "Other"
     }
   },
   "budget": {

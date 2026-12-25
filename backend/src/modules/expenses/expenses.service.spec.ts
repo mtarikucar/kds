@@ -1,4 +1,11 @@
+import { Prisma } from '@prisma/client';
 import { ExpensesService } from './expenses.service';
+
+/** Runs a transaction callback against the same mock. */
+const withTx = (prisma: any) => {
+  prisma.$transaction = jest.fn((cb: any) => cb(prisma));
+  return prisma;
+};
 
 describe('ExpensesService', () => {
   const SCOPE = { tenantId: 't1', branchId: 'b1', userId: 'u1', role: 'ADMIN' } as const;
@@ -15,7 +22,7 @@ describe('ExpensesService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       },
     };
-    svc = new ExpensesService(prisma);
+    svc = new ExpensesService(withTx(prisma));
   });
 
   it('records an expense with amount + optional tax', async () => {
@@ -43,13 +50,22 @@ describe('ExpensesService', () => {
 
 describe('ExpensesService.update', () => {
   const SCOPE = { tenantId: 't1', branchId: 'b1', userId: 'u1', role: 'ADMIN' } as const;
+  const EXISTING = {
+    expenseDate: new Date('2026-06-01T00:00:00Z'),
+    updatedAt: new Date('2026-06-01T10:00:00Z'),
+    amount: new Prisma.Decimal(100),
+    taxAmount: null,
+    paymentMethod: null,
+    cashMovementId: null,
+    description: 'x',
+  };
   let prisma: any;
   let svc: ExpensesService;
 
   beforeEach(() => {
     prisma = {
       expense: {
-        findFirst: jest.fn().mockResolvedValue({ expenseDate: new Date('2026-06-01T00:00:00Z') }),
+        findFirst: jest.fn().mockResolvedValue(EXISTING),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findUnique: jest.fn().mockResolvedValue({ id: 'e1', description: 'updated' }),
       },
@@ -57,7 +73,7 @@ describe('ExpensesService.update', () => {
         findUnique: jest.fn().mockResolvedValue(null),
       },
     };
-    svc = new ExpensesService(prisma);
+    svc = new ExpensesService(withTx(prisma));
   });
 
   it('updates via a branch-scoped compound WHERE on BOTH the pre-read and the mutation (IDOR guard)', async () => {
@@ -67,7 +83,7 @@ describe('ExpensesService.update', () => {
       id: 'e1', tenantId: 't1', branchId: 'b1',
     });
     const arg = prisma.expense.updateMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ id: 'e1', tenantId: 't1', branchId: 'b1' });
+    expect(arg.where).toEqual({ id: 'e1', tenantId: 't1', branchId: 'b1', updatedAt: EXISTING.updatedAt });
     expect(arg.data.description).toBe('updated');
     expect(arg.data.amount.toString()).toBe('250.5');
     expect(res).toMatchObject({ id: 'e1' });
@@ -85,9 +101,14 @@ describe('ExpensesService.update', () => {
     expect(prisma.expense.updateMany).not.toHaveBeenCalled();
   });
 
-  it('404s when the compound-WHERE mutation claims nothing (pre-read race)', async () => {
+  it('409s when the compound-WHERE mutation claims nothing (pre-read race)', async () => {
     prisma.expense.updateMany.mockResolvedValue({ count: 0 });
-    await expect(svc.update(SCOPE, 'e1', { amount: 1 })).rejects.toThrow('Expense not found');
+    await expect(svc.update(SCOPE, 'e1', { amount: 1 })).rejects.toThrow('changed meanwhile');
+  });
+
+  it('refuses a VAT larger than the amount, also when only one of the two is sent', async () => {
+    await expect(svc.update(SCOPE, 'e1', { taxAmount: 101 })).rejects.toThrow('VAT cannot exceed');
+    expect(prisma.expense.updateMany).not.toHaveBeenCalled();
   });
 
   it("400s 'Dönem kilitli' when the record's current month is locked", async () => {
@@ -123,7 +144,7 @@ describe('ExpensesService create/remove period-lock enforcement', () => {
       expense: { create: jest.fn() },
       expensePeriodLock: { findUnique: jest.fn().mockResolvedValue({ id: 'lock1' }) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await expect(
       svc.create(SCOPE, 'u1', {
         category: 'RENT', description: 'June rent', amount: 5000, expenseDate: '2026-06-01',
@@ -140,7 +161,7 @@ describe('ExpensesService create/remove period-lock enforcement', () => {
       },
       expensePeriodLock: { findUnique: jest.fn().mockResolvedValue({ id: 'lock1' }) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await expect(svc.remove(SCOPE, 'e1')).rejects.toThrow('Dönem kilitli');
     expect(prisma.expense.deleteMany).not.toHaveBeenCalled();
   });
@@ -148,15 +169,15 @@ describe('ExpensesService create/remove period-lock enforcement', () => {
   it('remove still deletes through the branch-scoped compound WHERE when the month is open', async () => {
     const prisma: any = {
       expense: {
-        findFirst: jest.fn().mockResolvedValue({ expenseDate: new Date('2026-06-10T00:00:00Z') }),
+        findFirst: jest.fn().mockResolvedValue({ expenseDate: new Date('2026-06-10T00:00:00Z'), cashMovementId: null }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       expensePeriodLock: { findUnique: jest.fn().mockResolvedValue(null) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await expect(svc.remove(SCOPE, 'e1')).resolves.toEqual({ id: 'e1' });
     expect(prisma.expense.deleteMany.mock.calls[0][0].where).toEqual({
-      id: 'e1', tenantId: 't1', branchId: 'b1',
+      id: 'e1', tenantId: 't1', branchId: 'b1', cashMovementId: null,
     });
   });
 
@@ -168,7 +189,7 @@ describe('ExpensesService create/remove period-lock enforcement', () => {
       },
       expensePeriodLock: { findUnique: jest.fn() },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await expect(svc.remove(SCOPE, 'foreign')).rejects.toThrow('Expense not found');
     expect(prisma.expensePeriodLock.findUnique).not.toHaveBeenCalled();
     expect(prisma.expense.deleteMany).not.toHaveBeenCalled();
@@ -182,7 +203,7 @@ describe('ExpensesService period-lock CRUD', () => {
     const prisma: any = {
       expensePeriodLock: { upsert: jest.fn().mockResolvedValue({ id: 'lock1' }) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await svc.lockPeriod(SCOPE, { year: 2026, month: 6 });
 
     const arg = prisma.expensePeriodLock.upsert.mock.calls[0][0];
@@ -196,7 +217,7 @@ describe('ExpensesService period-lock CRUD', () => {
     const prisma: any = {
       expensePeriodLock: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await expect(svc.unlockPeriod(SCOPE, 2026, 6)).resolves.toEqual({ year: 2026, month: 6 });
     expect(prisma.expensePeriodLock.deleteMany.mock.calls[0][0].where).toEqual({
       tenantId: 't1', year: 2026, month: 6,
@@ -210,7 +231,7 @@ describe('ExpensesService period-lock CRUD', () => {
     const prisma: any = {
       expensePeriodLock: { findMany: jest.fn().mockResolvedValue([]) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     await svc.listPeriodLocks(SCOPE);
     const arg = prisma.expensePeriodLock.findMany.mock.calls[0][0];
     expect(arg.where).toEqual({ tenantId: 't1' });
@@ -228,7 +249,7 @@ describe('ExpensesService.getBudgetVsActual', () => {
       budget: { findMany: jest.fn() },
       expense: { groupBy: jest.fn() },
     };
-    svc = new ExpensesService(prisma);
+    svc = new ExpensesService(withTx(prisma));
   });
 
   it('compares budget vs actual per category with variance + over-budget flag', async () => {
@@ -258,7 +279,7 @@ describe('ExpensesService.setBudget', () => {
     const prisma: any = {
       budget: { upsert: jest.fn().mockResolvedValue({ id: 'b1' }) },
     };
-    const svc = new ExpensesService(prisma);
+    const svc = new ExpensesService(withTx(prisma));
     const SCOPE = { tenantId: 't1', branchId: 'b1', userId: 'u1', role: 'ADMIN' } as any;
 
     await svc.setBudget(SCOPE, { category: 'RENT', year: 2026, month: 7, amount: 15000 });

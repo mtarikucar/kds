@@ -13,12 +13,20 @@ export const EXPENSE_CATEGORIES = [
   'OTHER',
 ] as const;
 
+export const EXPENSE_PAYMENT_METHODS = [
+  'CASH',
+  'CARD',
+  'BANK_TRANSFER',
+  'OTHER',
+] as const;
+
 export interface Expense {
   id: string;
   category: string;
   description: string;
   amount: number;
   taxAmount?: number | null;
+  paymentMethod?: string | null;
   expenseDate: string;
   createdAt: string;
 }
@@ -28,9 +36,18 @@ export interface CreateExpenseInput {
   description: string;
   amount: number;
   taxAmount?: number;
+  /** CASH is taken out of the till by the server. */
+  paymentMethod?: string;
   expenseDate: string;
   notes?: string;
 }
+
+const refreshExpenses = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ['expenses'] });
+  // A cash expense moves the till, and any expense moves the profit.
+  qc.invalidateQueries({ queryKey: ['cash'] });
+  qc.invalidateQueries({ queryKey: ['reports'] });
+};
 
 export const useExpenses = (params?: {
   category?: string;
@@ -68,17 +85,13 @@ export const useCreateExpense = () => {
       const response = await api.post('/expenses', input);
       return response.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
+    onSuccess: () => refreshExpenses(qc),
   });
 };
 
 export type UpdateExpenseInput = Partial<CreateExpenseInput> & { id: string };
 
-/**
- * PATCH /expenses/:id — edit a recorded expense in place.
- * NOTE: the backend endpoint ships in a separate expenses PR; this hook (and
- * the row-edit UI it powers) must be merged only after that PR lands.
- */
+/** PATCH /expenses/:id — edit a recorded expense in place. */
 export const useUpdateExpense = () => {
   const qc = useQueryClient();
   return useMutation({
@@ -86,7 +99,7 @@ export const useUpdateExpense = () => {
       const response = await api.patch(`/expenses/${id}`, input);
       return response.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
+    onSuccess: () => refreshExpenses(qc),
   });
 };
 
@@ -96,7 +109,7 @@ export const useDeleteExpense = () => {
     mutationFn: async (id: string) => {
       await api.delete(`/expenses/${id}`);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
+    onSuccess: () => refreshExpenses(qc),
   });
 };
 

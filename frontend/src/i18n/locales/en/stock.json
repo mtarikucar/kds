@@ -197,9 +197,7 @@
     "status": "Status",
     "linkedPo": "Linked PO",
     "approve": "Approve",
-    "markPaid": "Mark paid",
     "approved": "Bill approved",
-    "paidMarked": "Bill marked as paid",
     "actionError": "Action failed",
     "statusLabels": {
       "RECEIVED": "Received",
@@ -239,6 +237,29 @@
       "invoiced": "Invoiced",
       "variance": "Variance",
       "tolerance": "Tolerance"
+    },
+    "payment": {
+      "open": "Pay",
+      "history": "Payments",
+      "paid": "Paid",
+      "remaining": "Still owed",
+      "amount": "Amount to pay",
+      "method": "Payment method",
+      "selectMethod": "Select",
+      "cashHint": "The amount is taken out of the open shift's till.",
+      "tooMuch": "You can pay at most what is still owed: {{amount}}",
+      "submit": "Record payment",
+      "saved": "Payment recorded",
+      "undo": "Take back",
+      "undone": "Payment taken back",
+      "loadError": "Payments could not be loaded.",
+      "methods": {
+        "CASH": "Cash from the till",
+        "CARD": "Card",
+        "BANK_TRANSFER": "Bank transfer",
+        "RETURN_CREDIT": "Set off against a return",
+        "OTHER": "Other"
+      }
     }
   },
   "movements": {

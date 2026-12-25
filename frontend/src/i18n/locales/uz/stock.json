@@ -197,9 +197,7 @@
     "status": "Holat",
     "linkedPo": "Bog'langan buyurtma",
     "approve": "Tasdiqlash",
-    "markPaid": "To'langan deb belgilash",
     "approved": "Faktura tasdiqlandi",
-    "paidMarked": "Faktura to'langan deb belgilandi",
     "actionError": "Amal bajarilmadi",
     "statusLabels": {
       "RECEIVED": "Qabul qilindi",
@@ -239,6 +237,29 @@
       "invoiced": "Fakturalangan",
       "variance": "Farq",
       "tolerance": "Ruxsat etilgan chegara"
+    },
+    "payment": {
+      "open": "To‘lash",
+      "history": "To‘lovlar",
+      "paid": "To‘langan",
+      "remaining": "Qolgan",
+      "amount": "To‘lanadigan summa",
+      "method": "To‘lov usuli",
+      "selectMethod": "Tanlang",
+      "cashHint": "Summa ochiq smena kassasidan ayriladi.",
+      "tooMuch": "Ko‘pi bilan qolgan qarz to‘lanadi: {{amount}}",
+      "submit": "To‘lovni saqlash",
+      "saved": "To‘lov saqlandi",
+      "undo": "Qaytarib olish",
+      "undone": "To‘lov qaytarib olindi",
+      "loadError": "To‘lovlar yuklanmadi.",
+      "methods": {
+        "CASH": "Kassadan naqd",
+        "CARD": "Karta",
+        "BANK_TRANSFER": "Bank o‘tkazmasi",
+        "RETURN_CREDIT": "Qaytarish hisobiga",
+        "OTHER": "Boshqa"
+      }
     }
   },
   "movements": {

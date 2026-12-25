@@ -207,6 +207,16 @@
       "MARKETING": "Pazarlama",
       "TAX": "Vergi",
       "OTHER": "Diğer"
+    },
+    "taxAmount": "İçindeki KDV (varsa)",
+    "paymentMethod": "Ödeme şekli",
+    "paymentUnknown": "Belirtilmemiş",
+    "cashHint": "Tutar açık vardiyanın kasasından düşer.",
+    "paymentMethods": {
+      "CASH": "Kasadan nakit",
+      "CARD": "Kart",
+      "BANK_TRANSFER": "Havale / EFT",
+      "OTHER": "Diğer"
     }
   },
   "budget": {

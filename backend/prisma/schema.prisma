@@ -3919,19 +3919,24 @@ model PurchaseOrderTemplateItem {
 // below gross profit. taxAmount is the deductible input VAT when applicable.
 // Scalar FKs keep it isolated; integrity is app-enforced (no DB FKs).
 model Expense {
-  id          String   @id @default(uuid())
-  tenantId    String
-  branchId    String
-  category    String // RENT, SALARY, UTILITIES, SUPPLIES, MAINTENANCE, MARKETING, TAX, OTHER
-  description String
-  amount      Decimal  @db.Decimal(12, 2)
-  taxAmount   Decimal? @db.Decimal(12, 2)
-  expenseDate DateTime
-  supplierId  String?
-  notes       String?
-  createdById String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String   @id @default(uuid())
+  tenantId       String
+  branchId       String
+  category       String // RENT, SALARY, UTILITIES, SUPPLIES, MAINTENANCE, MARKETING, TAX, OTHER
+  description    String
+  amount         Decimal  @db.Decimal(12, 2)
+  taxAmount      Decimal? @db.Decimal(12, 2)
+  expenseDate    DateTime
+  supplierId     String?
+  notes          String?
+  // How it was paid: CASH (out of the till), CARD, BANK_TRANSFER, OTHER.
+  // Null on rows recorded before the field existed.
+  paymentMethod  String?
+  // The CASH_OUT drawer row a CASH expense wrote; null otherwise.
+  cashMovementId String?
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([tenantId, branchId, expenseDate])
   @@index([tenantId, category])
@@ -4031,6 +4036,8 @@ model PurchaseInvoice {
   total           Decimal  @db.Decimal(12, 2) // subtotal + tax
   status          String   @default("RECEIVED") // RECEIVED, MATCHED, DISCREPANCY, APPROVED, PAID
   matchVariance   Decimal? @db.Decimal(12, 2) // invoice total − received (GRN) total
+  // Σ of the bill's live SupplierPayment rows; total − paidAmount is still owed.
+  paidAmount      Decimal  @default(0) @db.Decimal(12, 2)
   notes           String?
   createdById     String?
   createdAt       DateTime @default(now())
@@ -4040,6 +4047,32 @@ model PurchaseInvoice {
   @@index([tenantId, branchId, status])
   @@index([tenantId, purchaseOrderId])
   @@map("purchase_invoices")
+}
+
+// A payment made to a supplier against one vendor bill. A bill can be paid in
+// parts; a payment entered by mistake is voided, never deleted.
+model SupplierPayment {
+  id                String    @id @default(uuid())
+  tenantId          String
+  branchId          String
+  supplierId        String
+  purchaseInvoiceId String
+  amount            Decimal   @db.Decimal(12, 2)
+  method            String // CASH, CARD, BANK_TRANSFER, RETURN_CREDIT, OTHER
+  paidAt            DateTime
+  note              String?
+  // The CASH_OUT drawer row a CASH payment wrote; null otherwise.
+  cashMovementId    String?
+  idempotencyKey    String?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  voidedAt          DateTime?
+  voidedById        String?
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, branchId, paidAt])
+  @@index([tenantId, purchaseInvoiceId])
+  @@map("supplier_payments")
 }
 
 model PurchaseOrderItem {
