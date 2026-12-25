@@ -71,6 +71,7 @@ import { validateModifierSelections } from "../../../common/validators/modifier-
 const RESERVATION_HOLD_WINDOW_MINUTES = 30;
 
 import { PriceRulesService } from "../../price-rules/price-rules.service";
+import { MobilePushService } from "../../mobile-push/mobile-push.service";
 @Injectable()
 export class OrdersService {
   private readonly logger = new Logger(OrdersService.name);
@@ -112,6 +113,9 @@ export class OrdersService {
     // positional specs keep catalog-only pricing.
     @Optional()
     private readonly priceRules?: PriceRulesService,
+    // Phone app notifications (global module); absent in bare specs.
+    @Optional()
+    private readonly mobilePush?: MobilePushService,
   ) {
     this.pricingCalculator = pricingCalculator ?? new OrderPricingCalculator();
   }
@@ -1170,6 +1174,15 @@ export class OrdersService {
           tenantId,
           createdOrder.branchId,
           createdOrder,
+        );
+        this.mobilePush?.notifyBranch(
+          "kitchenOrder",
+          { tenantId, branchId: createdOrder.branchId },
+          {
+            table: (createdOrder as any).table?.number,
+            items: (createdOrder as any).orderItems?.length,
+            orderNumber: createdOrder.orderNumber,
+          },
         );
 
         // Auto-deduct ingredients if configured (respects deductOnStatus setting)
@@ -3021,6 +3034,15 @@ export class OrdersService {
     // Emit WebSocket events for real-time updates
     // Emit as new order for kitchen and POS systems
     this.kdsGateway.emitNewOrder(tenantId, updatedOrder.branchId, updatedOrder);
+    this.mobilePush?.notifyBranch(
+      "kitchenOrder",
+      { tenantId, branchId: updatedOrder.branchId },
+      {
+        table: (updatedOrder as any).table?.number,
+        items: (updatedOrder as any).orderItems?.length,
+        orderNumber: updatedOrder.orderNumber,
+      },
+    );
     // Also emit update event for any listening clients
     this.kdsGateway.emitOrderUpdated(
       tenantId,

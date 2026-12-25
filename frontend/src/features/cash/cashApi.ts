@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
+import { saveBlob } from '../../lib/saveBlob';
 
 export const useCashierSessions = (status?: string) => {
   const branchId = useBranchScopeStore((s) => s.branchId);
@@ -60,12 +61,5 @@ export const downloadSessionsCsv = async () => {
     params: { status: 'CLOSED' },
     responseType: 'blob',
   });
-  const url = URL.createObjectURL(new Blob([r.data], { type: 'text/csv' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'cashier-sessions.csv';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  await saveBlob(new Blob([r.data], { type: 'text/csv' }), 'cashier-sessions.csv');
 };

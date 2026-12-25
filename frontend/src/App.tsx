@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 // Code-split routes use lazyWithReload (not React.lazy) so an open tab
 // recovers from a deploy that replaced the hashed chunk files: a stale-chunk
 // import 404 triggers a one-shot reload onto the fresh index.html instead of
@@ -252,8 +252,12 @@ import { useBranchScopeStore } from "./store/branchScopeStore";
 import { UserRole } from "./types";
 import MenuSkeleton from "./components/qr-menu/MenuSkeleton";
 import { detectSubdomain } from "./utils/subdomain";
+import { isNativeApp } from "./lib/native/platform";
+import { isMissingInApp } from "./features/nativeApp/appPages";
+import NotInApp from "./features/nativeApp/NotInApp";
 
 function App() {
+  const { pathname } = useLocation();
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const isAuthenticated = useAuthStore((state) => !!state.accessToken);
   const user = useAuthStore((state) => state.user);
@@ -338,6 +342,12 @@ function App() {
         </Routes>
       </Suspense>
     );
+  }
+
+  // The phone app opens on the panel, not on the public site.
+  if (isNativeApp() && pathname === "/") return <Navigate to="/dashboard" replace />;
+  if (isNativeApp() && isMissingInApp(pathname)) {
+    return pathname.startsWith("/register") ? <Navigate to="/login" replace /> : <NotInApp />;
   }
 
   return (

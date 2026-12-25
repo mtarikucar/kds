@@ -18,6 +18,7 @@ import {
 import { cn } from '../../lib/utils';
 import BranchPicker from './BranchPicker';
 import { activeItem, useNavigation } from './navItems';
+import { isNativeApp } from '../../lib/native/platform';
 
 interface HeaderProps {
   /** The menu of the bar, on a computer. */
@@ -62,8 +63,9 @@ const Header = ({ nav, titleRef, actionsRef }: HeaderProps) => {
 
         {/* Mağaza (store hub): add-ons, hardware, orders. ADMIN/MANAGER only.
             Hidden for demo sessions: it is nothing but real-money purchases,
-            which the backend 403s (DEMO_PAYMENT_BLOCKED) for the demo tenant. */}
-        {!demoMode && (user?.role === 'ADMIN' || user?.role === 'MANAGER') && (
+            which the backend 403s (DEMO_PAYMENT_BLOCKED) for the demo tenant.
+            Not in the phone app either (features/nativeApp/appPages.ts). */}
+        {!demoMode && !isNativeApp() && (user?.role === 'ADMIN' || user?.role === 'MANAGER') && (
           <Link
             to="/admin/store"
             aria-label={t('hummytummy.storeHub.title', { defaultValue: 'Mağaza' })}

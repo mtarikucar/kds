@@ -23,8 +23,7 @@ import { GoogleAuthDto, AppleAuthDto } from "./dto/social-auth.dto";
 import {
   REFRESH_COOKIE,
   clearRefreshCookie,
-  setRefreshCookie,
-  stripRefresh,
+  deliverSession,
 } from "./refresh-cookie";
 import {
   ForgotPasswordDto,
@@ -40,6 +39,7 @@ import { DemoService } from "../demo/demo.service";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
 import { UnauthorizedException } from "@nestjs/common";
 import { getClientIp } from "../../common/helpers/client-ip.helper";
+import { isMobileAppOrigin } from "../../common/net/mobile-app-origin";
 // Cloudflare's word for who is calling, as in the throttler guard: `req.ip`
 // changes with every request behind it.
 import { getClientIp as getCallerIp } from "../../common/utils/ip-detection.util";
@@ -87,13 +87,11 @@ export class AuthController {
   @ApiResponse({ status: 409, description: "Email already in use" })
   async register(
     @Body() registerDto: RegisterDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.register(registerDto);
-    if (result.refreshToken) {
-      setRefreshCookie(res, result.refreshToken);
-    }
-    return stripRefresh(result);
+    return deliverSession(req, res, result);
   }
 
   @Public()
@@ -110,32 +108,34 @@ export class AuthController {
     const ip = getClientIp(req);
     const userAgent = req.headers["user-agent"];
     const result = await this.authService.login(loginDto, ip, userAgent);
-    if (result.refreshToken) {
-      setRefreshCookie(res, result.refreshToken);
-    }
-    return stripRefresh(result);
+    return deliverSession(req, res, result);
   }
 
   @Public()
   @Throttle(REFRESH_THROTTLE)
   @Post("refresh")
   @ApiOperation({
-    summary: "Refresh access token using httpOnly refresh cookie",
+    summary:
+      "Refresh access token using the httpOnly refresh cookie (phone app: refreshToken in the body)",
   })
   @ApiResponse({ status: 200, description: "Token successfully refreshed" })
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = req.cookies?.[REFRESH_COOKIE];
-    if (!token) {
+    const fromApp = isMobileAppOrigin(req.headers.origin);
+    const token = fromApp
+      ? req.body?.refreshToken
+      : req.cookies?.[REFRESH_COOKIE];
+    if (typeof token !== "string" || !token) {
       throw new UnauthorizedException("Missing refresh token");
     }
     const ip = getClientIp(req);
     const userAgent = req.headers["user-agent"];
-    const result = await this.authService.refreshToken(token, ip, userAgent);
-    setRefreshCookie(res, result.refreshToken);
-    return stripRefresh(result);
+    const result = await this.authService.refreshToken(token, ip, userAgent, {
+      allowRepeat: fromApp,
+    });
+    return deliverSession(req, res, result);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -311,8 +311,7 @@ export class AuthController {
       googleAuthDto,
       getCallerIp(req),
     );
-    setRefreshCookie(res, result.refreshToken);
-    return stripRefresh(result);
+    return deliverSession(req, res, result);
   }
 
   @Public()
@@ -333,7 +332,6 @@ export class AuthController {
       appleAuthDto,
       getCallerIp(req),
     );
-    setRefreshCookie(res, result.refreshToken);
-    return stripRefresh(result);
+    return deliverSession(req, res, result);
   }
 }

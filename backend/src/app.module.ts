@@ -18,6 +18,7 @@ import { TablesModule } from "./modules/tables/tables.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { OrderControlsModule } from "./modules/order-controls/order-controls.module";
 import { PrivacyModule } from "./modules/privacy/privacy.module";
+import { MobilePushModule } from "./modules/mobile-push/mobile-push.module";
 import { PriceRulesModule } from "./modules/price-rules/price-rules.module";
 import { VirtualBrandsModule } from "./modules/virtual-brands/virtual-brands.module";
 import { KdsModule } from "./modules/kds/kds.module";
@@ -114,6 +115,7 @@ import { validate } from "./config/env.validation";
     OrderControlsModule,
     PrivacyModule,
     PriceRulesModule,
+    MobilePushModule,
     VirtualBrandsModule,
     KdsModule,
     StockModule,

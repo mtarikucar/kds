@@ -12,11 +12,13 @@ import {
   qrFileName,
   qrPng,
   qrSvgMarkup,
-  saveFile,
+  dataUrlBlob,
 } from '../../features/qr-menu/qrImage';
 import { useAuthStore } from '../../store/authStore';
 import type { QrCodeData, UpdateQrSettingsDto } from '../../types';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { isNativeApp } from '../../lib/native/platform';
+import { saveBlob, shareFiles } from '../../lib/saveBlob';
 
 /** prisma `QrMenuSettings.tableQRMessage` @default — never chosen by the operator. */
 const LEGACY_DEFAULT_TABLE_QR_MESSAGE = 'Scan to view our menu';
@@ -223,10 +225,25 @@ const QRManagementPage = () => {
       })
       .filter((item): item is { qr: QrCodeData; svgData: string } => item !== null);
 
+    const nameOf = (qr: QrCodeData) => `${qrFileName(tenantName, qr.label)}.png`;
+
+    if (isNativeApp()) {
+      Promise.all(
+        snapshots.map(async ({ qr, svgData }) => ({
+          blob: await dataUrlBlob(await qrPng(svgData, TABLE_PNG_PX)),
+          name: nameOf(qr),
+        })),
+      )
+        .then(shareFiles)
+        .catch((error) => console.error('Error sharing QR codes:', error));
+      return;
+    }
+
     snapshots.forEach(({ qr, svgData }, index) => {
       setTimeout(() => {
         qrPng(svgData, TABLE_PNG_PX)
-          .then((png) => saveFile(png, `${qrFileName(tenantName, qr.label)}.png`))
+          .then(dataUrlBlob)
+          .then((png) => saveBlob(png, nameOf(qr)))
           .catch((error) => console.error('Error generating download:', error));
       }, index * 500); // Stagger downloads to avoid browser blocking
     });
@@ -358,7 +375,7 @@ const QRManagementPage = () => {
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-                      <Button
+                      {!isNativeApp() && <Button
                         onClick={() => printTableQRs(filteredTableQRs)}
                         variant="primary"
                         size="sm"
@@ -367,7 +384,7 @@ const QRManagementPage = () => {
                         <Printer className="h-4 w-4" />
                         {t('admin.printTableQRSheet')}
                         {filterActive && ` (${filteredTableQRs.length})`}
-                      </Button>
+                      </Button>}
                       <Button
                         onClick={() => downloadTableQRs(filteredTableQRs)}
                         variant="outline"

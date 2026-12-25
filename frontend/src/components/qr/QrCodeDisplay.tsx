@@ -19,7 +19,7 @@ import {
   qrPdf,
   qrPng,
   qrSvgMarkup,
-  saveFile,
+  dataUrlBlob,
 } from '../../features/qr-menu/qrImage';
 import Button from '../ui/Button';
 import {
@@ -28,6 +28,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '../ui/dropdown-menu';
+import { isNativeApp } from '../../lib/native/platform';
+import { saveBlob } from '../../lib/saveBlob';
 
 interface QrCodeDisplayProps {
   qrCode: QrCodeData;
@@ -53,6 +55,8 @@ const EXPORT_PX = 1200;
 const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: QrCodeDisplayProps) => {
   const { t } = useTranslation('common');
   const [copied, setCopied] = useState(false);
+  // A phone app has no print window; its share sheet prints the file instead.
+  const canPrintPage = !isNativeApp();
 
   // Prefer the operator's saved caption; fall back to the translated
   // default for empty/legacy settings rows.
@@ -76,7 +80,7 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
 
     if (format === 'png') {
       try {
-        saveFile(await qrPng(markup, EXPORT_PX), `${fileName}.png`);
+        await saveBlob(await dataUrlBlob(await qrPng(markup, EXPORT_PX)), `${fileName}.png`);
       } catch (error) {
         console.error('QR PNG export failed:', error);
         toast.error(t('messages.operationFailed'));
@@ -94,10 +98,7 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
               caption: resolvedCaption,
               notices: [t('qrDesigner.cardInfoNotice'), t('qrDesigner.cardStaffNotice')],
             });
-      const url = URL.createObjectURL(blob);
-      saveFile(url, `${fileName}.${format}`);
-      // The browser reads the file after the click returns.
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await saveBlob(blob, `${fileName}.${format}`);
     } catch (error) {
       console.error(`QR ${format} export failed:`, error);
       toast.error(t('messages.operationFailed'));
@@ -231,9 +232,11 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
           <IconAction onClick={openPreview} label={t('qr.previewMenu')}>
             <Search className="h-4 w-4" />
           </IconAction>
-          <IconAction onClick={printQR} label={t('qr.printQrCode')}>
-            <Printer className="h-4 w-4" />
-          </IconAction>
+          {canPrintPage && (
+            <IconAction onClick={printQR} label={t('qr.printQrCode')}>
+              <Printer className="h-4 w-4" />
+            </IconAction>
+          )}
         </div>
       </div>
     );
@@ -293,15 +296,17 @@ const QrCodeDisplay = ({ qrCode, tenant, compact = false, settings, caption }: Q
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            onClick={printQR}
-            variant="outline"
-            className="flex items-center justify-center gap-2"
-          >
-            <Printer className="h-4 w-4" />
-            {t('buttons.print')}
-          </Button>
+        <div className={canPrintPage ? 'grid grid-cols-2 gap-2' : 'grid gap-2'}>
+          {canPrintPage && (
+            <Button
+              onClick={printQR}
+              variant="outline"
+              className="flex items-center justify-center gap-2"
+            >
+              <Printer className="h-4 w-4" />
+              {t('buttons.print')}
+            </Button>
+          )}
           <Button
             onClick={openPreview}
             variant="outline"

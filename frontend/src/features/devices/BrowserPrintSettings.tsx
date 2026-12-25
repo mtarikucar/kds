@@ -6,20 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { BrowserPrint, isAndroidShell } from '@/lib/browserPrint';
 import { useState } from 'react';
 import { useUiStore } from '@/store/uiStore';
-import type { ReceiptSnapshot } from '@/types/hardware';
-
-const SAMPLE: ReceiptSnapshot = {
-  version: 1,
-  restaurant: { name: 'HummyTummy Test', currency: 'TRY' },
-  order: { id: 'test', orderNumber: 'TEST', type: 'DINE_IN', tableNumber: '5', notes: null },
-  items: [
-    { name: 'Çiğ köfte dürüm', quantity: 2, unitPrice: '90.00', totalPrice: '180.00', modifiers: ['Acılı'], notes: null },
-    { name: 'Şalgam', quantity: 1, unitPrice: '40.00', totalPrice: '40.00', modifiers: [], notes: 'Buzsuz' },
-  ],
-  totals: { subtotal: '220.00', tax: '0.00', discount: '0.00', total: '220.00' },
-  payment: { method: 'CASH', transactionId: null, paidAt: new Date().toISOString() },
-  printedAt: new Date().toISOString(),
-};
+import { isNativeApp } from '@/lib/native/platform';
+import { PrinterSettings } from '@/features/nativeApp/PhoneSettings';
+import { SAMPLE_RECEIPT } from './sampleReceipt';
 
 /**
  * Web tills (no desktop app): print receipts and kitchen tickets through
@@ -76,6 +65,10 @@ function AndroidPrinterPicker() {
 }
 
 export default function BrowserPrintSettings() {
+  return isNativeApp() ? <PrinterSettings /> : <WebPrintSettings />;
+}
+
+function WebPrintSettings() {
   const receipts = useUiStore((s) => s.browserPrintReceipts);
   const kitchen = useUiStore((s) => s.browserPrintKitchen);
   const width = useUiStore((s) => s.browserPaperWidth);
@@ -132,7 +125,7 @@ export default function BrowserPrintSettings() {
       <Button
         variant="outline"
         onClick={() =>
-          BrowserPrint.printReceipt(SAMPLE, width).catch(() =>
+          BrowserPrint.printReceipt(SAMPLE_RECEIPT, width).catch(() =>
             toast.error('Yazdırma penceresi açılamadı.'),
           )
         }

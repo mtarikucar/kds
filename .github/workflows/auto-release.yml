@@ -136,3 +136,10 @@ jobs:
             gh workflow run android-pos.yml --repo "$GITHUB_REPOSITORY" --ref main \
               || echo "::warning::Could not start the Android POS app build"
           fi
+          # The phone app carries the panel inside it.
+          if git diff --quiet "$LAST" "$SHA" -- apps/mobile frontend .github/workflows/mobile-app.yml; then
+            echo "Mobile app unchanged."
+          else
+            gh workflow run mobile-app.yml --repo "$GITHUB_REPOSITORY" --ref main \
+              || echo "::warning::Could not start the mobile app build"
+          fi

@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { UserRole } from '../types';
 import { isValidUserRole } from '../types/roles';
-import { API_URL } from '../lib/env';
-import { isOfflineError } from '../lib/offline/offlineError';
+import { isSessionOver, refreshSession } from '../lib/refreshSession';
 import Spinner from './ui/Spinner';
 import AccountRoleInvalid from './AccountRoleInvalid';
 
@@ -14,33 +12,16 @@ interface ProtectedRouteProps {
   allowedRoles?: UserRole[];
 }
 
-// Module-scoped promise: dedupes the bootstrap refresh across StrictMode's
-// double-effect invocation (and across multiple ProtectedRoute mounts
-// that may share the same "no accessToken" window). Without this, the
-// backend sees the rotating refresh-token used twice and treats the
-// second hit as token reuse → revokes the whole family.
 type BootstrapResult = { accessToken: string } | 'offline' | null;
-let inflightRefresh: Promise<BootstrapResult> | null = null;
 
-function bootstrapAccessToken(): Promise<BootstrapResult> {
-  if (inflightRefresh) return inflightRefresh;
-  inflightRefresh = axios
-    .post(`${API_URL}/auth/refresh`, {}, { withCredentials: true, timeout: 10_000 })
-    .then((res) => ({ accessToken: res.data.accessToken as string }))
+const bootstrapAccessToken = (): Promise<BootstrapResult> =>
+  refreshSession()
+    .then((accessToken) => ({ accessToken }))
     // Offline POS: a terminal started without internet keeps its session and
     // works from its cached data; the first request after the connection is
     // back gets a 401 and the response interceptor refreshes the token then.
     // Only a real answer from the server (401 etc.) ends the session.
-    .catch((error) => (isOfflineError(error) ? ('offline' as const) : null))
-    .finally(() => {
-      // Clear once settled so a later refresh (after another logout
-      // cycle) can re-arm. The successful token is already in the store.
-      setTimeout(() => {
-        inflightRefresh = null;
-      }, 0);
-    });
-  return inflightRefresh;
-}
+    .catch((error) => (isSessionOver(error) ? null : ('offline' as const)));
 
 // On reload `isAuthenticated` rehydrates from persisted state but
 // `accessToken` does not (memory-only by design). The old version

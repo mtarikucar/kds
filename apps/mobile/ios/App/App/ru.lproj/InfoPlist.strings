@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "Чтобы фотографировать блюда для меню.";
+NSPhotoLibraryUsageDescription = "Чтобы добавлять в меню фотографии с телефона.";
+NSLocalNetworkUsageDescription = "Чтобы отправлять чеки на принтер в той же сети.";
+NSLocationWhenInUseUsageDescription = "Чтобы отметить филиал на карте.";

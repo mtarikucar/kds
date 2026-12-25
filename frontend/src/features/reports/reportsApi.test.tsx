@@ -140,6 +140,7 @@ describe('downloadSalesCsv', () => {
         downloadName = this.download;
       });
 
+    vi.useFakeTimers();
     await downloadSalesCsv({ startDate: '2024-01-01', endDate: '2024-01-31' });
 
     expect(h.get).toHaveBeenCalledWith('/reports/sales.csv', {
@@ -148,6 +149,10 @@ describe('downloadSalesCsv', () => {
     });
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(downloadName).toBe('sales_2024-01-01_2024-01-31.csv');
+    // Not before the browser had time to read it.
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    vi.useRealTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:sales');
     click.mockRestore();
   });

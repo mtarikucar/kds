@@ -1,0 +1,326 @@
+name: Mobile app
+
+# Builds apps/mobile (HummyTummy for iOS and Android) and starts both on an
+# emulator, with pictures of their screens. On main it also publishes the APK to
+# the `mobile-app-latest` GitHub release.
+#
+# Store builds need these secrets; without them everything else still runs:
+#   GOOGLE_SERVICES_JSON          notifications on Android (Firebase)
+#   ANDROID_UPLOAD_KEYSTORE       base64 of the Google Play upload key,
+#   ANDROID_UPLOAD_PASSWORD       and its password (alias: upload)
+#   APPSTORE_KEY_P8, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPLE_TEAM_ID
+#                                 App Store Connect key (role: Admin); then
+#                                 "Run workflow" with testflight uploads the build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/mobile-app.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'frontend/src/lib/native/**'
+      - 'frontend/src/features/nativeApp/**'
+      - '.github/workflows/mobile-app.yml'
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: 'Upload the iOS build to App Store Connect (TestFlight)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-app-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '24'
+  APP_BUILD: ${{ github.run_number }}
+  TOUR_PAGES: /pos /kitchen /admin/menu /admin/reports /profile
+
+jobs:
+  web:
+    name: Panel for the app
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Build
+        working-directory: apps/mobile
+        env:
+          # The same (public) address the website reports its errors to.
+          VITE_SENTRY_DSN: https://23aec0cd753af21e186a52e332bb8f54@o4510782030675968.ingest.de.sentry.io/4510782104469584
+        run: |
+          # Without Google's settings file, registering for notifications would end the app.
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then export VITE_PUSH_ANDROID=true; fi
+          npm run web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: apps/mobile/www
+          retention-days: 3
+
+  android:
+    name: Android
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+      ANDROID_KEY_ALIAS: upload
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: apps/mobile/www
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund && npx cap sync android
+
+      - name: Store keys
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; fi
+          if [ -n "$UPLOAD_KEYSTORE" ]; then
+            printf '%s' "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "ANDROID_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          fi
+
+      # Maven Central answers GitHub's shared machines with "too many requests".
+      # Google keeps an official copy of it for exactly this.
+      - name: Take libraries from the Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          def mirror = { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url?.host == 'repo.maven.apache.org') {
+                  repo.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+              }
+          }
+          beforeSettings { it.pluginManagement.repositories.all(mirror) }
+          allprojects {
+              buildscript.repositories.all(mirror)
+              repositories.all(mirror)
+          }
+          GRADLE
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd android
+          ./gradlew --no-daemon assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hummytummy.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/hummytummy.aab"
+          ls -l "$RUNNER_TEMP"/hummytummy.*
+          # The same app with a guide in it, for the pictures only.
+          node ../scripts/tour.mjs app/src/main/assets/public $TOUR_PAGES
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/tour.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ${{ runner.temp }}/hummytummy.*
+
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Try it on a phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: apps/mobile/scripts/try-android.sh "$RUNNER_TEMP/hummytummy.apk" "$RUNNER_TEMP/tour.apk" "$RUNNER_TEMP/pictures"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-pictures
+          path: ${{ runner.temp }}/pictures
+
+  ios:
+    name: iOS
+    needs: web
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+      APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: apps/mobile/www
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: npm ci --no-audit --no-fund && npx cap sync ios
+
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CURRENT_PROJECT_VERSION="$APP_BUILD" CODE_SIGN_IDENTITY=- \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E "error:|warning: .*\.swift" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+
+      - name: Try it on a phone
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/App.app"
+          xcrun simctl list devices available
+          device=$(xcrun simctl list devices available -j | node -e '
+            const all = Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter((d) => /^iPhone/.test(d.name));
+            const pick = all.findLast((d) => /Pro Max/.test(d.name)) ?? all.at(-1);
+            console.log(pick.udid)')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar booted override --time 09:41 --batteryState charged --batteryLevel 100 || true
+          start() {
+            xcrun simctl uninstall booted com.hummytummy.app || true
+            xcrun simctl install booted "$app"
+            SIMCTL_CHILD_TZ=Europe/Istanbul xcrun simctl launch booted com.hummytummy.app -AppleLanguages '(tr)' -AppleLocale tr_TR
+          }
+          running() {
+            xcrun simctl spawn booted launchctl list | grep com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }
+          }
+          start
+          sleep 40
+          xcrun simctl io booted screenshot "$out/01-login.png"
+          running
+          # The same app with a guide in it, for the pictures only.
+          node scripts/tour.mjs "$app/public" $TOUR_PAGES
+          codesign --force --sign - --preserve-metadata=entitlements "$app"
+          start
+          scripts/pictures.sh ios "$out" 02-dashboard 03-tables 04-kitchen 05-menu 06-reports 07-profile
+          running
+          # Left running, it takes the whole processor from the next build.
+          xcrun simctl shutdown all
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-pictures
+          path: |
+            ${{ runner.temp }}/pictures
+            ${{ runner.temp }}/xcodebuild.log
+
+      - name: Build for a real iPhone
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/archive.log"
+          args=(archive -project ios/App/App.xcodeproj -scheme App -configuration Release
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive"
+            CURRENT_PROJECT_VERSION="$APP_BUILD")
+          if [ "${{ inputs.testflight }}" = true ]; then
+            [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
+            printf '%s' "$APPSTORE_KEY_P8" > "$RUNNER_TEMP/key.p8"
+            args+=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID" -allowProvisioningUpdates
+              -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID"
+              -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
+          else
+            args+=(CODE_SIGNING_ALLOWED=NO)
+          fi
+          xcodebuild "${args[@]}" > "$log" 2>&1 || { grep "error:" "$log" | sort -u | head -40; tail -30 "$log"; exit 1; }
+
+      - name: Upload to App Store Connect
+        if: inputs.testflight
+        run: |
+          set -euo pipefail
+          plist="$RUNNER_TEMP/export.plist"
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' \
+            -c "Add :teamID string $APPLE_TEAM_ID" "$plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+
+  pictures:
+    name: Keep the pictures
+    needs: [android, ios]
+    # Also when one of the two failed: that is when they are looked at.
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-pictures'
+      - name: Put them on the mobile-pictures branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Always one commit: the newest pictures, no history of old ones.
+          git init -q -b mobile-pictures
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm "Mobile app $GITHUB_SHA (run $GITHUB_RUN_ID)"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" mobile-pictures
+
+  publish:
+    name: Publish APK
+    needs: android
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android
+      - name: Publish to mobile-app-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view mobile-app-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create mobile-app-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --prerelease --title "HummyTummy (Android)" \
+              --notes "HummyTummy for Android phones and tablets. Always the newest build from main."
+          fi
+          gh release upload mobile-app-latest hummytummy.apk --repo "$GITHUB_REPOSITORY" --clobber

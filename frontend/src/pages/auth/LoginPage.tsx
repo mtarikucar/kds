@@ -14,6 +14,8 @@ import SocialLoginButtons from "../../components/ui/SocialLoginButtons";
 import AuthLayout from "../../components/auth/AuthLayout";
 import { useAuthStore } from "../../store/authStore";
 import { AlertCircle, CheckCircle, ShieldCheck } from "lucide-react";
+import { canSignUpHere } from "../../features/nativeApp/appPages";
+import { isNativeApp } from "../../lib/native/platform";
 import { getApiErrorCode } from "../../lib/api-error";
 
 interface LocationState {
@@ -252,7 +254,7 @@ const LoginPage = () => {
             className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-start gap-3"
           >
             <AlertCircle className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <p className="text-blue-800 text-sm">{t("auth:login.authHelp")}</p>
+            <p className="text-blue-800 text-sm">{isNativeApp() ? t("mobile:login.help") : t("auth:login.authHelp")}</p>
           </motion.div>
         )}
 
@@ -385,13 +387,22 @@ const LoginPage = () => {
               variants={itemVariants}
               className="text-center text-sm text-slate-600 pt-2"
             >
-              {t("auth:login.noAccount")}{" "}
-              <Link
-                to="/register"
-                className="text-primary-600 hover:text-primary-700 font-semibold transition-colors"
-              >
-                {t("auth:login.register")}
-              </Link>
+              {canSignUpHere() && (
+                <>
+                  {t("auth:login.noAccount")}{" "}
+                  <Link
+                    to="/register"
+                    className="text-primary-600 hover:text-primary-700 font-semibold transition-colors"
+                  >
+                    {t("auth:login.register")}
+                  </Link>
+                </>
+              )}
+              {isNativeApp() && (
+                <Link to="/demo" className="mt-3 block text-slate-500 hover:text-slate-800 hover:underline">
+                  {t("mobile:login.tryDemo")}
+                </Link>
+              )}
               <Link to="/ekran" className="mt-3 block text-slate-500 hover:text-slate-800 hover:underline">
                 {t("branch:become.fromLogin")}
               </Link>

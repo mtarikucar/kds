@@ -105,7 +105,7 @@ describe('AuthController', () => {
       mockAuthService.register.mockResolvedValue(mockAuthResponse);
       const res = buildMockRes();
 
-      const result = await controller.register(registerDto, res);
+      const result = await controller.register(registerDto, buildMockReq(), res);
 
       // Controller calls stripRefresh() before returning, so the
       // refreshToken is in the cookie (set on res) but not the body.
@@ -133,9 +133,52 @@ describe('AuthController', () => {
       });
       const res = buildMockRes();
 
-      await controller.register(registerDto, res);
+      await controller.register(registerDto, buildMockReq(), res);
 
       expect(res.cookie).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('from the phone app', () => {
+    const app = { headers: { origin: 'capacitor://app.hummytummy.com' } } as any;
+
+    it('hands the refresh token over in the body, not as a cookie', async () => {
+      mockAuthService.login.mockResolvedValue(mockAuthResponse);
+      const res = buildMockRes();
+      const result = await controller.login(
+        { email: 'a@b.co', password: 'x' } as LoginDto,
+        buildMockReq(app),
+        res,
+      );
+      expect((result as any).refreshToken).toBe('test-refresh-token');
+      expect(res.cookie).not.toHaveBeenCalled();
+    });
+
+    it('takes the refresh token from the body and allows a repeat', async () => {
+      mockAuthService.refreshToken.mockResolvedValue(mockAuthResponse);
+      await controller.refresh(
+        buildMockReq({ ...app, body: { refreshToken: 'stored' } }),
+        buildMockRes(),
+      );
+      expect(authService.refreshToken).toHaveBeenCalledWith(
+        'stored',
+        expect.anything(),
+        undefined,
+        { allowRepeat: true },
+      );
+    });
+
+    it('ignores a body token sent by a web page', async () => {
+      await expect(
+        controller.refresh(
+          buildMockReq({
+            headers: { origin: 'https://hummytummy.com' },
+            body: { refreshToken: 'stolen' },
+          } as any),
+          buildMockRes(),
+        ),
+      ).rejects.toThrow();
+      expect(authService.refreshToken).not.toHaveBeenCalled();
     });
   });
 

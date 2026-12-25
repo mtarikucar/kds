@@ -1,0 +1,29 @@
+{
+  "name": "hummytummy-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HummyTummy for iOS and Android (Capacitor shell around frontend/)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "web": "node scripts/build-web.mjs",
+    "sync": "cap sync",
+    "build": "npm run web && npm run sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

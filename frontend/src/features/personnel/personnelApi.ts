@@ -20,6 +20,7 @@ import type {
   AssignShiftDto,
   CreateSwapRequestDto,
 } from '../../types';
+import { saveBlob } from '../../lib/saveBlob';
 
 // ========================================
 // ATTENDANCE
@@ -91,15 +92,10 @@ export const downloadAttendanceSummaryCsv = async (params?: {
     params,
     responseType: 'blob',
   });
-  const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8' });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'attendance-summary.csv';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.URL.revokeObjectURL(url);
+  await saveBlob(
+    new Blob([response.data], { type: 'text/csv;charset=utf-8' }),
+    'attendance-summary.csv',
+  );
 };
 
 export const useClockIn = () => {

@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "To take product photos for your menu.";
+NSPhotoLibraryUsageDescription = "To add product photos from your phone to your menu.";
+NSLocalNetworkUsageDescription = "To send receipts to a printer on the same network.";
+NSLocationWhenInUseUsageDescription = "To mark where your branch is on the map.";

@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import api from '../lib/api';
 import { useBranchScopeStore } from '../store/branchScopeStore';
 import type { PaginatedResponse } from '../types';
+import { saveBlob } from '../lib/saveBlob';
 
 export interface CreateZReportDto {
   reportDate: string;
@@ -106,15 +107,10 @@ export async function downloadZReportPdf(id: string, reportNumber: string) {
   const response = await api.get(`/z-reports/${id}/pdf`, {
     responseType: 'blob',
   });
-  const blob = new Blob([response.data], { type: 'application/pdf' });
-  const url = window.URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${reportNumber}.pdf`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  window.URL.revokeObjectURL(url);
+  await saveBlob(
+    new Blob([response.data], { type: 'application/pdf' }),
+    `${reportNumber}.pdf`,
+  );
 }
 
 /**

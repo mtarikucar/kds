@@ -317,6 +317,7 @@ const BillPanel = ({
       {onBack && (
         <button
           type="button"
+          data-back=""
           onClick={onBack}
           className="flex h-12 shrink-0 items-center gap-1 border-b border-slate-200 px-3 font-medium text-slate-800"
         >

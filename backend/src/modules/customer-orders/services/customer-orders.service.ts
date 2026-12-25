@@ -46,6 +46,7 @@ import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { ErrorCode } from "../../../common/interfaces/error-response.interface";
 import { includedTax } from "../../orders/services/order-charges.calculator";
 import { computeOnlineDeliveryFee } from "./online-delivery.util";
+import { MobilePushService } from "../../mobile-push/mobile-push.service";
 
 @Injectable()
 export class CustomerOrdersService {
@@ -68,6 +69,9 @@ export class CustomerOrdersService {
     // Branch prices + happy hours (global module); absent in bare specs.
     @Optional()
     private readonly priceRules?: PriceRulesService,
+    // Phone app notifications (global module); absent in bare specs.
+    @Optional()
+    private readonly mobilePush?: MobilePushService,
   ) {}
 
   /**
@@ -476,6 +480,15 @@ export class CustomerOrdersService {
       createdOrder,
       dto.sessionId,
     );
+    this.mobilePush?.notifyBranch(
+      "orderToApprove",
+      { tenantId, branchId },
+      {
+        table: createdOrder.table?.number,
+        items: createdOrder.orderItems?.length,
+        orderNumber: createdOrder.orderNumber,
+      },
+    );
 
     // Customer orders start in PENDING_APPROVAL — stock is not deducted until
     // staff approve via OrdersService.approveOrder. We still emit a low-stock
@@ -630,6 +643,11 @@ export class CustomerOrdersService {
       tenantId,
       waiterRequest.branchId,
       waiterRequest,
+    );
+    this.mobilePush?.notifyBranch(
+      "waiterCall",
+      { tenantId, branchId: waiterRequest.branchId },
+      { table: waiterRequest.table?.number },
     );
     return waiterRequest;
   }
@@ -889,6 +907,11 @@ export class CustomerOrdersService {
 
     const [enriched] = await this.withPointsCustomer([billRequest], tenantId);
     this.kdsGateway.emitBillRequest(tenantId, billRequest.branchId, enriched);
+    this.mobilePush?.notifyBranch(
+      "billRequest",
+      { tenantId, branchId: billRequest.branchId },
+      { table: billRequest.table?.number },
+    );
     return enriched;
   }
 

@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -24,6 +25,10 @@ import {
   Globe,
 } from 'lucide-react';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { isNativeApp } from '../../lib/native/platform';
+import { lazyWithReload } from '../../utils/lazyWithReload';
+
+const PhoneSettings = lazyWithReload(() => import('../../features/nativeApp/PhoneSettings'));
 
 const ProfilePage = () => {
   const { t } = useTranslation(['auth', 'validation']);
@@ -312,6 +317,12 @@ const ProfilePage = () => {
           emailVerified={profile.emailVerified}
           userEmail={profile.email}
         />
+      )}
+
+      {isNativeApp() && (
+        <Suspense fallback={null}>
+          <PhoneSettings />
+        </Suspense>
       )}
 
       {/* Account Details */}

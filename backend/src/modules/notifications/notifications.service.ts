@@ -13,6 +13,7 @@ import {
 } from "./dto/create-notification.dto";
 import { NotificationsGateway } from "./notifications.gateway";
 import { MetricsService } from "../../common/metrics/metrics.service";
+import { MobilePushService } from "../mobile-push/mobile-push.service";
 
 @Injectable()
 export class NotificationsService {
@@ -22,6 +23,9 @@ export class NotificationsService {
     private notificationsGateway: NotificationsGateway,
     // Optional so unit tests constructing the service bare keep working.
     @Optional() private readonly metrics?: MetricsService,
+    // Phone app notifications (global module); absent in bare specs.
+    @Optional()
+    private readonly mobilePush?: MobilePushService,
   ) {}
 
   async create(data: {
@@ -285,6 +289,10 @@ export class NotificationsService {
         { type: notificationData.type, channel: "admins" },
       );
     }
+    this.mobilePush?.notifyNotice(
+      admins.map((a) => a.id),
+      { title: notificationData.title, body: notificationData.message },
+    );
     return notifications;
   }
 }

@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { LogOut, PlayCircle, Rocket } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { canSignUpHere } from '../nativeApp/appPages';
 import { useOnboardingContext } from '../onboarding';
 import { useExitDemo } from './useDemo';
+import { isNativeApp } from '../../lib/native/platform';
 
 /**
  * Persistent banner shown while the user is exploring the shared demo
@@ -45,11 +47,13 @@ export function DemoBanner() {
         {anonymous ? (
           <button
             type="button"
-            onClick={() => exitDemo('/register')}
+            onClick={() => exitDemo(canSignUpHere() ? '/register' : '/login')}
             className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-9 rounded-btn px-3 font-semibold text-primary-700 hover:bg-slate-900/5 sm:px-4"
           >
             <Rocket className="hidden h-4 w-4 sm:block" aria-hidden="true" />
-            {t('demo.signUp', { defaultValue: 'Kendi restoranımı ücretsiz aç' })}
+            {!isNativeApp()
+              ? t('demo.signUp', { defaultValue: 'Kendi restoranımı ücretsiz aç' })
+              : t(canSignUpHere() ? 'mobile:login.openAccount' : 'mobile:login.signIn')}
           </button>
         ) : (
           <button

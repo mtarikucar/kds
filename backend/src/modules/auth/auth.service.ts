@@ -536,8 +536,9 @@ export class AuthService {
     refreshToken: string,
     ip?: string,
     userAgent?: string,
+    opts?: { allowRepeat?: boolean },
   ): Promise<AuthResponseDto> {
-    return this.tokens.refreshToken(refreshToken, ip, userAgent);
+    return this.tokens.refreshToken(refreshToken, ip, userAgent, opts);
   }
 
   async logout(
@@ -555,6 +556,13 @@ export class AuthService {
         where: { userId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
+      // A token replaced a moment ago may not come back after this either.
+      await this.prisma.refreshToken.updateMany({
+        where: { userId, replacedAt: { not: null } },
+        data: { replacedAt: null },
+      });
+      // Every session just ended, so no phone of theirs may keep ringing.
+      await this.prisma.mobileDevice.deleteMany({ where: { userId } });
       await this.logUserActivity(
         userId,
         user.tenantId,

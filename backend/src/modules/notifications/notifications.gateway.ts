@@ -8,14 +8,21 @@ import { Server, Socket } from "socket.io";
 import { Injectable, Logger } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { BranchGuard } from "../auth/guards/branch.guard";
+import { isMobileAppOrigin } from "../../common/net/mobile-app-origin";
 
 @Injectable()
 @WebSocketGateway({
   namespace: "/notifications",
   cors: {
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(",")
-      : ["http://localhost:5173"],
+    origin: (
+      origin: string | undefined,
+      cb: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      const list = process.env.CORS_ORIGIN?.split(",").map((o) => o.trim()) ?? [
+        "http://localhost:5173",
+      ];
+      cb(null, !origin || list.includes(origin) || isMobileAppOrigin(origin));
+    },
     credentials: true,
   },
 })

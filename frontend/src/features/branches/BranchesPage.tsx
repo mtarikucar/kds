@@ -22,6 +22,7 @@ import Badge from '../../components/ui/Badge';
 import Input from '../../components/ui/Input';
 import EmptyState from '../../components/ui/EmptyState';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { isNativeApp } from '../../lib/native/platform';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'default'> = {
   active: 'success',
@@ -187,19 +188,23 @@ export default function BranchesPage() {
                   {t('hummytummy.branches.atLimitTitle', { defaultValue: 'Şube limitine ulaştınız' })}
                 </p>
                 <p className="text-sm text-amber-800">
-                  {t('hummytummy.branches.atLimitHint', {
-                    defaultValue:
-                      'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
-                  })}
+                  {isNativeApp()
+                    ? t('mobile:noAccess.action')
+                    : t('hummytummy.branches.atLimitHint', {
+                        defaultValue:
+                          'İlk şube paketinize dahildir. Yeni şube açmak için Ek Şube kalemini alın (3.990₺/yıl).',
+                      })}
                 </p>
               </div>
             </div>
-            <Link to="/admin/store?tab=catalog&focus=extra_branch" className="sm:flex-shrink-0">
-              <Button variant="primary" size="sm" className="w-full sm:w-auto">
-                {t('hummytummy.branches.goToMarketplace', { defaultValue: 'Pazaryerine git' })}
-                <ArrowUpRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
+            {!isNativeApp() && (
+              <Link to="/admin/store?tab=catalog&focus=extra_branch" className="sm:flex-shrink-0">
+                <Button variant="primary" size="sm" className="w-full sm:w-auto">
+                  {t('hummytummy.branches.goToMarketplace', { defaultValue: 'Pazaryerine git' })}
+                  <ArrowUpRight className="ml-1.5 h-4 w-4" />
+                </Button>
+              </Link>
+            )}
           </div>
         </Card>
       ) : null}

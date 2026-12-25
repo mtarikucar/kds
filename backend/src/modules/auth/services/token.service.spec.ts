@@ -225,6 +225,44 @@ describe('TokenService.refreshToken', () => {
   });
 });
 
+describe('TokenService.refreshToken from the phone app', () => {
+  const setUp = (replacedAt: Date | null) => {
+    const jwt = makeJwt();
+    jwt.verify.mockReturnValue({ type: 'user', ver: 2 });
+    const prisma = makePrisma();
+    prisma.refreshToken.findUnique.mockResolvedValue({
+      userId: 'u1',
+      expiresAt: new Date(Date.now() + 10000),
+      replacedAt,
+    });
+    prisma.user.findUnique.mockResolvedValue(activeUser);
+    prisma.refreshToken.updateMany.mockResolvedValue({ count: 0 });
+    return new TokenService(prisma as any, jwt as any, config);
+  };
+
+  it('answers again when the token was replaced a moment ago', async () => {
+    const svc = setUp(new Date(Date.now() - 30_000));
+    await expect(
+      svc.refreshToken('tok', undefined, undefined, { allowRepeat: true }),
+    ).resolves.toMatchObject({ accessToken: 'signed' });
+  });
+
+  it.each([
+    ['replaced long ago', new Date(Date.now() - 10 * 60_000)],
+    ['ended by a logout', null],
+  ])('still treats a token %s as stolen', async (_n, replacedAt) => {
+    const svc = setUp(replacedAt);
+    await expect(
+      svc.refreshToken('tok', undefined, undefined, { allowRepeat: true }),
+    ).rejects.toThrow(/reuse detected/i);
+  });
+
+  it('gives a browser no second chance', async () => {
+    const svc = setUp(new Date());
+    await expect(svc.refreshToken('tok')).rejects.toThrow(/reuse detected/i);
+  });
+});
+
 describe('TokenService.revokeAllForUser', () => {
   it('revokes every active refresh token for the user', async () => {
     const prisma = makePrisma();

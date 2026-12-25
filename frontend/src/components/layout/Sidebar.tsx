@@ -285,7 +285,7 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
         </button>
         {import.meta.env.VITE_APP_VERSION && (
           <p className="w-full text-center text-xs text-slate-400">
-            v{import.meta.env.VITE_APP_VERSION.replace('v', '')}
+            v{import.meta.env.VITE_APP_VERSION.replace(/^(mobile-|v)/, '')}
           </p>
         )}
       </div>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Lock, CreditCard, Store } from 'lucide-react';
 import { useEntitlements } from '../../contexts/SubscriptionContext';
+import { isNativeApp } from '../../lib/native/platform';
 import { formatCents } from '../../features/licensing/licensingApi';
 
 interface UpsellCardProps {
@@ -47,7 +48,23 @@ interface UpsellCardProps {
  *   - store  → /admin/store?tab=catalog&focus=<code>  (buy the module)
  *   - licence→ /admin/license                          (what you already own)
  */
-export default function UpsellCard({
+export default function UpsellCard(props: UpsellCardProps) {
+  return isNativeApp() ? <NoAccessInApp /> : <Offer {...props} />;
+}
+
+/** The phone app sells nothing and names no price (features/nativeApp/appPages.ts). */
+function NoAccessInApp() {
+  const { t } = useTranslation('mobile');
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
+      <Lock className="h-6 w-6 text-slate-500" aria-hidden />
+      <h2 className="mt-3 text-xl font-semibold text-slate-900">{t('noAccess.title')}</h2>
+      <p className="mt-2 max-w-sm text-slate-600">{t('noAccess.body')}</p>
+    </div>
+  );
+}
+
+function Offer({
   addOnCode,
   featureKey,
   freeCore,

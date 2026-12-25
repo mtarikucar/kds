@@ -1,0 +1,58 @@
+{
+  "notInApp": {
+    "title": "Bu boʻlim telefon ilovasida yoʻq",
+    "body": "Buyurtmalar, stollar, oshxona, menyu va hisobotlar shu yerda.",
+    "back": "Davom etish"
+  },
+  "locked": "Hisobingiz hozircha faqat koʻrish uchun ochiq.",
+  "push": {
+    "askTitle": "Xabar beraylikmi?",
+    "askBody": "Yangi buyurtma, ofitsiant chaqiruvi va hisob soʻrovi ilova yopiq boʻlsa ham telefoningizga kelsin.",
+    "allow": "Bildirishnomalarni yoqish",
+    "later": "Hozir emas",
+    "denied": "Telefoningizda bildirishnomalar oʻchiq. Telefon sozlamalarida HummyTummy uchun yoqishingiz mumkin.",
+    "settingsTitle": "Shu telefon bildirishnomalari",
+    "saveFailed": "Saqlanmadi, qayta urinib koʻring.",
+    "kinds": {
+      "order": "Yangi buyurtma",
+      "kitchen": "Oshxonaga buyurtma",
+      "call": "Ofitsiant chaqiruvi va hisob soʻrovi",
+      "delivery": "Menga biriktirilgan yetkazish",
+      "notice": "Bron va hisob xabarlari"
+    }
+  },
+  "update": {
+    "title": "Ilovani yangilang",
+    "body": "Bu versiya endi ishlamaydi. HummyTummy ilovasini telefoningizning ilovalar doʻkonidan yangilang."
+  },
+  "login": {
+    "help": "E-pochta yoki parol mos kelmadi. Hisobingizni Google orqali ochgan boʻlsangiz, \"Parolni unutdim\" orqali parol oʻrnating.",
+    "tryDemo": "Namuna restoranni koʻrish",
+    "signIn": "Kirish",
+    "openAccount": "Restoran hisobini ochish"
+  },
+  "printer": {
+    "title": "Chek printeri",
+    "hint": "Bu telefon chekni toʻgʻridan-toʻgʻri printerga yuboradi. Ikkalasi bir Wi-Fi tarmogʻida boʻlishi kerak.",
+    "address": "Printerning tarmoq manzili (IP)",
+    "connect": "Ulash",
+    "badAddress": "Manzilni 192.168.1.50 koʻrinishida yozing.",
+    "bluetooth": "Bluetooth printer tanlash",
+    "bluetoothOff": "Bluetooth printerlarga ulanib boʻlmadi. Bluetooth yoqilgan va ruxsat berilgan boʻlishi kerak.",
+    "noneFound": "Ulangan printer yoʻq. Avval telefonning Bluetooth sozlamalarida printerni ulang.",
+    "builtIn": "Qurilmaning oʻz printeri",
+    "receipts": "Toʻlovdan keyin chek chiqarish",
+    "kitchen": "Yangi buyurtmada oshxona chekini chiqarish",
+    "kitchenHint": "Faqat bitta qurilmada yoqing, aks holda chek ikki marta chiqadi.",
+    "paper": "Qogʻoz kengligi",
+    "test": "Sinov chekini chiqarish",
+    "remove": "Olib tashlash",
+    "failed": "Printerga ulanib boʻlmadi. U yoqilgan va bir tarmoqda ekanini tekshiring."
+  },
+  "noAccess": {
+    "title": "Bu ekran hisobingizda ochiq emas",
+    "body": "Savollaringiz boʻlsa, yordam jamoamizga murojaat qiling.",
+    "action": "Bu amal hisobingizda ochiq emas. Yordam jamoamizga murojaat qiling.",
+    "limit": "Hisobingiz chegarasiga yetdingiz ({{current}}/{{limit}})."
+  }
+}

@@ -15,6 +15,7 @@ import ColorsTab from './tabs/ColorsTab';
 import TypographyTab from './tabs/TypographyTab';
 import LayoutTab from './tabs/LayoutTab';
 import QrTab from './tabs/QrTab';
+import { publicOrigin } from '../../lib/env';
 
 interface DesignEditorProps {
   settings: QrMenuSettings;
@@ -256,7 +257,7 @@ const DesignEditor = ({ settings, onUpdate, isUpdating, tenant }: DesignEditorPr
                       qrCode={{
                         id: 'preview',
                         type: 'TENANT',
-                        url: tenant ? `${window.location.origin}/qr-menu/${tenant.id}` : '#',
+                        url: tenant ? `${publicOrigin()}/qr-menu/${tenant.id}` : '#',
                         qrDataUrl: '',
                         label: t('common:qrDesigner.mainQRCode')
                       }}

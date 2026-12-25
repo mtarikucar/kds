@@ -25,6 +25,8 @@ import {
 import { UserRole, PlanFeatures } from '../../types';
 import { useAuthStore } from '../../store/authStore';
 import { useSubscription } from '../../contexts/SubscriptionContext';
+import { isMissingInApp } from '../../features/nativeApp/appPages';
+import { isNativeApp } from '../../lib/native/platform';
 
 /**
  * The app's one navigation record: the rail, the full menu, the phone's tab
@@ -300,9 +302,11 @@ export function useNavigation() {
   const { hasFeature, hasIntegration } = useSubscription();
 
   return useMemo(() => {
+    const native = isNativeApp();
     const visible = (item: NavItem) =>
       !!role &&
       item.roles.includes(role as UserRole) &&
+      (!native || !isMissingInApp(item.to)) &&
       (!item.gate?.feature || hasFeature(item.gate.feature)) &&
       (!item.gate?.integration ||
         hasIntegration(item.gate.integration.domain, item.gate.integration.vendor));

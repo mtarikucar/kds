@@ -1,3 +1,4 @@
+import './lib/native/webGapsFirst';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -16,6 +17,7 @@ import i18n from './i18n/config';
 import { initSentry } from './sentry.config';
 import { detectSubdomain } from './utils/subdomain';
 import { installChunkErrorReload } from './utils/lazyWithReload';
+import { isNativeApp } from './lib/native/platform';
 import { finishedProducts, releaseFirstPaint } from './prerender/firstPaint';
 import { licensingKeys } from './features/licensing/licensingApi';
 import './index.css';
@@ -88,6 +90,9 @@ const queryCacheBuster = (): string | null => {
   });
 }
 
+// The phone app around the panel; the web never downloads it.
+const NativeAppHost = isNativeApp() ? React.lazy(() => import('./features/nativeApp/NativeAppHost')) : null;
+
 releaseFirstPaint();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -100,6 +105,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 <App />
               </ActionableErrorProvider>
               <OrderControlDialog />
+              {NativeAppHost && (
+                <React.Suspense fallback={null}>
+                  <NativeAppHost />
+                </React.Suspense>
+              )}
               <AppToaster />
             </BrowserRouter>
           </QueryClientProvider>

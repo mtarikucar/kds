@@ -171,13 +171,6 @@ export const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-export function saveFile(href: string, name: string) {
-  const link = document.createElement('a');
-  link.download = name;
-  link.href = href;
-  link.click();
-}
-
 /** "Muhammed Tarık'ın Lokantası" + "Masa 1" → a name every system accepts. */
 export const qrFileName = (restaurant: string | undefined, label: string): string =>
   [...new Set([restaurant || 'restaurant', label])]
@@ -185,3 +178,6 @@ export const qrFileName = (restaurant: string | undefined, label: string): strin
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .trim()
     .replace(/[\s-]+/g, '-');
+
+/** A `data:` address (the PNG of a code) as a file. */
+export const dataUrlBlob = async (href: string): Promise<Blob> => (await fetch(href)).blob();

@@ -1,19 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
+import { saveBlob } from '../../lib/saveBlob';
 
 /** Saves a JSON response from the API as a file (auth header included). */
 async function downloadJson(path: string, fallbackName: string) {
   const res = await api.get(path, { responseType: 'blob' });
   const disposition: string = res.headers?.['content-disposition'] ?? '';
   const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
-  const url = URL.createObjectURL(res.data as Blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  await saveBlob(res.data as Blob, name);
 }
 
 export const downloadCustomerData = (customerId: string) =>

@@ -1,0 +1,27 @@
+{
+  "appId": "com.hummytummy.app",
+  "appName": "HummyTummy",
+  "webDir": "www",
+  "backgroundColor": "#234832",
+  "server": {
+    "hostname": "app.hummytummy.com"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "App"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 10000,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 200,
+      "backgroundColor": "#234832"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "banner",
+        "sound"
+      ]
+    }
+  }
+}

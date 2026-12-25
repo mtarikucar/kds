@@ -54,6 +54,7 @@ const PosTopBar = ({
       {back ? (
         <button
           type="button"
+          data-back=""
           onClick={back.onClick}
           className={`${button} ps-2`}
         >

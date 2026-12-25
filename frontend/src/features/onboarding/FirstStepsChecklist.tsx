@@ -6,6 +6,7 @@ import { CheckCircle2, Circle, X } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useSetupProgress, type SetupProgress } from './setupApi';
 import SupportPanel from '../support/SupportPanel';
+import { publicOrigin } from '../../lib/env';
 
 const qrSeenKey = (tenantId: string) => `ht.firstSteps.qrSeen.${tenantId}`;
 const hiddenKey = (tenantId: string) => `ht.firstSteps.hidden.${tenantId}`;
@@ -58,7 +59,7 @@ export default function FirstStepsChecklist() {
 
   if (!p || !tenantId || hidden) return null;
 
-  const qrUrl = `${window.location.origin}/qr-menu/${tenantId}`;
+  const qrUrl = `${publicOrigin()}/qr-menu/${tenantId}`;
   const done = firstStepsDone(p, qrSeen);
   const items = [
     {

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HummyTummy</string>
+    <string name="title_activity_main">HummyTummy</string>
+    <string name="package_name">com.hummytummy.app</string>
+    <string name="custom_url_scheme">com.hummytummy.app</string>
+</resources>

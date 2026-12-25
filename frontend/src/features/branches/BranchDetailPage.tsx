@@ -38,6 +38,7 @@ import { Button } from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Spinner from '../../components/ui/Spinner';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { isNativeApp } from '@/lib/native/platform';
 
 // Brings the map library along.
 const VenueLocationModal = lazy(() => import('../arrival/VenueLocationModal'));
@@ -225,13 +226,15 @@ export default function BranchDetailPage() {
                   <>
                     <h2 className="font-semibold text-slate-900">{t('branch:fiscal.deviceTitle')}</h2>
                     <p className="mt-0.5 text-sm text-slate-600">{t('branch:fiscal.deviceLocked')}</p>
-                    <Link
-                      to="/admin/store?tab=catalog"
-                      className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
-                    >
-                      {t('branch:fiscal.packages')}
-                      <ArrowUpRight className="h-4 w-4" aria-hidden />
-                    </Link>
+                    {!isNativeApp() && (
+                      <Link
+                        to="/admin/store?tab=catalog"
+                        className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
+                      >
+                        {t('branch:fiscal.packages')}
+                        <ArrowUpRight className="h-4 w-4" aria-hidden />
+                      </Link>
+                    )}
                   </>
                 )}
               </Panel>

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, ChevronDown } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { isNativeApp } from '../../lib/native/platform';
 
 interface FaqItem {
   id: string;
@@ -26,6 +27,9 @@ const CATEGORY_KEYS = [
 
 type CategoryKey = (typeof CATEGORY_KEYS)[number];
 
+/** Plans are not sold or managed in the phone app (store rules). */
+const isShown = ({ category }: { category: string }) => !(isNativeApp() && category === 'subscription');
+
 const FAQPage = () => {
   const { t } = useTranslation('help');
   const [search, setSearch] = useState('');
@@ -34,7 +38,8 @@ const FAQPage = () => {
 
   const items = useMemo(() => {
     const raw = t('items', { returnObjects: true });
-    return Array.isArray(raw) ? (raw as FaqItem[]) : [];
+    if (!Array.isArray(raw)) return [];
+    return (raw as FaqItem[]).filter(isShown);
   }, [t]);
 
   const filteredItems = useMemo(() => {
@@ -70,7 +75,7 @@ const FAQPage = () => {
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {CATEGORY_KEYS.map((key) => {
+        {CATEGORY_KEYS.filter((key) => isShown({ category: key })).map((key) => {
           const isActive = category === key;
           return (
             <button

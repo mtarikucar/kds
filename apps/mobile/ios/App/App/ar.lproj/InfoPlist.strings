@@ -1,0 +1,4 @@
+NSCameraUsageDescription = "لالتقاط صور المنتجات لقائمتك.";
+NSPhotoLibraryUsageDescription = "لإضافة صور المنتجات من هاتفك إلى قائمتك.";
+NSLocalNetworkUsageDescription = "لإرسال الإيصالات إلى طابعة على الشبكة نفسها.";
+NSLocationWhenInUseUsageDescription = "لتحديد موقع فرعك على الخريطة.";

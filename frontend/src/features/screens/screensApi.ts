@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
-import { isTauri } from '../../lib/tauri';
+import { publicOrigin } from '../../lib/env';
 import { useAuthStore } from '../../store/authStore';
 import type { User } from '../../types';
 
@@ -13,8 +13,7 @@ export const screenHome = (kind: string) => (kind === 'tablet_waiter' ? '/pos' :
 
 /** What the owner opens on the other device. The desktop app has no web address of its own. */
 export function screenAddress(code?: string): string {
-  const origin = isTauri() ? 'https://hummytummy.com' : window.location.origin;
-  return `${origin}/ekran${code ? `?kod=${code}` : ''}`;
+  return `${publicOrigin()}/ekran${code ? `?kod=${code}` : ''}`;
 }
 
 const SCREEN_KEY = 'ht.screen';

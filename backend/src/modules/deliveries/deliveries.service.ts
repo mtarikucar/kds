@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -16,6 +17,7 @@ import {
   OrderType,
   PaymentStatus,
 } from "../../common/constants/order-status.enum";
+import { MobilePushService } from "../mobile-push/mobile-push.service";
 
 /** Courier leg of a delivery order, separate from the kitchen status. */
 export enum DeliveryStatus {
@@ -65,6 +67,9 @@ export class DeliveriesService {
     private readonly prisma: PrismaService,
     private readonly kdsGateway: KdsGateway,
     private readonly platformSync: DeliveryStatusSyncService,
+    // Phone app notifications (global module); absent in bare specs.
+    @Optional()
+    private readonly mobilePush?: MobilePushService,
   ) {}
 
   /** Open delivery orders for the board, plus today's delivered ones. */
@@ -174,7 +179,7 @@ export class DeliveriesService {
     ) {
       throw new BadRequestException("Courier belongs to another branch");
     }
-    return this.write(order, {
+    const assigned = await this.write(order, {
       courierId,
       courierAssignedAt: new Date(),
       // Re-assigning an on-the-road run keeps it on the road.
@@ -183,6 +188,12 @@ export class DeliveriesService {
           ? DeliveryStatus.ON_THE_WAY
           : DeliveryStatus.ASSIGNED,
     });
+    if (order.courierId !== courierId) {
+      this.mobilePush?.notifyUser("deliveryAssigned", courierId, {
+        orderNumber: order.orderNumber,
+      });
+    }
+    return assigned;
   }
 
   async unassign(scope: BranchScope, orderId: string) {
