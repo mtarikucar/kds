@@ -115,9 +115,14 @@ export const useKitchenSocket = () => {
     // the kitchen-room subscribers the backend emit was missing — without a
     // listener the alert rendered nowhere. Mirror the order-toast pattern:
     // a single warning toast with the item/batch count, top-center.
-    const handleStockLowAlert = (event: { count: number }) => {
+    const handleStockLowAlert = (event: { count: number; items?: unknown[] }) => {
       console.log('[KDS Socket] Low stock alert received:', event);
-      toast.warning(i18n.t('kitchen:kitchen.lowStockAlert', { count: event?.count ?? 0 }), {
+      // After a sale the names come along; the hourly check sends only rows.
+      const names = (event?.items ?? []).filter((n: unknown) => typeof n === 'string');
+      const text = names.length
+        ? i18n.t('kitchen:kitchen.lowStockNames', { names: names.join(', ') })
+        : i18n.t('kitchen:kitchen.lowStockAlert', { count: event?.count ?? 0 });
+      toast.warning(text, {
         duration: 8000,
         position: 'top-center',
       });

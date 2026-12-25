@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { includedTax } from "../orders/services/order-charges.calculator";
 import { randomUUID } from "crypto";
 import {
   OrderStatus,
@@ -562,6 +563,8 @@ export async function restoreDemoRestaurant(
         userId,
         totalAmount: bill.total,
         finalAmount: bill.total,
+        // Every demo dish is on the 10% rate.
+        taxAmount: includedTax(bill.total, 10),
         ...data,
       });
       items.push(
@@ -569,6 +572,8 @@ export async function restoreDemoRestaurant(
           ...i,
           orderId: id,
           subtotal: i.quantity * i.unitPrice,
+          taxRate: 10,
+          taxAmount: includedTax(i.quantity * i.unitPrice, 10),
           status: itemStatus,
           createdAt: data.createdAt,
         })),

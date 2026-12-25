@@ -381,7 +381,12 @@ export const usePosSocket = () => {
     // warning toast with the item/batch count, top-right (POS namespace key).
     const handleStockLowAlert = (event: any) => {
       console.log('[POS Socket] Low stock alert received:', event);
-      toast.warning(i18n.t('pos:notifications.lowStockAlert', { count: event?.count ?? 0 }), {
+      // After a sale the names come along; the hourly check sends only rows.
+      const names = (event?.items ?? []).filter((n: unknown) => typeof n === 'string');
+      const text = names.length
+        ? i18n.t('pos:notifications.lowStockNames', { names: names.join(', ') })
+        : i18n.t('pos:notifications.lowStockAlert', { count: event?.count ?? 0 });
+      toast.warning(text, {
         duration: 8000,
         position: 'top-right',
       });

@@ -106,6 +106,24 @@ export interface RecipeIngredient {
   recipeId: string;
   stockItemId: string;
   stockItem?: { id: string; name: string; unit: string; currentStock: number; costPerUnit?: number };
+  recipeUnit?: string | null;
+  conversionFactor?: number | string | null;
+}
+
+/** A menu option and what one portion of it draws from this branch's stock. */
+export interface OptionStock {
+  id: string;
+  displayName: string;
+  priceAdjustment: number;
+  group: { id: string; displayName: string };
+  ingredients: {
+    id: string;
+    stockItemId: string;
+    quantity: number;
+    recipeUnit?: string | null;
+    conversionFactor?: number | string | null;
+    stockItem?: { id: string; name: string; unit: string };
+  }[];
 }
 
 export interface Supplier {

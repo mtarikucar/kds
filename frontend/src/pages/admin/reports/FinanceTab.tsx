@@ -116,7 +116,7 @@ export default function FinanceTab({ dateRange }: Props) {
 
       {/* P&L summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Metric label={t('finance.revenue')} value={fmt(pnl?.revenue ?? 0)} icon={DollarSign} tone="slate" loading={pnlLoading} />
+        <Metric label={t('finance.revenue')} value={fmt(pnl?.revenue ?? 0)} sub={t('finance.revenueNote', { gross: fmt(pnl?.grossSales ?? 0), tax: fmt(pnl?.salesTax ?? 0) })} icon={DollarSign} tone="slate" loading={pnlLoading} />
         <Metric label={t('finance.cogs')} value={fmt(pnl?.cogs ?? 0)} sub={pct(pnl?.foodCostPct)} icon={Receipt} tone="amber" loading={pnlLoading} />
         <Metric label={t('finance.grossProfit')} value={fmt(pnl?.grossProfit ?? 0)} sub={pct(pnl?.grossMarginPct)} icon={TrendingUp} tone="emerald" loading={pnlLoading} />
         <Metric label={t('finance.operatingExpenses')} value={fmt(pnl?.operatingExpenses ?? 0)} icon={TrendingDown} tone="rose" loading={pnlLoading} />

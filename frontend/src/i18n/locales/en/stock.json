@@ -92,6 +92,15 @@
     "deleteError": "Failed to delete recipe",
     "confirmDelete": "Delete this recipe?"
   },
+  "optionStock": {
+    "title": "Options and extras",
+    "hint": "Choose what leaves stock when an option such as extra cheese is sold.",
+    "none": "Draws nothing from stock",
+    "edit": "Link stock for {{name}}",
+    "perPortion": "Quantity used in one portion",
+    "saved": "Option linked to stock",
+    "saveError": "Could not save"
+  },
   "suppliers": {
     "title": "Suppliers",
     "create": "Add Supplier",
@@ -138,7 +147,7 @@
     "addItem": "Add Item",
     "quantityOrdered": "Qty Ordered",
     "quantityReceived": "Qty Received",
-    "unitPrice": "Unit Price",
+    "unitPrice": "Unit price (excl. VAT)",
     "total": "Total",
     "submit": "Submit",
     "receive": "Receive",
@@ -332,7 +341,8 @@
     "filters": "Filters",
     "all": "All",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "loadError": "Could not load, try again"
   },
   "groups": {
     "inventory": "Inventory",

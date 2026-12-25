@@ -163,7 +163,8 @@
     "salesDistribution": "Sales distribution"
   },
   "finance": {
-    "revenue": "Revenue",
+    "revenue": "Revenue (excl. VAT)",
+    "revenueNote": "{{gross}} with VAT, VAT {{tax}}",
     "cogs": "Material Cost",
     "grossProfit": "Gross Profit",
     "operatingExpenses": "Operating Expenses",
@@ -246,7 +247,7 @@
     "headUnits": "Units",
     "headCost": "Cost",
     "headPrice": "Price",
-    "headMargin": "Margin",
+    "headMargin": "Margin (excl. VAT)",
     "headClass": "Class",
     "varianceTitle": "Theoretical vs actual usage variance",
     "headItem": "Item",
@@ -258,6 +259,6 @@
     "headRecipe": "Recipe",
     "headPortionCost": "Cost per portion",
     "headFoodCostPct": "Food-cost %",
-    "headGrossMargin": "Gross margin"
+    "headGrossMargin": "Gross margin (excl. VAT)"
   }
 }

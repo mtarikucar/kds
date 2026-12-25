@@ -46,7 +46,7 @@ export class UpdateStockSettingsDto {
 
   @ApiPropertyOptional({
     description:
-      "Allow deductions that would drive stock negative. When false (default) shortages raise a conflict instead of silently masking.",
+      "No longer used: a sale always draws its ingredients, even below zero. Kept so older clients can still send it.",
   })
   @IsBoolean()
   @IsOptional()

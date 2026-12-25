@@ -60,7 +60,9 @@ export class RecipesService {
     const recipes = await this.prisma.recipe.findMany({
       where: { ...branchScope(scope) },
       include: {
-        product: { select: { id: true, name: true, price: true } },
+        product: {
+          select: { id: true, name: true, price: true, taxRate: true },
+        },
         ingredients: {
           include: {
             stockItem: {
@@ -120,7 +122,9 @@ export class RecipesService {
     const recipe = await this.prisma.recipe.findFirst({
       where: { id, ...branchScope(scope) },
       include: {
-        product: { select: { id: true, name: true, price: true } },
+        product: {
+          select: { id: true, name: true, price: true, taxRate: true },
+        },
         ingredients: {
           include: {
             stockItem: {
@@ -177,7 +181,9 @@ export class RecipesService {
     const recipe = await this.prisma.recipe.findFirst({
       where: { productId, ...branchScope(scope) },
       include: {
-        product: { select: { id: true, name: true, price: true } },
+        product: {
+          select: { id: true, name: true, price: true, taxRate: true },
+        },
         ingredients: {
           include: {
             stockItem: {
@@ -335,7 +341,9 @@ export class RecipesService {
           : undefined,
       },
       include: {
-        product: { select: { id: true, name: true, price: true } },
+        product: {
+          select: { id: true, name: true, price: true, taxRate: true },
+        },
         ingredients: {
           include: {
             stockItem: {
@@ -433,7 +441,9 @@ export class RecipesService {
       return tx.recipe.findUnique({
         where: { id },
         include: {
-          product: { select: { id: true, name: true, price: true } },
+          product: {
+            select: { id: true, name: true, price: true, taxRate: true },
+          },
           ingredients: {
             include: {
               stockItem: {

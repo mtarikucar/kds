@@ -5,6 +5,7 @@ import {
   forwardRef,
   Optional,
 } from "@nestjs/common";
+import { includedTax } from "../../orders/services/order-charges.calculator";
 import { Prisma } from "@prisma/client";
 import * as crypto from "crypto";
 import { PrismaService } from "../../../prisma/prisma.service";
@@ -231,6 +232,7 @@ export class DeliveryOrderService {
             totalAmount,
             discount,
             finalAmount,
+            taxAmount: resolved.taxAmount,
             notes: orderNotes || null,
             customerName: normalizedOrder.customerName,
             customerPhone: normalizedOrder.customerPhone,
@@ -243,6 +245,8 @@ export class DeliveryOrderService {
                 unitPrice: item.unitPrice,
                 subtotal: item.subtotal,
                 modifierTotal: item.modifierTotal,
+                taxRate: item.taxRate,
+                taxAmount: item.taxAmount,
                 notes: item.notes,
               })),
             },
@@ -475,8 +479,12 @@ export class DeliveryOrderService {
       unitPrice: number;
       subtotal: number;
       modifierTotal: number;
+      taxRate: number;
+      taxAmount: number;
       notes?: string;
     }>;
+    /** KDV contained in the platform's final amount. */
+    taxAmount: number;
     unmappedItems: NormalizedOrder["items"];
     totalsMismatch: boolean;
     orderNotes: string;
@@ -507,12 +515,16 @@ export class DeliveryOrderService {
         (sum, m) => sum + m.price * m.quantity,
         0,
       );
+      const subtotal = item.quantity * item.unitPrice + modifierTotal;
+      const taxRate = mapping?.product?.taxRate ?? 10;
       return {
         productId: mapping?.productId ?? null,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
-        subtotal: item.quantity * item.unitPrice + modifierTotal,
+        subtotal,
         modifierTotal,
+        taxRate,
+        taxAmount: includedTax(subtotal, taxRate),
         notes: item.notes
           ? `${item.name}${mapping ? "" : " (unmapped)"}: ${item.notes}`
           : !mapping
@@ -582,7 +594,25 @@ export class DeliveryOrderService {
       .filter(Boolean)
       .join("\n");
 
-    return { validItems, unmappedItems, totalsMismatch, orderNotes };
+    // Platform prices include KDV but the platform does not send the KDV itself.
+    // Discounts and fees change the final amount, so the lines' share of KDV is
+    // applied to what was actually charged.
+    const linesTotal = orderItems.reduce((s, i) => s + i.subtotal, 0);
+    const linesTax = orderItems.reduce((s, i) => s + i.taxAmount, 0);
+    const taxAmount =
+      linesTotal > 0
+        ? Math.round(
+            (Number(normalizedOrder.finalAmount) * linesTax * 100) / linesTotal,
+          ) / 100
+        : 0;
+
+    return {
+      validItems,
+      taxAmount,
+      unmappedItems,
+      totalsMismatch,
+      orderNotes,
+    };
   }
 
   /**
@@ -1215,6 +1245,7 @@ export class DeliveryOrderService {
           totalAmount: normalizedOrder.totalAmount,
           discount: normalizedOrder.discount,
           finalAmount: normalizedOrder.finalAmount,
+          taxAmount: resolved.taxAmount,
           notes: resolved.orderNotes || null,
           requiresApproval,
           ...(requiresApproval ? { status: OrderStatus.PENDING_APPROVAL } : {}),
@@ -1230,6 +1261,8 @@ export class DeliveryOrderService {
               unitPrice: item.unitPrice,
               subtotal: item.subtotal,
               modifierTotal: item.modifierTotal,
+              taxRate: item.taxRate,
+              taxAmount: item.taxAmount,
               notes: item.notes,
             })),
           },

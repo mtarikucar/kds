@@ -92,6 +92,15 @@
     "deleteError": "Retsept o'chirib bo'lmadi",
     "confirmDelete": "Bu retseptni o'chirmoqchimisiz?"
   },
+  "optionStock": {
+    "title": "Tanlovlar va qo‘shimchalar",
+    "hint": "Qo‘shimcha pishloq kabi tanlov sotilganda ombordan nima chiqishini belgilang.",
+    "none": "Ombordan chiqmaydi",
+    "edit": "{{name}} uchun omborni bog‘lash",
+    "perPortion": "Bir porsiyadagi miqdor",
+    "saved": "Tanlov omborga bog‘landi",
+    "saveError": "Saqlab bo‘lmadi"
+  },
   "suppliers": {
     "title": "Yetkazib beruvchilar",
     "create": "Yetkazib beruvchi qo'shish",
@@ -138,7 +147,7 @@
     "addItem": "Qator qo'shish",
     "quantityOrdered": "Buyurtma miqdori",
     "quantityReceived": "Qabul qilingan",
-    "unitPrice": "Birlik narxi",
+    "unitPrice": "Birlik narxi (QQSsiz)",
     "total": "Jami",
     "submit": "Yuborish",
     "receive": "Qabul qilish",
@@ -332,7 +341,8 @@
     "filters": "Filtrlar",
     "all": "Barchasi",
     "active": "Faol",
-    "inactive": "Nofaol"
+    "inactive": "Nofaol",
+    "loadError": "Yuklab bo‘lmadi, qayta urinib ko‘ring"
   },
   "groups": {
     "inventory": "Inventar",

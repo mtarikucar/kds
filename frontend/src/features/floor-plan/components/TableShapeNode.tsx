@@ -11,6 +11,8 @@ interface Props {
   table: EditorTable;
   selected: boolean;
   editable: boolean;
+  /** It can be dragged right now. */
+  movable: boolean;
   /** Plan units in a metre. */
   unit: number;
   /** Screen pixels per plan unit: numbers stay readable when zoomed out. */
@@ -28,7 +30,7 @@ const FONT = 'Onest, "Trebuchet MS", system-ui, sans-serif';
  * light on the floor in the colour of its status, its number and the count of
  * open orders. Used in both the editor (editable) and the live map (read-only).
  */
-function TableShapeNode({ table, selected, editable, unit, zoom, palette, onSelect, onDragEnd, onTransformEnd }: Props) {
+function TableShapeNode({ table, selected, editable, movable, unit, zoom, palette, onSelect, onDragEnd, onTransformEnd }: Props) {
   const { width: w, height: h } = table;
 
   const handleTransformEnd = (e: KonvaEventObject<Event>) => {
@@ -62,7 +64,7 @@ function TableShapeNode({ table, selected, editable, unit, zoom, palette, onSele
       x={table.posX}
       y={table.posY}
       rotation={table.rotation}
-      draggable={editable}
+      draggable={movable}
       onClick={(e) => { e.cancelBubble = true; onSelect(e.evt.shiftKey); }}
       onTap={(e) => { e.cancelBubble = true; onSelect(false); }}
       onMouseEnter={(e) => { const c = e.target.getStage()?.container(); if (c) c.style.cursor = 'pointer'; }}
@@ -108,5 +110,5 @@ function TableShapeNode({ table, selected, editable, unit, zoom, palette, onSele
 }
 
 export default memo(TableShapeNode, (a, b) =>
-  a.table === b.table && a.selected === b.selected && a.editable === b.editable && a.unit === b.unit && a.zoom === b.zoom && a.palette === b.palette,
+  a.table === b.table && a.selected === b.selected && a.editable === b.editable && a.movable === b.movable && a.unit === b.unit && a.zoom === b.zoom && a.palette === b.palette,
 );

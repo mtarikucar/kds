@@ -28,18 +28,18 @@ describe('PurchaseInvoicesService', () => {
 
   const poWith = (items: any[]) => ({ id: 'po-1', items });
 
-  it('marks an invoice MATCHED when its total equals the received (GRN) total', async () => {
-    // received = 10×5 = 50; invoice subtotal 50 + tax 0 = 50 → matched
+  it('marks an invoice MATCHED when its goods value equals the received (GRN) total', async () => {
+    // received = 10×5 = 50; goods on the bill 50 (KDV is on top) → matched
     prisma.purchaseOrder.findFirst.mockResolvedValue(
       poWith([{ quantityOrdered: 10, quantityReceived: 10, unitPrice: 5 }]),
     );
     const inv = await svc.create(SCOPE, 'u1', {
       supplierId: 'S1', purchaseOrderId: 'po-1', invoiceNumber: 'F-1',
-      invoiceDate: '2026-06-01', subtotal: 50, taxAmount: 0,
+      invoiceDate: '2026-06-01', subtotal: 50, taxAmount: 10,
     });
     expect(inv.status).toBe('MATCHED');
     expect(Number(inv.matchVariance)).toBe(0);
-    expect(Number(inv.total)).toBe(50);
+    expect(Number(inv.total)).toBe(60);
   });
 
   it('flags DISCREPANCY when the invoice total exceeds received beyond tolerance', async () => {

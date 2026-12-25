@@ -1,779 +1,577 @@
-import { useState, useMemo } from 'react';
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { Layers, Loader2, Map as MapIcon, MousePointerClick, Plus, Wand2, X } from 'lucide-react';
 import {
-  Plus,
-  Edit,
-  Trash2,
-  Lock,
-  AlertTriangle,
-  Users,
-  Clock,
-  Map as MapIcon,
-  List as ListIcon,
-  Pencil,
-} from 'lucide-react';
-import {
-  useTables,
-  useCreateTable,
-  useUpdateTable,
-  useDeleteTable,
-  useUpdateTableStatus,
-} from '../../features/tables/tablesApi';
-import LiveFloorMap from '../../features/floor-plan/components/LiveFloorMap';
-import FloorPlanEditorPage from './FloorPlanEditorPage';
-import { useFloorPlan } from '../../features/floor-plan/floorPlanApi';
-import { useFloorEditorStore } from '../../features/floor-plan/floorEditorStore';
-import {
-  parseTableViewMode,
-  serializeTableViewMode,
-  type TableViewMode,
-} from './tableViewMode';
-import { CreateTableDto, Table, TableStatus } from '../../types';
+  useCreateElement, useCreateZone, useDeleteElement, useDeleteZone, useFloorPlan, useSaveLayout, useUpdateZone,
+} from '../../features/floor-plan/floorPlanApi';
+import { useCreateTable, useDeleteTable, useUpdateTable, useUpdateTableStatus } from '../../features/tables/tablesApi';
+import { useFloorEditorStore, type EditorTable } from '../../features/floor-plan/floorEditorStore';
+import { DEFAULT_TABLE_SIZE, ELEMENT_PALETTE } from '../../features/floor-plan/constants';
+import { freeSpot, snapPoint } from '../../features/floor-plan/geometry';
+import { useElementSize } from '../../features/floor-plan/useElementSize';
+import { useFloorPlanSocket } from '../../features/floor-plan/useFloorPlanSocket';
+import { useIsPhone } from '../../features/floor-plan/useIsPhone';
+import { useLabelWords } from '../../features/floor-plan/useLabelWords';
+import { useLiveView } from '../../features/floor-plan/useLiveView';
+import { useVenueAlerts } from '../../features/floor-plan/useVenueAlerts';
+import { firstAlertByTable } from '../../features/floor-plan/venueAlerts';
+import { withShell } from '../../features/floor-plan/shell';
+import FloorCanvas from '../../features/floor-plan/components/FloorCanvas';
+import InspectorPanel from '../../features/floor-plan/components/InspectorPanel';
+import { No3DNote } from '../../features/floor-plan/components/LiveFloorMap';
+import PlanBar, { type Armed } from '../../features/floor-plan/components/PlanBar';
+import QuickSetup from '../../features/floor-plan/components/QuickSetup';
+import { TableDelete, TableForm } from '../../features/floor-plan/components/TableDialogs';
+import TableList from '../../features/floor-plan/components/TableList';
+import ZoneSettingsModal from '../../features/floor-plan/components/ZoneSettingsModal';
+import Venue3D from '../../features/floor-plan/venue3d/Venue3D';
+import { PageTitle } from '../../components/layout/PageTitle';
 import Button from '../../components/ui/Button';
-import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
-import FormSelect from '../../components/ui/FormSelect';
-import Spinner from '../../components/ui/Spinner';
-import { useSubscription } from '../../contexts/SubscriptionContext';
+import Modal from '../../components/ui/Modal';
 import UpgradePrompt from '../../components/subscriptions/UpgradePrompt';
-import {
-  getTableStatusConfig,
-  getTableStatusLabel,
-} from '../../lib/tableStatus';
-import { Tally } from '../../components/ui/Tally';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { PageTitle, PageActions } from '../../components/layout/PageTitle';
+import { useSubscription } from '../../contexts/SubscriptionContext';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { TableShape } from '../../types';
 
-/** Occupancy stats strip — same useTables()-derived totals, rendered in
- *  BOTH plan and list modes (the plan view previously had no numbers). */
-const TableStatsStrip = ({
-  stats,
-}: {
-  stats: {
-    total: number;
-    available: number;
-    occupied: number;
-    reserved: number;
-    occupancyPct: number;
-  };
-}) => {
-  const { t } = useTranslation('common');
-  return (
-    <Tally
-      items={[
-        { label: t('admin.totalTables'), value: stats.total },
-        { label: t('admin.available'), value: stats.available, dot: 'bg-emerald-500' },
-        { label: t('admin.occupied'), value: stats.occupied, dot: 'bg-orange-500' },
-        { label: t('admin.reserved'), value: stats.reserved, dot: 'bg-amber-500' },
-        { label: t('admin.occupancy'), value: `${stats.occupancyPct}%` },
-      ]}
-    />
-  );
+const ARROWS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 };
 
-const TableManagementPage = () => {
-  const { t } = useTranslation(['common', 'subscriptions']);
+const isTyping = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable);
+
+/** One more than the highest number in use; names such as "B2" do not count. */
+const nextNumber = (tables: EditorTable[]) =>
+  String(Math.max(0, ...tables.map((tb) => Number(tb.number)).filter(Number.isInteger)) + 1);
+
+/**
+ * The tables, all in one place: the live plan fills the page and is itself what
+ * is edited, with a compact list of the same tables next to it. Statuses save
+ * at once; what moves furniture waits for the save button in the bar.
+ */
+export default function TableManagementPage() {
+  const { t } = useTranslation(['floorPlan', 'common']);
+  const phone = useIsPhone();
+  const roomy = useMediaQuery('(min-width: 1024px)');
   const { checkLimit } = useSubscription();
+  const { data: plan, isError, refetch } = useFloorPlan();
+  useFloorPlanSocket();
+  const calls = useVenueAlerts();
+  const alerts = useMemo(() => firstAlertByTable(calls), [calls]);
+  const words = useLabelWords();
+  const store = useFloorEditorStore();
+  const { sync } = store;
 
-  const tableSchema = z.object({
-    number: z.string().min(1, t('admin.tableNumberRequired')),
-    // Upper bound mirrors the floor-plan editor's clamp — a 4-digit typo
-    // here used to create a giant table the plan couldn't render sanely.
-    capacity: z
-      .number()
-      .min(1, t('admin.capacityRange'))
-      .max(200, t('admin.capacityRange')),
-    status: z.nativeEnum(TableStatus),
-    // '' = unplaced (no zoneId sent). Only rendered while creating.
-    zoneId: z.string().optional(),
-  });
+  const createZone = useCreateZone();
+  const updateZone = useUpdateZone();
+  const deleteZone = useDeleteZone();
+  const createElement = useCreateElement();
+  const deleteElement = useDeleteElement();
+  const saveLayout = useSaveLayout();
+  const createTable = useCreateTable();
+  const updateTable = useUpdateTable();
+  const deleteTable = useDeleteTable();
+  const setStatus = useUpdateTableStatus();
 
-  type TableFormData = z.infer<typeof tableSchema>;
-  // Masalar üç modda açılır — 'plan' (canlı 2D salon planı, VARSAYILAN) staff'ın
-  // masaları görsel olarak gördüğü mod; 'edit' salon planı düzenleyicisi (eski
-  // ayrı /admin/floor-plan sekmesi buraya taşındı); 'list' klasik kart ızgarası.
-  // Mod URL'de yaşar (?view=edit|list) — yenileme/deep-link/back güvenli.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const view = parseTableViewMode(searchParams.get('view'));
-  // Mode requested while the floor editor holds unsaved work — kept until
-  // the user confirms discarding (null when the guard dialog is closed).
-  const [pendingView, setPendingView] = useState<TableViewMode | null>(null);
-  const editorDirty = useFloorEditorStore((s) => s.dirty);
+  const { ref: canvasRef, size } = useElementSize();
+  const { ref: sheetRef, size: sheetSize } = useElementSize();
+  const { view, change, no3d, dismiss, insist, leave3d } = useLiveView('floorPlan.liveView', '2d');
+  const [split, setSplit] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const [listOpen, setListOpen] = useState(roomy);
+  const [showGrid, setShowGrid] = useState(false);
+  const [quickSetup, setQuickSetup] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [armed, setArmed] = useState<Armed | null>(null);
+  const [hintSeen, setHintSeen] = useState(false);
+  const [newTable, setNewTable] = useState<{ shape: TableShape; pos?: { x: number; y: number } } | null>(null);
+  const [editing, setEditing] = useState<EditorTable | null>(null);
+  const [deleting, setDeleting] = useState<EditorTable | null>(null);
+  const [settingsZoneId, setSettingsZoneId] = useState<string | null>(null);
+  const [zoneName, setZoneName] = useState<string | null>(null);
+  const [zoneDelete, setZoneDelete] = useState(false);
+  // An arrow key held down is one step to undo.
+  const nudging = useRef(false);
 
-  const applyView = (mode: TableViewMode) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        const serialized = serializeTableViewMode(mode);
-        if (serialized === null) next.delete('view');
-        else next.set('view', serialized);
-        return next;
-      },
-      // replace: mode flips are not navigations — keep the back button sane.
-      { replace: true },
+  useEffect(() => {
+    if (plan) sync(plan);
+  }, [plan, sync]);
+
+  // Everything reads the store when it runs, so nothing here goes stale; quiet
+  // while somebody types or a dialog is open.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTyping(e.target) || document.querySelector('[role="dialog"], [role="menu"]')) return;
+      const s = useFloorEditorStore.getState();
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y')) {
+        e.preventDefault();
+        if (key === 'y' || e.shiftKey) s.redo();
+        else s.undo();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        s.deleteSelected();
+      } else if (e.key === 'Escape') {
+        setArmed(null);
+        s.clearSelection();
+      } else if (ARROWS[e.key] && s.selection.length > 0) {
+        e.preventDefault();
+        const [dx, dy] = ARROWS[e.key];
+        // One cell of the grid, or with Shift one unit.
+        const step = e.shiftKey ? 1 : Math.max(1, s.zoneMeta[s.activeZoneId ?? '']?.gridSize ?? 1);
+        s.nudgeSelected(dx * step, dy * step, { skipHistory: e.repeat && nudging.current });
+        nudging.current = true;
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (ARROWS[e.key]) nudging.current = false;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!store.dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [store.dirty]);
+
+  const tables = useMemo(() => Object.values(store.tables), [store.tables]);
+  // The server's areas with the unsaved changes in them.
+  const zones = useMemo(() => {
+    const elements = Object.values(store.elements);
+    return (plan?.zones ?? []).map((z) => ({
+      ...z,
+      tables: tables.filter((tb) => tb.zoneId === z.id),
+      elements: elements.filter((e) => e.zoneId === z.id),
+    }));
+  }, [plan, tables, store.elements]);
+  const rooms = useMemo(() => zones.map(withShell), [zones]);
+  const selectedIds = useMemo(() => new Set(store.selection.map((s) => s.id)), [store.selection]);
+
+  const title = t('common:admin.tableManagement');
+  // Edge to edge: over the padding of <main> (see Layout), under the menu bar.
+  const frame = (children: React.ReactNode) => (
+    <section aria-label={title} data-stage="" className="absolute inset-0 flex flex-col overflow-hidden bg-white text-slate-900">
+      {phone && <PageTitle>{title}</PageTitle>}
+      {children}
+    </section>
+  );
+
+  if (!plan) {
+    return frame(
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-slate-500">
+        {isError ? (
+          <>
+            {t('common:notifications.operationFailed')}
+            <Button variant="outline" onClick={() => refetch()}>{t('common:app.retry')}</Button>
+          </>
+        ) : (
+          <span className="flex items-center"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> {t('floorPlan:loading')}</span>
+        )}
+      </div>,
     );
+  }
+
+  const zone = zones.find((z) => z.id === store.activeZoneId) ?? zones[0] ?? null;
+  const settingsZone = zones.find((z) => z.id === settingsZoneId) ?? null;
+  const both = split && !phone;
+  const shows3d = both || view === '3d';
+  const showWhole = shows3d && whole && zones.length > 1;
+  const limit = checkLimit('maxTables', tables.length);
+  // Palette sizes are centimetres; an area may be drawn at another scale.
+  const unit = (zone?.unitsPerMeter || 100) / 100;
+  const tableSize = { width: DEFAULT_TABLE_SIZE.width * unit, height: DEFAULT_TABLE_SIZE.height * unit };
+  const spot = () =>
+    freeSpot(zone!, tableSize, [
+      ...zone!.tables.map((tb) => ({ x: tb.posX, y: tb.posY, width: tb.width, height: tb.height })),
+      ...zone!.elements,
+    ]);
+
+  const refresh = async () => {
+    const fresh = await refetch();
+    if (fresh.data) sync(fresh.data);
+    return fresh.data;
   };
 
-  const requestView = (mode: TableViewMode) => {
-    if (mode !== view && view === 'edit' && editorDirty) {
-      setPendingView(mode);
+  const show2d = () => {
+    if (!both && view === '3d') change('2d');
+  };
+  const arm = (what: Armed) => {
+    show2d();
+    setArmed((cur) => (JSON.stringify(cur) === JSON.stringify(what) ? null : what));
+  };
+  const goTo = (zoneId: string) => {
+    setWhole(false);
+    store.setActiveZone(zoneId);
+  };
+  const pick = (tb: EditorTable) => {
+    if (store.selection.length === 1 && store.selection[0].id === tb.id) return store.clearSelection();
+    if (tb.zoneId && tb.zoneId !== zone?.id) goTo(tb.zoneId);
+    store.select({ kind: 'table', id: tb.id });
+  };
+
+  const handleCanvasClick = (x: number, y: number, { shiftKey }: { shiftKey: boolean }) => {
+    if (!armed || !zone) return;
+    const at = (width: number, height: number) => snapPoint({ x: x - width / 2, y: y - height / 2 }, zone.gridSize);
+    if (armed.kind === 'table') {
+      setNewTable({ shape: armed.shape, pos: at(tableSize.width, tableSize.height) });
+      setArmed(null);
       return;
     }
-    applyView(mode);
-  };
-  // Table tapped on the live plan → opens the quick status action sheet. We hold
-  // only the id and re-derive the live row from the (socket-refreshed) plan, so
-  // the sheet's status/active-state can't go stale while it's open.
-  const [statusTargetId, setStatusTargetId] = useState<string | null>(null);
-  const { data: livePlan } = useFloorPlan();
-  const statusTarget = statusTargetId
-    ? (livePlan?.zones
-        .flatMap((z) => z.tables)
-        .concat(livePlan?.unplacedTables ?? [])
-        .find((tbl) => tbl.id === statusTargetId) ?? null)
-    : null;
-  const statusTargetZoneName =
-    (statusTarget?.zoneId &&
-      livePlan?.zones.find((z) => z.id === statusTarget.zoneId)?.name) ||
-    null;
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingTable, setEditingTable] = useState<Table | null>(null);
-  // Styled delete confirmation replaces the native confirm(); holds the
-  // table pending deletion (null when the dialog is closed).
-  const [tableToDelete, setTableToDelete] = useState<Table | null>(null);
-
-  const { data: tables, isLoading } = useTables();
-  const { mutate: createTable } = useCreateTable();
-  const { mutate: updateTable } = useUpdateTable();
-  const { mutate: deleteTable, isPending: isDeleting } = useDeleteTable();
-  const { mutate: updateTableStatus, isPending: isUpdatingStatus } =
-    useUpdateTableStatus();
-
-  // Check table limit
-  const tableLimit = checkLimit('maxTables', tables?.length ?? 0);
-  const canAddTable = tableLimit.allowed;
-
-  // Calculate statistics
-  const stats = useMemo(() => {
-    if (!tables)
-      return { total: 0, available: 0, occupied: 0, reserved: 0, occupancyPct: 0 };
-    const total = tables.length;
-    const occupied = tables.filter((t) => t.status === TableStatus.OCCUPIED).length;
-    return {
-      total,
-      available: tables.filter((t) => t.status === TableStatus.AVAILABLE).length,
-      occupied,
-      reserved: tables.filter((t) => t.status === TableStatus.RESERVED).length,
-      // Occupancy = share of tables currently seated. 0 when no tables.
-      occupancyPct: total === 0 ? 0 : Math.round((occupied / total) * 100),
-    };
-  }, [tables]);
-
-  const form = useForm<TableFormData>({
-    resolver: zodResolver(tableSchema),
-    defaultValues: {
-      status: TableStatus.AVAILABLE,
-    },
-  });
-
-  const handleOpenModal = (table?: Table) => {
-    if (table) {
-      setEditingTable(table);
-      form.reset({
-        number: table.number,
-        capacity: table.capacity,
-        status: table.status as TableStatus,
-      });
-    } else {
-      setEditingTable(null);
-      form.reset({
-        number: '',
-        capacity: 4,
-        status: TableStatus.AVAILABLE,
-        // Default to the first zone so a new table lands VISIBLE on the
-        // default plan view instead of silently in the unplaced tray.
-        zoneId: livePlan?.zones[0]?.id ?? '',
-      });
-    }
-    setModalOpen(true);
-  };
-
-  const handleSubmit = (data: TableFormData) => {
-    const { zoneId, ...rest } = data;
-    const submitData: CreateTableDto = {
-      ...rest,
-      capacity: Number(rest.capacity),
-      status: rest.status as TableStatus,
-    };
-    if (!editingTable && zoneId) {
-      const zone = livePlan?.zones.find((z) => z.id === zoneId);
-      if (zone) {
-        // Drop at the zone's center with a ±40px jitter so consecutive
-        // creates don't stack invisibly on the exact same point.
-        submitData.zoneId = zone.id;
-        submitData.posX = Math.round(
-          zone.canvasWidth / 2 + (Math.random() - 0.5) * 80,
-        );
-        submitData.posY = Math.round(
-          zone.canvasHeight / 2 + (Math.random() - 0.5) * 80,
-        );
-      }
-    }
-
-    if (editingTable) {
-      updateTable(
-        { id: editingTable.id, data: submitData },
-        {
-          onSuccess: () => {
-            setModalOpen(false);
-            form.reset();
-          },
-        }
-      );
-    } else {
-      createTable(submitData, {
-        onSuccess: () => {
-          setModalOpen(false);
-          form.reset();
-        },
-      });
-    }
-  };
-
-  const statusOptions = [
-    { value: TableStatus.AVAILABLE, label: t('admin.available') },
-    { value: TableStatus.OCCUPIED, label: t('admin.occupied') },
-    { value: TableStatus.RESERVED, label: t('admin.reserved') },
-  ];
-
-  // Zone choices for the create modal — '' keeps the unplaced behavior.
-  const zoneOptions = [
-    ...(livePlan?.zones ?? []).map((z) => ({ value: z.id, label: z.name })),
-    { value: '', label: t('admin.zoneUnplaced') },
-  ];
-
-  // One-tap status control: the segmented Free/Seated/Reserved order
-  // used on every card. Mirrors statusOptions but as a flat array.
-  const oneTapStatuses = [
-    TableStatus.AVAILABLE,
-    TableStatus.OCCUPIED,
-    TableStatus.RESERVED,
-  ];
-
-  const handleConfirmDelete = () => {
-    if (!tableToDelete) return;
-    deleteTable(tableToDelete.id, {
-      onSuccess: () => setTableToDelete(null),
+    const def = ELEMENT_PALETTE.find((p) => p.type === armed.type)!;
+    const width = def.defaultWidth * unit;
+    const height = def.defaultHeight * unit;
+    store.addElement(armed.type, zone.id, {
+      ...at(width, height), width, height,
+      style: def.defaultStyle, label: armed.type === 'TEXT' ? t('floorPlan:elements.text') : undefined,
     });
+    // Shift keeps it in hand for the next one.
+    if (!shiftKey) setArmed(null);
   };
 
-  return (
-    // The editor view is a canvas workspace: it fills the shell's content
-    // area and scrolls nothing (h-full resolves against <main> — see the
-    // page-height contract in Layout.tsx). The plan/list views are ordinary
-    // scrolling pages, so they keep the plain stacked box.
-    <div
-      className={
-        view === 'edit'
-          ? 'flex h-full min-h-0 flex-col gap-6'
-          : 'space-y-6'
-      }
-    >
-      <PageTitle>{t('admin.tableManagement')}</PageTitle>
-      {/* The editor mode has its own "add table" affordance in its toolbar —
-          hide the page-level button there to avoid two competing controls. */}
-      {view !== 'edit' && (
-        <PageActions>
-          <Button onClick={() => handleOpenModal()} disabled={!canAddTable}>
-            {canAddTable ? <Plus className="h-4 w-4 mr-2" /> : <Lock className="h-4 w-4 mr-2" />}
-            {t('admin.addTable')}
-          </Button>
-        </PageActions>
-      )}
+  const handleCreateTable = async (data: { number: string; capacity: number }) => {
+    const at = zone && (newTable?.pos ?? spot());
+    try {
+      const made = await createTable.mutateAsync({
+        ...data,
+        ...(zone && at ? { zoneId: zone.id, posX: at.x, posY: at.y, ...tableSize, shape: newTable?.shape } : {}),
+      });
+      setNewTable(null);
+      await refresh();
+      store.select({ kind: 'table', id: made.id });
+    } catch {
+      /* the mutation has said so */
+    }
+  };
 
-      {/* The floor-plan editor is folded in here (was a separate /admin/floor-plan tab). */}
-      <div className="tab-strip shrink-0 self-start">
-        <button
-          type="button"
-          onClick={() => requestView('plan')}
-          className={`tab ${view === 'plan' ? 'tab-on' : ''}`}
-          aria-pressed={view === 'plan'}
-        >
-          <MapIcon className="w-4 h-4" /> {t('admin.viewPlan', 'Salon Planı')}
-        </button>
-        <button
-          type="button"
-          onClick={() => requestView('edit')}
-          className={`tab ${view === 'edit' ? 'tab-on' : ''}`}
-          aria-pressed={view === 'edit'}
-        >
-          <Pencil className="w-4 h-4" /> {t('admin.viewEdit', 'Düzenle')}
-        </button>
-        <button
-          type="button"
-          onClick={() => requestView('list')}
-          className={`tab ${view === 'list' ? 'tab-on' : ''}`}
-          aria-pressed={view === 'list'}
-        >
-          <ListIcon className="w-4 h-4" /> {t('admin.viewList', 'Liste')}
+  const handleAddZone = async () => {
+    const name = zoneName?.trim();
+    if (!name) return;
+    try {
+      const made = await createZone.mutateAsync({ name });
+      setZoneName(null);
+      await refresh();
+      goTo(made.id);
+    } catch {
+      /* the mutation has said so */
+    }
+  };
+
+  const handleDeleteZone = async () => {
+    if (!settingsZone) return;
+    try {
+      await deleteZone.mutateAsync(settingsZone.id);
+      setZoneDelete(false);
+      setSettingsZoneId(null);
+      await refresh();
+    } catch {
+      /* the mutation has said so */
+    }
+  };
+
+  const handleSave = async () => {
+    const { creates, deletes, layout } = store.buildSavePayload();
+    setSaving(true);
+    try {
+      // One at a time, and each is known as saved right away: when a later step
+      // fails, trying again does not create the earlier ones twice.
+      for (const { tempId, ...element } of creates) {
+        store.applyCreated({ [tempId]: await createElement.mutateAsync(element) });
+      }
+      for (const id of deletes) await deleteElement.mutateAsync(id);
+      await saveLayout.mutateAsync(layout);
+      store.markSavedClean();
+      await refresh();
+    } catch {
+      toast.error(t('common:notifications.operationFailed'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const single = store.selection.length === 1 ? store.selection[0] : null;
+  const picked = single?.kind === 'table' ? store.tables[single.id] : undefined;
+  const detail = (
+    <InspectorPanel
+      key={picked?.id}
+      selection={store.selection}
+      tables={store.tables}
+      elements={store.elements}
+      zones={zones}
+      onSetTableShape={store.setTableShape}
+      onSetElementLabel={store.setElementLabel}
+      onSetTableGeometry={store.setTableGeometry}
+      onSetElementGeometry={store.setElementGeometry}
+      onMoveTableToZone={store.moveTableToZone}
+      onDuplicateElements={store.duplicateSelectedElements}
+      onDeleteSelected={store.deleteSelected}
+      onSetStatus={(id, status) => setStatus.mutate({ id, status })}
+      onEditTable={setEditing}
+      onDeleteTable={setDeleting}
+    />
+  );
+  const list = (
+    <TableList
+      zones={zones}
+      tables={tables}
+      selectedId={picked?.id ?? null}
+      alerts={alerts}
+      onPick={pick}
+      onPlace={zone ? (tb) => {
+        const at = spot();
+        store.assignTableToZone(tb.id, zone.id, at.x, at.y);
+      } : undefined}
+      detail={detail}
+    />
+  );
+  // A wall or several things at once have no row of their own in the list.
+  const loose = store.selection.length > 0 && !(listOpen && picked);
+  const card = loose && (
+    <>
+      <div className="flex items-center border-b border-slate-100 ps-4">
+        <h2 className="min-w-0 flex-1 truncate font-semibold">{picked && t('common:admin.tableNumberLabel', { number: picked.number })}</h2>
+        <button type="button" onClick={store.clearSelection} aria-label={t('common:app.close')} className="grid h-11 w-11 place-items-center text-slate-500 hover:text-slate-900">
+          <X className="h-5 w-5" />
         </button>
       </div>
+      {detail}
+    </>
+  );
+  // Not over the table it is about.
+  const inLeftHalf = !!picked && !!zone && picked.posX + picked.width / 2 < zone.canvasWidth / 2;
+  const aside = !shows3d && inLeftHalf ? 'end-3' : 'start-3';
+  const notice = !limit.allowed && (
+    <div className="border-b border-slate-200 p-3">
+      <UpgradePrompt limitKey="maxTables" currentCount={tables.length} limit={limit.limit} />
+    </div>
+  );
+  const sheet = phone && (listOpen || loose);
 
-      {/* Limit Info Banner — hidden in the editor workspace */}
-      {view !== 'edit' && tableLimit.limit !== -1 && (
-        <div
-          className={`rounded-xl px-6 py-4 flex items-start gap-3 ${
-            canAddTable
-              ? 'bg-blue-50 border border-blue-200'
-              : 'bg-amber-50 border border-amber-200'
-          }`}
-        >
-          <AlertTriangle
-            className={`h-5 w-5 mt-0.5 ${canAddTable ? 'text-blue-600' : 'text-amber-600'}`}
-          />
-          <div>
-            <h3
-              className={`font-semibold ${canAddTable ? 'text-blue-900' : 'text-amber-900'}`}
-            >
-              {t('admin.tables')}: {tables?.length ?? 0} / {tableLimit.limit}
-            </h3>
-            <p
-              className={`text-sm ${canAddTable ? 'text-blue-700' : 'text-amber-700'}`}
-            >
-              {canAddTable
-                ? t('admin.tableLimitInfo')
-                : t('subscriptions:subscriptions.limitReachedDescription', {
-                    resource: t('subscriptions:subscriptions.planLimits.tables'),
-                    current: tables?.length ?? 0,
-                    limit: tableLimit.limit,
-                  })}
-            </p>
+  return frame(
+    <>
+      <PlanBar
+        title={phone ? undefined : title}
+        zones={zones}
+        activeZoneId={showWhole ? null : zone?.id ?? null}
+        alerts={alerts}
+        onSelectZone={goTo}
+        onAddZone={() => setZoneName('')}
+        onOpenSettings={setSettingsZoneId}
+        listOpen={listOpen}
+        onToggleList={() => setListOpen((v) => !v)}
+        canAddTable={limit.allowed}
+        onAddTable={() => setNewTable({ shape: TableShape.SQUARE })}
+        armed={armed}
+        onArm={arm}
+        view={view}
+        onChangeView={(v) => {
+          setSplit(false);
+          if (v === '3d') setArmed(null);
+          change(v);
+        }}
+        split={phone ? undefined : split}
+        onToggleSplit={() => setSplit((v) => !v)}
+        showGrid={showGrid}
+        onToggleGrid={() => setShowGrid((v) => !v)}
+        onQuickSetup={() => setQuickSetup(true)}
+        dirty={store.dirty}
+        saving={saving}
+        canUndo={store.past.length > 0}
+        canRedo={store.future.length > 0}
+        onUndo={store.undo}
+        onRedo={store.redo}
+        onSave={handleSave}
+      />
+
+      <div className="relative flex min-h-0 flex-1">
+        {!phone && listOpen && (
+          <aside aria-label={t('floorPlan:list')} className="w-72 shrink-0 overflow-y-auto border-e border-slate-200 bg-white">
+            {notice}
+            {loose && <div className="border-b-4 border-slate-100">{card}</div>}
+            {list}
+          </aside>
+        )}
+
+        {!zone ? (
+          <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+            <MapIcon className="h-12 w-12 text-slate-300" />
+            <div>
+              <h2 className="text-lg font-semibold">{t('floorPlan:venue.emptyTitle')}</h2>
+              <p className="mt-1 max-w-md text-sm text-slate-500">{t('floorPlan:venue.emptyBody')}</p>
+            </div>
+            <Button variant="primary" onClick={() => setQuickSetup(true)}>
+              <Wand2 className="mr-2 h-4 w-4" /> {t('floorPlan:venue.quickSetup')}
+            </Button>
+            <Button variant="ghost" onClick={() => setZoneName('')}>
+              <Plus className="mr-2 h-4 w-4" /> {t('floorPlan:addZone')}
+            </Button>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="relative flex min-w-0 flex-1">
+            {(both || view === '2d') && (
+              <div ref={canvasRef} className="relative min-w-0 flex-1">
+                {size.width > 0 && (
+                  <FloorCanvas
+                    zone={zone}
+                    tables={zone.tables}
+                    elements={zone.elements}
+                    selection={store.selection}
+                    alerts={alerts}
+                    editable
+                    showGrid={showGrid || !!armed}
+                    width={size.width}
+                    height={size.height}
+                    cover={sheet ? sheetSize.height : 0}
+                    placing={!!armed}
+                    onSelect={store.select}
+                    onTableDragEnd={(id, x, y) => store.moveTable(id, x, y, zone.gridSize)}
+                    onTableTransformEnd={store.transformTable}
+                    onElementDragEnd={(id, x, y) => store.moveElement(id, x, y, zone.gridSize)}
+                    onElementTransformEnd={store.transformElement}
+                    onCanvasClick={handleCanvasClick}
+                  />
+                )}
+                {armed && !hintSeen && (
+                  <div className="absolute left-1/2 top-3 z-10 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-2 rounded-lg bg-slate-900/85 py-1.5 pe-2 ps-3 text-xs text-white">
+                    <MousePointerClick className="h-4 w-4 shrink-0" />
+                    {t('floorPlan:placementHint')}
+                    <button type="button" onClick={() => setHintSeen(true)} aria-label={t('common:app.close')} className="p-1 opacity-70 hover:opacity-100">
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            {shows3d && (
+              <div className={`relative min-w-0 flex-1 ${both ? 'border-s border-slate-200' : ''}`}>
+                <Venue3D
+                  alive
+                  zones={rooms}
+                  focusZoneId={showWhole ? null : zone.id}
+                  selectedIds={selectedIds}
+                  alerts={alerts}
+                  inset={{ bottom: sheet ? sheetSize.height : 0 }}
+                  onTableClick={(tb) => {
+                    const mine = store.tables[tb.id];
+                    if (mine) pick(mine);
+                  }}
+                  {...words}
+                  fallback={null}
+                  insist={insist}
+                  onUnavailable={(reason) => {
+                    setSplit(false);
+                    leave3d(reason);
+                  }}
+                />
+                {zones.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setWhole((v) => !v)}
+                    aria-pressed={showWhole}
+                    className={`absolute end-3 top-3 flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm ${showWhole ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    <Layers className="h-4 w-4" /> {t('floorPlan:venue.wholeBuilding')}
+                  </button>
+                )}
+              </div>
+            )}
+            {no3d && <No3DNote reason={no3d} onClose={dismiss} className="bottom-3" />}
+            {!phone && !listOpen && loose && (
+              <div className={`absolute ${aside} top-3 z-10 max-h-[calc(100%-1.5rem)] w-72 overflow-y-auto rounded-2xl bg-white shadow-lg`}>{card}</div>
+            )}
+          </div>
+        )}
 
-      {/* Upgrade Prompt when limit reached */}
-      {view !== 'edit' && !canAddTable && (
-        <UpgradePrompt
-          limitKey="maxTables"
-          currentCount={tables?.length ?? 0}
-          limit={tableLimit.limit}
+        {sheet && (
+          <div key={listOpen ? 'list' : picked?.id} ref={sheetRef} className="absolute inset-x-0 bottom-0 z-10 max-h-[55%] overflow-y-auto rounded-t-2xl bg-white shadow-lg">
+            {listOpen && notice}
+            {card}
+            {listOpen && list}
+          </div>
+        )}
+      </div>
+
+      {newTable && (
+        <TableForm suggestedNumber={nextNumber(tables)} saving={createTable.isPending} onClose={() => setNewTable(null)} onSubmit={handleCreateTable} />
+      )}
+      {editing && (
+        <TableForm
+          table={editing}
+          suggestedNumber=""
+          saving={updateTable.isPending}
+          onClose={() => setEditing(null)}
+          onSubmit={(data) => updateTable.mutate({ id: editing.id, data }, { onSuccess: () => setEditing(null) })}
+        />
+      )}
+      {deleting && (
+        <TableDelete
+          table={deleting}
+          deleting={deleteTable.isPending}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => deleteTable.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
         />
       )}
 
-      {/* Stats strip — shared status palette + live occupancy %, rendered
-          in BOTH plan and list modes (the plan is the default screen staff
-          glance at). Hidden while empty/loading and in the editor. */}
-      {view !== 'edit' && !isLoading && tables && tables.length > 0 && (
-        <TableStatsStrip stats={stats} />
+      {settingsZone && (
+        <ZoneSettingsModal
+          zone={settingsZone}
+          isOpen
+          onClose={() => setSettingsZoneId(null)}
+          saving={updateZone.isPending}
+          onSave={async (dto) => {
+            await updateZone.mutateAsync({ id: settingsZone.id, dto });
+            setSettingsZoneId(null);
+            await refresh();
+          }}
+          onDelete={() => setZoneDelete(true)}
+        />
       )}
-
-      {/* Main Content */}
-      {view === 'edit' ? (
-        /* Salon planı düzenleyicisi — eski ayrı /admin/floor-plan sekmesi buraya
-           gömüldü. Kendi araç çubuğu, bölge sekmeleri ve kaydet düğmesi var. */
-        <FloorPlanEditorPage embedded />
-      ) : view === 'plan' ? (
-        /* Live 2D floor map — same plan as the editor, with real-time status.
-           Tapping a table opens the quick status action sheet. The map drives
-           its OWN useFloorPlan loading; don't gate it on the tables-list query. */
-        <div className="bg-white shadow-card rounded-2xl overflow-hidden h-[72vh]">
-          <LiveFloorMap
-            onTableClick={(tbl) => setStatusTargetId(tbl.id)}
-            emptyAction={
-              <Button onClick={() => requestView('edit')}>
-                <MapIcon className="h-4 w-4 mr-2" />
-                {t('admin.openFloorPlanEditor', 'Salon planını düzenle')}
-              </Button>
-            }
-          />
+      <Modal isOpen={zoneDelete && !!settingsZone} onClose={() => setZoneDelete(false)} title={t('floorPlan:zone.deleteTitle')} size="sm">
+        <p className="mb-4 text-sm text-slate-600">{t('floorPlan:zone.deleteBody', { name: settingsZone?.name })}</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setZoneDelete(false)}>{t('common:app.cancel')}</Button>
+          <Button variant="danger" onClick={handleDeleteZone} isLoading={deleteZone.isPending}>{t('floorPlan:zone.deleteAction')}</Button>
         </div>
-      ) : isLoading ? (
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
-      ) : !tables || tables.length === 0 ? (
-        <div className="pb-6 text-center">
-          <EmptyState
-            className="pb-4"
-            title={t('admin.noTables')}
-            description={t('admin.noTablesDescription')}
-            actionLabel={canAddTable ? t('admin.addFirstTable') : undefined}
-            onAction={() => handleOpenModal()}
-          />
-          <RouterLink to="/setup" className="font-semibold text-slate-900 underline underline-offset-4">
-            {t('admin.addManyTables', 'Add all your tables at once')}
-          </RouterLink>
-        </div>
-      ) : (
-        /* Table Cards Grid */
-        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-          {tables?.map((table) => {
-            const statusConfig = getTableStatusConfig(table.status);
-            const StatusIcon = statusConfig.icon;
-            const statusLabel = getTableStatusLabel(table.status, t);
-
-            return (
-              <div
-                key={table.id}
-                className="sheet p-4"
-              >
-                <div className={`mb-4 flex items-center justify-between gap-2 rounded-xl px-4 py-3 ${statusConfig.chip}`}>
-                  <span className="font-heading text-4xl font-extrabold leading-none tabular-nums">{table.number}</span>
-                  <span className="flex flex-col items-end gap-1 text-sm font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <StatusIcon className="w-4 h-4" />
-                      {statusLabel}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-4 h-4" />
-                      {table.capacity} {t('admin.people')}
-                    </span>
-                  </span>
-                </div>
-
-                {/* One-tap status — segmented Free/Seated/Reserved.
-                    Wires the previously-unused useUpdateTableStatus hook
-                    so staff can flip status instantly without opening the
-                    edit modal. Active segment uses the shared palette. */}
-                <div
-                  className="mb-4 grid grid-cols-3 gap-1 rounded-chip bg-slate-100 p-1"
-                  role="group"
-                  aria-label={t('admin.status')}
-                >
-                  {oneTapStatuses.map((status) => {
-                    const isActive = table.status === status;
-                    const cfg = getTableStatusConfig(status);
-                    return (
-                      <button
-                        key={status}
-                        type="button"
-                        disabled={isUpdatingStatus || isActive}
-                        aria-pressed={isActive}
-                        onClick={() => {
-                          if (isActive) return;
-                          updateTableStatus({ id: table.id, status });
-                        }}
-                        className={`truncate rounded-btn px-1 py-2 text-xs font-semibold transition-all ${
-                          isActive
-                            ? cfg.solid
-                            : 'text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-50'
-                        }`}
-                      >
-                        {getTableStatusLabel(status, t)}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Upcoming reservation badge — surfaces the next
-                    CONFIRMED/PENDING booking starting within ~2 h so
-                    staff can see at a glance which tables have an
-                    imminent guest. Rendered above the action buttons
-                    so it's always visible (no hover required). */}
-                {table.upcomingReservation && (
-                  <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      <Clock className="h-3.5 w-3.5" />
-                      <span>{table.upcomingReservation.startTime}</span>
-                      <span className="text-amber-700">·</span>
-                      <span className="truncate">{table.upcomingReservation.customerName}</span>
-                    </div>
-                    <div className="mt-0.5 text-xs text-amber-700">
-                      {table.upcomingReservation.guestCount} {t('admin.people')} · {table.upcomingReservation.status}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1"
-                    aria-label={t('admin.editTable')}
-                    onClick={() => handleOpenModal(table)}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-red-500 hover:bg-red-50 hover:text-red-600"
-                    aria-label={t('app.delete')}
-                    onClick={() => setTableToDelete(table)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Table Modal */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingTable ? t('admin.editTable') : t('admin.addTable')}
-      >
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-          <Input
-            label={t('admin.tableNumber')}
-            placeholder={t('admin.tableNumberPlaceholder')}
-            maxLength={32}
-            error={form.formState.errors.number?.message}
-            {...form.register('number')}
-          />
-          <Input
-            label={t('admin.capacity')}
-            type="number"
-            min="1"
-            max="200"
-            error={form.formState.errors.capacity?.message}
-            {...form.register('capacity', { valueAsNumber: true })}
-          />
-          <FormSelect
-            label={t('admin.status')}
-            options={statusOptions}
-            error={form.formState.errors.status?.message}
-            {...form.register('status')}
-          />
-          {/* Zone placement — create only (editing keeps the table where it
-              is; moving zones is the floor editor's job). Defaulting to the
-              first zone means a new table lands VISIBLE on the plan. */}
-          {!editingTable &&
-            (livePlan?.zones.length ? (
-              <FormSelect
-                label={t('admin.tableZone')}
-                options={zoneOptions}
-                error={form.formState.errors.zoneId?.message}
-                {...form.register('zoneId')}
-              />
-            ) : (
-              <p className="text-xs text-slate-500">{t('admin.noZonesHint')}</p>
-            ))}
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => setModalOpen(false)}
-            >
-              {t('app.cancel')}
-            </Button>
-            <Button type="submit" className="flex-1">
-              {editingTable ? t('app.update') : t('app.create')}
-            </Button>
+      </Modal>
+      <Modal isOpen={zoneName !== null} onClose={() => setZoneName(null)} title={t('floorPlan:addZone')} size="sm">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAddZone();
+          }}
+        >
+          <Input label={t('floorPlan:zone.name')} autoFocus maxLength={64} placeholder={t('floorPlan:newZonePrompt')} value={zoneName ?? ''} onChange={(e) => setZoneName(e.target.value)} />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setZoneName(null)}>{t('common:app.cancel')}</Button>
+            <Button type="submit" isLoading={createZone.isPending} disabled={!zoneName?.trim()}>{t('common:app.add')}</Button>
           </div>
         </form>
       </Modal>
 
-      {/* Styled delete confirmation — replaces the native confirm().
-          Shows the table number and warns when the table is occupied or
-          has an upcoming reservation (deleting would orphan a seated
-          guest / a booked slot). */}
-      <Modal
-        isOpen={!!tableToDelete}
-        onClose={() => setTableToDelete(null)}
-        title={t('admin.deleteTable')}
-      >
-        {tableToDelete && (
-          <div className="space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center flex-shrink-0">
-                <Trash2 className="w-5 h-5 text-red-500" />
-              </div>
-              <div>
-                <p className="text-sm text-slate-700">
-                  {t('admin.deleteTableConfirm')}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
-                  {t('admin.table')} {tableToDelete.number}
-                </p>
-              </div>
-            </div>
-
-            {/* Occupied warning */}
-            {tableToDelete.status === TableStatus.OCCUPIED && (
-              <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
-                <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>{t('admin.deleteOccupiedWarning')}</span>
-              </div>
-            )}
-
-            {/* Upcoming reservation warning */}
-            {tableToDelete.upcomingReservation && (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                <Clock className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                <span>
-                  {t('admin.deleteReservationWarning')}
-                  : {tableToDelete.upcomingReservation.startTime} ·{' '}
-                  {tableToDelete.upcomingReservation.customerName}
-                </span>
-              </div>
-            )}
-
-            <div className="flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1"
-                onClick={() => setTableToDelete(null)}
-              >
-                {t('app.cancel')}
-              </Button>
-              <Button
-                type="button"
-                variant="danger"
-                className="flex-1"
-                isLoading={isDeleting}
-                onClick={handleConfirmDelete}
-              >
-                {t('app.delete')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Quick status action sheet — opened by tapping a table on the live
-          plan. Sets the table status (the map recolors via socket/invalidate). */}
-      <Modal
-        isOpen={!!statusTarget}
-        onClose={() => setStatusTargetId(null)}
-        title={
-          statusTarget
-            ? t('admin.tableNumberLabel', { number: statusTarget.number })
-            : ''
-        }
-        size="sm"
-      >
-        {statusTarget && (
-          <div className="space-y-3">
-            {/* Info line — capacity + zone, so the sheet answers "which
-                table is this?" without leaving the plan. */}
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-slate-400" />
-                {statusTarget.capacity} {t('admin.people')}
-              </span>
-              <span className="text-slate-300">·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapIcon className="w-4 h-4 text-slate-400" />
-                {statusTargetZoneName ?? t('admin.zoneUnplaced')}
-              </span>
-            </div>
-            <p className="text-sm text-slate-500">{t('admin.setStatus', 'Durumu değiştir')}</p>
-            <div className="grid grid-cols-1 gap-2">
-              {(Object.values(TableStatus) as TableStatus[]).map((s) => {
-                const cfg = getTableStatusConfig(s);
-                const Icon = cfg.icon;
-                const active = statusTarget.status === s;
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    // Already-active status is a no-op — disable it (mirrors the
-                    // list-card segments) so a "confirm" tap doesn't fire a
-                    // redundant write + cross-terminal invalidation.
-                    disabled={isUpdatingStatus || active}
-                    onClick={() => {
-                      if (active) return;
-                      updateTableStatus(
-                        { id: statusTarget.id, status: s },
-                        { onSuccess: () => setStatusTargetId(null) },
-                      );
-                    }}
-                    className={`flex items-center gap-2.5 h-11 px-4 rounded-xl border text-sm transition-colors ${
-                      active
-                        ? `${cfg.chip} font-medium`
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    } ${isUpdatingStatus ? 'opacity-50' : ''}`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {getTableStatusLabel(s, t)}
-                    {active && <span className="ml-auto text-xs">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-            {/* Full edit (number/capacity/status) — reuses the list-mode
-                modal. The full Table row comes from the tables cache; the
-                plan payload alone doesn't carry everything the form edits.
-                Disabled if the row isn't in the cache (still loading). */}
-            {(() => {
-              const row = tables?.find((tbl) => tbl.id === statusTarget.id);
-              return (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={!row}
-                  onClick={() => {
-                    if (!row) return;
-                    setStatusTargetId(null);
-                    handleOpenModal(row);
-                  }}
-                >
-                  <Edit className="h-4 w-4 mr-2" />
-                  {t('admin.editTable')}
-                </Button>
-              );
-            })()}
-          </div>
-        )}
-      </Modal>
-
-      {/* Leaving-edit guard — switching away from the editor with unsaved
-          floor-plan changes needs an explicit choice (discard vs stay).
-          Mirrors the styled-confirm pattern of the delete modal above. */}
-      <Modal
-        isOpen={!!pendingView}
-        onClose={() => setPendingView(null)}
-        title={t('admin.unsavedChangesTitle')}
-        size="sm"
-      >
-        <div className="space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center flex-shrink-0">
-              <AlertTriangle className="w-5 h-5 text-amber-500" />
-            </div>
-            <p className="text-sm text-slate-700">{t('admin.unsavedChangesBody')}</p>
-          </div>
-          <div className="flex gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => setPendingView(null)}
-            >
-              {t('admin.stayInEditor')}
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              className="flex-1"
-              onClick={() => {
-                // Discard = drop the working copy for real: un-dirty the store so
-                // the editor's mount effect reloads the server plan on re-entry
-                // (and the beforeunload guard disarms while browsing plan/list).
-                useFloorEditorStore.getState().markSavedClean();
-                if (pendingView) applyView(pendingView);
-                setPendingView(null);
-              }}
-            >
-              {t('admin.discardAndLeave')}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-    </div>
+      <QuickSetup
+        isOpen={quickSetup}
+        onClose={() => setQuickSetup(false)}
+        plan={plan}
+        onCreated={async (firstZoneId) => {
+          setQuickSetup(false);
+          const fresh = await refresh();
+          goTo(firstZoneId);
+          setWhole((fresh?.zones.length ?? 0) > 1);
+          change('3d');
+        }}
+      />
+    </>,
   );
-};
-
-export default TableManagementPage;
+}

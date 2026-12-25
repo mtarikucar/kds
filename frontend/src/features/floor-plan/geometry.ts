@@ -142,3 +142,38 @@ export function seatOutward(shape: TableShape, w: number, h: number, p: { x: num
   if (p.y > h) return [0, 1];
   return p.x < 0 ? [-1, 0] : [1, 0];
 }
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where a new table of this size can stand without touching anything: the free
+ * spot nearest to the middle of the hall, or the middle itself in a full one.
+ */
+export function freeSpot(
+  hall: { canvasWidth: number; canvasHeight: number; gridSize: number },
+  size: { width: number; height: number },
+  taken: Box[],
+): { x: number; y: number } {
+  const middle = { x: (hall.canvasWidth - size.width) / 2, y: (hall.canvasHeight - size.height) / 2 };
+  // Room for the chairs.
+  const gap = size.width / 2;
+  const step = size.width / 2;
+  let best: { x: number; y: number } | null = null;
+  let nearest = Infinity;
+  for (let y = gap; y + size.height + gap <= hall.canvasHeight; y += step) {
+    for (let x = gap; x + size.width + gap <= hall.canvasWidth; x += step) {
+      const p = snapPoint({ x, y }, hall.gridSize);
+      const far = Math.hypot(p.x - middle.x, p.y - middle.y);
+      if (far >= nearest) continue;
+      if (taken.some((b) => p.x < b.x + b.width + gap && b.x < p.x + size.width + gap && p.y < b.y + b.height + gap && b.y < p.y + size.height + gap)) continue;
+      best = p;
+      nearest = far;
+    }
+  }
+  return best ?? snapPoint(middle, hall.gridSize);
+}
