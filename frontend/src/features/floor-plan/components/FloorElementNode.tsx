@@ -15,6 +15,8 @@ interface Props {
   unit: number;
   selected: boolean;
   editable: boolean;
+  /** It can be dragged right now. */
+  movable: boolean;
   onSelect: (additive: boolean) => void;
   onDragEnd: (x: number, y: number) => void;
   onTransformEnd: (geo: { x: number; y: number; width: number; height: number; rotation: number }) => void;
@@ -24,7 +26,7 @@ interface Props {
  * A wall, a counter or a piece of furniture, drawn from above. Geometry edits
  * mirror the table node (scale baked back into width/height on transform end).
  */
-export default function FloorElementNode({ element, zone, unit, selected, editable, onSelect, onDragEnd, onTransformEnd }: Props) {
+export default function FloorElementNode({ element, zone, unit, selected, editable, movable, onSelect, onDragEnd, onTransformEnd }: Props) {
   const style = element.style ?? {};
   const { type, width: w, height: h } = element;
   const isText = type === FloorElementType.TEXT;
@@ -57,7 +59,7 @@ export default function FloorElementNode({ element, zone, unit, selected, editab
       x={element.x}
       y={element.y}
       rotation={element.rotation}
-      draggable={editable}
+      draggable={movable}
       listening={editable}
       opacity={(style.opacity as number) ?? 1}
       onClick={(e) => { e.cancelBubble = true; onSelect(e.evt.shiftKey); }}

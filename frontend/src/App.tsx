@@ -545,7 +545,7 @@ function App() {
               element={<ProductEditorPage />}
             />
             <Route path="/admin/tables" element={<TableManagementPage />} />
-            {/* Salon planı artık Masalar sayfasının içinde bir mod. */}
+            {/* Salon planı ve düzenleyicisi Masalar sayfasının kendisi. */}
             <Route
               path="/admin/floor-plan"
               element={<Navigate to="/admin/tables" replace />}

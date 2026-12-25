@@ -194,7 +194,7 @@ function LiveVenue({ plan, waiting, canEdit, numbers, steps, takeOrder }: { plan
       onLeaveTable={() => setSelectedId(null)}
       note={canEdit && <LocationInvite className="bg-white text-slate-900 shadow-lg" />}
       menu={canEdit ? [
-        { icon: Pencil, label: t('floorPlan:panel.edit'), onSelect: () => navigate('/admin/tables?view=edit') },
+        { icon: Pencil, label: t('floorPlan:panel.edit'), onSelect: () => navigate('/admin/tables') },
         ...(place ? [{
           icon: MapPin,
           label: t(place.place ? 'floorPlan:arrival.editLocation' : 'floorPlan:arrival.addLocation'),
@@ -208,7 +208,7 @@ function LiveVenue({ plan, waiting, canEdit, numbers, steps, takeOrder }: { plan
             : name && !selected && <h1 className="font-heading text-[1.4rem] font-semibold leading-tight">{name}</h1>}
           {steps}
           {canEdit && plan.unplacedTables.length > 0 && (
-            <Link to="/admin/tables?view=edit" className="py-1.5 text-sm font-medium underline underline-offset-4">
+            <Link to="/admin/tables" className="py-1.5 text-sm font-medium underline underline-offset-4">
               {t('floorPlan:unplaced', { count: plan.unplacedTables.length })}
             </Link>
           )}

@@ -82,7 +82,13 @@ interface FloorEditorState {
   touchedElementIds: Set<string>;
 
   // lifecycle
-  load: (plan: FloorPlan, preferredZoneId?: string | null) => void;
+  load: (plan: FloorPlan, preferredZoneId?: string | null, selection?: Selection[]) => void;
+  /**
+   * Take in a fresh server plan without disturbing the person at work: what
+   * they changed and not yet saved stays theirs, everything else (statuses,
+   * orders, new and deleted tables) follows the server.
+   */
+  sync: (plan: FloorPlan) => void;
   setActiveZone: (zoneId: string) => void;
   /**
    * Reconcile locally-created (_new, temp-id) elements with the server rows the
@@ -146,6 +152,21 @@ const snapshot = (s: FloorEditorState): Snapshot => ({
   deletedElementIds: [...s.deletedElementIds],
 });
 
+/** What the plan itself decides about a table; the rest of it is live data. */
+const placeOf = (t: EditorTable) => ({
+  zoneId: t.zoneId,
+  posX: t.posX,
+  posY: t.posY,
+  width: t.width,
+  height: t.height,
+  rotation: t.rotation,
+  tableShape: t.tableShape,
+});
+
+/** Tables as they stood in `then`, with the statuses and orders of `now`. */
+const placedAsThen = (then: Record<string, EditorTable>, now: Record<string, EditorTable>) =>
+  Object.fromEntries(Object.entries(now).map(([id, t]) => [id, then[id] ? { ...t, ...placeOf(then[id]) } : t]));
+
 export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
   /** Push current state onto the undo stack before a mutation; clears redo. */
   const pushHistory = (partial: Partial<FloorEditorState>) => {
@@ -204,7 +225,7 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
     touchedTableIds: new Set<string>(),
     touchedElementIds: new Set<string>(),
 
-    load: (plan, preferredZoneId) => {
+    load: (plan, preferredZoneId, selection = []) => {
       const tables: Record<string, EditorTable> = {};
       const elements: Record<string, EditorElement> = {};
       const zoneMeta: FloorEditorState['zoneMeta'] = {};
@@ -224,7 +245,7 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
         tables,
         elements,
         deletedElementIds: [],
-        selection: [],
+        selection: selection.filter((s) => (s.kind === 'table' ? tables : elements)[s.id]),
         dirty: false,
         past: [],
         future: [],
@@ -233,6 +254,39 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
         touchedElementIds: new Set<string>(),
         activeZoneId,
         zoneMeta,
+      });
+    },
+
+    sync: (plan) => {
+      const s = get();
+      const same = plan.zones.some((z) => s.zoneMeta[z.id]);
+      // A hall redrawn at another scale: old coordinates mean nothing there.
+      const rescaled = plan.zones.some((z) => s.zoneMeta[z.id] && s.zoneMeta[z.id].unitsPerMeter !== (z.unitsPerMeter || 100));
+      if (!same || rescaled || (!s.dirty && s.future.length === 0)) {
+        get().load(plan, s.activeZoneId, s.selection);
+        return;
+      }
+      const zoneMeta: FloorEditorState['zoneMeta'] = {};
+      const tables: Record<string, EditorTable> = {};
+      const elements: Record<string, EditorElement> = {};
+      const gone = new Set(s.deletedElementIds);
+      for (const z of plan.zones) {
+        zoneMeta[z.id] = { canvasWidth: z.canvasWidth, canvasHeight: z.canvasHeight, gridSize: z.gridSize, unitsPerMeter: z.unitsPerMeter || 100 };
+        for (const e of z.elements) {
+          if (!gone.has(e.id)) elements[e.id] = (s.touchedElementIds.has(e.id) && s.elements[e.id]) || { ...e };
+        }
+      }
+      for (const e of Object.values(s.elements)) if (e._new && zoneMeta[e.zoneId]) elements[e.id] = e;
+      for (const t of [...plan.zones.flatMap((z) => z.tables), ...plan.unplacedTables]) {
+        const mine = s.touchedTableIds.has(t.id) ? s.tables[t.id] : undefined;
+        tables[t.id] = mine && (!mine.zoneId || zoneMeta[mine.zoneId]) ? { ...t, ...placeOf(mine) } : { ...t };
+      }
+      set({
+        zoneMeta,
+        tables,
+        elements,
+        activeZoneId: s.activeZoneId && zoneMeta[s.activeZoneId] ? s.activeZoneId : plan.zones[0].id,
+        selection: s.selection.filter((sel) => (sel.kind === 'table' ? tables : elements)[sel.id]),
       });
     },
 
@@ -518,7 +572,7 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
       set({
         past: newPast,
         future: [snapshot(s), ...s.future].slice(0, 100),
-        tables: prev.tables,
+        tables: placedAsThen(prev.tables, s.tables),
         elements: prev.elements,
         deletedElementIds: prev.deletedElementIds,
         // markSavedClean/load clear `past`, so an empty stack == the saved
@@ -535,7 +589,7 @@ export const useFloorEditorStore = create<FloorEditorState>((set, get) => {
       set({
         future: s.future.slice(1),
         past: [...s.past, snapshot(s)].slice(-100),
-        tables: next.tables,
+        tables: placedAsThen(next.tables, s.tables),
         elements: next.elements,
         deletedElementIds: next.deletedElementIds,
         dirty: true,

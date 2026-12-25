@@ -9,6 +9,7 @@ import {
   clampCoord,
   clampTableSize,
   clampElementSize,
+  freeSpot,
 } from './geometry';
 import { TableShape } from '../../types';
 
@@ -99,5 +100,24 @@ describe('floor-plan geometry', () => {
       expect(clampElementSize(0)).toBe(1);
       expect(clampElementSize(99999)).toBe(12000);
     });
+  });
+});
+
+describe('freeSpot', () => {
+  const hall = { canvasWidth: 1000, canvasHeight: 800, gridSize: 20 };
+  const size = { width: 80, height: 80 };
+  const clash = (p: { x: number; y: number }, b: { x: number; y: number; width: number; height: number }) =>
+    p.x < b.x + b.width && b.x < p.x + size.width && p.y < b.y + b.height && b.y < p.y + size.height;
+
+  it('takes the middle of an empty hall', () => {
+    const p = freeSpot(hall, size, []);
+    expect(Math.hypot(p.x - 460, p.y - 360)).toBeLessThan(40);
+  });
+  it('keeps clear of what already stands there', () => {
+    const taken = [{ x: 400, y: 300, width: 200, height: 200 }];
+    expect(clash(freeSpot(hall, size, taken), taken[0])).toBe(false);
+  });
+  it('falls back to the middle of a full hall', () => {
+    expect(freeSpot(hall, size, [{ x: 0, y: 0, width: 1000, height: 800 }])).toEqual({ x: 460, y: 360 });
   });
 });

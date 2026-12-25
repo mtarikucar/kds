@@ -6,6 +6,7 @@ import { ZoomIn, ZoomOut, Maximize } from 'lucide-react';
 import type { EditorElement, EditorTable, Selection } from '../floorEditorStore';
 import { FloorElementType, type FloorZone } from '../../../types';
 import type { AlertKind } from '../venueAlerts';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from '../constants';
 import { BACKDROP, floorOf, paletteOf } from '../palette';
 import { FLOOR_VEIL, VEIL } from '../planArt';
@@ -36,6 +37,8 @@ interface Props {
   alerts?: ReadonlyMap<string, AlertKind>;
   /** Pixels at the edges that are covered by something else. */
   inset?: { top?: number; right?: number; bottom?: number; left?: number };
+  /** Pixels at the bottom that a sheet covers for now: what is selected moves out from under it. */
+  cover?: number;
 }
 
 /** Things that lie flat or stand under others are drawn first. */
@@ -64,30 +67,32 @@ function useBackgroundImage(url?: string | null) {
 
 export default function FloorCanvas({
   zone, tables, elements, selection, editable, showGrid, width, height,
-  onSelect, onTableDragEnd, onTableTransformEnd, onElementDragEnd, onElementTransformEnd, onCanvasClick, placing, alerts, inset,
+  onSelect, onTableDragEnd, onTableTransformEnd, onElementDragEnd, onElementTransformEnd, onCanvasClick, placing, alerts, inset, cover = 0,
 }: Props) {
   const stageRef = useRef<Konva.Stage>(null);
   const layerRef = useRef<Konva.Layer>(null);
   const trRef = useRef<Konva.Transformer>(null);
 
-  const [scale, setScale] = useState(1);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
+  const [cam, setCam] = useState({ scale: 1, x: 0, y: 0 });
+  const scale = cam.scale;
+  // A finger moves the plan far more often than the furniture: it has to pick a thing first.
+  const touch = useMediaQuery('(pointer: coarse)');
 
   const bgImage = useBackgroundImage(zone.backgroundImageUrl);
 
   const { top = 0, right = 0, bottom = 0, left = 0 } = inset ?? {};
-  // A map to look at has to show the whole room, however little space it gets.
-  const least = editable ? ZOOM_MIN : ZOOM_MIN / 3;
+  // The whole room has to fit, however little space it gets.
+  const least = ZOOM_MIN / 3;
   // On a phone the plan is as wide as the screen: the zoom buttons go under it.
-  const under = !editable && width < 640 ? 44 : 0;
+  const under = width < 640 ? 44 : 0;
   const fitToView = useCallback(() => {
-    const pad = 48;
+    const pad = editable ? 16 : 48;
     const w = width - left - right;
     const h = height - top - bottom - under;
-    const s = Math.min((w - pad) / zone.canvasWidth, (h - pad) / zone.canvasHeight, editable ? 1 : 1.6);
+    const s = Math.min((w - pad) / zone.canvasWidth, (h - pad) / zone.canvasHeight, 1.6);
     const ns = Math.max(least, s);
-    setScale(ns);
-    setPos({
+    setCam({
+      scale: ns,
       x: left + (w - zone.canvasWidth * ns) / 2,
       y: top + (h - zone.canvasHeight * ns) / 2,
     });
@@ -95,6 +100,22 @@ export default function FloorCanvas({
 
   // Fit whenever the zone or viewport changes.
   useEffect(() => { fitToView(); }, [fitToView, zone.id]);
+
+  const picked = selection.length === 1 ? selection[0].id : null;
+  useEffect(() => {
+    const table = picked && tables.find((t) => t.id === picked);
+    if (!table) return;
+    const reach = Math.max(table.width, table.height);
+    setCam((c) => {
+      const into = (at: number, from: number, to: number) => Math.max(from - at, Math.min(0, to - at));
+      const half = Math.min((reach / 2) * c.scale + 24, width / 2, Math.max(0, height - cover) / 2);
+      const dx = into(c.x + (table.posX + table.width / 2) * c.scale, half, width - half);
+      const dy = into(c.y + (table.posY + table.height / 2) * c.scale, half, height - cover - half);
+      return dx || dy ? { ...c, x: c.x + dx, y: c.y + dy } : c;
+    });
+    // Only a new pick or a new sheet moves the plan, not dragging the table about.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, cover, zone.id]);
 
   // Attach the transformer to the currently-selected nodes (editor only).
   useEffect(() => {
@@ -120,11 +141,10 @@ export default function FloorCanvas({
     const pointer = stage.getPointerPosition();
     if (!pointer) return;
     const oldScale = scale;
-    const mousePoint = { x: (pointer.x - pos.x) / oldScale, y: (pointer.y - pos.y) / oldScale };
+    const mousePoint = { x: (pointer.x - cam.x) / oldScale, y: (pointer.y - cam.y) / oldScale };
     const direction = e.evt.deltaY > 0 ? 1 / ZOOM_STEP : ZOOM_STEP;
     const newScale = Math.min(ZOOM_MAX, Math.max(least, oldScale * direction));
-    setScale(newScale);
-    setPos({ x: pointer.x - mousePoint.x * newScale, y: pointer.y - mousePoint.y * newScale });
+    setCam({ scale: newScale, x: pointer.x - mousePoint.x * newScale, y: pointer.y - mousePoint.y * newScale });
   };
 
   const zoomBy = (factor: number) => {
@@ -132,9 +152,8 @@ export default function FloorCanvas({
     // zoom around the viewport center
     const cx = width / 2;
     const cy = height / 2;
-    const mp = { x: (cx - pos.x) / scale, y: (cy - pos.y) / scale };
-    setScale(newScale);
-    setPos({ x: cx - mp.x * newScale, y: cy - mp.y * newScale });
+    const mp = { x: (cx - cam.x) / scale, y: (cy - cam.y) / scale };
+    setCam({ scale: newScale, x: cx - mp.x * newScale, y: cy - mp.y * newScale });
   };
 
   const handleStageClick = (e: KonvaEventObject<MouseEvent>) => {
@@ -148,7 +167,7 @@ export default function FloorCanvas({
         if (pointer) {
           // onTap hands a TouchEvent (no shiftKey) — coerce to false there.
           const shiftKey = (e.evt as MouseEvent).shiftKey ?? false;
-          onCanvasClick((pointer.x - pos.x) / scale, (pointer.y - pos.y) / scale, { shiftKey });
+          onCanvasClick((pointer.x - cam.x) / scale, (pointer.y - cam.y) / scale, { shiftKey });
         }
       }
     }
@@ -177,15 +196,15 @@ export default function FloorCanvas({
         height={height}
         scaleX={scale}
         scaleY={scale}
-        x={pos.x}
-        y={pos.y}
+        x={cam.x}
+        y={cam.y}
         draggable
         onWheel={handleWheel}
         onClick={handleStageClick}
         onTap={handleStageClick}
         onDragEnd={(e) => {
           // Only the stage pan updates pos (node drags are handled per-node).
-          if (e.target === e.target.getStage()) setPos({ x: e.target.x(), y: e.target.y() });
+          if (e.target === e.target.getStage()) setCam({ scale, x: e.target.x(), y: e.target.y() });
         }}
       >
         <Layer>
@@ -223,6 +242,7 @@ export default function FloorCanvas({
               unit={unit}
               selected={selectedIds.has(el.id)}
               editable={editable}
+              movable={editable && selectedIds.has(el.id)}
               onSelect={(additive) => onSelect({ kind: 'element', id: el.id }, additive)}
               onDragEnd={(x, y) => onElementDragEnd(el.id, x, y)}
               onTransformEnd={(geo) => onElementTransformEnd(el.id, geo)}
@@ -238,6 +258,7 @@ export default function FloorCanvas({
               palette={palette}
               selected={selectedIds.has(t.id)}
               editable={editable}
+              movable={editable && (!touch || selectedIds.has(t.id))}
               onSelect={(additive) => onSelect({ kind: 'table', id: t.id }, additive)}
               onDragEnd={(x, y) => onTableDragEnd(t.id, x, y)}
               onTransformEnd={(geo) => onTableTransformEnd(t.id, geo)}
@@ -270,11 +291,6 @@ export default function FloorCanvas({
           <Maximize className="w-4 h-4" />
         </button>
       </div>
-      {editable && (
-        <div className="absolute bottom-3 left-3 text-xs text-slate-500 bg-white/80 rounded px-2 py-1">
-          {Math.round(scale * 100)}%
-        </div>
-      )}
     </div>
   );
 }

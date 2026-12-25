@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Layers, Loader2, Map as MapIcon, X } from 'lucide-react';
+import { STATUS_DOT } from '../constants';
 import { useFloorPlan } from '../floorPlanApi';
 import { useElementSize } from '../useElementSize';
 import { useFloorPlanSocket } from '../useFloorPlanSocket';
@@ -14,12 +15,6 @@ import { FloorPlanTable, TableStatus } from '../../../types';
 import { getTableStatusLabel } from '../../../lib/tableStatus';
 import LivePlan2D from './LivePlan2D';
 import ZoneTabs from './ZoneTabs';
-
-const STATUS_DOT: Record<TableStatus, string> = {
-  [TableStatus.AVAILABLE]: 'bg-emerald-500',
-  [TableStatus.OCCUPIED]: 'bg-orange-500',
-  [TableStatus.RESERVED]: 'bg-amber-500',
-};
 
 /** The legend and the buttons lie over the top corners: a plan goes below them or between them. */
 const FREE = [{ top: 56, right: 8, bottom: 8, left: 8 }, { top: 8, right: 116, bottom: 8, left: 232 }];
