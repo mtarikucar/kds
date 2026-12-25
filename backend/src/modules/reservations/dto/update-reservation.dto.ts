@@ -94,6 +94,16 @@ export class UpdateReservationDto {
   @IsOptional()
   @IsString()
   @MaxLength(64)
+  tableId?: string | null;
+}
+
+export class SeatReservationDto {
+  @ApiPropertyOptional({
+    description: "Seat the party here instead of at the planned table",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
   tableId?: string;
 }
 

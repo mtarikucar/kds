@@ -13,7 +13,10 @@ import {
   IngredientMovementType,
 } from "../../../common/constants/stock-management.enum";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
-import { drawDownBatchesFifo } from "../../../common/stock/batch-drawdown";
+import {
+  drawDownBatchesFifo,
+  layerQuantity,
+} from "../../../common/stock/batch-drawdown";
 
 @Injectable()
 export class StockCountsService {
@@ -258,7 +261,7 @@ export class StockCountsService {
         } else {
           await tx.stockBatch.create({
             data: {
-              quantity: adjustment as any,
+              quantity: layerQuantity(current.currentStock, adjustment),
               costPerUnit: current.costPerUnit as any,
               stockItemId: item.stockItemId,
               tenantId: scope.tenantId,

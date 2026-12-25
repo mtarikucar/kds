@@ -1,7 +1,10 @@
 import { Injectable, BadRequestException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { drawDownBatchesFifo } from "../../../common/stock/batch-drawdown";
+import {
+  drawDownBatchesFifo,
+  layerQuantity,
+} from "../../../common/stock/batch-drawdown";
 import { CreateIngredientMovementDto } from "../dto/create-ingredient-movement.dto";
 import { IngredientMovementType } from "../../../common/constants/stock-management.enum";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
@@ -105,7 +108,8 @@ export class IngredientMovementsService {
 
       const previousStock = Number(stockItem.currentStock);
       const newStock = previousStock + quantityChange;
-      if (newStock < 0) {
+      // Adding goods is always allowed, even when it only shrinks a shortage.
+      if (quantityChange < 0 && newStock < 0) {
         throw new BadRequestException(
           `Insufficient stock for ${stockItem.name}. Current: ${stockItem.currentStock}, Requested: ${Math.abs(quantityChange)}`,
         );
@@ -147,7 +151,7 @@ export class IngredientMovementsService {
       } else if (quantityChange > 0) {
         await tx.stockBatch.create({
           data: {
-            quantity: new Prisma.Decimal(quantityChange) as any,
+            quantity: layerQuantity(stockItem.currentStock, quantityChange),
             costPerUnit: new Prisma.Decimal(
               dto.costPerUnit ?? stockItem.costPerUnit ?? 0,
             ) as any,

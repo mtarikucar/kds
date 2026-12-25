@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components'
 # Rezervasyonlar
 
 **Menü yolu:** Menü & Masa → Rezervasyonlar &nbsp;•&nbsp; **URL:** `/admin/reservations`
-**Erişim:** ADMIN, MANAGER
+**Erişim:** ADMIN, MANAGER. Garson yalnızca listeyi görür, misafiri oturtur ve tamamlar.
 **Gereksinim:** `reservationSystem` — **Standart** ya da **Pro** paket
 
 ## Amacı
@@ -26,11 +26,19 @@ Rezervasyon ekranı, müşterilerin online (genel rezervasyon sayfası üzerinde
 
 ## Ekranda neler var?
 
-- **Tarih seçici** — belirli bir günün rezervasyonlarını görürsünüz (varsayılan: bugün).
-- **Durum sekmeleri** — Tümü / Bekliyor / Onaylı / Oturdu / Tamamlandı / İptal.
-- **Arama** — müşteri adı/telefon ile filtreleme.
-- **İstatistikler** — seçili güne ait özet sayılar.
-- **Liste + sayfalama** — her satır müşteri, saat, kişi sayısı, masa ve durumu gösterir; satıra tıklayınca detay modalı açılır.
+- **Günler** — iki haftalık gün şeridi. Her günün altında kaç kayıt olduğu yazar. Oklar bir hafta ileri geri gider, sağdaki tarih kutusuyla istediğiniz güne atlarsınız.
+- **Onay bekleyen** — bugünden sonraki bütün günlerin onay bekleyen istekleri tek listede.
+- **Durum süzgeci** — seçili günde hangi durumlardan kaç tane olduğunu gösterir. İptal, ret ve gelmeyenler listenin sonunda durur.
+- **Arama** — ad, telefon veya rezervasyon numarası. Bugün ve sonrasındaki bütün günlere bakar.
+- **Liste** — her satırda saat, ad, kişi sayısı, not, masa ve o anda yapılacak iş bir düğme olarak yazar: Onayla, Oturt ya da Tamamla. Diğer işler üç nokta menüsündedir. Misafir geciktiyse satırda kaç dakika geciktiği yazar.
+- **Müşteri sayfası** — misafirlerin rezervasyon yaptığı sayfayı açar veya bağlantısını kopyalar.
+
+## Yeni rezervasyon
+
+- **Telefonla arayan** — gün, kişi sayısı ve uygun saati seçin, ad ile telefon ya da e-posta yazın. Müşteri sayfasındaki "en geç ne kadar önce" kuralı sizin için geçerli değildir.
+- **Kapıdan gelen** — kişi sayısını ve boş masayı seçin, misafir hemen oturur. Ad yazmak zorunlu değildir.
+
+Masa seçmezseniz sistem o saatte boş olan, kişi sayısına en uygun masayı kendisi ayırır.
 
 ## Rezervasyon durumları ve akış
 
@@ -44,14 +52,15 @@ Rezervasyon ekranı, müşterilerin online (genel rezervasyon sayfası üzerinde
 | `CANCELLED` | İptal edildi |
 | `NO_SHOW` | Gelmedi |
 
-Tipik akış: **Bekliyor → Onayla → (gün gelince) Oturt → Tamamla.** Gelmeyenleri **No-show**, iptal edilenleri **İptal** olarak işaretlersiniz. Onay/red/iptal/no-show işlemleri bir **onay diyaloğuyla** korunur.
+Tipik akış: **Bekliyor → Onayla → (gün gelince) Oturt → Tamamla.** İptal ve gelmedi işlemleri bir kez daha sorulur.
 
-## Detay modalı
+- **Oturt** dediğinizde ayrılan masa boşsa misafir oraya oturur. Masa doluysa boş masalar listelenir, birini seçersiniz.
+- **Gelmedi** olarak işaretlenen misafir aynı gün gelirse **Geldi, oturt** ile yine oturtabilirsiniz.
+- Masanın son hesabı ödenince oturmuş rezervasyon kendiliğinden tamamlanır.
 
-Bir rezervasyona tıklayınca:
+## Detay
 
-- **Masa ataması** — rezervasyona bir masa bağlarsınız (tabloda gösterilir).
-- **Yönetici notu** — iç not (müşteri görmez) ekleyebilirsiniz.
+Bir rezervasyona tıklayınca gün, saat, kişi sayısı, iletişim bilgileri, masa ve notları değiştirebilirsiniz. Yönetici notunu müşteri görmez.
 
 ## Kapora
 
@@ -75,10 +84,11 @@ Onaylı bir rezervasyon, başlangıç saatine yaklaştıkça ilgili masayı otom
 
 **Ayarlar → Rezervasyonlar** (`/admin/settings/reservations`) altından:
 
-- **Etkin/pasif** — rezervasyon alımını aç/kapat.
-- **Onay zorunluluğu** — gelen rezervasyonlar otomatik onaylansın mı, yoksa elle mi?
-- **Zaman ayarları** — slot aralığı (15/30/60 dk), minimum/maksimum ön rezervasyon, varsayılan süre, masa tutma offset'i (dk).
-- **Kapasite** — eşzamanlı rezervasyon kapasitesi.
+- **Rezervasyonları etkinleştir** — müşteri sayfasını açar veya kapatır.
+- **Onay gerekli** — açıkken her isteği siz onaylarsınız, kapalıyken masa hemen ayrılır.
+- **Saat ve süre** — saatlerin kaç dakikada bir gösterileceği, en geç ve en erken ne zaman rezervasyon yapılabileceği, bir masanın ne kadar ayrılacağı.
+- **Kapasite** — en fazla kişi sayısı ve aynı saate en fazla kaç rezervasyon alınacağı.
+- **Müşteri sayfasının görünümü** — üstteki fotoğraf, sayfa başlığı ve müşteriye not. Sayfa, QR menünüzün renklerini ve logosunu kullanır.
 
 ## İpuçları
 

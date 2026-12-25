@@ -32,6 +32,7 @@ import {
   useUpdateExpense,
   useDeleteExpense,
   EXPENSE_CATEGORIES,
+  EXPENSE_PAYMENT_METHODS,
   type Expense,
 } from '../../../features/expenses/expensesApi';
 
@@ -43,8 +44,18 @@ interface ExpenseForm {
   category: string;
   description: string;
   amount: number;
+  /** Text, so an empty box stays "not stated" instead of 0. */
+  taxAmount: string;
+  paymentMethod: string;
   expenseDate: string;
 }
+
+const toInput = ({ taxAmount, paymentMethod, ...data }: ExpenseForm) => ({
+  ...data,
+  amount: Number(data.amount),
+  ...(taxAmount !== '' ? { taxAmount: Number(taxAmount) } : {}),
+  ...(paymentMethod ? { paymentMethod } : {}),
+});
 
 interface StaffLaborRow {
   userId: string;
@@ -77,9 +88,11 @@ export default function FinanceTab({ dateRange }: Props) {
   const createExpense = useCreateExpense();
   const deleteExpense = useDeleteExpense();
 
-  const { register, handleSubmit, reset } = useForm<ExpenseForm>({
+  const { register, handleSubmit, reset, watch } = useForm<ExpenseForm>({
     defaultValues: {
       category: 'OTHER',
+      taxAmount: '',
+      paymentMethod: '',
       expenseDate: dateRange.endDate,
     },
   });
@@ -89,10 +102,10 @@ export default function FinanceTab({ dateRange }: Props) {
 
   const onAddExpense = (data: ExpenseForm) => {
     createExpense.mutate(
-      { ...data, amount: Number(data.amount) },
+      toInput(data),
       {
         onSuccess: () => {
-          reset({ category: 'OTHER', expenseDate: dateRange.endDate, description: '', amount: 0 });
+          reset({ category: 'OTHER', expenseDate: dateRange.endDate, description: '', amount: 0, taxAmount: '', paymentMethod: '' });
           setShowForm(false);
         },
       }
@@ -116,7 +129,7 @@ export default function FinanceTab({ dateRange }: Props) {
 
       {/* P&L summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Metric label={t('finance.revenue')} value={fmt(pnl?.revenue ?? 0)} icon={DollarSign} tone="slate" loading={pnlLoading} />
+        <Metric label={t('finance.revenue')} value={fmt(pnl?.revenue ?? 0)} sub={t('finance.revenueNote', { gross: fmt(pnl?.grossSales ?? 0), tax: fmt(pnl?.salesTax ?? 0) })} icon={DollarSign} tone="slate" loading={pnlLoading} />
         <Metric label={t('finance.cogs')} value={fmt(pnl?.cogs ?? 0)} sub={pct(pnl?.foodCostPct)} icon={Receipt} tone="amber" loading={pnlLoading} />
         <Metric label={t('finance.grossProfit')} value={fmt(pnl?.grossProfit ?? 0)} sub={pct(pnl?.grossMarginPct)} icon={TrendingUp} tone="emerald" loading={pnlLoading} />
         <Metric label={t('finance.operatingExpenses')} value={fmt(pnl?.operatingExpenses ?? 0)} icon={TrendingDown} tone="rose" loading={pnlLoading} />
@@ -223,14 +236,24 @@ export default function FinanceTab({ dateRange }: Props) {
               onSubmit={handleSubmit(onAddExpense)}
               className="mb-4 grid grid-cols-1 sm:grid-cols-5 gap-2 items-end rounded-lg bg-slate-50 p-3"
             >
-              <select {...register('category')} className="rounded-md border-slate-300 text-sm" aria-label={t('finance.category')}>
+              <select {...register('category')} className="rounded-md border border-slate-300 px-3 py-2 text-sm" aria-label={t('finance.category')}>
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c} value={c}>{catLabel(c)}</option>
                 ))}
               </select>
-              <input {...register('description', { required: true })} placeholder={t('finance.description')} className="rounded-md border-slate-300 text-sm sm:col-span-2" />
-              <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" placeholder={t('finance.amount')} className="rounded-md border-slate-300 text-sm" />
-              <input {...register('expenseDate', { required: true })} type="date" className="rounded-md border-slate-300 text-sm" aria-label={t('finance.date')} />
+              <input {...register('description', { required: true })} placeholder={t('finance.description')} className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2" />
+              <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" placeholder={t('finance.amount')} className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+              <input {...register('expenseDate', { required: true })} type="date" className="rounded-md border border-slate-300 px-3 py-2 text-sm" aria-label={t('finance.date')} />
+              <input {...register('taxAmount')} type="number" min="0" step="0.01" placeholder={t('finance.taxAmount')} aria-label={t('finance.taxAmount')} className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-2" />
+              <select {...register('paymentMethod', { required: true })} aria-label={t('finance.paymentMethod')} className="rounded-md border border-slate-300 px-3 py-2 text-sm sm:col-span-3">
+                <option value="">{t('finance.paymentMethod')}</option>
+                {EXPENSE_PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>{t(`finance.paymentMethods.${m}`)}</option>
+                ))}
+              </select>
+              {watch('paymentMethod') === 'CASH' && (
+                <p className="text-xs text-slate-500 sm:col-span-5">{t('finance.cashHint')}</p>
+              )}
               <button
                 type="submit"
                 disabled={createExpense.isPending}
@@ -289,7 +312,14 @@ export default function FinanceTab({ dateRange }: Props) {
                   <tr key={e.id} className="border-t border-slate-100">
                     <td className="py-2 whitespace-nowrap">{e.expenseDate?.slice(0, 10)}</td>
                     <td>{catLabel(e.category)}</td>
-                    <td>{e.description}</td>
+                    <td>
+                      {e.description}
+                      {e.paymentMethod && (
+                        <span className="ml-2 text-xs text-slate-500">
+                          {t(`finance.paymentMethods.${e.paymentMethod}`)}
+                        </span>
+                      )}
+                    </td>
                     <td className="text-right tabular-nums">{fmt(e.amount)}</td>
                     <td className="text-right whitespace-nowrap">
                       <button
@@ -334,11 +364,7 @@ export default function FinanceTab({ dateRange }: Props) {
   );
 }
 
-/**
- * Row-edit modal for a recorded expense. Backed by useUpdateExpense
- * (PATCH /expenses/:id) — the endpoint lands in the separate expenses backend
- * PR; until then a save surfaces the error message below.
- */
+/** Row-edit modal for a recorded expense. */
 function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () => void }) {
   const { t } = useTranslation('reports');
   const updateExpense = useUpdateExpense();
@@ -347,6 +373,8 @@ function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () 
       category: expense.category,
       description: expense.description,
       amount: expense.amount,
+      taxAmount: expense.taxAmount != null ? String(expense.taxAmount) : '',
+      paymentMethod: expense.paymentMethod ?? '',
       expenseDate: expense.expenseDate?.slice(0, 10),
     },
   });
@@ -354,7 +382,8 @@ function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () 
 
   const onSave = (data: ExpenseForm) => {
     updateExpense.mutate(
-      { id: expense.id, ...data, amount: Number(data.amount) },
+      // An emptied VAT box means there is none.
+      { id: expense.id, ...toInput(data), taxAmount: Number(data.taxAmount) },
       { onSuccess: onClose },
     );
   };
@@ -364,7 +393,7 @@ function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () 
       <form onSubmit={handleSubmit(onSave)} className="space-y-3">
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t('finance.category')}</span>
-          <select {...register('category')} className="w-full rounded-md border-slate-300 text-sm">
+          <select {...register('category')} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
             {EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>{catLabel(c)}</option>
             ))}
@@ -372,15 +401,28 @@ function EditExpenseModal({ expense, onClose }: { expense: Expense; onClose: () 
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t('finance.description')}</span>
-          <input {...register('description', { required: true })} className="w-full rounded-md border-slate-300 text-sm" />
+          <input {...register('description', { required: true })} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t('finance.amount')}</span>
-          <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" className="w-full rounded-md border-slate-300 text-sm" />
+          <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-slate-600">{t('finance.date')}</span>
-          <input {...register('expenseDate', { required: true })} type="date" className="w-full rounded-md border-slate-300 text-sm" />
+          <input {...register('expenseDate', { required: true })} type="date" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-slate-600">{t('finance.taxAmount')}</span>
+          <input {...register('taxAmount')} type="number" min="0" step="0.01" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        </label>
+        <label className="block text-sm">
+          <span className="mb-1 block text-slate-600">{t('finance.paymentMethod')}</span>
+          <select {...register('paymentMethod')} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm">
+            {!expense.paymentMethod && <option value="">{t('finance.paymentUnknown')}</option>}
+            {EXPENSE_PAYMENT_METHODS.map((m) => (
+              <option key={m} value={m}>{t(`finance.paymentMethods.${m}`)}</option>
+            ))}
+          </select>
         </label>
         {updateExpense.isError && (
           <p className="text-xs text-rose-600">{t('finance.updateError')}</p>

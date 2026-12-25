@@ -163,7 +163,8 @@
     "salesDistribution": "Satış dağılımı"
   },
   "finance": {
-    "revenue": "Ciro",
+    "revenue": "Ciro (KDV hariç)",
+    "revenueNote": "KDV dahil {{gross}}, KDV {{tax}}",
     "cogs": "Malzeme Maliyeti",
     "grossProfit": "Brüt Kâr",
     "operatingExpenses": "İşletme Gideri",
@@ -206,6 +207,16 @@
       "MARKETING": "Pazarlama",
       "TAX": "Vergi",
       "OTHER": "Diğer"
+    },
+    "taxAmount": "İçindeki KDV (varsa)",
+    "paymentMethod": "Ödeme şekli",
+    "paymentUnknown": "Belirtilmemiş",
+    "cashHint": "Tutar açık vardiyanın kasasından düşer.",
+    "paymentMethods": {
+      "CASH": "Kasadan nakit",
+      "CARD": "Kart",
+      "BANK_TRANSFER": "Havale / EFT",
+      "OTHER": "Diğer"
     }
   },
   "budget": {
@@ -246,7 +257,7 @@
     "headUnits": "Adet",
     "headCost": "Maliyet",
     "headPrice": "Fiyat",
-    "headMargin": "Marj",
+    "headMargin": "Marj (KDV hariç)",
     "headClass": "Sınıf",
     "varianceTitle": "Teorik vs fiili kullanım varyansı",
     "headItem": "Kalem",
@@ -258,6 +269,6 @@
     "headRecipe": "Reçete",
     "headPortionCost": "Porsiyon maliyeti",
     "headFoodCostPct": "Food-cost %",
-    "headGrossMargin": "Brüt marj"
+    "headGrossMargin": "Brüt marj (KDV hariç)"
   }
 }

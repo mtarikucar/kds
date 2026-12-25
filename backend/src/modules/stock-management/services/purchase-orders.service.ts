@@ -13,6 +13,7 @@ import {
   IngredientMovementType,
 } from "../../../common/constants/stock-management.enum";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
+import { layerQuantity } from "../../../common/stock/batch-drawdown";
 
 type Tx = Prisma.TransactionClient;
 
@@ -610,7 +611,7 @@ export class PurchaseOrdersService {
           await tx.stockBatch.create({
             data: {
               batchNumber: lineItem.batchNumber,
-              quantity: baseReceivedQty as any,
+              quantity: layerQuantity(existingStock, baseReceivedQty),
               costPerUnit: baseUnitPrice as any,
               expiryDate: lineItem.expiryDate
                 ? new Date(lineItem.expiryDate)

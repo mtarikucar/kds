@@ -163,7 +163,8 @@
     "salesDistribution": "توزيع المبيعات"
   },
   "finance": {
-    "revenue": "الإيرادات",
+    "revenue": "الإيرادات (بدون ضريبة)",
+    "revenueNote": "شامل الضريبة {{gross}}، الضريبة {{tax}}",
     "cogs": "تكلفة المواد",
     "grossProfit": "الربح الإجمالي",
     "operatingExpenses": "المصاريف التشغيلية",
@@ -206,6 +207,16 @@
       "MARKETING": "التسويق",
       "TAX": "الضرائب",
       "OTHER": "أخرى"
+    },
+    "taxAmount": "الضريبة المشمولة (إن وجدت)",
+    "paymentMethod": "طريقة الدفع",
+    "paymentUnknown": "غير محدد",
+    "cashHint": "يُخصم المبلغ من صندوق الوردية المفتوحة.",
+    "paymentMethods": {
+      "CASH": "نقدًا من الصندوق",
+      "CARD": "بطاقة",
+      "BANK_TRANSFER": "تحويل بنكي",
+      "OTHER": "أخرى"
     }
   },
   "budget": {
@@ -246,7 +257,7 @@
     "headUnits": "الكمية",
     "headCost": "التكلفة",
     "headPrice": "السعر",
-    "headMargin": "الهامش",
+    "headMargin": "الهامش (بدون ضريبة)",
     "headClass": "الفئة",
     "varianceTitle": "انحراف الاستخدام النظري مقابل الفعلي",
     "headItem": "الصنف",
@@ -258,6 +269,6 @@
     "headRecipe": "الوصفة",
     "headPortionCost": "تكلفة الحصة",
     "headFoodCostPct": "نسبة تكلفة الطعام %",
-    "headGrossMargin": "الهامش الإجمالي"
+    "headGrossMargin": "الهامش الإجمالي (بدون ضريبة)"
   }
 }

@@ -1,6 +1,6 @@
 ---
 title: Masalar & Kat Planı
-description: HummyTummy masa yönetimi — masa ekleme/düzenleme/silme, kapasite, tek dokunuşla durum değişimi ve doluluk istatistikleri. Amacı, kullanımı ve ipuçları.
+description: HummyTummy masa yönetimi — masa ekleme/düzenleme/silme, kapasite, durum değişimi ve canlı salon planı. Amacı, kullanımı ve ipuçları.
 ---
 
 import { Callout } from 'nextra/components'
@@ -17,9 +17,9 @@ Bu ekran restoranınızın **masalarını** tanımlar ve durumlarını yönetir.
 
 ## Ekranda neler var?
 
-- **Üst istatistik şeridi:** Toplam masa, **boş**, **dolu**, **rezerve** sayıları ve canlı bir **doluluk yüzdesi** (dolu masaların oranı).
-- **Masa kartları ızgarası:** Her kart masa numarasını, durumunu (renkli rozet), kapasitesini ve eylem butonlarını gösterir.
-- **Kullanım bandı:** Kaç masa tanımladığınızı gösterir; masa sayısı sınırsız olduğu için "Masa Ekle" bir kotaya takılıp kilitlenmez.
+- **Salon planı:** Ekranın tamamını kaplar ve canlıdır; hem salonu izlediğiniz hem düzenlediğiniz yer aynıdır. **2D** ve **3D** arasında geçebilirsiniz.
+- **Masa listesi:** Planın yanında bütün masalar, alanlarına göre: numara, kapasite, durum ve varsa yaklaşan rezervasyon saati. Üst çubuktaki liste düğmesi açıp kapatır; telefonda alttan açılır.
+- **Üst çubuk:** Katlar ve alanlar, **Masa Ekle**, duvar, bar, mutfak gibi öğeler, **Diğer** menüsünde hızlı kurulum, ızgara ve 2D ile 3D'yi yan yana gösterme.
 
 ## Masa durumları
 
@@ -31,10 +31,10 @@ Bu ekran restoranınızın **masalarını** tanımlar ve durumlarını yönetir.
 
 ## Kullanım
 
-- **Masa ekle / düzenle:** "Masa Ekle" ile numara, kapasite ve başlangıç durumunu girersiniz. Var olan masada düzenleme (kalem ikonu) aynı formu açar.
-- **Tek dokunuşla durum:** Her kartta **Boş / Dolu / Rezerve** segment düğmesi vardır — modal açmadan masanın durumunu anında çevirirsiniz.
-- **Silme:** Çöp ikonu onay diyaloğu açar. Masa **dolu**ysa veya **yaklaşan bir rezervasyonu** varsa diyalog uyarır (oturan misafiri/rezerve slotu sahipsiz bırakmamak için).
-- **Yaklaşan rezervasyon rozeti:** Masada yakında (~2 saat içinde) başlayacak onaylı/bekleyen bir rezervasyon varsa kartta saat + müşteri adı gösterilir — staff bir bakışta hangi masaya misafir geleceğini görür.
+- **Masa ekle / düzenle:** "Masa Ekle" numara ve kapasite sorar, masayı planda boş bir yere koyar. Var olan masada **Masayı Düzenle** aynı formu açar.
+- **Durum değiştirme:** Masaya planda ya da listede dokunun, **Boş / Dolu / Rezerve** arasından seçin. Hemen kaydedilir.
+- **Yer değiştirme:** Masayı sürükleyin. Dokunmatik ekranda önce masaya dokunup seçin, sonra sürükleyin. Yerleşim değişiklikleri üst çubuktaki **Kaydet** ile kaydedilir; **Geri al** ile vazgeçersiniz.
+- **Silme:** Seçili masadaki çöp ikonu onay diyaloğu açar. Masa **dolu**ysa veya **yaklaşan bir rezervasyonu** varsa diyalog uyarır. Masayı silmeden yalnızca plandan kaldırmak için **Yerleştirilmemişlere gönder**'i kullanın.
 
 <Callout type="info">
   **Masa sayısı sınırsızdır:** Masalar ve kat planı tüm paketlerde vardır; masa
@@ -45,8 +45,8 @@ Bu ekran restoranınızın **masalarını** tanımlar ve durumlarını yönetir.
 
 ## İpuçları
 
-- **Doluluk yüzdesini takip edin:** Yoğun saatlerde üst şeritteki doluluk oranı kapasite planlaması için iyi bir göstergedir; analitikteki "masa kullanımı" raporuyla birleştirin.
-- **Durumu POS'tan da çevirebilirsiniz:** POS'ta sipariş alınınca masa otomatik "dolu", ödeme alınınca otomatik "boş" olur. Bu ekrandaki tek dokunuşlu kontrol, sipariş olmadan elle düzeltme içindir (örn. temizlik/rezerve tutma).
+- **Doluluk için:** Raporlardaki "masa kullanımı" bölümüne bakın.
+- **Durumu POS'tan da çevirebilirsiniz:** POS'ta sipariş alınınca masa otomatik "dolu", ödeme alınınca otomatik "boş" olur. Bu ekrandaki durum düğmeleri, sipariş olmadan elle düzeltme içindir (örn. temizlik/rezerve tutma).
 - **Rezerve elle vs. otomatik:** Bir masayı elle "Rezerve" yaparsanız (rezervasyon kaydı olmadan), POS'ta o masaya dokunan garson kilidi açma diyaloğuyla karşılaşır. Gerçek rezervasyonlar **Rezervasyonlar** ekranından yönetilir.
 - **Silmeden önce:** Dolu/rezerve masayı silmek aktif oturumu veya booking'i etkileyebilir — uyarıyı okuyun.
 

@@ -7,6 +7,7 @@ import type {
   StockItemCategory,
   StockItem,
   Recipe,
+  OptionStock,
   Supplier,
   PurchaseOrder,
   IngredientMovement,
@@ -200,6 +201,33 @@ export const useDeleteRecipe = () => {
       toast.success(i18n.t('stock:recipes.deleted'));
     },
     onError: () => toast.error(i18n.t('stock:recipes.deleteError')),
+  });
+};
+
+export const useModifierIngredients = () => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<OptionStock[]>({
+    queryKey: ['modifierIngredients', branchId],
+    queryFn: async () => (await api.get(`${BASE}/modifier-ingredients`)).data,
+  });
+};
+
+export const useSetModifierIngredients = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      modifierId,
+      ingredients,
+    }: {
+      modifierId: string;
+      ingredients: { stockItemId: string; quantity: number }[];
+    }) =>
+      (await api.put(`${BASE}/modifier-ingredients/${modifierId}`, { ingredients })).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['modifierIngredients'] });
+      toast.success(i18n.t('stock:optionStock.saved'));
+    },
+    onError: () => toast.error(i18n.t('stock:optionStock.saveError')),
   });
 };
 

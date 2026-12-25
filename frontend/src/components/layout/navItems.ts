@@ -123,8 +123,8 @@ export const SECTIONS: NavSection[] = [
         roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
       {
-        // Salon planı (canlı harita + düzenleyici) artık Masalar sayfasının
-        // içinde bir mod — ayrı /admin/floor-plan sekmesi kaldırıldı.
+        // Salon planı (canlı harita + düzenleyici) Masalar sayfasının
+        // kendisi — ayrı /admin/floor-plan sekmesi kaldırıldı.
         to: '/admin/tables',
         icon: Table,
         labelKey: 'navigation.tables',

@@ -188,6 +188,7 @@
     "bills": "Счета",
     "newRequest": "Новый запрос: {{type}}",
     "lowStockAlert": "Низкий запас: {{count}} позиц. ниже минимума",
+    "lowStockNames": "Запас на исходе или закончился: {{names}}. Проверьте остатки.",
     "stockExpiryAlert": "Скоро истекает срок: {{count}} партий запаса",
     "stockReversalFailed": "Не удалось вернуть остатки по заказу #{{orderNumber}} — проверьте склад"
   },

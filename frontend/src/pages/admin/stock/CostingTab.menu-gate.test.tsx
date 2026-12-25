@@ -19,6 +19,8 @@ vi.mock('../../../features/stock-management/costingApi', () => ({
 }));
 vi.mock('../../../features/stock-management/stockManagementApi', () => ({
   useRecipes: () => ({ data: [], isLoading: false }),
+  useModifierIngredients: () => ({ data: [], isLoading: false }),
+  useSetModifierIngredients: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 // CostingTab also renders the CRUD RecipesTab (ingredient/recipe management),
 // unrelated to the menu-engineering 403 case under test here — stub it out.

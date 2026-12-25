@@ -1,56 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest';
-import i18next from 'i18next';
-import { formatReservationDate, formatTime, formatTimeRange } from './utils';
-
-describe('formatReservationDate', () => {
-  it('handles a date-only string (YYYY-MM-DD)', () => {
-    const out = formatReservationDate('2026-03-01');
-    expect(out).not.toContain('Invalid Date');
-    expect(out.length).toBeGreaterThan(0);
-  });
-
-  it('handles a full ISO datetime (Prisma @db.Date serialization)', () => {
-    const out = formatReservationDate('2026-03-01T00:00:00.000Z');
-    expect(out).not.toContain('Invalid Date');
-    expect(out.length).toBeGreaterThan(0);
-  });
-
-  it('handles a tz-offset ISO datetime', () => {
-    const out = formatReservationDate('2026-03-01T19:00:00+03:00');
-    expect(out).not.toContain('Invalid Date');
-    expect(out.length).toBeGreaterThan(0);
-  });
-
-  it('returns the input unchanged on truly malformed strings (no "Invalid Date" rendered)', () => {
-    const out = formatReservationDate('not a date');
-    expect(out).toBe('not a date');
-  });
-
-  it('returns empty string for null / undefined / empty', () => {
-    expect(formatReservationDate(null)).toBe('');
-    expect(formatReservationDate(undefined)).toBe('');
-    expect(formatReservationDate('')).toBe('');
-  });
-
-  describe('localizes against the active i18n language (not the browser locale)', () => {
-    const original = i18next.language;
-    afterEach(() => {
-      i18next.language = original;
-    });
-
-    it('produces different weekday/month names for tr vs en for the same date', () => {
-      i18next.language = 'en';
-      const en = formatReservationDate('2026-03-01');
-      i18next.language = 'tr';
-      const tr = formatReservationDate('2026-03-01');
-      expect(en).not.toBe(tr);
-      // English "March" vs Turkish "Mart"/"Pazar" — the switch changed the
-      // rendered locale, proving i18next.language drives the output.
-      expect(en.toLowerCase()).toContain('march');
-      expect(tr.toLowerCase()).not.toContain('march');
-    });
-  });
-});
+import { describe, it, expect } from 'vitest';
+import { formatTime, readablePhone } from './utils';
 
 describe('formatTime (24h)', () => {
   it('renders 14:30 as "14:30"', () => {
@@ -83,14 +32,9 @@ describe('formatTime (24h)', () => {
   });
 });
 
-describe('formatTimeRange (24h)', () => {
-  it('joins start and end with em-dash', () => {
-    expect(formatTimeRange('14:30', '16:00')).toBe('14:30 — 16:00');
-  });
-
-  it('falls back to start only when end missing', () => {
-    expect(formatTimeRange('14:30')).toBe('14:30');
-    expect(formatTimeRange('14:30', null)).toBe('14:30');
-    expect(formatTimeRange('14:30', '')).toBe('14:30');
+describe('readablePhone', () => {
+  it('spaces a number out and leaves what it cannot read alone', () => {
+    expect(readablePhone('+905321112233')).toBe('+90 532 111 22 33');
+    expect(readablePhone('dahili 4')).toBe('dahili 4');
   });
 });

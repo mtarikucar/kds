@@ -1,5 +1,12 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsString, Matches, MaxLength } from "class-validator";
+import { ApiPropertyOptional, ApiProperty } from "@nestjs/swagger";
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from "class-validator";
+import { AtLeastOneOf } from "../../../common/validators/at-least-one-of.decorator";
 import { NormalizePhone } from "../../../common/dto/normalize-phone";
 import { E164_PATTERN as PHONE_REGEX } from "../../../common/phone/e164.const";
 
@@ -14,17 +21,30 @@ const PHONE_MESSAGE = "Lütfen geçerli bir telefon numarası girin.";
 /**
  * Query for GET /public/reservations/:tenantId/lookup.
  *
- * Both fields are equality-matched against indexed columns. The 10/min
+ * The guest proves the booking is theirs with its number and whichever contact
+ * they left. All fields are equality-matched against indexed columns. The 10/min
  * throttle bounds traffic; the DTO bounds payload shape so a probing
  * attacker can't slow down the DB with megabyte query strings.
  */
+@AtLeastOneOf(["phone", "email"], {
+  message: "Either phone or email must be provided",
+})
 export class LookupReservationDto {
-  @ApiProperty({ description: "Customer phone from booking time (E.164-ish)" })
+  @ApiPropertyOptional({
+    description: "Customer phone from booking time (E.164-ish)",
+  })
   @NormalizePhone()
+  @IsOptional()
   @IsString()
   @MaxLength(20)
   @Matches(PHONE_REGEX, { message: PHONE_MESSAGE })
-  phone: string;
+  phone?: string;
+
+  @ApiPropertyOptional({ description: "Customer email from booking time" })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(254)
+  email?: string;
 
   @ApiProperty({ description: "Reservation number issued at booking time" })
   @IsString()

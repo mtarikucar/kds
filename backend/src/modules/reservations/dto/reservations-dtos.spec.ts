@@ -143,8 +143,8 @@ describe('ReservationQueryDto', () => {
     expect(dto.limit).toBe(20);
   });
 
-  it('rejects limit above 100 (Max)', async () => {
-    const msgs = await validateDto(ReservationQueryDto, { limit: '101' });
+  it('rejects limit above 500 (Max)', async () => {
+    const msgs = await validateDto(ReservationQueryDto, { limit: '501' });
     expect(msgs.some((m) => /limit/i.test(m))).toBe(true);
   });
 

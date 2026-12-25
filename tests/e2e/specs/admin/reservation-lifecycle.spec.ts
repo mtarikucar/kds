@@ -35,14 +35,12 @@ test.describe('Admin — reservations lifecycle action buttons', () => {
 
     await adminPage.goto('admin/reservations');
 
-    // Narrow the list to our reservation — the demo seed plus other
-    // E2E runs leave dozens of rows, often spilling onto page 2 where
-    // a `locator('tr', { hasText })` poll would never find ours.
+    // Narrow the list to our reservation: other E2E runs leave dozens of rows.
     await adminPage
-      .getByPlaceholder(/Search by name or phone|İsim veya telefon ile ara/i)
+      .getByPlaceholder(/Search name, phone|İsim, telefon/i)
       .fill(customerName);
 
-    const row = adminPage.locator('tr', { hasText: customerName });
+    const row = adminPage.getByTestId('reservation-row').filter({ hasText: customerName });
     await expect(row).toBeVisible({ timeout: 10_000 });
 
     // The status badge must render the translated label. Regression
@@ -93,16 +91,13 @@ test.describe('Admin — reservations lifecycle action buttons', () => {
 
     await adminPage.goto('admin/reservations');
     await adminPage
-      .getByPlaceholder(/Search by name or phone|İsim veya telefon ile ara/i)
+      .getByPlaceholder(/Search name, phone|İsim, telefon/i)
       .fill(customerName);
 
-    const row = adminPage.locator('tr', { hasText: customerName });
+    const row = adminPage.getByTestId('reservation-row').filter({ hasText: customerName });
     await expect(row).toBeVisible({ timeout: 10_000 });
 
-    // The confirm button is rendered with `title={t('reservations:actions.confirm')}`
-    // (icon-only Lucide button). Locate it by accessible name within
-    // the row so we don't accidentally click a different row's icon.
-    const confirmBtn = row.getByRole('button', { name: /Confirm|Onayla/i });
+    const confirmBtn = row.getByRole('button', { name: /^Confirm$|^Onayla$/i });
     await confirmBtn.click();
 
     await expect(

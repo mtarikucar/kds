@@ -8,6 +8,12 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { drawDownBatchesFifo } from "../../../common/stock/batch-drawdown";
+import {
+  countedSince,
+  returnToTill,
+  takeFromTill,
+} from "../../cash-drawer/cash-out";
+import { PayPurchaseInvoiceDto } from "../dto/pay-purchase-invoice.dto";
 
 interface CreateInvoiceInput {
   supplierId: string;
@@ -39,11 +45,14 @@ export class PurchaseInvoicesService {
     return onePct.gt("0.01") ? onePct : new Prisma.Decimal("0.01");
   }
 
-  /** 3-way match breakdown for a PO vs a given invoice total. */
+  /**
+   * 3-way match of a PO against a bill. Order prices are kept without VAT, so
+   * the bill's goods value (its subtotal, also without VAT) is what compares.
+   */
   async computeMatch(
     scope: BranchScope,
     purchaseOrderId: string,
-    invoiceTotal: Prisma.Decimal,
+    invoiceNet: Prisma.Decimal,
   ) {
     const po = await this.prisma.purchaseOrder.findFirst({
       where: { id: purchaseOrderId, ...branchScope(scope) },
@@ -69,14 +78,14 @@ export class PurchaseInvoicesService {
       (s, i) => s.add(D(i.quantityReceived).mul(i.unitPrice)),
       new Prisma.Decimal(0),
     );
-    const variance = invoiceTotal.sub(receivedTotal);
+    const variance = invoiceNet.sub(receivedTotal);
     const tol = this.tolerance(receivedTotal);
     const matched = variance.abs().lte(tol);
 
     return {
       orderedTotal: orderedTotal.toDecimalPlaces(2).toNumber(),
       receivedTotal: receivedTotal.toDecimalPlaces(2).toNumber(),
-      invoiceTotal: invoiceTotal.toDecimalPlaces(2).toNumber(),
+      invoiceTotal: invoiceNet.toDecimalPlaces(2).toNumber(),
       variance: variance.toDecimalPlaces(2).toNumber(),
       tolerance: tol.toDecimalPlaces(2).toNumber(),
       matched,
@@ -110,7 +119,11 @@ export class PurchaseInvoicesService {
     let status = "RECEIVED";
     let matchVariance: Prisma.Decimal | null = null;
     if (dto.purchaseOrderId) {
-      const match = await this.computeMatch(scope, dto.purchaseOrderId, total);
+      const match = await this.computeMatch(
+        scope,
+        dto.purchaseOrderId,
+        D(dto.subtotal),
+      );
       status = match.status;
       matchVariance = new Prisma.Decimal(match.variance);
     }
@@ -162,7 +175,7 @@ export class PurchaseInvoicesService {
       ...(await this.computeMatch(
         scope,
         invoice.purchaseOrderId,
-        D(invoice.total),
+        D(invoice.subtotal),
       )),
     };
   }
@@ -189,7 +202,8 @@ export class PurchaseInvoicesService {
 
   /**
    * Accounts-Payable aging — unpaid vendor bills bucketed by how overdue they
-   * are from the invoice date (current / 31-60 / 61-90 / 90+), totalled and
+   * are from the invoice date (current / 31-60 / 61-90 / 90+), counting only
+   * what is still owed on each, totalled and
    * broken down by supplier. The classic "what do we owe and how late" view.
    */
   async getApAging(scope: BranchScope, asOf?: Date) {
@@ -202,6 +216,7 @@ export class PurchaseInvoicesService {
         invoiceNumber: true,
         invoiceDate: true,
         total: true,
+        paidAmount: true,
         status: true,
       },
     });
@@ -227,7 +242,7 @@ export class PurchaseInvoicesService {
       const age = Math.floor(
         (now.getTime() - new Date(inv.invoiceDate).getTime()) / dayMs,
       );
-      const amt = Number(inv.total);
+      const amt = D(inv.total).sub(D(inv.paidAmount)).toNumber();
       buckets[bucketOf(age)] += amt;
       total += amt;
       const s = bySupplier.get(inv.supplierId) ?? {
@@ -353,18 +368,175 @@ export class PurchaseInvoicesService {
     );
   }
 
+  /** Pay whatever is still owed on the bill, without a stated method. */
   async markPaid(scope: BranchScope, invoiceId: string) {
-    const claim = await this.prisma.purchaseInvoice.updateMany({
+    const invoice = await this.prisma.purchaseInvoice.findFirst({
       where: { id: invoiceId, ...branchScope(scope), status: "APPROVED" },
-      data: { status: "PAID" },
     });
-    if (claim.count === 0) {
+    if (!invoice) {
       throw new BadRequestException(
         "Invoice must be APPROVED before it can be marked paid",
       );
     }
-    return this.prisma.purchaseInvoice.findFirst({
-      where: { id: invoiceId, ...branchScope(scope) },
+    return this.pay(scope, invoiceId, {
+      amount: D(invoice.total).sub(D(invoice.paidAmount)).toNumber(),
+      method: "OTHER",
+    });
+  }
+
+  /**
+   * Pay all or part of an approved bill. The bill turns PAID once nothing is
+   * owed. A CASH payment also leaves the till, in the same transaction.
+   */
+  async pay(scope: BranchScope, invoiceId: string, dto: PayPurchaseInvoiceDto) {
+    const amount = D(dto.amount);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const invoice = await tx.purchaseInvoice.findFirst({
+          where: { id: invoiceId, ...branchScope(scope) },
+        });
+        if (!invoice) throw new NotFoundException("Invoice not found");
+        if (dto.idempotencyKey) {
+          const done = await tx.supplierPayment.findFirst({
+            where: {
+              tenantId: scope.tenantId,
+              purchaseInvoiceId: invoiceId,
+              idempotencyKey: dto.idempotencyKey,
+            },
+            select: { id: true },
+          });
+          if (done) return invoice;
+        }
+        if (invoice.status !== "APPROVED") {
+          throw new BadRequestException(
+            "Invoice must be APPROVED before it can be paid",
+          );
+        }
+        const paid = D(invoice.paidAmount).add(amount);
+        if (paid.gt(invoice.total)) {
+          throw new BadRequestException(
+            `Payment exceeds what is owed (${D(invoice.total).sub(D(invoice.paidAmount)).toFixed(2)})`,
+          );
+        }
+
+        // Claims the exact balance read above, so two payments at once can't
+        // both fit into the same remainder.
+        const claim = await tx.purchaseInvoice.updateMany({
+          where: {
+            id: invoiceId,
+            ...branchScope(scope),
+            status: "APPROVED",
+            paidAmount: invoice.paidAmount,
+          },
+          data: {
+            paidAmount: paid,
+            ...(paid.equals(invoice.total) ? { status: "PAID" } : {}),
+          },
+        });
+        if (claim.count === 0) {
+          throw new ConflictException("Invoice changed meanwhile, try again");
+        }
+
+        if (amount.gt(0)) {
+          const supplier = await tx.supplier.findFirst({
+            where: { id: invoice.supplierId, tenantId: scope.tenantId },
+            select: { name: true },
+          });
+          const cashMovementId =
+            dto.method === "CASH"
+              ? await takeFromTill(tx, scope, {
+                  amount,
+                  reason: "SUPPLIER_PAYMENT",
+                  notes: [supplier?.name, invoice.invoiceNumber]
+                    .filter(Boolean)
+                    .join(" / "),
+                })
+              : null;
+          await tx.supplierPayment.create({
+            data: {
+              tenantId: scope.tenantId,
+              branchId: scope.branchId,
+              supplierId: invoice.supplierId,
+              purchaseInvoiceId: invoiceId,
+              amount,
+              method: dto.method,
+              paidAt: dto.paidAt ? new Date(dto.paidAt) : new Date(),
+              note: dto.note ?? null,
+              cashMovementId,
+              idempotencyKey: dto.idempotencyKey ?? null,
+              createdById: scope.userId,
+            },
+          });
+        }
+        return tx.purchaseInvoice.findFirst({
+          where: { id: invoiceId, ...branchScope(scope) },
+        });
+      });
+    } catch (err) {
+      // The same request arrived twice at once: the other one was recorded.
+      if (
+        dto.idempotencyKey &&
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        return this.prisma.purchaseInvoice.findFirst({
+          where: { id: invoiceId, ...branchScope(scope) },
+        });
+      }
+      throw err;
+    }
+  }
+
+  async listPayments(scope: BranchScope, invoiceId: string) {
+    return this.prisma.supplierPayment.findMany({
+      where: { purchaseInvoiceId: invoiceId, ...branchScope(scope) },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        amount: true,
+        method: true,
+        paidAt: true,
+        note: true,
+        voidedAt: true,
+      },
+    });
+  }
+
+  /**
+   * Take back a payment entered by mistake: the bill owes the amount again,
+   * and cash goes back to the till unless it was counted in between.
+   */
+  async voidPayment(scope: BranchScope, invoiceId: string, paymentId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const claim = await tx.supplierPayment.updateMany({
+        where: {
+          id: paymentId,
+          purchaseInvoiceId: invoiceId,
+          ...branchScope(scope),
+          voidedAt: null,
+        },
+        data: { voidedAt: new Date(), voidedById: scope.userId },
+      });
+      if (claim.count === 0) {
+        throw new NotFoundException("Payment not found or already voided");
+      }
+      const payment = await tx.supplierPayment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      await tx.purchaseInvoice.updateMany({
+        where: { id: invoiceId, ...branchScope(scope) },
+        data: {
+          paidAmount: { decrement: payment.amount },
+          status: "APPROVED",
+        },
+      });
+      const linked = payment.cashMovementId;
+      if (linked && !(await countedSince(tx, scope, linked))) {
+        await returnToTill(tx, scope, linked);
+      }
+      return tx.purchaseInvoice.findFirst({
+        where: { id: invoiceId, ...branchScope(scope) },
+      });
     });
   }
 }

@@ -1,6 +1,6 @@
 ---
 title: Tables & Floor Plan
-description: HummyTummy table management — add/edit/delete tables, capacity, one-tap status changes and occupancy stats. Purpose, usage and tips.
+description: HummyTummy table management — add/edit/delete tables, capacity, status changes and the live floor plan. Purpose, usage and tips.
 ---
 
 import { Callout } from 'nextra/components'
@@ -17,9 +17,9 @@ This screen defines your restaurant's **tables** and manages their status. The t
 
 ## What's on the screen
 
-- **Stats strip at the top:** total tables, **free**, **occupied**, **reserved** counts and a live **occupancy percentage** (share of seated tables).
-- **Table card grid:** each card shows the table number, status (colored badge), capacity and action buttons.
-- **Usage banner:** shows how many tables you've defined; because the table count is unlimited, "Add Table" never locks against a quota.
+- **Floor plan:** fills the whole screen and is live; you watch and edit the room in the same place. Switch between **2D** and **3D**.
+- **Table list:** every table next to the plan, by area: number, capacity, status and the time of an upcoming reservation. The list button in the top bar opens and closes it; on a phone it opens from the bottom.
+- **Top bar:** floors and areas, **Add Table**, pieces such as walls, the bar and the kitchen, and under **More** the quick setup, the grid and 2D next to 3D.
 
 ## Table statuses
 
@@ -31,10 +31,10 @@ This screen defines your restaurant's **tables** and manages their status. The t
 
 ## Usage
 
-- **Add / edit a table:** "Add Table" asks for the number, capacity and starting status. Editing an existing table (pencil icon) opens the same form.
-- **One-tap status:** each card has a **Free / Occupied / Reserved** segmented control — flip the table's status instantly without opening a modal.
-- **Delete:** the trash icon opens a confirmation dialog. If the table is **occupied** or has an **upcoming reservation**, the dialog warns you (so you don't orphan a seated guest / a booked slot).
-- **Upcoming-reservation badge:** if a confirmed/pending reservation starts soon (within ~2 hours), the card shows the time + customer name — staff can see at a glance which table has an incoming guest.
+- **Add / edit a table:** "Add Table" asks for the number and capacity and puts the table in a free spot on the plan. **Edit Table** opens the same form for an existing one.
+- **Change the status:** tap a table on the plan or in the list and pick **Free / Occupied / Reserved**. It is saved right away.
+- **Move a table:** drag it. On a touch screen tap it first, then drag. Changes to the layout are kept with **Save** in the top bar; **Undo** takes them back.
+- **Delete:** the trash icon of the selected table opens a confirmation dialog, with a warning if the table is **occupied** or has an **upcoming reservation**. To only take a table off the plan, send it to the unplaced tables.
 
 <Callout type="info">
   **The table count is unlimited:** tables and the floor plan are part of every package;
@@ -45,8 +45,8 @@ This screen defines your restaurant's **tables** and manages their status. The t
 
 ## Tips
 
-- **Watch the occupancy percentage:** during peak hours the occupancy rate in the stats strip is a good capacity-planning signal; combine it with the "table utilization" report in Analytics.
-- **You can change status from POS too:** taking an order in POS auto-marks the table "occupied", and collecting payment auto-marks it "free". The one-tap control on this screen is for manual fixes without an order (e.g. cleaning / holding as reserved).
+- **For occupancy:** see "table utilization" in Reports & Analytics.
+- **You can change status from POS too:** taking an order in POS auto-marks the table "occupied", and collecting payment auto-marks it "free". The status buttons on this screen is for manual fixes without an order (e.g. cleaning / holding as reserved).
 - **Reserved by hand vs. automatic:** if you mark a table "Reserved" by hand (with no reservation record), a waiter tapping that table in POS gets an unlock dialog. Real reservations are managed from the **Reservations** screen.
 - **Before deleting:** deleting an occupied/reserved table may affect an active session or a booking — read the warning.
 

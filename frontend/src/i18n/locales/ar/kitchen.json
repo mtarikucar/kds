@@ -38,6 +38,7 @@
     "newOrderNotification": "طلب جديد: #{{orderNumber}}",
     "orderUpdatedNotification": "تم تحديث الطلب: #{{orderNumber}}",
     "lowStockAlert": "مخزون منخفض: {{count}} صنف أقل من الحد الأدنى",
+    "lowStockNames": "المخزون منخفض أو نفد: {{names}}. يرجى مراجعة الجرد.",
     "stockExpiryAlert": "قرب انتهاء الصلاحية: {{count}} دفعة مخزون",
     "stockReversalFailed": "فشل عكس المخزون للطلب #{{orderNumber}} — تحقق من المخزون",
     "socketDownBanner": "انقطع الاتصال المباشر — يتم تحديث اللوحة كل ~10 ثوانٍ",

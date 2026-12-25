@@ -7,7 +7,10 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { BranchScope } from "../../../common/scoping/branch-scope";
-import { drawDownBatchesFifo } from "../../../common/stock/batch-drawdown";
+import {
+  drawDownBatchesFifo,
+  layerQuantity,
+} from "../../../common/stock/batch-drawdown";
 
 interface CreateTransferInput {
   toBranchId: string;
@@ -240,7 +243,7 @@ export class StockTransferService {
           }
           await tx.stockBatch.create({
             data: {
-              quantity: qtyDec as any,
+              quantity: layerQuantity(destItem.currentStock, qtyDec),
               costPerUnit: batchCost as any,
               stockItemId: item.destStockItemId,
               tenantId: scope.tenantId,

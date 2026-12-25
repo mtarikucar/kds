@@ -282,6 +282,17 @@ export class PaymentFinalizer {
           where: { id: order.tableId, tenantId: order.tenantId },
           data: { status: TableStatus.AVAILABLE },
         });
+        // The party has paid and the table is free again, so the reservation
+        // that sat here is over. Left alone it stayed "seated" until someone
+        // remembered to close it by hand, and kept its slot blocked.
+        await tx.reservation.updateMany({
+          where: {
+            tableId: order.tableId,
+            tenantId: order.tenantId,
+            status: "SEATED",
+          },
+          data: { status: "COMPLETED", completedAt: new Date() },
+        });
       }
     }
 

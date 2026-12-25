@@ -15,16 +15,17 @@ import {
   useCreateVendorBill,
   useVendorBillMatch,
   useApproveVendorBill,
-  useMarkVendorBillPaid,
+  billRemaining,
   type VendorBill,
 } from '../purchasingApi';
+import VendorBillPayments from './VendorBillPayments';
 import { useSuppliers, usePurchaseOrders } from '../stockManagementApi';
 
 /**
  * Tedarikçi Faturaları (AP) — vendor bills recorded against suppliers, with an
  * optional PurchaseOrder link that drives the backend's 3-way match
- * (ordered / received / invoiced). Approve → mark-paid is the payment rail;
- * both backend endpoints require ADMIN or MANAGER, so the action buttons are
+ * (ordered / received / invoiced). Approve → pay (in parts if wanted) is the payment
+ * rail; the backend endpoints require ADMIN or MANAGER, so the action buttons are
  * hidden for any other role.
  */
 
@@ -47,6 +48,8 @@ export default function VendorBillsTab() {
   const [statusFilter, setStatusFilter] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [matchBillId, setMatchBillId] = useState<string | null>(null);
+  // The bill itself, not its id: once paid it can drop out of a filtered list.
+  const [payBill, setPayBill] = useState<VendorBill | null>(null);
 
   const {
     data: bills,
@@ -57,14 +60,13 @@ export default function VendorBillsTab() {
   const { data: suppliers } = useSuppliers();
   const { data: orders } = usePurchaseOrders();
   const approve = useApproveVendorBill();
-  const markPaid = useMarkVendorBillPaid();
 
   const supplierName = (id: string) =>
     suppliers?.find((s) => s.id === id)?.name ?? '—';
   const poNumber = (id: string | null) =>
     id ? (orders?.find((o) => o.id === id)?.orderNumber ?? '…') : '—';
 
-  const busy = approve.isPending || markPaid.isPending;
+  const busy = approve.isPending;
   const onActionError = (e: unknown) =>
     toast.error(
       (e as { response?: { data?: { message?: string } } })?.response?.data
@@ -86,7 +88,7 @@ export default function VendorBillsTab() {
             id="vb-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border-slate-300 text-sm"
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
           >
             <option value="">{t('vendorBills.filterAll')}</option>
             {BILL_STATUSES.map((s) => (
@@ -172,6 +174,12 @@ export default function VendorBillsTab() {
                       </td>
                       <td className="py-2 pr-4 tabular-nums">
                         {fmt(Number(b.total))}
+                        {b.status !== 'PAID' && Number(b.paidAmount) > 0 && (
+                          <p className="text-xs text-slate-500">
+                            {t('vendorBills.payment.remaining')}{' '}
+                            {fmt(billRemaining(b))}
+                          </p>
+                        )}
                       </td>
                       <td className="py-2 pr-4">
                         <BillStatusPill status={b.status} />
@@ -206,19 +214,16 @@ export default function VendorBillsTab() {
                             {t('vendorBills.approve')}
                           </button>
                         )}
-                        {canAct && b.status === 'APPROVED' && (
+                        {canAct && (b.status === 'APPROVED' || b.status === 'PAID') && (
                           <button
-                            disabled={busy}
-                            onClick={() =>
-                              markPaid.mutate(b.id, {
-                                onSuccess: () =>
-                                  toast.success(t('vendorBills.paidMarked')),
-                                onError: onActionError,
-                              })
-                            }
-                            className="text-emerald-600 hover:underline disabled:opacity-50"
+                            onClick={() => setPayBill(b)}
+                            className="text-emerald-600 hover:underline"
                           >
-                            {t('vendorBills.markPaid')}
+                            {t(
+                              b.status === 'PAID'
+                                ? 'vendorBills.payment.history'
+                                : 'vendorBills.payment.open'
+                            )}
                           </button>
                         )}
                       </td>
@@ -235,6 +240,14 @@ export default function VendorBillsTab() {
         <VendorBillMatchPanel
           bill={matchBill}
           onClose={() => setMatchBillId(null)}
+        />
+      )}
+
+      {payBill && (
+        <VendorBillPayments
+          bill={bills?.find((b) => b.id === payBill.id) ?? payBill}
+          supplierName={supplierName(payBill.supplierId)}
+          onClose={() => setPayBill(null)}
         />
       )}
     </div>
@@ -339,7 +352,7 @@ function VendorBillForm({
   };
 
   const field = (err?: string) =>
-    `w-full rounded-md text-sm ${err ? 'border-rose-400' : 'border-slate-300'}`;
+    `w-full rounded-md border px-3 py-2 text-sm ${err ? 'border-rose-400' : 'border-slate-300'}`;
 
   return (
     <Card>
@@ -391,7 +404,7 @@ function VendorBillForm({
                 value={purchaseOrderId}
                 onChange={(e) => setPurchaseOrderId(e.target.value)}
                 disabled={!supplierId}
-                className="w-full rounded-md border-slate-300 text-sm disabled:opacity-50"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:opacity-50"
               >
                 <option value="">{t('vendorBills.form.noPo')}</option>
                 {supplierOrders.map((o) => (
@@ -473,7 +486,7 @@ function VendorBillForm({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={500}
-                className="w-full rounded-md border-slate-300 text-sm"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
 

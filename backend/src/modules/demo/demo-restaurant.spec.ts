@@ -223,8 +223,8 @@ describe("restoreDemoRestaurant", () => {
     (tx.orderItemPayment.deleteMany as jest.Mock).mockImplementation(
       note("orderItemPayment.wipe"),
     );
-    (tx.reservation.updateMany as jest.Mock).mockImplementation(
-      note("reservation.unhook"),
+    (tx.reservation.deleteMany as jest.Mock).mockImplementation(
+      note("reservation.wipe"),
     );
     (tx.table.deleteMany as jest.Mock).mockImplementation(note("table.wipe"));
     await restoreDemoRestaurant(tx, "tenant", "admin", now);
@@ -258,7 +258,7 @@ describe("restoreDemoRestaurant", () => {
     // Deleting a table would take the branch off the orders and reservations
     // that still point at it.
     before("order.wipe", "table.wipe");
-    before("reservation.unhook", "table.wipe");
+    before("reservation.wipe", "table.wipe");
   });
 
   it("only removes tables that are not the demo's own", () => {
@@ -322,6 +322,23 @@ describe("restoreDemoRestaurant", () => {
       expect(sales(code, true)).toBeGreaterThan(sales(code, false));
     }
     expect(sales("KADIKOY", true)).toBeLessThan(sales("MAIN", true));
+  });
+
+  it("has bookings for today and the coming days, one party to a table", () => {
+    const booked = rows(tx.reservation);
+    expect(booked.length).toBeGreaterThan(zones.length);
+    expect(new Set(booked.map((r: any) => r.reservationNumber)).size).toBe(
+      booked.length,
+    );
+    const seats = booked.map(
+      (r: any) => `${r.branchId} ${r.date.toISOString()} ${r.tableId}`,
+    );
+    expect(new Set(seats).size).toBe(booked.length);
+    for (const r of booked) {
+      expect(r.tableId).toBeTruthy();
+      // Approving one must not text a stranger.
+      expect(r.customerPhone ?? r.customerEmail).toBeUndefined();
+    }
   });
 
   it("restores the plan even when a visitor emptied the menu", async () => {

@@ -14,6 +14,7 @@ import {
   useUsageVariance,
 } from '../../../features/stock-management/costingApi';
 import { useRecipes } from '../../../features/stock-management/stockManagementApi';
+import OptionStockSection from '../../../features/stock-management/components/OptionStockSection';
 import RecipesTab from '../../../features/stock-management/components/RecipesTab';
 
 const CLASS_TONE: Record<string, string> = {
@@ -39,6 +40,7 @@ export default function CostingTab() {
   return (
     <div className="space-y-8">
       <RecipesTab />
+      <OptionStockSection />
       <MenuTab fmt={fmt} />
       <VarianceTab fmt={fmt} />
       <RecipeCostingSection fmt={fmt} />

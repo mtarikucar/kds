@@ -8,7 +8,7 @@ import { Callout } from 'nextra/components'
 # Reservations
 
 **Menu path:** Menu & Tables → Reservations &nbsp;•&nbsp; **URL:** `/admin/reservations`
-**Access:** ADMIN, MANAGER
+**Access:** ADMIN, MANAGER. Waiters see the list, seat guests and complete only.
 **Requires:** `reservationSystem` — the **Standard** or **Pro** package
 
 ## Purpose
@@ -26,11 +26,19 @@ The reservations screen manages table bookings — taken online (via the public 
 
 ## What's on the screen
 
-- **Date picker** — view a specific day's reservations (default: today).
-- **Status tabs** — All / Pending / Confirmed / Seated / Completed / Cancelled.
-- **Search** — filter by customer name/phone.
-- **Stats** — summary counts for the selected day.
-- **List + pagination** — each row shows the customer, time, party size, table and status; clicking a row opens the detail modal.
+- **Days** — a two-week strip with the number of bookings under each day. The arrows move a week; the date box on the right jumps to any day.
+- **Awaiting approval** — every request from today onward in one list.
+- **Status filter** — how many bookings of each status the day has. Cancelled, rejected and no-show ones sit at the end of the list.
+- **Search** — name, phone or reservation number, across today and all later days.
+- **List** — each row shows the time, name, party size, note and table, with the next step as a button: Confirm, Seat or Complete. Everything else is in the three-dot menu. A late party shows how many minutes late it is.
+- **Guest page** — opens the page guests book on, or copies its link.
+
+## New booking
+
+- **By phone** — pick the day, party size and a free time, then enter a name and a phone or email. The notice guests must give does not apply to you.
+- **At the door** — pick the party size and an empty table; the guests are seated right away. A name is optional.
+
+If you pick no table, the best-fitting table that is free at that time is assigned for you.
 
 ## Reservation statuses and flow
 
@@ -44,14 +52,15 @@ The reservations screen manages table bookings — taken online (via the public 
 | `CANCELLED` | Cancelled |
 | `NO_SHOW` | Didn't show |
 
-Typical flow: **Pending → Confirm → (on the day) Seat → Complete.** Flag no-shows as **No-show** and cancelled bookings as **Cancelled**. The confirm/reject/cancel/no-show actions are protected by a **confirmation dialog**.
+Typical flow: **Pending → Confirm → (on the day) Seat → Complete.** Cancelling and marking a no-show ask once more.
 
-## Detail modal
+- **Seat** puts the party at its planned table if that is free. If it is taken, you pick from the free ones.
+- A party marked **No-show** that turns up the same day can still be seated with **Arrived, seat**.
+- When the table's last bill is paid, a seated reservation completes by itself.
 
-Clicking a reservation lets you:
+## Details
 
-- **Assign a table** — bind a table to the reservation (shown in the table).
-- **Admin note** — add an internal note (not visible to the customer).
+Click a reservation to change the day, time, party size, contact details, table and notes. The guest never sees the admin note.
 
 ## Deposits
 
@@ -75,10 +84,11 @@ A confirmed reservation can automatically hold its table as **Reserved** as the 
 
 Under **Settings → Reservations** (`/admin/settings/reservations`):
 
-- **Enabled/disabled** — turn reservation intake on/off.
-- **Require approval** — should incoming reservations auto-confirm, or be confirmed by hand?
-- **Time settings** — slot interval (15/30/60 min), minimum/maximum advance booking, default duration, table-hold offset (min).
-- **Capacity** — concurrent reservation capacity.
+- **Enable reservations** — turns the guest page on or off.
+- **Require approval** — when on you approve each request; when off the table is booked at once.
+- **Times** — how often start times are offered, the shortest notice, how far ahead guests can book, how long a table is kept.
+- **Capacity** — the largest party and the most bookings at the same time.
+- **How the guest page looks** — the photo at the top, the heading and a note to guests. The page uses the colours and logo of your QR menu.
 
 ## Tips
 

@@ -25,6 +25,7 @@ export class SmsNotificationService {
     data: {
       customerPhone: string;
       customerName: string;
+      restaurantName?: string;
       date: string;
       startTime: string;
       reservationNumber: string;
@@ -34,7 +35,7 @@ export class SmsNotificationService {
       tenantId,
       "smsOnReservationCreated",
       data.customerPhone,
-      `Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz alinmistir. Rezervasyon No: ${data.reservationNumber}. Onay icin sizinle iletisime gecilecektir.`,
+      `${data.restaurantName ? `${data.restaurantName}: ` : ""}Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz alinmistir. Rezervasyon No: ${data.reservationNumber}. Restoran onayladiginda size haber verilecektir.`,
     );
   }
 
@@ -43,6 +44,7 @@ export class SmsNotificationService {
     data: {
       customerPhone: string;
       customerName: string;
+      restaurantName?: string;
       date: string;
       startTime: string;
       reservationNumber: string;
@@ -52,7 +54,7 @@ export class SmsNotificationService {
       tenantId,
       "smsOnReservationConfirmed",
       data.customerPhone,
-      `Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz onaylanmistir. Rezervasyon No: ${data.reservationNumber}. Hosgeldiniz!`,
+      `${data.restaurantName ? `${data.restaurantName}: ` : ""}Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz onaylanmistir. Rezervasyon No: ${data.reservationNumber}. Hosgeldiniz!`,
     );
   }
 
@@ -61,6 +63,7 @@ export class SmsNotificationService {
     data: {
       customerPhone: string;
       customerName: string;
+      restaurantName?: string;
       date: string;
       startTime: string;
       reason?: string;
@@ -71,7 +74,7 @@ export class SmsNotificationService {
       tenantId,
       "smsOnReservationRejected",
       data.customerPhone,
-      `Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz maalesef reddedilmistir.${reasonText} Baska bir zaman icin tekrar deneyebilirsiniz.`,
+      `${data.restaurantName ? `${data.restaurantName}: ` : ""}Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz maalesef reddedilmistir.${reasonText} Baska bir zaman icin tekrar deneyebilirsiniz.`,
     );
   }
 
@@ -80,6 +83,7 @@ export class SmsNotificationService {
     data: {
       customerPhone: string;
       customerName: string;
+      restaurantName?: string;
       date: string;
       startTime: string;
     },
@@ -88,7 +92,7 @@ export class SmsNotificationService {
       tenantId,
       "smsOnReservationCancelled",
       data.customerPhone,
-      `Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz iptal edilmistir.`,
+      `${data.restaurantName ? `${data.restaurantName}: ` : ""}Sayin ${data.customerName}, ${data.date} tarihinde saat ${data.startTime} icin rezervasyonunuz iptal edilmistir.`,
     );
   }
 

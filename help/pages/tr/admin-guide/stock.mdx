@@ -61,6 +61,10 @@ Rehber sekmesi iki bölümden oluşur:
 
 - **Kritik eşik belirleyin:** Her malzemeye kritik seviye girin; Rehber ve Malzemeler sekmeleri düşük stokları öne çıkarır, sipariş zamanını kaçırmazsınız.
 - **Reçeteler otomatik düşüşün anahtarı:** Reçete tanımlamazsanız satış stoğu otomatik düşmez — manuel hareket girmeniz gerekir. Çok satan ürünler için reçeteyi mutlaka tanımlayın.
+- **Ekstralar da stoktan düşer:** Reçete & Maliyet sekmesindeki **Seçenek ve ekstralar** bölümünde "ekstra peynir" gibi bir seçeneğe malzeme ve miktar bağlayın. Bağlamadığınız seçenek stoktan düşmez.
+- **Stok eksiye düşebilir:** Yemek satıldıysa malzemesi, kayıtta yetersiz görünse bile düşülür ve ekranda hangi malzemenin azaldığı yazar. Eksi görünen malzemede girilmemiş bir alış ya da eksik sayım vardır.
+- **Kâr KDV hariç hesaplanır:** Brüt marj, gıda maliyeti ve Finans (Kâr-Zarar) raporu satış fiyatının KDV'siz tutarını kullanır. Satın alma siparişinde birim fiyatı da KDV hariç yazın.
+- **Tedarikçi ödemesi:** Onaylı faturada **Öde**'ye basın; borcun tamamını ya da bir kısmını girebilirsiniz. **Kasadan nakit** seçerseniz tutar açık vardiyanın kasasından düşer. Yanlış girilen ödemeyi **Geri al** ile silin, borç yeniden açılır. Raporlar'daki Finans sekmesine girdiğiniz giderlerde de aynı seçim vardır.
 - **Menü mühendisliği:** Reçete & Maliyet sekmesindeki menü mühendisliği bloğu `advancedReports` ile kapılıdır; Pro paket bunu da içerdiği için Stok'u kullanan her hesapta açıktır.
 - **İptal stok iade eder:** Mutfakta `PENDING` bir sipariş iptal edilirse stok geri yazılır. Sayımda "neden eksik/fazla" sorusunu yanıtlarken iptalleri de göz önünde bulundurun.
 - **Derin bağlantı verin:** Belirli bir sekmeye doğrudan bağlantı vermek için `?tab=` parametresini kullanın (ör. `/admin/stock?tab=suppliers`); parametresiz adres her zaman Tedarik Rehberi'ni açar.

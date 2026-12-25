@@ -5,6 +5,7 @@ import { useBranchScopeStore } from '../../store/branchScopeStore';
 import i18n from '../../i18n/config';
 import { toast } from 'sonner';
 import type {
+  AvailableSlot,
   Reservation,
   ReservationSettings,
   ReservationStats,
@@ -41,12 +42,32 @@ export interface ReservationListParams {
  *  public CreateReservationDto: staff pick a `source` and can auto-seat a
  *  walk-in. `endTime` is optional — the server defaults it to
  *  `startTime + settings.defaultDuration`. */
+/** The refusals a host can act on, which the server words in English. */
+const STAFF_ERRORS: [string, string][] = [
+  ['no free table', 'reservations:errors.noFreeTable'],
+  ['already reserved', 'reservations:errors.tableTaken'],
+  ['not free right now', 'reservations:errors.tableBusy'],
+  ['no table can seat', 'reservations:errors.partyTooBig'],
+  ['table capacity', 'reservations:errors.tableTooSmall'],
+  ['after start time', 'reservations:errors.endBeforeStart'],
+  ['fully booked', 'reservations:errors.slotFull'],
+  ['already have a reservation', 'reservations:errors.duplicate'],
+  ['already updated', 'reservations:errors.stale'],
+];
+
+export function staffErrorMessage(error: unknown): string {
+  const message = getApiErrorMessage(error, i18n.t('common:notifications.operationFailed'));
+  const known = STAFF_ERRORS.find(([text]) => message.toLowerCase().includes(text));
+  return known ? i18n.t(known[1]) : message;
+}
+
 export interface CreateStaffReservationDto {
   date: string;
   startTime: string;
   endTime?: string;
   guestCount: number;
-  customerName: string;
+  /** Optional for a walk-in. */
+  customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
   notes?: string;
@@ -114,6 +135,19 @@ export const useReservationStats = (date?: string) => {
 };
 
 // Reservation mutations
+/** Free start times for staff, who are not held to the notice guests must give. */
+export const useStaffSlots = (date: string, guestCount: number, enabled: boolean) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<AvailableSlot[]>({
+    queryKey: ['reservations', 'staffSlots', date, guestCount, branchId],
+    queryFn: async () => {
+      const response = await api.get('/reservations/available-slots', { params: { date, guestCount } });
+      return response.data;
+    },
+    enabled: enabled && !!date && guestCount > 0,
+  });
+};
+
 export const useCreateReservation = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -131,7 +165,7 @@ export const useCreateReservation = () => {
       toast.success(i18n.t('reservations:notifications.created'));
     },
     onError: (error: any) => {
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -149,7 +183,7 @@ export const useUpdateReservation = () => {
       toast.success(i18n.t('reservations:notifications.updated'));
     },
     onError: (error: any) => {
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -177,7 +211,7 @@ export const useConfirmReservation = () => {
       // the floor plan and reservation list reflect reality.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -203,7 +237,7 @@ export const useRejectReservation = () => {
       // rejected by another terminal" 409s.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -211,8 +245,12 @@ export const useRejectReservation = () => {
 export const useSeatReservation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await api.patch(`/reservations/${id}/seat`);
+    // An id seats the party at its planned table; `tableId` somewhere else.
+    mutationFn: async (target: string | { id: string; tableId?: string }) => {
+      const { id, tableId } = typeof target === 'string' ? { id: target, tableId: undefined } : target;
+      const response = tableId
+        ? await api.patch(`/reservations/${id}/seat`, { tableId })
+        : await api.patch(`/reservations/${id}/seat`);
       return response.data;
     },
     onSuccess: () => {
@@ -234,7 +272,7 @@ export const useSeatReservation = () => {
       // tenant-scoped list.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -258,7 +296,7 @@ export const useCompleteReservation = () => {
       // landed — refetch so the user sees current state.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -283,7 +321,7 @@ export const useNoShowReservation = () => {
       // already marked the row or the guest may have arrived.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -309,7 +347,7 @@ export const useCancelReservation = () => {
       // SEATED/COMPLETED). Refetch so the user sees the final state.
       queryClient.invalidateQueries({ queryKey: ['reservations'] });
       queryClient.invalidateQueries({ queryKey: ['tables'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -327,13 +365,13 @@ export const useDeleteReservation = () => {
       toast.success(i18n.t('reservations:notifications.deleted'));
     },
     onError: (error: any) => {
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
 
 // Settings
-export const useReservationSettings = () => {
+export const useReservationSettings = (options?: { enabled?: boolean }) => {
   const branchId = useBranchScopeStore((s) => s.branchId);
   return useQuery<ReservationSettings>({
     queryKey: ['reservationSettings', branchId],
@@ -341,6 +379,7 @@ export const useReservationSettings = () => {
       const response = await api.get('/reservations/settings/current');
       return response.data;
     },
+    enabled: options?.enabled ?? true,
   });
 };
 
@@ -384,7 +423,7 @@ export const useTakeReservationDeposit = () => {
     },
     onError: (error: any) => {
       invalidateDepositViews(queryClient);
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -405,7 +444,7 @@ export const useRefundReservationDeposit = () => {
     },
     onError: (error: any) => {
       invalidateDepositViews(queryClient);
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -423,7 +462,7 @@ export const useForfeitReservationDeposit = () => {
     },
     onError: (error: any) => {
       invalidateDepositViews(queryClient);
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };
@@ -480,7 +519,7 @@ export const useApplyReservationDeposit = () => {
     },
     onError: (error: any) => {
       queryClient.invalidateQueries({ queryKey: ['depositCandidates'] });
-      toast.error(getApiErrorMessage(error, i18n.t('common:notifications.operationFailed')));
+      toast.error(staffErrorMessage(error));
     },
   });
 };

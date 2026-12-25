@@ -136,6 +136,30 @@ export class UploadService {
   }
 
   /**
+   * The wide photo at the top of the guest reservation page. Its own folder and
+   * endpoint: an upload through `uploadLogo` would prune the restaurant's logo.
+   * Old photos stay, since each branch has its own and may still show it.
+   */
+  async uploadReservationPhoto(
+    file: Express.Multer.File,
+    tenantId: string,
+  ): Promise<{ url: string }> {
+    if (!file) throw new BadRequestException("No file provided");
+    await this.assertIsAllowedImage(file.buffer);
+
+    const filename = `${tenantId}-${randomUUID()}.webp`;
+    const dir = path.join(this.uploadsRoot, "reservation-photos");
+    const photo = await sharp(file.buffer)
+      .rotate()
+      .resize(1600, 1000, { fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, filename), photo);
+    return { url: `${this.baseUrl}/uploads/reservation-photos/${filename}` };
+  }
+
+  /**
    * Remove prior `${tenantId}-logo-*.png` files from `logosDir`,
    * leaving `keepFilename` (the file we just wrote) intact. Failures
    * to delete individual files are logged but never raised — disk

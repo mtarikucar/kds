@@ -163,7 +163,8 @@
     "salesDistribution": "Распределение продаж"
   },
   "finance": {
-    "revenue": "Выручка",
+    "revenue": "Выручка (без НДС)",
+    "revenueNote": "С НДС {{gross}}, НДС {{tax}}",
     "cogs": "Стоимость материалов",
     "grossProfit": "Валовая прибыль",
     "operatingExpenses": "Операционные расходы",
@@ -206,6 +207,16 @@
       "MARKETING": "Маркетинг",
       "TAX": "Налоги",
       "OTHER": "Прочее"
+    },
+    "taxAmount": "В том числе НДС (если есть)",
+    "paymentMethod": "Способ оплаты",
+    "paymentUnknown": "Не указано",
+    "cashHint": "Сумма спишется из кассы открытой смены.",
+    "paymentMethods": {
+      "CASH": "Наличные из кассы",
+      "CARD": "Карта",
+      "BANK_TRANSFER": "Банковский перевод",
+      "OTHER": "Другое"
     }
   },
   "budget": {
@@ -246,7 +257,7 @@
     "headUnits": "Кол-во",
     "headCost": "Себестоимость",
     "headPrice": "Цена",
-    "headMargin": "Маржа",
+    "headMargin": "Маржа (без НДС)",
     "headClass": "Класс",
     "varianceTitle": "Теоретический и фактический расход",
     "headItem": "Позиция",
@@ -258,6 +269,6 @@
     "headRecipe": "Рецепт",
     "headPortionCost": "Себестоимость порции",
     "headFoodCostPct": "Food-cost %",
-    "headGrossMargin": "Валовая маржа"
+    "headGrossMargin": "Валовая маржа (без НДС)"
   }
 }

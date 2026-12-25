@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { includedTax } from "../orders/services/order-charges.calculator";
 import { randomUUID } from "crypto";
 import {
   OrderStatus,
@@ -7,7 +8,11 @@ import {
   PaymentStatus,
   TableStatus,
 } from "../../common/constants/order-status.enum";
-import { getTenantMidnight } from "../../common/helpers/timezone.helper";
+import {
+  getTenantDateKey,
+  getTenantMidnight,
+} from "../../common/helpers/timezone.helper";
+import { ReservationStatus } from "../reservations/constants/reservation-status.enum";
 import { FloorElementType } from "../tables/dto/floor-element.dto";
 import {
   FloorMaterial,
@@ -418,9 +423,65 @@ export function openedToday(now: Date, tables: number): Date[] {
   ).filter((at) => at.getTime() >= midnight);
 }
 
+/** Who has booked: days from today, time, party, name, note, still to approve. */
+const DEMO_BOOKINGS: [number, string, number, string, string?, boolean?][] = [
+  [0, "12:30", 2, "Burak Şahin"],
+  [0, "13:00", 4, "Selin Aydın", "Mama sandalyesi"],
+  [0, "19:00", 2, "Mehmet Demir", "Cam kenarı"],
+  [0, "19:30", 4, "Zeynep Kaya", "Doğum günü, pasta getirecekler"],
+  [0, "20:30", 4, "Ali Öztürk", undefined, true],
+  [1, "13:00", 2, "Elif Çelik"],
+  [1, "20:00", 4, "Hakan Koç", "İş yemeği", true],
+  [2, "19:30", 4, "Merve Acar"],
+  [4, "20:00", 2, "Can Yıldız"],
+];
+
+/**
+ * Today's and the coming days' bookings. They carry no phone or email: a
+ * visitor who approves one must not text a stranger.
+ */
+export function demoReservations(
+  now: Date,
+  tables: { id: string; seats: number }[],
+): Omit<
+  Prisma.ReservationCreateManyInput,
+  "tenantId" | "branchId" | "reservationNumber"
+>[] {
+  const midnight = getTenantMidnight(now, TIMEZONE).getTime();
+  const taken = new Set<string>();
+  return DEMO_BOOKINGS.map(
+    ([days, startTime, guestCount, customerName, notes, asks]) => {
+      const date = new Date(`${getTenantDateKey(now, TIMEZONE)}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + days);
+      const [hour, minute] = startTime.split(":").map(Number);
+      const end = hour * 60 + minute + 90;
+      const table = tables.find(
+        (t) => t.seats >= guestCount && !taken.has(`${days} ${t.id}`),
+      );
+      if (table) taken.add(`${days} ${table.id}`);
+      const over = midnight + days * DAY + end * MINUTE < now.getTime();
+      return {
+        date,
+        startTime,
+        endTime: `${Math.floor(end / 60)}:${String(end % 60).padStart(2, "0")}`,
+        guestCount,
+        customerName,
+        notes,
+        source: "PHONE",
+        status: over
+          ? ReservationStatus.COMPLETED
+          : asks
+            ? ReservationStatus.PENDING
+            : ReservationStatus.CONFIRMED,
+        tableId: table?.id,
+      };
+    },
+  );
+}
+
 /**
  * Put the demo restaurant back: branches, plans, tables, the orders on them,
- * and the bills already paid today and yesterday. Runs in the caller's
+ * the bookings, and the bills already paid today and yesterday. Runs in the caller's
  * transaction, so nobody ever walks into a half-built restaurant.
  */
 export async function restoreDemoRestaurant(
@@ -449,6 +510,8 @@ export async function restoreDemoRestaurant(
   await tx.orderItem.deleteMany({ where: { order: { tenantId } } });
   await tx.payment.deleteMany(ofTenant);
   await tx.order.deleteMany(ofTenant);
+  // Before the tables: a reservation would hold on to its table.
+  await tx.reservation.deleteMany(ofTenant);
   await tx.floorZone.deleteMany(ofTenant);
   await tx.tenant.update({
     where: { id: tenantId },
@@ -460,6 +523,7 @@ export async function restoreDemoRestaurant(
   const payments: Prisma.PaymentCreateManyInput[] = [];
   const bills: Prisma.BillRequestCreateManyInput[] = [];
   const waiters: Prisma.WaiterRequestCreateManyInput[] = [];
+  const reservations: Prisma.ReservationCreateManyInput[] = [];
 
   for (const b of DEMO_BRANCHES) {
     const place = {
@@ -477,16 +541,11 @@ export async function restoreDemoRestaurant(
     });
     const scope = { tenantId, branchId };
     const all = b.zones.flatMap((z) => z.tables);
-    // Tables visitors added. A reservation would hold on to its table, and to
-    // the branch with it.
+    // Tables visitors added.
     const extra = {
       ...scope,
       number: { notIn: all.map((_, i) => String(i + 1)) },
     };
-    await tx.reservation.updateMany({
-      where: { table: extra },
-      data: { tableId: null },
-    });
     await tx.table.deleteMany({ where: extra });
 
     const order = (
@@ -504,6 +563,8 @@ export async function restoreDemoRestaurant(
         userId,
         totalAmount: bill.total,
         finalAmount: bill.total,
+        // Every demo dish is on the 10% rate.
+        taxAmount: includedTax(bill.total, 10),
         ...data,
       });
       items.push(
@@ -511,6 +572,8 @@ export async function restoreDemoRestaurant(
           ...i,
           orderId: id,
           subtotal: i.quantity * i.unitPrice,
+          taxRate: 10,
+          taxAmount: includedTax(i.quantity * i.unitPrice, 10),
           status: itemStatus,
           createdAt: data.createdAt,
         })),
@@ -618,6 +681,18 @@ export async function restoreDemoRestaurant(
       }
     }
 
+    // Free ones first: a guest due soon should not wait for a full table.
+    const seating = all
+      .map((t, i) => ({ id: tableIds[i], seats: t.seats, busy: !!t.party }))
+      .sort((x, y) => Number(x.busy) - Number(y.busy));
+    for (const r of demoReservations(now, seating)) {
+      reservations.push({
+        ...scope,
+        ...r,
+        reservationNumber: `DEMO-${String(reservations.length + 1).padStart(4, "0")}`,
+      });
+    }
+
     if (products.length === 0) continue;
     const today = openedToday(now, all.length);
     // Yesterday was a little quieter, so today's sales are on their way up.
@@ -655,6 +730,7 @@ export async function restoreDemoRestaurant(
     }
   }
 
+  await tx.reservation.createMany({ data: reservations });
   await tx.order.createMany({ data: orders });
   await tx.orderItem.createMany({ data: items });
   await tx.payment.createMany({ data: payments });
