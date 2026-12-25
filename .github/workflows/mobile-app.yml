@@ -227,11 +227,14 @@ jobs:
             xcrun simctl spawn booted launchctl list | grep com.hummytummy.app || { echo "::error::The app is not running any more"; exit 1; }
           }
           start
-          # The 3D room works out its light bit by bit, slowly on a simulator.
-          sleep 100
+          # The simulator's graphics chip cannot compare depths, so the 3D room
+          # has no big lamp there and looks dark. iPhones since the 6s can.
+          sleep 40
           xcrun simctl io booted screenshot "$out/01-login.png"
           running
-          # The same app with a guide in it, for the pictures only.
+          # The same app with a guide in it, for the pictures only. Starting it
+          # and taking a picture can each take long here: both go by the clock.
+          export TOUR_AT=$((($(date +%s) + 210) * 1000)) TOUR_STEP=25000
           node scripts/tour.mjs "$app/public" $TOUR_PAGES
           codesign --force --sign - --preserve-metadata=entitlements "$app"
           start

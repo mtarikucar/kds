@@ -14,6 +14,7 @@ take() {
 
 first=$((${TOUR_FIRST:-45000} / 1000)) step=$((${TOUR_STEP:-12000} / 1000))
 start=$(date +%s)
+[ -n "${TOUR_AT:-}" ] && start=$((TOUR_AT / 1000 - first))
 i=0
 for name in "$@"; do
   # Two seconds before the guide goes on to the next page.
