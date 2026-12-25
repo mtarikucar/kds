@@ -6,9 +6,20 @@ release=$1 tour=$2 out=$3
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 
+# Drawing the 3D room without a graphics card keeps the emulator so busy that
+# adb can lose it for a moment.
+connected() {
+  adb reconnect offline >/dev/null 2>&1 || true
+  timeout 90 adb wait-for-device
+}
+
 start() {
+  connected
+  adb shell am force-stop com.hummytummy.app || true
+  sleep 3
+  connected
   adb uninstall com.hummytummy.app >/dev/null 2>&1 || true
-  adb install "$1"
+  adb install --no-streaming "$1"
   adb logcat -c
   adb shell am start -W -n com.hummytummy.app/.MainActivity
 }
