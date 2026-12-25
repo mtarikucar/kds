@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -19,6 +20,7 @@ import { RequiresFeature } from "../../subscriptions/decorators/requires-feature
 import { PlanFeature } from "../../../common/constants/subscription.enum";
 import { PurchaseInvoicesService } from "../services/purchase-invoices.service";
 import { CreatePurchaseInvoiceDto } from "../dto/create-purchase-invoice.dto";
+import { PayPurchaseInvoiceDto } from "../dto/pay-purchase-invoice.dto";
 import { SupplierReturnDto } from "../dto/supplier-return.dto";
 import { CurrentScope } from "../../auth/decorators/current-scope.decorator";
 import { BranchScope } from "../../../common/scoping/branch-scope";
@@ -101,5 +103,37 @@ export class PurchaseInvoicesController {
     @CurrentScope() scope: BranchScope,
   ) {
     return this.service.markPaid(scope, id);
+  }
+
+  @Get(":id/payments")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Payments made against a bill" })
+  listPayments(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.service.listPayments(scope, id);
+  }
+
+  @Post(":id/payments")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Pay all or part of an approved bill" })
+  pay(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentScope() scope: BranchScope,
+    @Body() dto: PayPurchaseInvoiceDto,
+  ) {
+    return this.service.pay(scope, id, dto);
+  }
+
+  @Delete(":id/payments/:paymentId")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @ApiOperation({ summary: "Void a payment entered by mistake" })
+  voidPayment(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("paymentId", ParseUUIDPipe) paymentId: string,
+    @CurrentScope() scope: BranchScope,
+  ) {
+    return this.service.voidPayment(scope, id, paymentId);
   }
 }

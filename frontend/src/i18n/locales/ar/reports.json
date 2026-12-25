@@ -207,6 +207,16 @@
       "MARKETING": "التسويق",
       "TAX": "الضرائب",
       "OTHER": "أخرى"
+    },
+    "taxAmount": "الضريبة المشمولة (إن وجدت)",
+    "paymentMethod": "طريقة الدفع",
+    "paymentUnknown": "غير محدد",
+    "cashHint": "يُخصم المبلغ من صندوق الوردية المفتوحة.",
+    "paymentMethods": {
+      "CASH": "نقدًا من الصندوق",
+      "CARD": "بطاقة",
+      "BANK_TRANSFER": "تحويل بنكي",
+      "OTHER": "أخرى"
     }
   },
   "budget": {

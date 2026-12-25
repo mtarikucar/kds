@@ -207,6 +207,16 @@
       "MARKETING": "Marketing",
       "TAX": "Soliq",
       "OTHER": "Boshqa"
+    },
+    "taxAmount": "Shu jumladan QQS (bo‘lsa)",
+    "paymentMethod": "To‘lov usuli",
+    "paymentUnknown": "Ko‘rsatilmagan",
+    "cashHint": "Summa ochiq smena kassasidan ayriladi.",
+    "paymentMethods": {
+      "CASH": "Kassadan naqd",
+      "CARD": "Karta",
+      "BANK_TRANSFER": "Bank o‘tkazmasi",
+      "OTHER": "Boshqa"
     }
   },
   "budget": {

@@ -61,7 +61,7 @@ export function BudgetTab() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="rounded-md border-slate-300 text-sm"
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
             aria-label={t('finance.category')}
           >
             {EXPENSE_CATEGORIES.map((c: string) => (
@@ -79,7 +79,7 @@ export function BudgetTab() {
             placeholder={t('budget.amountPlaceholder', {
               period: `${ym.year}/${ym.month}`,
             })}
-            className="rounded-md border-slate-300 text-sm"
+            className="rounded-md border border-slate-300 px-3 py-2 text-sm"
           />
           <button
             onClick={save}

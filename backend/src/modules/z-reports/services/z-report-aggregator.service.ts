@@ -338,7 +338,12 @@ export class ZReportAggregator {
       (m) => m.amount,
     );
     const cashOutTotal = decSum(
-      cashMovements.filter((m) => m.type === "CASH_OUT"),
+      // The same set the shift close takes out of the drawer.
+      cashMovements.filter((m) =>
+        ["CASH_OUT", "SAFE_DROP", "BANK_DEPOSIT", "PETTY_CASH"].includes(
+          m.type,
+        ),
+      ),
       (m) => m.amount,
     );
     const cashInOut = cashInTotal.sub(cashOutTotal);

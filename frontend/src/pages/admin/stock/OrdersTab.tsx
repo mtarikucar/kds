@@ -93,7 +93,7 @@ function MoreTab({ fmt }: { fmt: Fmt }) {
               onChange={(e) => setBarcode(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onLookup()}
               placeholder="Barkod okut / yaz"
-              className="flex-1 rounded-md border-slate-300 text-sm"
+              className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
             />
             <button onClick={onLookup} className="btn-main min-h-11 gap-1 px-5 text-sm">
               <ScanLine className="h-4 w-4" /> Ara
@@ -155,12 +155,12 @@ function SupplierReturnForm({ stockItemId, stockItemName, onReturned }: { stockI
     <div className="mt-3 border-t border-emerald-200 pt-3">
       <p className="mb-2 font-medium text-slate-700">Tedarikçiye iade (RMA) — {stockItemName}</p>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="rounded-md border-slate-300 text-sm">
+        <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
           <option value="">Tedarikçi seç</option>
           {(suppliers as any[])?.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" step="0.001" placeholder="Miktar" className="rounded-md border-slate-300 text-sm" />
-        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sebep" className="rounded-md border-slate-300 text-sm" />
+        <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" step="0.001" placeholder="Miktar" className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+        <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Sebep" className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
         <button onClick={submit} disabled={ret.isPending} className="rounded-md bg-rose-600 px-3 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50">
           {ret.isPending ? '…' : 'İade et'}
         </button>

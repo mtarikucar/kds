@@ -147,11 +147,36 @@ export interface VendorBill {
   subtotal: string | number;
   taxAmount: string | number;
   total: string | number;
+  /** Paid so far; the bill turns PAID once it reaches the total. */
+  paidAmount?: string | number;
   /** RECEIVED | MATCHED | DISCREPANCY | APPROVED | PAID */
   status: string;
   matchVariance: string | number | null;
   notes: string | null;
   createdAt: string;
+}
+
+/** What is still owed on a bill. */
+export const billRemaining = (b: VendorBill) =>
+  b.status === 'PAID'
+    ? 0
+    : Math.round((Number(b.total) - Number(b.paidAmount ?? 0)) * 100) / 100;
+
+export const SUPPLIER_PAYMENT_METHODS = [
+  'CASH',
+  'CARD',
+  'BANK_TRANSFER',
+  'RETURN_CREDIT',
+  'OTHER',
+] as const;
+
+export interface VendorBillPayment {
+  id: string;
+  amount: string | number;
+  method: string;
+  paidAt: string;
+  note: string | null;
+  voidedAt: string | null;
 }
 
 export interface VendorBillMatch {
@@ -230,17 +255,61 @@ export const useApproveVendorBill = () => {
   });
 };
 
-export const useMarkVendorBillPaid = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string): Promise<VendorBill> => {
-      const r = await api.patch(`${BASE}/purchase-invoices/${id}/mark-paid`);
+const refreshBills = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ['purchasing', 'vendor-bills'] });
+  qc.invalidateQueries({ queryKey: ['purchasing', 'vendor-bill-payments'] });
+  qc.invalidateQueries({ queryKey: ['purchasing', 'ap-aging'] });
+  // A cash payment (or taking one back) moves the till too.
+  qc.invalidateQueries({ queryKey: ['cash'] });
+};
+
+export const useVendorBillPayments = (billId: string) => {
+  const branchId = useBranchScopeStore((s) => s.branchId);
+  return useQuery<VendorBillPayment[]>({
+    queryKey: ['purchasing', 'vendor-bill-payments', billId, branchId],
+    queryFn: async () => {
+      const r = await api.get(`${BASE}/purchase-invoices/${billId}/payments`);
       return r.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['purchasing', 'vendor-bills'] });
-      qc.invalidateQueries({ queryKey: ['purchasing', 'ap-aging'] });
+  });
+};
+
+export const usePayVendorBill = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...input
+    }: {
+      id: string;
+      amount: number;
+      method: string;
+      note?: string;
+      idempotencyKey: string;
+    }): Promise<VendorBill> => {
+      const r = await api.post(
+        `${BASE}/purchase-invoices/${id}/payments`,
+        input
+      );
+      return r.data;
     },
+    onSettled: () => refreshBills(qc),
+  });
+};
+
+export const useVoidVendorBillPayment = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      id: string;
+      paymentId: string;
+    }): Promise<VendorBill> => {
+      const r = await api.delete(
+        `${BASE}/purchase-invoices/${input.id}/payments/${input.paymentId}`
+      );
+      return r.data;
+    },
+    onSettled: () => refreshBills(qc),
   });
 };
 

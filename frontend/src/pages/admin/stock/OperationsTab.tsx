@@ -168,21 +168,21 @@ function CreateTransferForm() {
       <CardHeader><CardTitle>Yeni transfer oluştur</CardTitle></CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 items-end">
-          <select value={toBranchId} onChange={(e) => { setToBranchId(e.target.value); setDest(''); }} className="rounded-md border-slate-300 text-sm" aria-label="Hedef şube">
+          <select value={toBranchId} onChange={(e) => { setToBranchId(e.target.value); setDest(''); }} className="rounded-md border border-slate-300 px-3 py-2 text-sm" aria-label="Hedef şube">
             <option value="">Hedef şube</option>
             {targets.map((b: any) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
-          <select value={sourceStockItemId} onChange={(e) => setSource(e.target.value)} className="rounded-md border-slate-300 text-sm" aria-label="Kaynak kalem">
+          <select value={sourceStockItemId} onChange={(e) => setSource(e.target.value)} className="rounded-md border border-slate-300 px-3 py-2 text-sm" aria-label="Kaynak kalem">
             <option value="">Kaynak kalem (bu şube)</option>
             {(sourceItems ?? []).map((i: any) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
-          <select value={destStockItemId} onChange={(e) => setDest(e.target.value)} disabled={!toBranchId} className="rounded-md border-slate-300 text-sm disabled:opacity-50" aria-label="Hedef kalem">
+          <select value={destStockItemId} onChange={(e) => setDest(e.target.value)} disabled={!toBranchId} className="rounded-md border border-slate-300 px-3 py-2 text-sm disabled:opacity-50" aria-label="Hedef kalem">
             <option value="">{toBranchId ? 'Hedef kalem' : 'Önce şube seçin'}</option>
             {(destItems ?? []).map((i: any) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
-          <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" min="0" step="0.001" placeholder="Miktar" className="rounded-md border-slate-300 text-sm" />
+          <input value={qty} onChange={(e) => setQty(e.target.value)} type="number" min="0" step="0.001" placeholder="Miktar" className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
           <div className="flex gap-2">
-            <input value={unitCost} onChange={(e) => setUnitCost(e.target.value)} type="number" min="0" step="0.01" placeholder="Birim maliyet (ops.)" className="flex-1 rounded-md border-slate-300 text-sm" />
+            <input value={unitCost} onChange={(e) => setUnitCost(e.target.value)} type="number" min="0" step="0.01" placeholder="Birim maliyet (ops.)" className="flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm" />
             <button onClick={submit} disabled={!canSubmit || create.isPending} className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11">
               {create.isPending ? '…' : 'Oluştur'}
             </button>

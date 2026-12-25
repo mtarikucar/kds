@@ -141,14 +141,14 @@ function SafeTab({ fmt }: { fmt: Fmt }) {
       <CardContent>
         <p className="mb-3 text-sm text-slate-500">{t('cash.safe.desc')}</p>
         <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-          <select {...register('type')} className="rounded-md border-slate-300 text-sm">
+          <select {...register('type')} className="rounded-md border border-slate-300 px-3 py-2 text-sm">
             <option value="SAFE_DROP">{t('cash.safe.typeSafeDrop')}</option>
             <option value="BANK_DEPOSIT">{t('cash.safe.typeBankDeposit')}</option>
             <option value="PETTY_CASH">{t('cash.safe.typePettyCash')}</option>
             <option value="CASH_OUT">{t('cash.safe.typeCashOut')}</option>
           </select>
-          <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" placeholder={t('cash.safe.amount')} className="rounded-md border-slate-300 text-sm" />
-          <input {...register('reason')} placeholder={t('cash.safe.reason')} className="rounded-md border-slate-300 text-sm" />
+          <input {...register('amount', { required: true, valueAsNumber: true })} type="number" step="0.01" placeholder={t('cash.safe.amount')} className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
+          <input {...register('reason')} placeholder={t('cash.safe.reason')} className="rounded-md border border-slate-300 px-3 py-2 text-sm" />
           <button type="submit" disabled={create.isPending} className="btn-main px-3 py-2 text-sm disabled:opacity-50 min-h-11">
             {create.isPending ? t('cash.safe.saving') : t('cash.safe.save')}
           </button>

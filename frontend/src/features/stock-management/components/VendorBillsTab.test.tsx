@@ -3,11 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import i18next from 'i18next';
 import enStock from '../../../i18n/locales/en/stock.json';
 import { useAuthStore } from '../../../store/authStore';
-import type { VendorBill, VendorBillMatch } from '../purchasingApi';
+import type {
+  VendorBill,
+  VendorBillMatch,
+  VendorBillPayment,
+} from '../purchasingApi';
 
 // VendorBillsTab owns the AP list + create form + 3-way match panel. We mock
 // the api hooks (mutable query/mutation stubs per test), register the `stock`
-// namespace and pin an ADMIN user so the approve/mark-paid rail is visible.
+// namespace and pin an ADMIN user so the approve/pay rail is visible.
 
 const billsQuery: {
   data: VendorBill[];
@@ -19,14 +23,22 @@ const matchQuery: { data?: VendorBillMatch; isLoading: boolean; isError: boolean
   { data: undefined, isLoading: false, isError: false };
 const createMutation = { mutate: vi.fn(), isPending: false };
 const approveMutation = { mutate: vi.fn(), isPending: false };
-const markPaidMutation = { mutate: vi.fn(), isPending: false };
+const payMutation = { mutate: vi.fn(), isPending: false };
+const voidMutation = { mutate: vi.fn(), isPending: false };
+const paymentsQuery: { data: VendorBillPayment[]; isError: boolean } = {
+  data: [],
+  isError: false,
+};
 
-vi.mock('../purchasingApi', () => ({
+vi.mock('../purchasingApi', async (original) => ({
+  ...(await original<typeof import('../purchasingApi')>()),
   useVendorBills: () => billsQuery,
   useCreateVendorBill: () => createMutation,
   useVendorBillMatch: () => matchQuery,
   useApproveVendorBill: () => approveMutation,
-  useMarkVendorBillPaid: () => markPaidMutation,
+  useVendorBillPayments: () => paymentsQuery,
+  usePayVendorBill: () => payMutation,
+  useVoidVendorBillPayment: () => voidMutation,
 }));
 
 vi.mock('../stockManagementApi', () => ({
@@ -75,6 +87,7 @@ beforeEach(() => {
   billsQuery.isLoading = false;
   billsQuery.isError = false;
   matchQuery.data = undefined;
+  paymentsQuery.data = [];
   useAuthStore.setState({
     user: { id: 'u1', role: 'ADMIN' } as never,
     isAuthenticated: true,
@@ -167,5 +180,51 @@ describe('VendorBillsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(approveMutation.mutate).toHaveBeenCalledTimes(1);
     expect(approveMutation.mutate.mock.calls[0][0]).toBe('b1');
+  });
+
+  it('pays part of a bill, never more than what is still owed', () => {
+    billsQuery.data = [makeBill({ status: 'APPROVED', paidAmount: '200' })];
+    render(<VendorBillsTab />);
+    expect(screen.getByText(/Still owed ₺1000.00/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pay' }));
+    const amount = screen.getByLabelText('Amount to pay') as HTMLInputElement;
+    const save = screen.getByRole('button', { name: 'Record payment' });
+    expect(amount.value).toBe('1000');
+    // The method has to be chosen: only cash moves the till.
+    expect(save).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('Payment method'), {
+      target: { value: 'CASH' },
+    });
+    fireEvent.change(amount, { target: { value: '1000.01' } });
+    expect(save).toHaveProperty('disabled', true);
+    expect(screen.getByText(/at most what is still owed: ₺1000.00/)).toBeTruthy();
+
+    fireEvent.change(amount, { target: { value: '400' } });
+    fireEvent.click(save);
+    expect(payMutation.mutate.mock.calls[0][0]).toMatchObject({
+      id: 'b1',
+      amount: 400,
+      method: 'CASH',
+    });
+    expect(payMutation.mutate.mock.calls[0][0].idempotencyKey).toBeTruthy();
+  });
+
+  it('lists the payments of a paid bill and takes one back', () => {
+    billsQuery.data = [makeBill({ status: 'PAID', paidAmount: '1200' })];
+    const row = { method: 'CARD', paidAt: '2026-07-02', note: null };
+    paymentsQuery.data = [
+      { id: 'p1', amount: '700', voidedAt: null, ...row },
+      { id: 'p2', amount: '700', voidedAt: '2026-07-03', ...row },
+    ];
+    render(<VendorBillsTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'Payments' }));
+    expect(screen.queryByRole('button', { name: 'Record payment' })).toBeNull();
+    // Only the live payment can be taken back.
+    fireEvent.click(screen.getByRole('button', { name: 'Take back' }));
+    expect(voidMutation.mutate.mock.calls[0][0]).toEqual({
+      id: 'b1',
+      paymentId: 'p1',
+    });
   });
 });

@@ -23,6 +23,13 @@ export const EXPENSE_CATEGORIES = [
   "OTHER",
 ] as const;
 
+export const EXPENSE_PAYMENT_METHODS = [
+  "CASH",
+  "CARD",
+  "BANK_TRANSFER",
+  "OTHER",
+] as const;
+
 export class CreateExpenseDto {
   @ApiProperty({ enum: EXPENSE_CATEGORIES })
   @IsIn(EXPENSE_CATEGORIES as unknown as string[])
@@ -50,6 +57,14 @@ export class CreateExpenseDto {
   @ApiProperty({ example: "2026-06-01" })
   @IsDateString()
   expenseDate: string;
+
+  @ApiPropertyOptional({
+    enum: EXPENSE_PAYMENT_METHODS,
+    description: "CASH is taken out of the branch's till",
+  })
+  @IsIn(EXPENSE_PAYMENT_METHODS as unknown as string[])
+  @IsOptional()
+  paymentMethod?: string;
 
   @ApiPropertyOptional()
   @IsUUID()
