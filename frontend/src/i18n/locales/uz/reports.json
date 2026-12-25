@@ -163,7 +163,8 @@
     "salesDistribution": "Sotuvlar taqsimoti"
   },
   "finance": {
-    "revenue": "Tushum",
+    "revenue": "Tushum (QQSsiz)",
+    "revenueNote": "QQS bilan {{gross}}, QQS {{tax}}",
     "cogs": "Material tannarxi",
     "grossProfit": "Yalpi foyda",
     "operatingExpenses": "Operatsion xarajatlar",
@@ -246,7 +247,7 @@
     "headUnits": "Soni",
     "headCost": "Tannarx",
     "headPrice": "Narx",
-    "headMargin": "Marja",
+    "headMargin": "Marja (QQSsiz)",
     "headClass": "Sinf",
     "varianceTitle": "Nazariy va amaliy sarf farqi",
     "headItem": "Element",
@@ -258,6 +259,6 @@
     "headRecipe": "Retsept",
     "headPortionCost": "Portsiya tannarxi",
     "headFoodCostPct": "Food-cost %",
-    "headGrossMargin": "Yalpi marja"
+    "headGrossMargin": "Yalpi marja (QQSsiz)"
   }
 }

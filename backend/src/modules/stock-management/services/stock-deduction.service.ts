@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  ConflictException,
-} from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { IngredientMovementType } from "../../../common/constants/stock-management.enum";
@@ -51,9 +46,12 @@ export class StockDeductionService {
   /**
    * Deduct recipe ingredients for an order. Idempotent: relies on the
    * `order.stockDeducted` flag to guarantee we never double-deduct even
-   * if the trigger fires multiple times. Concurrency-safe via a
-   * conditional UPDATE (no TOCTOU between the "enough stock" check and
-   * the write).
+   * if the trigger fires multiple times.
+   *
+   * The dish has been sold, so every ingredient is drawn even when the books
+   * say there is not enough: the count goes below zero and the item is
+   * reported. Refusing here would not stop the sale, it would only drop the
+   * whole bill from stock and cost.
    */
   async deductForOrder(
     orderId: string,
@@ -83,39 +81,48 @@ export class StockDeductionService {
     const deductions = this.buildDeductions(order);
     if (deductions.length === 0) return;
 
-    return this.prisma.$transaction(
-      async (tx) => {
-        // Claim the idempotency slot atomically. Only one concurrent
-        // caller can observe stockDeducted=false and flip it true; any
-        // other loser exits cleanly.
-        const claim = await tx.order.updateMany({
-          where: { id: orderId, tenantId, stockDeducted: false },
-          data: { stockDeducted: true },
-        });
-        if (claim.count === 0) return { deductions: [], lowStockAlerts: [] };
+    return this.serializable(async (tx) => {
+      // Claim the idempotency slot atomically. Only one concurrent
+      // caller can observe stockDeducted=false and flip it true; any
+      // other loser exits cleanly.
+      const claim = await tx.order.updateMany({
+        where: { id: orderId, tenantId, stockDeducted: false },
+        data: { stockDeducted: true },
+      });
+      if (claim.count === 0) return { deductions: [], lowStockAlerts: [] };
 
-        const lowStockAlerts: string[] = [];
-        for (const deduction of deductions) {
-          await this.applyDeduction(
-            tx,
-            tenantId,
-            order.branchId,
-            order.orderNumber,
-            orderId,
-            deduction,
-            settings.allowNegativeStock,
-            userId,
-            lowStockAlerts,
-          );
-        }
-
-        this.logger.log(
-          `Deducted ingredients for order ${order.orderNumber}: ${deductions.length} items`,
+      const lowStockAlerts: string[] = [];
+      for (const deduction of deductions) {
+        await this.applyDeduction(
+          tx,
+          tenantId,
+          order.branchId,
+          order.orderNumber,
+          orderId,
+          deduction,
+          userId,
+          lowStockAlerts,
         );
-        return { deductions, lowStockAlerts };
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+      }
+
+      this.logger.log(
+        `Deducted ingredients for order ${order.orderNumber}: ${deductions.length} items`,
+      );
+      return { deductions, lowStockAlerts };
+    });
+  }
+
+  /** Serializable transaction; a conflict with another one is retried. */
+  private async serializable<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.prisma.$transaction(work, {
+          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        });
+      } catch (error: any) {
+        if (error?.code !== "P2034" || attempt >= 4) throw error;
+      }
+    }
   }
 
   private async loadOrderRecipes(
@@ -141,6 +148,18 @@ export class StockDeductionService {
       include: {
         orderItems: {
           include: {
+            modifiers: {
+              include: {
+                modifier: {
+                  select: {
+                    ingredients: {
+                      where: { branchId: orderHead.branchId },
+                      include: { stockItem: slimStockItem },
+                    },
+                  },
+                },
+              },
+            },
             product: {
               include: {
                 recipes: {
@@ -185,6 +204,14 @@ export class StockDeductionService {
   private buildDeductions(order: any): Deduction[] {
     const acc = new Map<string, Deduction>();
     for (const orderItem of order.orderItems) {
+      for (const chosen of orderItem.modifiers ?? []) {
+        this.expandRecipe(
+          { yield: 1, ingredients: chosen.modifier?.ingredients },
+          new Prisma.Decimal(orderItem.quantity).mul(chosen.quantity ?? 1),
+          acc,
+          0,
+        );
+      }
       // v3 branch-scope: products may carry one recipe per branch, so pick
       // the recipe belonging to THIS order's branch. Deducting from another
       // branch's recipe would draw down the wrong branch's stock.
@@ -258,7 +285,6 @@ export class StockDeductionService {
     orderNumber: string,
     orderId: string,
     deduction: Deduction,
-    allowNegativeStock: boolean,
     userId: string | undefined,
     lowStockAlerts: string[],
   ) {
@@ -333,40 +359,17 @@ export class StockDeductionService {
     // for costing. So the on-hand decrement must be the FULL deduction
     // quantity, NOT the post-batch leftover. Decrementing only the leftover (the
     // old behaviour) left currentStock inflated on every batch-covered sale,
-    // which silently corrupted the ledger, defeated the oversell guard, and
-    // suppressed low-stock alerts. Conditional UPDATE: when
-    // allowNegativeStock=false we require currentStock >= quantity, so a
-    // `count: 0` (guard failure) is the race-free "insufficient stock" signal.
+    // which silently corrupted the ledger and suppressed low-stock alerts.
     const qty = deduction.quantity;
-    const update = allowNegativeStock
-      ? await tx.stockItem.updateMany({
-          where: { id: deduction.stockItemId, tenantId },
-          data: { currentStock: { decrement: qty as any } },
-        })
-      : await tx.stockItem.updateMany({
-          where: {
-            id: deduction.stockItemId,
-            tenantId,
-            currentStock: { gte: qty as any },
-          },
-          data: { currentStock: { decrement: qty as any } },
-        });
-    if (update.count === 0) {
-      throw new ConflictException(
-        `Insufficient stock for ${deduction.stockItemName}`,
-      );
-    }
+    await tx.stockItem.updateMany({
+      where: { id: deduction.stockItemId, tenantId },
+      data: { currentStock: { decrement: qty as any } },
+    });
 
     const totalDeducted = deduction.quantity;
-    // v2.8.94 — surface the negative-stock state when allowNegativeStock=true
-    // permits a decrement past zero. Pre-fix this branch logged nothing and
-    // wrote no audit hint on the IngredientMovement, so an inventory
-    // discrepancy (cycle-count miss, supplier short-ship, theft) sat silent
-    // until someone visually scanned the stock list and noticed a negative
-    // currentStock. Now we re-read post-decrement once and, if negative,
-    // tag the movement notes and emit a warn log; the cost-recalc on the
-    // next PO receive (purchase-orders.service) reads the same flag to
-    // clamp its weighted-average math.
+    // Below zero means the books are behind the shelf (a delivery not entered,
+    // a missed count). Mark it on the movement so it can be found later;
+    // receiving goods clamps its weighted-average cost on the same condition.
     const refreshed = await tx.stockItem.findFirst({
       where: { id: deduction.stockItemId, tenantId },
     });
@@ -416,7 +419,6 @@ export class StockDeductionService {
     if (!head.stockDeducted) {
       return this.deductForOrder(orderId, tenantId, head.status, userId);
     }
-    const settings = await this.stockSettings.get(tenantId);
     return this.settle(orderId, tenantId, async (tx, held) => {
       const order = await this.loadOrderRecipes(tx, orderId, tenantId);
       if (!order || !order.stockDeducted) return;
@@ -439,7 +441,6 @@ export class StockDeductionService {
             order.orderNumber,
             orderId,
             { ...needed.get(stockItemId)!, quantity: delta },
-            settings.allowNegativeStock,
             userId,
             lowStockAlerts,
           );
@@ -497,46 +498,37 @@ export class StockDeductionService {
     tenantId: string,
     work: (tx: Tx, held: Map<string, HeldStock>) => Promise<T>,
   ): Promise<T> {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await this.prisma.$transaction(
-          async (tx) => {
-            const movements = await tx.ingredientMovement.findMany({
-              where: {
-                tenantId,
-                type: {
-                  in: [
-                    IngredientMovementType.ORDER_DEDUCTION,
-                    IngredientMovementType.ORDER_REVERSAL,
-                  ],
-                },
-                referenceId: orderId,
-              },
-            });
-            const held = new Map<string, HeldStock>();
-            for (const m of movements) {
-              const entry = held.get(m.stockItemId) ?? {
-                stockItemId: m.stockItemId,
-                branchId: m.branchId,
-                quantity: new Prisma.Decimal(0),
-                costPerUnit: null,
-                notes: null,
-              };
-              entry.quantity = entry.quantity.sub(m.quantity);
-              if (m.type === IngredientMovementType.ORDER_DEDUCTION) {
-                entry.costPerUnit = m.costPerUnit ?? entry.costPerUnit;
-                entry.notes = m.notes ?? entry.notes;
-              }
-              held.set(m.stockItemId, entry);
-            }
-            return work(tx, held);
+    return this.serializable(async (tx) => {
+      const movements = await tx.ingredientMovement.findMany({
+        where: {
+          tenantId,
+          type: {
+            in: [
+              IngredientMovementType.ORDER_DEDUCTION,
+              IngredientMovementType.ORDER_REVERSAL,
+            ],
           },
-          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-        );
-      } catch (error: any) {
-        if (error?.code !== "P2034" || attempt >= 4) throw error;
+          referenceId: orderId,
+        },
+      });
+      const held = new Map<string, HeldStock>();
+      for (const m of movements) {
+        const entry = held.get(m.stockItemId) ?? {
+          stockItemId: m.stockItemId,
+          branchId: m.branchId,
+          quantity: new Prisma.Decimal(0),
+          costPerUnit: null,
+          notes: null,
+        };
+        entry.quantity = entry.quantity.sub(m.quantity);
+        if (m.type === IngredientMovementType.ORDER_DEDUCTION) {
+          entry.costPerUnit = m.costPerUnit ?? entry.costPerUnit;
+          entry.notes = m.notes ?? entry.notes;
+        }
+        held.set(m.stockItemId, entry);
       }
-    }
+      return work(tx, held);
+    });
   }
 
   /** Give `quantity` of one stock item back to the shelf and its cost layer. */

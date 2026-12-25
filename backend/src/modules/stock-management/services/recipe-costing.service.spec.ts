@@ -16,7 +16,7 @@ describe('RecipeCostingService', () => {
     // 2 kg flour @ 10 + 0.5 kg sugar @ 20 = 20 + 10 = 30 total; yield 4 → 7.5/portion
     const res = svc.compute({
       yield: 4,
-      product: { price: d('30.00') },
+      product: { price: d('33.00'), taxRate: 10 },
       ingredients: [
         { quantity: d('2'), stockItem: { id: 'flour', name: 'Flour', unit: 'KG', costPerUnit: d('10') } },
         { quantity: d('0.5'), stockItem: { id: 'sugar', name: 'Sugar', unit: 'KG', costPerUnit: d('20') } },
@@ -24,7 +24,7 @@ describe('RecipeCostingService', () => {
     });
     expect(res.totalRecipeCost).toBe(30);
     expect(res.costPerPortion).toBe(7.5);
-    // food-cost % = 7.5 / 30 * 100 = 25%
+    // food-cost % = 7.5 / 30 (33 without 10% KDV) * 100 = 25%
     expect(res.foodCostPct).toBe(25);
     // gross margin per portion = 30 - 7.5 = 22.5
     expect(res.grossMargin).toBe(22.5);

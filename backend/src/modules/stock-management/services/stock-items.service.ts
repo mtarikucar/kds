@@ -122,6 +122,16 @@ export class StockItemsService {
       );
     }
 
+    const optionUsage = await this.prisma.modifierIngredient.findFirst({
+      where: { stockItemId: id, ...branchScope(scope) },
+      include: { modifier: { select: { displayName: true } } },
+    });
+    if (optionUsage) {
+      throw new BadRequestException(
+        `Cannot delete: stock item is used in option "${optionUsage.modifier.displayName}"`,
+      );
+    }
+
     // Compound-filter delete — see comment in update().
     const result = await this.prisma.stockItem.deleteMany({
       where: { id, ...branchScope(scope) },

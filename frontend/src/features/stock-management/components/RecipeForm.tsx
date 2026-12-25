@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Plus, Trash2 } from 'lucide-react';
-import { useStockItems } from '../stockManagementApi';
 import { type Recipe } from '../types';
 import api from '../../../lib/api';
+import IngredientRows, { rowsToSend, type IngredientRow } from './IngredientRows';
 import Modal from '../../../components/ui/Modal';
 
 interface Props {
@@ -16,17 +15,18 @@ interface Props {
 
 const RecipeForm = ({ recipe, onSave, onClose, isLoading }: Props) => {
   const { t } = useTranslation('stock');
-  const { data: stockItems = [] } = useStockItems();
   const [products, setProducts] = useState<any[]>([]);
   const [form, setForm] = useState({
     productId: recipe?.productId || '',
     name: recipe?.name || '',
     notes: recipe?.notes || '',
     yield: recipe?.yield || 1,
-    ingredients: recipe?.ingredients.map((i) => ({
+    ingredients: (recipe?.ingredients.map((i) => ({
       stockItemId: i.stockItemId,
       quantity: Number(i.quantity),
-    })) || [{ stockItemId: '', quantity: 0 }],
+      recipeUnit: i.recipeUnit,
+      conversionFactor: i.conversionFactor,
+    })) || [{ stockItemId: '', quantity: 0 }]) as IngredientRow[],
   });
 
   // v2.8.97 — wrap the products fetch in an async IIFE inside the effect
@@ -50,27 +50,13 @@ const RecipeForm = ({ recipe, onSave, onClose, isLoading }: Props) => {
     };
   }, [t]);
 
-  const addIngredient = () => {
-    setForm({ ...form, ingredients: [...form.ingredients, { stockItemId: '', quantity: 0 }] });
-  };
-
-  const removeIngredient = (index: number) => {
-    setForm({ ...form, ingredients: form.ingredients.filter((_, i) => i !== index) });
-  };
-
-  const updateIngredient = (index: number, field: string, value: any) => {
-    const updated = [...form.ingredients];
-    updated[index] = { ...updated[index], [field]: value };
-    setForm({ ...form, ingredients: updated });
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const data: any = {
       name: form.name || undefined,
       notes: form.notes || undefined,
       yield: form.yield,
-      ingredients: form.ingredients.filter((i) => i.stockItemId),
+      ingredients: rowsToSend(form.ingredients),
     };
     if (!recipe) data.productId = form.productId;
     onSave(data);
@@ -101,43 +87,10 @@ const RecipeForm = ({ recipe, onSave, onClose, isLoading }: Props) => {
             </div>
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-sm font-medium text-gray-700">{t('recipes.ingredients')}</label>
-              <button type="button" onClick={addIngredient} className="text-sm text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
-                <Plus className="h-3 w-3" /> {t('recipes.addIngredient')}
-              </button>
-            </div>
-            <div className="space-y-2">
-              {form.ingredients.map((ing, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <select
-                    value={ing.stockItemId}
-                    onChange={(e) => updateIngredient(idx, 'stockItemId', e.target.value)}
-                    className="flex-1 border rounded-lg px-3 py-2 text-sm"
-                  >
-                    <option value="">—</option>
-                    {stockItems.map((si) => (
-                      <option key={si.id} value={si.id}>{si.name} ({t(`units.${si.unit}`)})</option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    step="0.001"
-                    placeholder={t('recipes.quantity')}
-                    value={ing.quantity || ''}
-                    onChange={(e) => updateIngredient(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                    className="w-24 border rounded-lg px-3 py-2 text-sm"
-                  />
-                  {form.ingredients.length > 1 && (
-                    <button type="button" onClick={() => removeIngredient(idx)} className="p-1 text-red-400 hover:text-red-600">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+          <IngredientRows
+            rows={form.ingredients}
+            onChange={(ingredients) => setForm({ ...form, ingredients })}
+          />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">{t('recipes.notes')}</label>

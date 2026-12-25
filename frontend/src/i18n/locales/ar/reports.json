@@ -163,7 +163,8 @@
     "salesDistribution": "توزيع المبيعات"
   },
   "finance": {
-    "revenue": "الإيرادات",
+    "revenue": "الإيرادات (بدون ضريبة)",
+    "revenueNote": "شامل الضريبة {{gross}}، الضريبة {{tax}}",
     "cogs": "تكلفة المواد",
     "grossProfit": "الربح الإجمالي",
     "operatingExpenses": "المصاريف التشغيلية",
@@ -246,7 +247,7 @@
     "headUnits": "الكمية",
     "headCost": "التكلفة",
     "headPrice": "السعر",
-    "headMargin": "الهامش",
+    "headMargin": "الهامش (بدون ضريبة)",
     "headClass": "الفئة",
     "varianceTitle": "انحراف الاستخدام النظري مقابل الفعلي",
     "headItem": "الصنف",
@@ -258,6 +259,6 @@
     "headRecipe": "الوصفة",
     "headPortionCost": "تكلفة الحصة",
     "headFoodCostPct": "نسبة تكلفة الطعام %",
-    "headGrossMargin": "الهامش الإجمالي"
+    "headGrossMargin": "الهامش الإجمالي (بدون ضريبة)"
   }
 }

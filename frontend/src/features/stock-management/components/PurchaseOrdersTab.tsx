@@ -328,7 +328,7 @@ function CreatePOForm({ suppliers, stockItems, onSave, onClose, isLoading, t }: 
                     {stockItems.map((si: any) => <option key={si.id} value={si.id}>{si.name}</option>)}
                   </select>
                   <input type="number" step="0.001" placeholder={t('purchaseOrders.quantityOrdered')} value={item.quantityOrdered || ''} onChange={(e) => updateItem(idx, 'quantityOrdered', parseFloat(e.target.value) || 0)} className="w-20 border rounded-lg px-3 py-2 text-sm" />
-                  <input type="number" step="0.01" placeholder={t('purchaseOrders.unitPrice')} value={item.unitPrice || ''} onChange={(e) => updateItem(idx, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-20 border rounded-lg px-3 py-2 text-sm" />
+                  <input type="number" step="0.01" placeholder={t('purchaseOrders.unitPrice')} value={item.unitPrice || ''} onChange={(e) => updateItem(idx, 'unitPrice', parseFloat(e.target.value) || 0)} title={t('purchaseOrders.unitPrice')} className="w-44 border rounded-lg px-3 py-2 text-sm" />
                   {form.items.length > 1 && (
                     <button type="button" onClick={() => removeItem(idx)} className="p-1 text-red-400 hover:text-red-600">
                       <Trash2 className="h-4 w-4" />

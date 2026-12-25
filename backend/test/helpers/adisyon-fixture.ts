@@ -167,7 +167,7 @@ export class AdisyonFixture {
   }
 
   call(
-    method: "get" | "post" | "patch" | "delete",
+    method: "get" | "post" | "put" | "patch" | "delete",
     path: string,
     opts: { waiter?: boolean; reason?: string; pin?: string } = {},
   ) {

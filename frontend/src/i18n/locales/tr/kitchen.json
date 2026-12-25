@@ -38,6 +38,7 @@
     "newOrderNotification": "Yeni Sipariş: #{{orderNumber}}",
     "orderUpdatedNotification": "Sipariş Güncellendi: #{{orderNumber}}",
     "lowStockAlert": "Düşük stok: {{count}} ürün minimumun altında",
+    "lowStockNames": "Stok azaldı veya bitti: {{names}}. Sayımı kontrol edin.",
     "stockExpiryAlert": "Son kullanma yaklaşıyor: {{count}} stok partisi",
     "stockReversalFailed": "Stok iadesi başarısız: sipariş #{{orderNumber}} — stoğu kontrol edin",
     "socketDownBanner": "Canlı bağlantı kesildi — pano her ~10 sn yenileniyor",

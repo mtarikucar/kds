@@ -39,11 +39,14 @@ export class PurchaseInvoicesService {
     return onePct.gt("0.01") ? onePct : new Prisma.Decimal("0.01");
   }
 
-  /** 3-way match breakdown for a PO vs a given invoice total. */
+  /**
+   * 3-way match of a PO against a bill. Order prices are kept without VAT, so
+   * the bill's goods value (its subtotal, also without VAT) is what compares.
+   */
   async computeMatch(
     scope: BranchScope,
     purchaseOrderId: string,
-    invoiceTotal: Prisma.Decimal,
+    invoiceNet: Prisma.Decimal,
   ) {
     const po = await this.prisma.purchaseOrder.findFirst({
       where: { id: purchaseOrderId, ...branchScope(scope) },
@@ -69,14 +72,14 @@ export class PurchaseInvoicesService {
       (s, i) => s.add(D(i.quantityReceived).mul(i.unitPrice)),
       new Prisma.Decimal(0),
     );
-    const variance = invoiceTotal.sub(receivedTotal);
+    const variance = invoiceNet.sub(receivedTotal);
     const tol = this.tolerance(receivedTotal);
     const matched = variance.abs().lte(tol);
 
     return {
       orderedTotal: orderedTotal.toDecimalPlaces(2).toNumber(),
       receivedTotal: receivedTotal.toDecimalPlaces(2).toNumber(),
-      invoiceTotal: invoiceTotal.toDecimalPlaces(2).toNumber(),
+      invoiceTotal: invoiceNet.toDecimalPlaces(2).toNumber(),
       variance: variance.toDecimalPlaces(2).toNumber(),
       tolerance: tol.toDecimalPlaces(2).toNumber(),
       matched,
@@ -110,7 +113,11 @@ export class PurchaseInvoicesService {
     let status = "RECEIVED";
     let matchVariance: Prisma.Decimal | null = null;
     if (dto.purchaseOrderId) {
-      const match = await this.computeMatch(scope, dto.purchaseOrderId, total);
+      const match = await this.computeMatch(
+        scope,
+        dto.purchaseOrderId,
+        D(dto.subtotal),
+      );
       status = match.status;
       matchVariance = new Prisma.Decimal(match.variance);
     }
@@ -162,7 +169,7 @@ export class PurchaseInvoicesService {
       ...(await this.computeMatch(
         scope,
         invoice.purchaseOrderId,
-        D(invoice.total),
+        D(invoice.subtotal),
       )),
     };
   }

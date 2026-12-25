@@ -355,33 +355,46 @@ describe('StockDeductionService.deductForOrder — currentStock is the authorita
     expect(txMock.stockItem.updateMany).toHaveBeenCalledTimes(1);
     const call = txMock.stockItem.updateMany.mock.calls[0][0];
     expect(call.data.currentStock.decrement.toString()).toBe('10');
-    // The oversell guard is on the FULL quantity, not the post-batch leftover.
-    expect(call.where.currentStock.gte.toString()).toBe('10');
+    expect(call.where.currentStock).toBeUndefined();
   });
 
-  it('throws Insufficient stock when currentStock < full quantity even if a batch could cover it', async () => {
-    (prisma.order.findFirst as any).mockResolvedValue(orderNeeding('1', 10)); // needs 10
-
+  it('draws every ingredient below zero when one of them is short, and names it', async () => {
+    const order = orderNeeding('1', 10);
+    order.orderItems[0].product.recipes[0].ingredients.push({
+      stockItemId: 'flour', quantity: '2', stockItem: { name: 'Flour' },
+    });
+    (prisma.order.findFirst as any).mockResolvedValue(order);
+    const stock: Record<string, number> = { sugar: 4, flour: 100 };
     const txMock: any = {
       order: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       stockItem: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'sugar', tenantId: 't1', currentStock: '4', costPerUnit: '2', minStock: '0' }),
-        // gte:10 guard fails against currentStock=4 → count 0.
-        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findFirst: jest.fn(async ({ where }: any) => ({
+          id: where.id, tenantId: 't1', currentStock: String(stock[where.id]), costPerUnit: '2', minStock: '0',
+        })),
+        updateMany: jest.fn(async ({ where, data }: any) => {
+          stock[where.id] -= Number(data.currentStock.decrement);
+          return { count: 1 };
+        }),
       },
-      stockBatch: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'batch-1', quantity: '100', costPerUnit: '2' }]),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
+      stockBatch: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() },
       ingredientMovement: { create: jest.fn().mockResolvedValue({}) },
     };
     (prisma.$transaction as any).mockImplementation(async (cb: any) => cb(txMock));
 
-    await expect(svc.deductForOrder('ord-1', 't1', undefined, 'user-1')).rejects.toThrow(
-      /Insufficient stock/,
-    );
+    const res: any = await svc.deductForOrder('ord-1', 't1', undefined, 'user-1');
+
+    expect(stock).toEqual({ sugar: -6, flour: 80 });
+    expect(res.lowStockAlerts).toEqual(['Sugar']);
+    expect(txMock.ingredientMovement.create.mock.calls[0][0].data.notes).toContain('NEGATIVE_STOCK');
+  });
+
+  it('retries when another transaction got in the way', async () => {
+    (prisma.order.findFirst as any).mockResolvedValue(orderNeeding('1', 1));
+    (prisma.$transaction as any)
+      .mockRejectedValueOnce(Object.assign(new Error('conflict'), { code: 'P2034' }))
+      .mockResolvedValueOnce({ deductions: [], lowStockAlerts: [] });
+    await svc.deductForOrder('ord-1', 't1', undefined, 'user-1');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(2);
   });
 });
 

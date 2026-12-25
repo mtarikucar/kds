@@ -16,7 +16,7 @@ function round1(d: Prisma.Decimal): number {
 
 export interface RecipeCostingInput {
   yield?: number | null;
-  product?: { price?: Num } | null;
+  product?: { price?: Num; taxRate?: number | null } | null;
   ingredients: Array<{
     quantity: Num;
     // Base units per 1 recipe unit; null = quantity is already in the base unit.
@@ -56,11 +56,11 @@ export interface RecipeCostingResult {
   costPerPortionRaw: number;
   /** Cost of the whole recipe batch (all portions). */
   totalRecipeCost: number;
-  /** Product sell price, or null if the product carries no price. */
+  /** Menu price, KDV included, or null if the product carries no price. */
   sellPrice: number | null;
-  /** costPerPortion / sellPrice × 100, or null when price is missing/zero. */
+  /** costPerPortion / price without KDV × 100, null when price is missing/zero. */
   foodCostPct: number | null;
-  /** sellPrice − costPerPortion, or null when price is missing. */
+  /** Price without KDV − costPerPortion, or null when price is missing. */
   grossMargin: number | null;
   ingredients: RecipeCostingLine[];
 }
@@ -130,9 +130,15 @@ export class RecipeCostingService {
     const price =
       recipe?.product?.price != null ? dec(recipe.product.price) : null;
 
+    const netPrice = price
+      ? price.div(1 + (recipe.product?.taxRate ?? 0) / 100)
+      : null;
+
     const foodCostPct =
-      price && price.gt(0) ? round1(perPortion.div(price).mul(100)) : null;
-    const grossMargin = price ? round2(price.sub(perPortion)) : null;
+      netPrice && netPrice.gt(0)
+        ? round1(perPortion.div(netPrice).mul(100))
+        : null;
+    const grossMargin = netPrice ? round2(netPrice.sub(perPortion)) : null;
 
     return {
       costPerPortion: round2(perPortion),

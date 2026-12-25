@@ -38,6 +38,7 @@
     "newOrderNotification": "Yangi buyurtma: №{{orderNumber}}",
     "orderUpdatedNotification": "Buyurtma yangilandi: №{{orderNumber}}",
     "lowStockAlert": "Kam zaxira: {{count}} ta mahsulot minimumdan past",
+    "lowStockNames": "Zaxira kam yoki tugagan: {{names}}. Sanoqni tekshiring.",
     "stockExpiryAlert": "Muddati tugayapti: {{count}} ta zaxira partiyasi",
     "stockReversalFailed": "Zaxira qaytarilmadi: buyurtma #{{orderNumber}} — zaxirani tekshiring",
     "socketDownBanner": "Jonli ulanish uzildi — panel har ~10 soniyada yangilanadi",
