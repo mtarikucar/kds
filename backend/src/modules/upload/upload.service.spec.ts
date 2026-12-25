@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { ConfigService } from '@nestjs/config';
 import { UploadService } from './upload.service';
 import { mockPrismaClient, MockPrismaClient } from '../../common/test/prisma-mock.service';
@@ -108,6 +109,27 @@ describe('UploadService (iter-44)', () => {
 
       const args = (prisma.productImage.findMany as any).mock.calls[0][0];
       expect(args.take).toBe(500);
+    });
+  });
+
+  describe('uploadReservationPhoto', () => {
+    beforeEach(() => fsPromises.unlink.mockReset());
+
+    it('stores a webp of its own and never touches the logo', async () => {
+      const buffer = await sharp({
+        create: { width: 2000, height: 800, channels: 3, background: '#888' },
+      })
+        .jpeg()
+        .toBuffer();
+      const { url } = await svc.uploadReservationPhoto({ buffer } as any, 'tenant-A');
+      expect(url).toMatch(/\/uploads\/reservation-photos\/tenant-A-[\w-]+\.webp$/);
+      expect(fsPromises.unlink).not.toHaveBeenCalled();
+    });
+
+    it('refuses bytes that are not an image', async () => {
+      await expect(
+        svc.uploadReservationPhoto({ buffer: Buffer.from('<svg/>') } as any, 'tenant-A'),
+      ).rejects.toThrow();
     });
   });
 });

@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -19,7 +19,9 @@ import {
 import { useAuthStore } from '../../store/authStore';
 import { useAutoSave } from '../../hooks/useAutoSave';
 import { useServerHydratedState } from '../../hooks/useServerHydratedState';
+import api from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
+import { menuImageUrl } from '../../features/qr-menu/imageUrl';
 import {
   SettingsSection,
   SettingsDivider,
@@ -48,18 +50,21 @@ interface ReservationSettingsState {
   cancellationDeadline: number;
   holdOffsetMinutes: number;
   operatingHours: Record<string, { open: string; close: string; closed: boolean }>;
+  bannerImageUrl: string;
   bannerTitle: string;
   bannerDescription: string;
   customMessage: string;
 }
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 const DEFAULT_OPERATING_HOURS: Record<string, { open: string; close: string; closed: boolean }> = {
   monday: { open: '09:00', close: '22:00', closed: false },
   tuesday: { open: '09:00', close: '22:00', closed: false },
   wednesday: { open: '09:00', close: '22:00', closed: false },
   thursday: { open: '09:00', close: '22:00', closed: false },
-  friday: { open: '09:00', close: '23:00', closed: false },
-  saturday: { open: '09:00', close: '23:00', closed: false },
+  friday: { open: '09:00', close: '22:00', closed: false },
+  saturday: { open: '09:00', close: '22:00', closed: false },
   sunday: { open: '09:00', close: '22:00', closed: false },
 };
 
@@ -145,10 +150,15 @@ const ReservationSettingsPage = () => {
     cancellationDeadline: 120,
     holdOffsetMinutes: 30,
     operatingHours: DEFAULT_OPERATING_HOURS,
+    bannerImageUrl: '',
     bannerTitle: '',
     bannerDescription: '',
     customMessage: '',
   });
+
+  const latestSettings = useRef(settings);
+  latestSettings.current = settings;
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
 
   const saveSettings = useCallback(
     async (newSettings: ReservationSettingsState) => {
@@ -224,6 +234,7 @@ const ReservationSettingsPage = () => {
         cancellationDeadline: data.cancellationDeadline,
         holdOffsetMinutes: data.holdOffsetMinutes ?? 30,
         operatingHours: data.operatingHours ?? DEFAULT_OPERATING_HOURS,
+        bannerImageUrl: data.bannerImageUrl ?? '',
         bannerTitle: data.bannerTitle ?? '',
         bannerDescription: data.bannerDescription ?? '',
         customMessage: data.customMessage ?? '',
@@ -274,6 +285,34 @@ const ReservationSettingsPage = () => {
     const newSettings = { ...settings, [field]: value };
     setSettings(newSettings);
     triggerSave(newSettings);
+  };
+
+  const handlePhotoChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast.error(t('reservations:settings.photoTooLarge'));
+      input.value = '';
+      return;
+    }
+    setIsUploadingPhoto(true);
+    try {
+      const body = new FormData();
+      body.append('image', file);
+      const { data } = await api.post<{ url: string }>('/upload/reservation-photo', body, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      // Other fields may have been edited while the photo was on its way.
+      const newSettings = { ...latestSettings.current, bannerImageUrl: data.url };
+      setSettings(newSettings);
+      triggerSave(newSettings);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, t('reservations:settings.photoFailed')));
+    } finally {
+      setIsUploadingPhoto(false);
+      input.value = '';
+    }
   };
 
   const handleOperatingHoursChange = (
@@ -599,6 +638,53 @@ const ReservationSettingsPage = () => {
           onRetry={retrySave}
         >
           <SettingsGroup>
+            <div className="py-3 px-1">
+              <p className="text-sm font-medium text-slate-900 mb-1.5">
+                {t('reservations:settings.bannerImage')}
+              </p>
+              <p className="text-sm text-slate-500 mb-2">
+                {t('reservations:settings.bannerImageDesc')}
+              </p>
+              {settings.bannerImageUrl && (
+                <img
+                  src={menuImageUrl(settings.bannerImageUrl) ?? undefined}
+                  alt=""
+                  className="mb-3 aspect-[5/2] w-full rounded-xl object-cover"
+                />
+              )}
+              <div className="flex flex-wrap gap-2">
+                <label
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-btn bg-slate-100 px-4 text-sm font-semibold text-slate-900 hover:bg-slate-200 focus-within:ring-2 focus-within:ring-primary-500 ${
+                    isUploadingPhoto ? 'pointer-events-none opacity-50' : ''
+                  }`}
+                >
+                  {isUploadingPhoto
+                    ? t('reservations:settings.photoUploading')
+                    : settings.bannerImageUrl
+                      ? t('reservations:settings.photoChange')
+                      : t('reservations:settings.photoAdd')}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={isUploadingPhoto}
+                    onChange={handlePhotoChange}
+                  />
+                </label>
+                {settings.bannerImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => handleTextChange('bannerImageUrl', '')}
+                    className="min-h-11 rounded-btn px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    {t('reservations:settings.photoRemove')}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <SettingsDivider />
+
             <div className="py-3 px-1">
               <p className="text-sm font-medium text-slate-900 mb-1.5">
                 {t('reservations:settings.bannerTitle')}

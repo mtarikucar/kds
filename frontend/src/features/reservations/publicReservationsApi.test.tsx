@@ -126,11 +126,23 @@ describe('useLookupReservation', () => {
     get.mockResolvedValue({ data: { id: 'res-2' } });
     const client = makeClient();
     const { result } = renderHook(() => useLookupReservation(), { wrapper: wrapper(client) });
-    result.current.mutate({ tenantId: 't-1', phone: '555', reservationNumber: 'R-9' });
+    result.current.mutate({ tenantId: 't-1', contact: '555', reservationNumber: 'R-9' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(get).toHaveBeenCalledWith('/public/reservations/t-1/lookup', {
       params: { phone: '555', reservationNumber: 'R-9' },
+    });
+  });
+});
+
+describe('a guest who booked with an email', () => {
+  it('is looked up by email, not by phone', async () => {
+    get.mockResolvedValue({ data: { id: 'res-2' } });
+    const { result } = renderHook(() => useLookupReservation(), { wrapper: wrapper(makeClient()) });
+    result.current.mutate({ tenantId: 't-1', contact: 'a@b.co', reservationNumber: 'R-9' });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(get).toHaveBeenCalledWith('/public/reservations/t-1/lookup', {
+      params: { email: 'a@b.co', reservationNumber: 'R-9' },
     });
   });
 });
@@ -140,7 +152,7 @@ describe('useCancelPublicReservation', () => {
     patch.mockResolvedValue({ data: { id: 'res-3', status: 'CANCELLED' } });
     const client = makeClient();
     const { result } = renderHook(() => useCancelPublicReservation(), { wrapper: wrapper(client) });
-    result.current.mutate({ tenantId: 't-1', id: 'res-3', customerPhone: '555', reservationNumber: 'R-3' });
+    result.current.mutate({ tenantId: 't-1', id: 'res-3', contact: '555', reservationNumber: 'R-3' });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(patch).toHaveBeenCalledWith('/public/reservations/t-1/res-3/cancel', {

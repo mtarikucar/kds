@@ -47,7 +47,9 @@ import * as path from "path";
  *  - media: fal.ai-generated dish photos + ingredients videos (shown as the
  *    product image / on the public QR menu product detail).
  *  - models: Meshy-generated GLB/USDZ 3D models (public QR-menu AR viewer).
- * All four are rendered by plain <img>/<video>/<model-viewer> tags that carry
+ *  - reservation-photos: the photo a restaurant puts at the top of its public
+ *    reservation page. Only that photo; nothing about a booking goes there.
+ * All of these are rendered by plain <img>/<video>/<model-viewer> tags that carry
  * no JWT, so they MUST be reachable unauthenticated.
  */
 export const PUBLIC_UPLOAD_CATEGORIES = [
@@ -55,6 +57,7 @@ export const PUBLIC_UPLOAD_CATEGORIES = [
   "logos",
   "media",
   "models",
+  "reservation-photos",
 ] as const;
 
 export interface UploadsAclOptions {

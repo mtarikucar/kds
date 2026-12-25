@@ -2,37 +2,29 @@ import type { Page } from '@playwright/test';
 import { request } from '@playwright/test';
 import { test, expect } from '../fixtures/test';
 
-function tomorrowISO(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
- * Drive the public reservation wizard up through step 4 (contact),
- * leaving the caller to fill contact + submit. Used by the email-only
- * and phone-only flows so they share the date/time/table dance.
+ * Pick tomorrow evening on the first screen of the guest page and go on to
+ * "who is coming". Party size, days and free times are all on that screen.
  */
 async function advanceToContactStep(page: Page, tenantId: string) {
   await page.goto(`reserve/${tenantId}`);
+  await page.locator('button', { hasText: /Tomorrow|Yarın/ }).click();
+  await page.locator('button:enabled', { hasText: /^(1[7-9]|2[0-3]):\d{2}$/ }).first().click();
+  await page.getByRole('button', { name: /^Continue$|^Devam/i }).click();
+}
 
-  // Step 1: date + guests. The wizard defaults to 2 guests; we
-  // don't need to click the pill explicitly. (Skipping it also
-  // sidesteps the collision with the stepper button '2'.)
-  await page.locator('input[type="date"]').fill(tomorrowISO());
-  await page.getByRole('button', { name: /Next|İleri/i }).click();
+const SUBMIT = /Book the table|Rezervasyonu tamamla|Send booking request|Rezervasyon isteği gönder/i;
 
-  // Step 2: pick a PM slot. Past/full/closed slots are filtered out
-  // entirely; we pick a PM slot specifically to avoid 12:00 AM
-  // (midnight) edge cases in the per-customer duplicate-reservation
-  // guard, which buckets by email+date+time.
-  await page.waitForTimeout(500);
-  const pmSlot = page.getByRole('button', { name: /\d{1,2}:\d{2}\s?PM/i }).first();
-  await pmSlot.click();
-  await page.getByRole('button', { name: /Next|İleri/i }).click();
-
-  // Step 3: any table is fine (preselected). Advance.
-  await page.getByRole('button', { name: /Next|İleri/i }).click();
+async function submitBooking(page: Page, tenantId: string): Promise<string> {
+  const posted = page.waitForResponse(
+    (r) => r.url().includes(`/public/reservations/${tenantId}`) && r.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: SUBMIT }).click();
+  expect((await posted).status()).toBe(201);
+  const number = page.getByText(/R-\d{8}-\d+/i).first();
+  await expect(number).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('body')).not.toContainText('Invalid Date');
+  return (await number.textContent())!.trim();
 }
 
 test.describe('Reservations — public booking + admin view', () => {
@@ -86,80 +78,32 @@ test.describe('Reservations — public booking + admin view', () => {
     await ctx.dispose();
   });
 
-  test('past time slots are hidden, not greyed', async ({ page, demoTenantId }) => {
-    await page.goto(`reserve/${demoTenantId}`);
-    await page.locator('input[type="date"]').fill(tomorrowISO());
-    await page.getByRole('button', { name: /Next|İleri/i }).click();
-
-    // Step 2 — past slots are filtered out entirely. We assert that
-    // no time-pattern button on the page is rendered as disabled (the
-    // old behavior was `<button disabled> 8:00 AM </button>`).
-    await page.waitForTimeout(500);
-    const slotButtons = page.getByRole('button').filter({ hasText: /^\d{1,2}:\d{2}\s?(AM|PM)$/ });
-    const count = await slotButtons.count();
-    expect(count).toBeGreaterThan(0);
-    for (let i = 0; i < count; i++) {
-      await expect(slotButtons.nth(i)).toBeEnabled();
-    }
-  });
-
-  test('email-or-phone validation blocks the contact step when both empty', async ({
-    page,
-    demoTenantId,
-  }) => {
+  test('contact step asks for a phone or an email', async ({ page, demoTenantId }) => {
     await advanceToContactStep(page, demoTenantId);
-
     await page.locator('input[autocomplete="name"]').fill('E2E Tester');
-    await page.getByRole('button', { name: /Next|İleri/i }).click();
-
-    await expect(
-      page.getByText(/Either email or phone is required|E-posta veya telefondan biri zorunlu/i),
-    ).toBeVisible({ timeout: 5_000 });
-
-    await page.locator('input[type="email"]').fill('e2e@example.com');
-    await page.getByRole('button', { name: /Next|İleri/i }).click();
-    await expect(
-      page.getByText(/Review your reservation|Rezervasyonunu gözden geçir/i),
-    ).toBeVisible({ timeout: 5_000 });
+    await page.getByRole('button', { name: SUBMIT }).click();
+    await expect(page.locator('[id$="-error"]').first()).toBeVisible();
+    await expect(page.getByText(/R-\d{8}-\d+/i)).toHaveCount(0);
   });
 
-  test('email-only booking → confirmation card with "call to cancel" hint', async ({
+  test('email-only booking can be opened again and cancelled by the guest', async ({
     page,
     demoTenantId,
   }) => {
     await advanceToContactStep(page, demoTenantId);
-
-    // Unique email per test run to dodge the per-customer
-    // duplicate-reservation guard (same email + date + time = 400).
+    // Unique email per run: same email + date + time is refused as a duplicate.
     const uniq = Date.now();
     await page.locator('input[autocomplete="name"]').fill(`E2E Email Only ${uniq}`);
     await page.locator('input[type="email"]').fill(`e2e-email-only-${uniq}@example.com`);
-    await page.getByRole('button', { name: /Next|İleri/i }).click();
+    const number = await submitBooking(page, demoTenantId);
 
-    // Wait for step 5 to render before querying the submit button —
-    // the wizard re-mounts the action button (Next → Book Now) when
-    // step advances, and racing the query against that re-mount
-    // makes Playwright land on a brief disabled-during-pending state.
-    await expect(
-      page.getByText(/Review your reservation|Rezervasyonunu gözden geçir/i),
-    ).toBeVisible({ timeout: 5_000 });
-
-    // Submit. Use the button by its visible label rather than
-    // `[type="submit"]` so we don't accidentally match a button that's
-    // disabled (the same submit button briefly disables while the
-    // mutation is in flight, and detaches from DOM right after).
-    const postPromise = page.waitForResponse(
-      (r) => r.url().includes(`/public/reservations/${demoTenantId}`) && r.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: /^Book Now$|^Rezervasyonu Tamamla$|^Onayla$/i }).click();
-    const postResponse = await postPromise;
-    expect(postResponse.status()).toBe(201);
-
-    await expect(page.getByText(/R-\d{8}-\d+/i)).toBeVisible({ timeout: 10_000 });
-    await expect(
-      page.getByText(/call the restaurant|restoranı arayın|اتصل بالمطعم/i),
-    ).toBeVisible();
-    await expect(page.locator('body')).not.toContainText('Invalid Date');
+    // This browser remembers the booking, so it opens without typing anything.
+    await page.goto(`reserve/${demoTenantId}/lookup`);
+    await expect(page.getByText(number)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: /^Cancel|iptal et/i }).first().click();
+    const cancelled = page.waitForResponse((r) => r.url().endsWith('/cancel'));
+    await page.getByRole('dialog').getByRole('button', { name: /cancel|iptal et/i }).first().click();
+    expect((await cancelled).status()).toBe(200);
   });
 
   test('phone-only booking → lookup-by-phone retrieves the reservation', async ({
@@ -167,36 +111,18 @@ test.describe('Reservations — public booking + admin view', () => {
     demoTenantId,
   }) => {
     await advanceToContactStep(page, demoTenantId);
-
-    const phone = `+9055${Date.now().toString().slice(-9)}`;
-    const customerName = `E2E Phone Only ${Date.now()}`;
-    await page.locator('input[autocomplete="name"]').fill(customerName);
+    const phone = `53${Date.now().toString().slice(-8)}`;
+    await page.locator('input[autocomplete="name"]').fill(`E2E Phone Only ${Date.now()}`);
     await page.locator('input[type="tel"]').fill(phone);
-    await page.getByRole('button', { name: /Next|İleri/i }).click();
+    const number = await submitBooking(page, demoTenantId);
 
-    await expect(
-      page.getByText(/Review your reservation|Rezervasyonunu gözden geçir/i),
-    ).toBeVisible({ timeout: 5_000 });
-
-    const postPromise = page.waitForResponse(
-      (r) => r.url().includes(`/public/reservations/${demoTenantId}`) && r.request().method() === 'POST',
-    );
-    await page.getByRole('button', { name: /^Book Now$|^Rezervasyonu Tamamla$|^Onayla$/i }).click();
-    const postResponse = await postPromise;
-    expect(postResponse.status()).toBe(201);
-
-    const numberLocator = page.getByText(/R-\d{8}-\d+/i).first();
-    await expect(numberLocator).toBeVisible({ timeout: 10_000 });
-    const reservationNumber = (await numberLocator.textContent())?.trim() ?? '';
-
+    // As if on another phone: nothing is remembered.
+    await page.evaluate(() => localStorage.clear());
     await page.goto(`reserve/${demoTenantId}/lookup`);
-    await page.locator('input[type="tel"]').fill(phone);
-    // The reservation-number input is the only `input[type="text"]`
-    // on the lookup form (phone is type=tel).
-    await page.locator('input[type="text"]').fill(reservationNumber);
+    await page.locator('#lookup-number').fill(number);
+    await page.locator('#lookup-contact').fill(phone);
     await page.locator('form button[type="submit"]').click();
-
-    await expect(page.getByText(reservationNumber)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(number)).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('body')).not.toContainText('Invalid Date');
   });
 });

@@ -1843,11 +1843,11 @@ export interface UpdateReservationDto {
   endTime?: string;
   guestCount?: number;
   customerName?: string;
-  customerPhone?: string;
-  customerEmail?: string;
-  notes?: string;
-  adminNotes?: string;
-  tableId?: string;
+  customerPhone?: string | null;
+  customerEmail?: string | null;
+  notes?: string | null;
+  adminNotes?: string | null;
+  tableId?: string | null;
 }
 
 export interface UpdateReservationSettingsDto {

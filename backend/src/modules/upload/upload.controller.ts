@@ -88,6 +88,34 @@ export class UploadController {
     return this.uploadService.uploadLogo(file, tenantId);
   }
 
+  @Post("reservation-photo")
+  @Roles(UserRole.ADMIN, UserRole.MANAGER)
+  @UseInterceptors(
+    FileInterceptor("image", {
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      fileFilter: (_req, file, cb) => {
+        if (
+          !["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)
+        ) {
+          cb(new BadRequestException("Invalid file type"), false);
+        } else {
+          cb(null, true);
+        }
+      },
+    }),
+  )
+  @ApiConsumes("multipart/form-data")
+  @ApiOperation({ summary: "Upload the photo of the guest reservation page" })
+  async uploadReservationPhoto(
+    @UploadedFile() file: Express.Multer.File,
+    @Request() req,
+  ): Promise<{ url: string }> {
+    if (!file) {
+      throw new BadRequestException("No file uploaded");
+    }
+    return this.uploadService.uploadReservationPhoto(file, req.tenantId);
+  }
+
   @Post("product-image")
   @Roles(UserRole.ADMIN, UserRole.MANAGER)
   @UseInterceptors(

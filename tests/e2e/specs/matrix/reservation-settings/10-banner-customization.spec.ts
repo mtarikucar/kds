@@ -39,10 +39,7 @@ test.describe('Reservation settings — banner customization (browser)', () => {
       await expect(page.locator('body')).toContainText(FIXTURE.bannerDescription);
       await expect(page.locator('body')).toContainText(FIXTURE.customMessage);
 
-      // bannerImageUrl is set as a CSS background-image — assert the
-      // banner div carries it in its inline style attribute.
-      const bannerDiv = page.locator(`[style*="${FIXTURE.bannerImageUrl}"]`);
-      await expect(bannerDiv).toHaveCount(1);
+      await expect(page.locator(`img[src="${FIXTURE.bannerImageUrl}"]`)).toHaveCount(1);
     } finally {
       // Wipe back to empty strings so other tests aren't surprised.
       await setReservationSettings(api, {
