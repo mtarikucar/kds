@@ -26,6 +26,7 @@
     "body": "This version no longer works. Update HummyTummy from your phone's app store."
   },
   "login": {
+    "fromGoogle": "Signed up with Google? Set a password",
     "help": "The email or password did not match. If you opened your account with Google, use \"Forgot password\" to set a password.",
     "tryDemo": "Look around the sample restaurant",
     "signIn": "Sign in",

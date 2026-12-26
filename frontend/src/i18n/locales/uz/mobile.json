@@ -26,6 +26,7 @@
     "body": "Bu versiya endi ishlamaydi. HummyTummy ilovasini telefoningizning ilovalar doʻkonidan yangilang."
   },
   "login": {
+    "fromGoogle": "Google orqali roʻyxatdan oʻtganmisiz? Parol oʻrnating",
     "help": "E-pochta yoki parol mos kelmadi. Hisobingizni Google orqali ochgan boʻlsangiz, \"Parolni unutdim\" orqali parol oʻrnating.",
     "tryDemo": "Namuna restoranni koʻrish",
     "signIn": "Kirish",

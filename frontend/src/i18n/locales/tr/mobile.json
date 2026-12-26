@@ -26,6 +26,7 @@
     "body": "Bu sürüm artık çalışmıyor. Telefonunuzun uygulama mağazasından HummyTummy'yi güncelleyin."
   },
   "login": {
+    "fromGoogle": "Google ile mi kaydoldunuz? Şifre belirleyin",
     "help": "E-posta veya şifre tutmadı. Hesabınızı Google ile açtıysanız \"Şifremi unuttum\" ile kendinize bir şifre belirleyin.",
     "tryDemo": "Örnek restoranı gezin",
     "signIn": "Giriş yap",
