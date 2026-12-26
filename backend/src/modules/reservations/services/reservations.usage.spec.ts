@@ -192,6 +192,7 @@ describe("ReservationsService in use", () => {
       id: "big",
       status: "AVAILABLE",
     });
+    (prisma.table.findMany as any).mockResolvedValue([]);
     await build().seat(scope, "r-1", "big");
     expect(
       (prisma.reservation.updateMany as any).mock.calls[0][0].data.tableId,
@@ -224,6 +225,11 @@ describe("ReservationsService in use", () => {
     (prisma.reservation.findFirstOrThrow as any).mockResolvedValue(
       booking({ status: "SEATED" }),
     );
+    (prisma.table.findFirst as any).mockResolvedValue({
+      id: "small",
+      status: "AVAILABLE",
+    });
+    (prisma.table.findMany as any).mockResolvedValue([]);
     await build().seat(scope, "r-1");
     const calls = (prisma.reservation.updateMany as any).mock.calls;
     expect(calls[0][0].where.status).toBe("NO_SHOW");

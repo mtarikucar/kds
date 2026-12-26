@@ -337,11 +337,15 @@ export function useTableSelection({
       if (!confirmDiscard()) return;
     }
     if (table.status === TableStatus.AVAILABLE) {
-      // Informational warning when the table has a reservation coming up in
-      // the next ~2h. We still let the waiter proceed; the backend's overlap
-      // guard hard-blocks checkout within 30 minutes of the booking.
-      if (table.upcomingReservation) {
-        const r = table.upcomingReservation;
+      // A confirmed booking holds the table from here on, even if the floor
+      // plan has not turned yet: the server takes no other party's order.
+      const r = table.upcomingReservation;
+      if (r?.status === 'CONFIRMED') {
+        setReservationDialog({ table, reservation: r });
+        return;
+      }
+      // One still waiting for a yes is only worth knowing about.
+      if (r) {
         toast.warning(
           t('availableTableHasUpcomingReservation', {
             startTime: r.startTime,

@@ -18,24 +18,14 @@ import {
 import { sortTablesByNumber, summarizeOpenBill } from "./table-listing";
 import { BranchScope, branchScope } from "../../common/scoping/branch-scope";
 import { ReservationAvailabilityService } from "../reservations/services/reservation-availability.service";
+import { reservationInstant } from "../reservations/services/reservation-time.util";
+import {
+  DEFAULT_HOLD_OFFSET_MINUTES,
+  daysAround,
+  holdsTableNow,
+  lockTable,
+} from "./table-occupancy";
 import { randomUUID } from "crypto";
-
-/**
- * Fallback pre-start window when a tenant has no ReservationSettings
- * row. Once the row exists, the per-tenant `holdOffsetMinutes`
- * overrides this and the annotation lines up with the scheduler's
- * auto-hold and the POS reservation-action dialog.
- */
-const DEFAULT_HOLD_OFFSET_MINUTES = 30;
-
-/**
- * After a reservation's startTime, how long the annotation continues
- * to surface the booking so the dialog can still offer "seat" while
- * the waiter chases down the no-show. Matches the scheduler's
- * GRACE_AFTER_START_MINUTES; once past this point the scheduler flips
- * the row to NO_SHOW and clears the table hold.
- */
-const GRACE_AFTER_START_MINUTES = 30;
 
 export interface UpcomingReservation {
   id: string;
@@ -258,13 +248,7 @@ export class TablesService {
   ): Promise<(T & { upcomingReservation: UpcomingReservation | null })[]> {
     if (tables.length === 0) return [] as any;
 
-    // Anchor today/tomorrow to UTC midnight (see startOfUtcToday) so the
-    // `date IN (...)` filter matches the UTC-midnight @db.Date storage
-    // regardless of the server pod's TZ.
     const now = new Date();
-    const today = startOfUtcToday();
-    const tomorrow = new Date(today);
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
     // Per-tenant pre-start hold window. Single row lookup — keep it
     // unwrapped here rather than passing through every call site.
@@ -287,7 +271,7 @@ export class TablesService {
       where: {
         tenantId: scope.tenantId,
         tableId: { in: tableIds },
-        date: { in: [today, tomorrow] },
+        date: { in: daysAround(now) },
         status: { in: ["CONFIRMED", "PENDING"] },
       },
       select: {
@@ -299,6 +283,7 @@ export class TablesService {
         customerName: true,
         guestCount: true,
         status: true,
+        tenant: { select: { timezone: true } },
       },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
     });
@@ -306,19 +291,9 @@ export class TablesService {
     const byTable = new Map<string, UpcomingReservation>();
     for (const r of candidates) {
       if (!r.tableId) continue;
-      const [sh, sm] = r.startTime.split(":").map(Number);
-      const start = new Date(r.date);
-      start.setHours(sh, sm, 0, 0);
-
-      // Annotation window: open `holdOffsetMin` minutes before start,
-      // closes `GRACE_AFTER_START_MINUTES` after start (the same grace
-      // the scheduler honors before auto-NO_SHOW). The sort above
+      // The very window in which the scheduler holds the table. The sort above
       // guarantees first match is the closest one.
-      const windowOpen = new Date(start.getTime() - holdOffsetMin * 60_000);
-      const windowClose = new Date(
-        start.getTime() + GRACE_AFTER_START_MINUTES * 60_000,
-      );
-      if (now < windowOpen || now > windowClose) continue;
+      if (!holdsTableNow(r, holdOffsetMin, r.tenant?.timezone, now)) continue;
       if (byTable.has(r.tableId)) continue;
 
       byTable.set(r.tableId, {
@@ -328,7 +303,11 @@ export class TablesService {
         customerName: r.customerName,
         guestCount: r.guestCount,
         status: r.status,
-        startsAt: start.toISOString(),
+        startsAt: reservationInstant(
+          r.date,
+          r.startTime,
+          r.tenant?.timezone,
+        ).toISOString(),
       });
     }
 
@@ -456,20 +435,8 @@ export class TablesService {
     // can't race a freshly-created order. (Status-less updates — number/
     // capacity/section — skip the count, same as updateStatus.)
     const updated = await this.prisma.$transaction(async (tx) => {
-      if (updateTableDto.status === TableStatus.AVAILABLE) {
-        const activeOrders = await tx.order.count({
-          where: {
-            tableId: id,
-            ...branchScope(scope),
-            status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-          },
-        });
-        if (activeOrders > 0) {
-          throw new ConflictException(
-            "Cannot mark table AVAILABLE while it has active orders",
-          );
-        }
-      }
+      if (updateTableDto.status) await lockTable(tx, id, scope.tenantId);
+      await this.prepareStatus(tx, scope, id, updateTableDto.status);
 
       // Compound WHERE — IDOR guard (B41-B45 pattern). findOne above is
       // a TOCTOU check; the write also has to be (tenantId, branchId)-
@@ -515,6 +482,38 @@ export class TablesService {
     return updated;
   }
 
+  /**
+   * What a status set by hand has to respect: a table with an open bill is
+   * neither free nor bookable, and freeing a table ends the reservation of the
+   * party that sat there.
+   */
+  private async prepareStatus(
+    tx: Prisma.TransactionClient,
+    scope: BranchScope,
+    id: string,
+    status?: string,
+  ) {
+    if (status !== TableStatus.AVAILABLE && status !== TableStatus.RESERVED) {
+      return;
+    }
+    const activeOrders = await tx.order.count({
+      where: {
+        tableId: id,
+        ...branchScope(scope),
+        status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
+      },
+    });
+    if (activeOrders > 0) {
+      throw new ConflictException(
+        "Bu masada açık adisyon var. Önce hesabı kapatın ya da iptal edin.",
+      );
+    }
+    await tx.reservation.updateMany({
+      where: { tableId: id, ...branchScope(scope), status: "SEATED" },
+      data: { status: "COMPLETED", completedAt: new Date() },
+    });
+  }
+
   async updateStatus(
     scope: BranchScope,
     id: string,
@@ -527,6 +526,7 @@ export class TablesService {
     // unpaid bill is still open.
     let priorStatus: string | undefined;
     const updated = await this.prisma.$transaction(async (tx) => {
+      await lockTable(tx, id, scope.tenantId);
       const table = await tx.table.findFirst({
         where: { id, ...branchScope(scope) },
       });
@@ -537,20 +537,7 @@ export class TablesService {
       // The frontend already filters for this, but two concurrent waiters
       // or a stale snapshot can both submit — backend is the canonical
       // gatekeeper.
-      if (updateStatusDto.status === TableStatus.AVAILABLE) {
-        const activeOrders = await tx.order.count({
-          where: {
-            tableId: id,
-            ...branchScope(scope),
-            status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-          },
-        });
-        if (activeOrders > 0) {
-          throw new ConflictException(
-            "Cannot mark table AVAILABLE while it has active orders",
-          );
-        }
-      }
+      await this.prepareStatus(tx, scope, id, updateStatusDto.status);
 
       // Defense-in-depth: the findFirst above is a TOCTOU check; the write
       // must also be scope-bound so a future refactor that drops the

@@ -389,8 +389,9 @@
   "seatDialog": {
     "title": "{{name}} qaysi stolga?",
     "pick": "Bo‘sh stollardan birini tanlang ({{guests}}).",
-    "plannedBusy": "Ajratilgan {{number}}-stol hozir band. Bo‘sh stol tanlang.",
-    "none": "Hozir bo‘sh stol yo‘q."
+    "plannedBusy": "Ajratilgan {{number}}-stol hozir band. U yerda bu mehmonlar o‘tirmagan bo‘lsa, bo‘sh stol tanlang.",
+    "none": "Hozir bo‘sh stol yo‘q.",
+    "alreadyThere": "Bu mehmonlar allaqachon {{number}}-stolda o‘tiribdi"
   },
   "search": {
     "empty": "Mos bron topilmadi",
@@ -405,7 +406,8 @@
     "endBeforeStart": "Tugash vaqti boshlanishdan keyin bo‘lishi kerak.",
     "slotFull": "Bu vaqt band. Boshqasini tanlang.",
     "stale": "Bu bron hozirgina o‘zgardi. Ro‘yxatni qayta ko‘ring.",
-    "duplicate": "Bu telefonga o‘sha vaqtda bron allaqachon bor."
+    "duplicate": "Bu telefonga o‘sha vaqtda bron allaqachon bor.",
+    "openBill": "Bu mehmonlarning ochiq hisobi bor. Stolni kassadan ko‘chiring, bron ham ko‘chadi."
   },
   "picker": {
     "open": "Stolni 3D da tanlang",

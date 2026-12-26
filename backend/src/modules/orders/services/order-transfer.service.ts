@@ -9,6 +9,7 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { TransferTableOrdersDto } from "../dto/transfer-table.dto";
 import { OrderStatus } from "../../../common/constants/order-status.enum";
 import { TableStatus } from "../../tables/dto/create-table.dto";
+import { settleTable } from "../../tables/table-occupancy";
 import { KdsGateway } from "../../kds/kds.gateway";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 
@@ -112,6 +113,9 @@ export class OrderTransferService {
       // orders actually arrived. The lock order (string-sort ASC) is
       // shared with other order/table mutators so deadlocks can't
       // form across paths.
+      // Bills first, then tables: the order payments take them in.
+      const orderIds = activeOrders.map((o) => o.id).sort();
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ANY(${orderIds}) AND "tenantId" = ${scope.tenantId} ORDER BY id FOR UPDATE`;
       const [firstLockId, secondLockId] = [sourceTableId, targetTableId].sort();
       await tx.$queryRaw`SELECT id FROM tables WHERE id = ${firstLockId} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM tables WHERE id = ${secondLockId} AND "tenantId" = ${scope.tenantId} AND "branchId" = ${scope.branchId} FOR UPDATE`;
@@ -161,17 +165,23 @@ export class OrderTransferService {
         },
       });
       if (remainingOnSource === 0) {
-        sourceStatus = TableStatus.AVAILABLE;
-        await tx.table.updateMany({
-          where: { id: sourceTableId, ...branchScope(scope) },
-          data: { status: TableStatus.AVAILABLE },
+        // The party moved with its bills, and so does its reservation.
+        await tx.reservation.updateMany({
+          where: {
+            tableId: sourceTableId,
+            ...branchScope(scope),
+            status: "SEATED",
+          },
+          data: { tableId: targetTableId },
         });
+        sourceStatus =
+          (await settleTable(tx, sourceTableId, tenantId)) ?? sourceStatus;
       }
 
       // Update target table to OCCUPIED
       await tx.table.updateMany({
         where: { id: targetTableId, ...branchScope(scope) },
-        data: { status: TableStatus.OCCUPIED },
+        data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
       });
 
       // Fetch updated orders with new table info

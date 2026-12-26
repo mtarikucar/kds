@@ -103,11 +103,26 @@ describe('useTableSelection — handleSelectTable', () => {
     expect(result.current.state.currentOrderAmount).toBeNull();
   });
 
-  it('AVAILABLE table with an upcoming reservation: warns but still proceeds', () => {
+  it('AVAILABLE table a confirmed booking is due at: opens the reservation dialog', () => {
+    const { result } = renderHook(() => useHarness([]));
+    const r = reservation({ status: 'CONFIRMED' });
+    act(() =>
+      result.current.sel.handleSelectTable(
+        table({ status: TableStatus.AVAILABLE, upcomingReservation: r }),
+      ),
+    );
+    expect(result.current.sel.reservationDialog?.reservation).toBe(r);
+    expect(result.current.state.currentView).toBe('table-selection');
+  });
+
+  it('AVAILABLE table with an unconfirmed booking: warns but still proceeds', () => {
     const { result } = renderHook(() => useHarness([]));
     act(() =>
       result.current.sel.handleSelectTable(
-        table({ status: TableStatus.AVAILABLE, upcomingReservation: reservation() }),
+        table({
+          status: TableStatus.AVAILABLE,
+          upcomingReservation: reservation({ status: 'PENDING' }),
+        }),
       ),
     );
     expect(toast.warning).toHaveBeenCalledWith('availableTableHasUpcomingReservation');
