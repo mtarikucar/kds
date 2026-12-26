@@ -8,8 +8,7 @@ name: Mobile app
 #   GOOGLE_SERVICES_JSON          notifications on Android (Firebase)
 #   ANDROID_UPLOAD_KEYSTORE       base64 of the Google Play upload key,
 #   ANDROID_UPLOAD_PASSWORD       and its password (alias: upload)
-#   APPSTORE_KEY_P8, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPLE_TEAM_ID
-#                                 App Store Connect key (role: Admin); then
+#   APPSTORE_KEY_P8               the downloaded App Store Connect key (role: Admin); then
 #                                 "Run workflow" with testflight uploads the build
 
 on:
@@ -174,12 +173,14 @@ jobs:
     name: iOS
     needs: web
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
-      APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
-      APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # Names of the key and the account, no secret without the key itself.
+      APPSTORE_KEY_ID: 5BMTMHW3DL
+      APPSTORE_ISSUER_ID: bf6de0f9-9e5a-4849-a9cc-1524d2d136cc
+      APPLE_TEAM_ID: TM9J5Z5VU6
+      APPSTORE_APP_ID: 6852490612
     defaults:
       run:
         working-directory: apps/mobile
@@ -204,6 +205,39 @@ jobs:
             CURRENT_PROJECT_VERSION="$APP_BUILD" CODE_SIGN_IDENTITY=- \
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
             || { grep -E "error:|warning: .*\.swift" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+
+      # Archived unsigned: signing while archiving wants a development profile, and
+      # Apple makes none for a team without a registered iPhone. sign-ios.sh signs
+      # afterwards and copies the entitlements (notifications) from the archived
+      # app, so they go in first.
+      - name: Build for a real iPhone
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/archive.log"
+          archive="$RUNNER_TEMP/App.xcarchive"
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" \
+            CURRENT_PROJECT_VERSION="$APP_BUILD" CODE_SIGNING_ALLOWED=NO > "$log" 2>&1 \
+            || { grep "error:" "$log" | sort -u | head -40; tail -30 "$log"; exit 1; }
+
+          app="$archive/Products/Applications/App.app"
+          rights="$RUNNER_TEMP/app.entitlements"
+          cp ios/App/App/App.entitlements "$rights"
+          /usr/libexec/PlistBuddy -c 'Set :aps-environment production' \
+            -c "Add :application-identifier string $APPLE_TEAM_ID.com.hummytummy.app" \
+            -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" "$rights"
+          if [ -d "$app/Frameworks" ]; then
+            find "$app/Frameworks" -mindepth 1 -maxdepth 1 -exec codesign --force --sign - {} \;
+          fi
+          codesign --force --sign - --entitlements "$rights" "$app"
+
+      - name: Sign for the App Store
+        if: inputs.testflight
+        timeout-minutes: 10
+        run: |
+          [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
+          scripts/sign-ios.sh
 
       - name: Try it on a phone
         run: |
@@ -240,7 +274,7 @@ jobs:
           start
           scripts/pictures.sh ios "$out" 02-dashboard 03-tables 04-kitchen 05-menu 06-reports 07-profile
           running
-          # Left running, it takes the whole processor from the next build.
+          # Left running, it takes the whole processor from the next step.
           xcrun simctl shutdown all
 
       - uses: actions/upload-artifact@v4
@@ -251,36 +285,24 @@ jobs:
             ${{ runner.temp }}/pictures
             ${{ runner.temp }}/xcodebuild.log
 
-      - name: Build for a real iPhone
-        timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/archive.log"
-          args=(archive -project ios/App/App.xcodeproj -scheme App -configuration Release
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive"
-            CURRENT_PROJECT_VERSION="$APP_BUILD")
-          if [ "${{ inputs.testflight }}" = true ]; then
-            [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
-            printf '%s' "$APPSTORE_KEY_P8" > "$RUNNER_TEMP/key.p8"
-            args+=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID" -allowProvisioningUpdates
-              -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID"
-              -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
-          else
-            args+=(CODE_SIGNING_ALLOWED=NO)
-          fi
-          xcodebuild "${args[@]}" > "$log" 2>&1 || { grep "error:" "$log" | sort -u | head -40; tail -30 "$log"; exit 1; }
-
       - name: Upload to App Store Connect
         if: inputs.testflight
+        timeout-minutes: 35
+        env:
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          plist="$RUNNER_TEMP/export.plist"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' \
-            -c "Add :teamID string $APPLE_TEAM_ID" "$plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
-            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+          cp "$RUNNER_TEMP/key.p8" "$RUNNER_TEMP/AuthKey_$APPSTORE_KEY_ID.p8"
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/HummyTummy.ipa" \
+            --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"
+          node scripts/app-store.mjs processed "$APPSTORE_APP_ID" "$APP_BUILD"
+
+      # Apps in the App Store and TestFlight keep working: Apple signs those itself.
+      - name: Revoke the signing certificate
+        if: always() && inputs.testflight
+        run: |
+          id="$RUNNER_TEMP/certificate.id"
+          if [ -s "$id" ]; then node scripts/app-store.mjs revoke "$(cat "$id")"; fi
 
   pictures:
     name: Keep the pictures
