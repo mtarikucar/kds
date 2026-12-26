@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -10,6 +10,7 @@ import {
   useCreatePublicReservation,
   usePublicBranches,
   usePublicReservationSettings,
+  usePublicVenue,
   type GuestReservation,
 } from '../publicReservationsApi';
 import { addDays, addMinutes, formatDay, hoursOn, isClosed, localToday, nextOpenDay } from './days';
@@ -18,6 +19,8 @@ import { GuestNotice, GuestShell, mainButton, quietButton } from './GuestShell';
 import { BranchPicker, DayPicker, PartyPicker, TimePicker } from './pickers';
 import { readBooking, saveBooking } from './savedBooking';
 import { Ticket } from './Ticket';
+
+const TablePicker3D = lazy(() => import('./TablePicker3D'));
 
 const DEFAULT_DURATION = 60;
 
@@ -43,6 +46,7 @@ const PublicReservationContainer: React.FC = () => {
   const [pickedTime, setTime] = useState('');
   const [details, setDetails] = useState(emptyDetails);
   const [step, setStep] = useState<'when' | 'who'>('when');
+  const [seeing, setSeeing] = useState(false);
   const [booked, setBooked] = useState<GuestReservation | null>(null);
 
   const branch = branches?.find((b) => b.id === pickedBranch) ?? branches?.[0];
@@ -73,6 +77,9 @@ const PublicReservationContainer: React.FC = () => {
   );
   const freeTables = useMemo(() => tables.data ?? [], [tables.data]);
   const tableId = freeTables.some((x) => x.id === details.tableId) ? details.tableId : '';
+
+  const { data: venue } = usePublicVenue(tenantId, branch?.id, step === 'who' && !!settings?.tablePicker3d);
+  const canSee = !!venue && (venue.zones.length > 0 || !!venue.scan?.spots.length);
 
   const failure = create.isError ? classifyCreateReservationError(create.error) : null;
   const saved = useMemo(() => readBooking(tenantId), [tenantId]);
@@ -261,6 +268,7 @@ const PublicReservationContainer: React.FC = () => {
             value={{ ...details, tableId }}
             onChange={setDetails}
             tables={freeTables}
+            onSee3d={canSee ? () => setSeeing(true) : undefined}
             isSubmitting={create.isPending}
             submitLabel={settings.needsApproval ? t('public.sendRequest') : t('public.submit')}
             footnote={settings.needsApproval ? t('public.approvalNote') : undefined}
@@ -278,6 +286,22 @@ const PublicReservationContainer: React.FC = () => {
               )
             }
           />
+          {seeing && venue && (
+            <Suspense fallback={null}>
+              <TablePicker3D
+                venue={venue}
+                freeTables={freeTables}
+                guests={guests}
+                when={`${guestsLabel}, ${longDay}, ${time}`}
+                value={tableId}
+                onPick={(id) => {
+                  setDetails((d) => ({ ...d, tableId: id }));
+                  setSeeing(false);
+                }}
+                onClose={() => setSeeing(false)}
+              />
+            </Suspense>
+          )}
         </>
       )}
     </GuestShell>

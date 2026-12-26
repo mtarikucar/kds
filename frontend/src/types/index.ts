@@ -1818,6 +1818,8 @@ export interface ReservationSettings {
   allowCancellation: boolean;
   cancellationDeadline: number;
   holdOffsetMinutes: number;
+  /** Guests may pick their table in 3D. */
+  tablePicker3d?: boolean;
 }
 
 export interface CreateReservationDto {
@@ -1867,6 +1869,8 @@ export interface UpdateReservationSettingsDto {
   allowCancellation?: boolean;
   cancellationDeadline?: number;
   holdOffsetMinutes?: number;
+  /** Guests may pick their table in 3D. */
+  tablePicker3d?: boolean;
 }
 
 export interface AvailableSlot {

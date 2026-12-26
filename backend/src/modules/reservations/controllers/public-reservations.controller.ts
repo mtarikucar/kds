@@ -13,6 +13,7 @@ import { Public } from "../../auth/decorators/public.decorator";
 import { ReservationsService } from "../services/reservations.service";
 import { ReservationAvailabilityService } from "../services/reservation-availability.service";
 import { ReservationSettingsService } from "../services/reservation-settings.service";
+import { VenueViewService } from "../services/venue-view.service";
 import {
   CreateReservationDto,
   CancelPublicReservationDto,
@@ -31,6 +32,7 @@ export class PublicReservationsController {
     private readonly reservationsService: ReservationsService,
     private readonly availabilityService: ReservationAvailabilityService,
     private readonly settingsService: ReservationSettingsService,
+    private readonly venueView: VenueViewService,
   ) {}
 
   @Public()
@@ -112,6 +114,20 @@ export class PublicReservationsController {
   })
   listBranches(@Param("tenantId") tenantId: string) {
     return this.availabilityService.listPublicBranches(tenantId);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Get(":tenantId/venue")
+  @ApiOperation({
+    summary:
+      "The venue as a guest may see it while picking a table: plan, 3D scan, view photos",
+  })
+  getVenue(
+    @Param("tenantId") tenantId: string,
+    @Query("branchId") branchId?: string,
+  ) {
+    return this.venueView.publicVenue(tenantId, branchId);
   }
 
   @Public()
