@@ -173,13 +173,14 @@ jobs:
     name: iOS
     needs: web
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
       # Names of the key and the account, no secret without the key itself.
       APPSTORE_KEY_ID: 5BMTMHW3DL
       APPSTORE_ISSUER_ID: bf6de0f9-9e5a-4849-a9cc-1524d2d136cc
       APPLE_TEAM_ID: TM9J5Z5VU6
+      APPSTORE_APP_ID: 6852490612
     defaults:
       run:
         working-directory: apps/mobile
@@ -206,9 +207,9 @@ jobs:
             || { grep -E "error:|warning: .*\.swift" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
 
       # Archived unsigned: signing while archiving wants a development profile, and
-      # Apple makes none for a team without a registered iPhone. The export signs
-      # with the distribution certificate Apple keeps, and it copies the
-      # entitlements (notifications) from the archived app, so they go in first.
+      # Apple makes none for a team without a registered iPhone. sign-ios.sh signs
+      # afterwards and copies the entitlements (notifications) from the archived
+      # app, so they go in first.
       - name: Build for a real iPhone
         timeout-minutes: 15
         run: |
@@ -235,21 +236,8 @@ jobs:
         if: inputs.testflight
         timeout-minutes: 10
         run: |
-          set -euo pipefail
           [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
-          printf '%s' "$APPSTORE_KEY_P8" > "$RUNNER_TEMP/key.p8"
-          plist="$RUNNER_TEMP/export.plist"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string export' \
-            -c "Add :teamID string $APPLE_TEAM_ID" "$plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
-            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
-          # An app signed without this right installs fine and never gets a notification.
-          unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
-          codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/App.app" > "$RUNNER_TEMP/signed.plist"
-          [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$RUNNER_TEMP/signed.plist")" = production ] \
-            || { echo "::error::The signed app has no right to notifications"; exit 1; }
+          scripts/sign-ios.sh
 
       - name: Try it on a phone
         run: |
@@ -299,14 +287,22 @@ jobs:
 
       - name: Upload to App Store Connect
         if: inputs.testflight
+        timeout-minutes: 35
+        env:
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          plist="$RUNNER_TEMP/export.plist"
-          /usr/libexec/PlistBuddy -c 'Set :destination upload' "$plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
-            -exportPath "$RUNNER_TEMP/upload" -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
-            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+          cp "$RUNNER_TEMP/key.p8" "$RUNNER_TEMP/AuthKey_$APPSTORE_KEY_ID.p8"
+          xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/HummyTummy.ipa" \
+            --apiKey "$APPSTORE_KEY_ID" --apiIssuer "$APPSTORE_ISSUER_ID"
+          node scripts/app-store.mjs processed "$APPSTORE_APP_ID" "$APP_BUILD"
+
+      # Apps in the App Store and TestFlight keep working: Apple signs those itself.
+      - name: Revoke the signing certificate
+        if: always() && inputs.testflight
+        run: |
+          id="$RUNNER_TEMP/certificate.id"
+          if [ -s "$id" ]; then node scripts/app-store.mjs revoke "$(cat "$id")"; fi
 
   pictures:
     name: Keep the pictures
