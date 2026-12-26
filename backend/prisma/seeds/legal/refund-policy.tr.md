@@ -2,7 +2,7 @@
 
 ## HummyTummy — İade, İptal ve Cayma Hakkı Politikası
 
-**Son Güncelleme:** 9 Aralık 2026 | **Sürüm:** 3.0
+**Son Güncelleme:** 27 Aralık 2026 | **Sürüm:** 3.1
 
 Bu politika, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında, HummyTummy platformundan satın alınan hizmet ve ürünlerin iadesi, iptali ve cayma hakkının kullanımına ilişkin esasları belirler.
 
@@ -13,25 +13,24 @@ Bu politika, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli S
 ## 1. ABONELİK İPTALİ VE İADE
 
 ### 1.1 Ücretsiz Deneme Süresi
-- Bazı paketlerde sunulan ücretsiz deneme süresi içinde herhangi bir ücret alınmaz.
-- Deneme süresi sonunda abonelik otomatik olarak başlar. Deneme süresi içinde iptal ederseniz hiçbir ücret yansıtılmaz.
-- Deneme süresi bilgisi, paket seçimi sırasında açıkça belirtilir.
+- Her yeni hesap 14 günlük ücretsiz deneme ile açılır. Kart bilgisi istenmez ve ücret alınmaz.
+- Deneme sonunda abonelik kendiliğinden başlamaz. Hizmete devam etmek için bir paket satın almanız gerekir; almazsanız verileriniz silinmez, yalnızca görüntülenebilir ve dışa aktarılabilir.
 
 ### 1.2 Aylık Abonelik İptali
 - Aylık aboneliğinizi istediğiniz zaman iptal edebilirsiniz.
 - İptal, mevcut faturalama döneminin sonunda geçerli olur. Dönem sonuna kadar hizmetten yararlanmaya devam edersiniz.
 - **Kısmi iade yapılmaz:** Kullanılmayan gün sayısına göre geri ödeme yapılmaz.
-- İptal için Ayarlar > Abonelik ekranındaki "Aboneliği İptal Et" düğmesini kullanabilir veya contact@hummytummy.com adresine yazabilirsiniz.
+- İptal için yönetim panelindeki **Lisans & Erişim → Otomatik yenileme** bölümünden otomatik yenilemeyi kapatabilir veya contact@hummytummy.com adresine yazabilirsiniz.
 
 ### 1.3 Yıllık Abonelik İptali
-- Yıllık abonelik dönem sonunda otomatik olarak yenilenir.
-- Yenileme tarihinden en az **7 gün önce** iptal ederseniz yenileme gerçekleşmez.
+- Yıllık abonelik yalnızca ödeme sırasında otomatik yenilemeyi seçtiyseniz kendiliğinden yenilenir; bedel, dönem bitmeden **1 gün önce** kayıtlı karttan alınır. Seçmediyseniz yenileme elle ödenir.
+- Otomatik yenilemeyi tahsilattan önce istediğiniz zaman **Lisans & Erişim → Otomatik yenileme** bölümünden kapatabilirsiniz.
 - Yıllık abonelik dönem ortasında iptal edilirse hizmet dönem sonuna kadar devam eder.
 - **Yıllık abonelikte iade:** İlk 30 gün içinde iptal edilirse kullanılmayan aylara karşılık gelen tutar iade edilir. 30 günden sonra iade yapılmaz.
 
 ### 1.4 Paket Değişikliği (Yükseltme / Düşürme)
 - **Yükseltme:** Fiyat farkı hemen faturalanır, yeni özellikler hemen etkinleşir.
-- **Düşürme:** Mevcut dönemin sonunda geçerli olur. Paket sınırları aşılmışsa (örneğin masa sayısı), düşürmeden önce fazla kayıtların düzenlenmesi gerekir.
+- **Düşürme:** Mevcut dönemin sonunda geçerli olur.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## HummyTummy — Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni
 
-**Son Güncelleme:** 9 Aralık 2026 | **Sürüm:** 3.0
+**Son Güncelleme:** 27 Aralık 2026 | **Sürüm:** 3.1
 
 HummyTummy markası ile faaliyet gösteren Beyza Uçar ("HummyTummy" veya "Veri Sorumlusu"), 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu sıfatıyla kişisel verilerinizin hukuka uygun şekilde işlenmesini sağlamakla yükümlüdür. İşbu aydınlatma metni, KVKK'nın 10. maddesi ile Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca hazırlanmıştır.
 
@@ -69,9 +69,12 @@ Kişisel verileriniz aşağıdaki taraflarla ve amaçlarla paylaşılabilir:
 | NetGSM (SMS gönderimi) | SMS bildirimleri | Açık rıza |
 | Yetkili kamu kurum ve kuruluşları | Yasal yükümlülük | Kanuni zorunluluk |
 | Sentry (hata izleme) | Teknik hata tespiti | Meşru menfaat |
-| Google Analytics / Meta Pixel | Anonim kullanım analizi | Açık rıza |
+| ip-api.com | Site istatistikleri için IP adresinden yaklaşık şehrin bulunması | Meşru menfaat |
+| Google | Google ile giriş yapmayı seçtiğinizde kimliğinizin doğrulanması | Sözleşmenin ifası |
+| Apple ve Google (bildirim hizmetleri) | Telefon uygulamasında izin verdiğiniz bildirimlerin iletilmesi | Sözleşmenin ifası |
+| Yapay zekâ sağlayıcıları (Anthropic, fal.ai, Meshy) | Yalnızca işletme bu özelliği kullandığında menü aktarma, menü çevirisi ve ürün görseli | Sözleşmenin ifası |
 
-**Yurt dışına aktarım:** Sunucularımız Almanya'da (AB/GDPR uyumlu) bulunmaktadır. Cloudflare ve Sentry gibi üçüncü taraf hizmetler ABD merkezlidir; bu hizmetlere aktarım KVKK'nın 9. maddesinde öngörülen güvencelerle (standart sözleşme vb.) yapılmaktadır.
+**Yurt dışına aktarım:** Sunucularımız Almanya'da (AB/GDPR uyumlu) bulunmaktadır. Cloudflare, Sentry, Google, Apple ve yapay zekâ sağlayıcıları gibi üçüncü taraf hizmetler yurt dışındadır; bu hizmetlere aktarım KVKK'nın 9. maddesinde öngörülen güvencelerle (standart sözleşme vb.) yapılmaktadır.
 
 ---
 
@@ -79,7 +82,7 @@ Kişisel verileriniz aşağıdaki taraflarla ve amaçlarla paylaşılabilir:
 
 KVKK'nın 5. maddesi uyarınca kişisel verileriniz aşağıdaki hukuki sebeplere dayanılarak işlenmektedir:
 
-- **Açık rıza:** Pazarlama iletişimleri, çerez kullanımı, anonim analiz.
+- **Açık rıza:** Pazarlama iletişimleri.
 - **Sözleşmenin kurulması veya ifası:** Hesap oluşturma, abonelik yönetimi, hizmet sunumu.
 - **Yasal yükümlülük:** Vergi, muhasebe ve diğer mevzuat gereklilikleri.
 - **Meşru menfaat:** Platform güvenliği, hata izleme, hizmet kalitesinin artırılması.
@@ -121,14 +124,12 @@ KVKK'nın 11. maddesi uyarınca aşağıdaki haklara sahipsiniz:
 
 ## 8. Çerezler ve İzleme Teknolojileri
 
-Platformumuzda aşağıdaki çerez türleri kullanılmaktadır:
+- **Zorunlu çerez:** Oturumunuzu açık tutar (rıza gerekmez).
+- **Tarayıcıda saklanan tercihler:** Dil, sepet ve ekran ayarları cihazınızda tutulur.
+- **Hata izleme:** Sentry, hata anındaki teknik bilgileri toplar; ekran kaydında yazılar ve görseller gizlenir.
+- **Site istatistikleri:** Açılan sayfa, cihaz türü ve yaklaşık şehir kaydedilir; IP adresi geri döndürülemeyen bir özet olarak tutulur.
 
-- **Zorunlu çerezler:** Oturum yönetimi, güvenlik, dil tercihi (rıza gerekmez).
-- **Performans çerezleri:** Sayfa yüklenme süresi, hata izleme (Sentry).
-- **Analitik çerezler:** Google Analytics, anonim kullanım istatistikleri (rıza gerektirir).
-- **Pazarlama çerezleri:** Meta Pixel, TikTok Pixel (rıza gerektirir).
-
-Çerez tercihlerinizi tarayıcı ayarlarından veya platform içindeki çerez yönetim panelinden değiştirebilirsiniz.
+Google Analytics, Meta Pixel, TikTok Pixel gibi reklam veya izleme çerezleri kullanılmamaktadır.
 
 ---
 
