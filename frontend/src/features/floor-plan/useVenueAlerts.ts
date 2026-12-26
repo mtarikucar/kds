@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { onReconnect } from '../../lib/onReconnect';
 import { disconnectSocket, initializeSocket } from '../../lib/socket';
 import { useBillRequests, usePendingOrders, useWaiterRequests } from '../orders/ordersApi';
 import { collectAlerts } from './venueAlerts';
@@ -29,8 +30,10 @@ export function useVenueAlerts() {
       ['waiter-request:updated', waiterChange],
     ];
     handlers.forEach(([event, run]) => socket.on(event, run));
+    const stopCatchingUp = onReconnect(socket, () => [orderChange, billChange, waiterChange].forEach((run) => run()));
     return () => {
       handlers.forEach(([event, run]) => socket.off(event, run));
+      stopCatchingUp();
       disconnectSocket();
     };
   }, [queryClient]);

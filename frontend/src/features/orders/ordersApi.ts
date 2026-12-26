@@ -514,7 +514,9 @@ export const usePendingOrders = () => {
       });
       return response.data;
     },
-    // Real-time updates via Socket.IO - no polling needed
+    // Real-time updates via Socket.IO - no polling needed. Screens without that
+    // socket miss them, so ask again on every visit.
+    refetchOnMount: 'always',
   });
 };
 
@@ -553,7 +555,9 @@ export const useWaiterRequests = () => {
       const response = await api.get<WaiterRequest[]>('/customer-orders/waiter-requests/tenant/active');
       return response.data;
     },
-    // Real-time updates delivered via Socket.IO (see usePosSocket).
+    // Real-time updates delivered via Socket.IO (see usePosSocket); what came
+    // while no screen was listening is fetched on the next visit.
+    refetchOnMount: 'always',
   });
 };
 
@@ -611,7 +615,9 @@ export const useBillRequests = () => {
       const response = await api.get<BillRequest[]>('/customer-orders/bill-requests/tenant/active');
       return response.data;
     },
-    // Real-time updates delivered via Socket.IO (see usePosSocket).
+    // Real-time updates delivered via Socket.IO (see usePosSocket); what came
+    // while no screen was listening is fetched on the next visit.
+    refetchOnMount: 'always',
   });
 };
 

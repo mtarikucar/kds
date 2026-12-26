@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { initializeSocket, disconnectSocket } from '../../lib/socket';
+import { onReconnect } from '../../lib/onReconnect';
 
 /**
  * Keeps a live floor map in sync. Re-fetches the plan when:
  *  - an admin republishes the layout elsewhere (`floor:layout-updated`), or
  *  - anything that changes a table's status / active-order count happens
- *    (new/updated orders, status changes, payments, transfers, merges).
+ *    (new/updated orders, status changes, payments, transfers, merges), or
+ *  - the connection comes back after a gap.
+ * A payment also moves the day's sales shown next to the map.
  *
  * The plan query (GET /floor-plan) already carries each table's status +
  * activeOrderCount, so a refetch is enough to recolor the map. Mount this in
@@ -25,6 +28,11 @@ export function useFloorPlanSocket() {
       queryClient.invalidateQueries({ queryKey: ['tables'] });
     };
 
+    const paid = () => {
+      queryClient.invalidateQueries({ queryKey: ['reports', 'sales'] });
+      queryClient.invalidateQueries({ queryKey: ['reports', 'sales-comparison'] });
+    };
+
     const events = [
       'floor:layout-updated',
       'order:new',
@@ -36,9 +44,16 @@ export function useFloorPlanSocket() {
       'table:unmerged',
     ];
     events.forEach((e) => socket.on(e, invalidate));
+    socket.on('payment:success', paid);
+    const stopCatchingUp = onReconnect(socket, () => {
+      invalidate();
+      paid();
+    });
 
     return () => {
       events.forEach((e) => socket.off(e, invalidate));
+      socket.off('payment:success', paid);
+      stopCatchingUp();
       disconnectSocket();
     };
   }, [queryClient]);
