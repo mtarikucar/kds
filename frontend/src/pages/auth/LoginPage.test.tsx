@@ -30,6 +30,12 @@ vi.mock('@hookform/resolvers/zod', () => ({
   zodResolver: () => async (values: any) => ({ values, errors: {} }),
 }));
 
+let inApp = false;
+vi.mock('../../lib/native/platform', () => ({
+  isNativeApp: () => inApp,
+  nativePlatform: () => (inApp ? 'ios' : 'web'),
+}));
+
 // Auth store: isAuthenticated drives the post-login redirect effect.
 let isAuthenticated = false;
 vi.mock('../../store/authStore', () => ({
@@ -107,6 +113,7 @@ function renderLogin() {
 beforeEach(() => {
   vi.clearAllMocks();
   isAuthenticated = false;
+  inApp = false;
   locationState = null;
   window.sessionStorage.clear();
 });
@@ -237,5 +244,18 @@ describe('LoginPage two-step verification', () => {
         expect.anything(),
       ),
     );
+  });
+});
+
+describe('LoginPage for accounts opened with Google', () => {
+  it('leads them to setting a password in the phone app, which has no Google button', () => {
+    inApp = true;
+    renderLogin();
+    expect(screen.getByText('mobile:login.fromGoogle')).toHaveAttribute('href', '/forgot-password');
+  });
+
+  it('says nothing about it on the web', () => {
+    renderLogin();
+    expect(screen.queryByText('mobile:login.fromGoogle')).toBeNull();
   });
 });

@@ -398,6 +398,13 @@ const LoginPage = () => {
                   </Link>
                 </>
               )}
+              {/* The app has no Google button, and an account opened with it has no
+              password yet: the reset e-mail is how its owner gets one. */}
+              {isNativeApp() && (
+                <Link to="/forgot-password" className="mt-3 block font-medium text-primary-600 hover:text-primary-700 hover:underline">
+                  {t("mobile:login.fromGoogle")}
+                </Link>
+              )}
               {isNativeApp() && (
                 <Link to="/demo" className="mt-3 block text-slate-500 hover:text-slate-800 hover:underline">
                   {t("mobile:login.tryDemo")}
