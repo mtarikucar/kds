@@ -205,6 +205,52 @@ jobs:
             > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
             || { grep -E "error:|warning: .*\.swift" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -40; tail -30 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
 
+      # Archived unsigned: signing while archiving wants a development profile, and
+      # Apple makes none for a team without a registered iPhone. The export signs
+      # with the distribution certificate Apple keeps, and it copies the
+      # entitlements (notifications) from the archived app, so they go in first.
+      - name: Build for a real iPhone
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/archive.log"
+          archive="$RUNNER_TEMP/App.xcarchive"
+          xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" \
+            CURRENT_PROJECT_VERSION="$APP_BUILD" CODE_SIGNING_ALLOWED=NO > "$log" 2>&1 \
+            || { grep "error:" "$log" | sort -u | head -40; tail -30 "$log"; exit 1; }
+
+          app="$archive/Products/Applications/App.app"
+          rights="$RUNNER_TEMP/app.entitlements"
+          cp ios/App/App/App.entitlements "$rights"
+          /usr/libexec/PlistBuddy -c 'Set :aps-environment production' \
+            -c "Add :application-identifier string $APPLE_TEAM_ID.com.hummytummy.app" \
+            -c "Add :com.apple.developer.team-identifier string $APPLE_TEAM_ID" "$rights"
+          if [ -d "$app/Frameworks" ]; then
+            find "$app/Frameworks" -mindepth 1 -maxdepth 1 -exec codesign --force --sign - {} \;
+          fi
+          codesign --force --sign - --entitlements "$rights" "$app"
+
+      - name: Sign for the App Store
+        if: inputs.testflight
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
+          printf '%s' "$APPSTORE_KEY_P8" > "$RUNNER_TEMP/key.p8"
+          plist="$RUNNER_TEMP/export.plist"
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string export' \
+            -c "Add :teamID string $APPLE_TEAM_ID" "$plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
+            -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
+          # An app signed without this right installs fine and never gets a notification.
+          unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/ipa"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/ipa/Payload/App.app" > "$RUNNER_TEMP/signed.plist"
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$RUNNER_TEMP/signed.plist")" = production ] \
+            || { echo "::error::The signed app has no right to notifications"; exit 1; }
+
       - name: Try it on a phone
         run: |
           set -euo pipefail
@@ -240,7 +286,7 @@ jobs:
           start
           scripts/pictures.sh ios "$out" 02-dashboard 03-tables 04-kitchen 05-menu 06-reports 07-profile
           running
-          # Left running, it takes the whole processor from the next build.
+          # Left running, it takes the whole processor from the next step.
           xcrun simctl shutdown all
 
       - uses: actions/upload-artifact@v4
@@ -251,34 +297,14 @@ jobs:
             ${{ runner.temp }}/pictures
             ${{ runner.temp }}/xcodebuild.log
 
-      - name: Build for a real iPhone
-        timeout-minutes: 15
-        run: |
-          set -euo pipefail
-          log="$RUNNER_TEMP/archive.log"
-          args=(archive -project ios/App/App.xcodeproj -scheme App -configuration Release
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive"
-            CURRENT_PROJECT_VERSION="$APP_BUILD")
-          if [ "${{ inputs.testflight }}" = true ]; then
-            [ -n "$APPSTORE_KEY_P8" ] || { echo "::error::APPSTORE_KEY_P8 is not set"; exit 1; }
-            printf '%s' "$APPSTORE_KEY_P8" > "$RUNNER_TEMP/key.p8"
-            args+=(DEVELOPMENT_TEAM="$APPLE_TEAM_ID" -allowProvisioningUpdates
-              -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID"
-              -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
-          else
-            args+=(CODE_SIGNING_ALLOWED=NO)
-          fi
-          xcodebuild "${args[@]}" > "$log" 2>&1 || { grep "error:" "$log" | sort -u | head -40; tail -30 "$log"; exit 1; }
-
       - name: Upload to App Store Connect
         if: inputs.testflight
         run: |
           set -euo pipefail
           plist="$RUNNER_TEMP/export.plist"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' \
-            -c "Add :teamID string $APPLE_TEAM_ID" "$plist"
+          /usr/libexec/PlistBuddy -c 'Set :destination upload' "$plist"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$plist" \
-            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -exportPath "$RUNNER_TEMP/upload" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$APPSTORE_KEY_ID" \
             -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID"
 
