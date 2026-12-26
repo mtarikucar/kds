@@ -53,22 +53,18 @@ import type {
   RequestedLine,
   StoredLine,
 } from "./order-item-plan";
-import { ReservationStatus } from "../../reservations/constants/reservation-status.enum";
 import { OutboxService } from "../../outbox/outbox.service";
 import { BranchScope, branchScope } from "../../../common/scoping/branch-scope";
 import { MetricsService } from "../../../common/metrics/metrics.service";
 import { captureSwallowedEmit } from "../../../common/observability/capture-swallowed-emit";
 import { toIntCents } from "../../../common/money/to-int-cents";
+import {
+  currentHold,
+  seatedNow,
+  settleTable,
+} from "../../tables/table-occupancy";
 import { ORDER_DETAIL_INCLUDE, buildFindAllWhere } from "./order-query.builder";
 import { validateModifierSelections } from "../../../common/validators/modifier-selection.validator";
-
-/**
- * Walk-in (POST /orders) guard window: refuse to open a new order on
- * a table whose next CONFIRMED reservation starts within this many
- * minutes. Matches the reservation-scheduler's auto-RESERVED window so
- * the two systems agree on "what counts as imminent".
- */
-const RESERVATION_HOLD_WINDOW_MINUTES = 30;
 
 import { PriceRulesService } from "../../price-rules/price-rules.service";
 import { MobilePushService } from "../../mobile-push/mobile-push.service";
@@ -927,7 +923,7 @@ export class OrdersService {
               id: createOrderDto.tableId,
               tenantId,
             },
-            select: { id: true, branchId: true },
+            select: { id: true, branchId: true, status: true },
           });
 
           if (!table) {
@@ -956,19 +952,21 @@ export class OrdersService {
           // inherits it for branch-scoped reports and KDS routing.
           tableBranchId = table.branchId;
 
-          // Reservation-overlap guard: refuse a walk-in if there's an
-          // active CONFIRMED reservation on this table that either
-          //   (a) is currently in-window (start <= now <= end), or
-          //   (b) starts within the next 30 minutes.
+          // Reservation guard: refuse a walk-in while a CONFIRMED
+          // reservation holds this table.
           // Without this check a waiter could open an order on a table
           // that a customer reserved weeks ago; later when they arrive,
           // the reservation seat-flow would overwrite the order's table
           // and orphan the items. A SEATED reservation does not block: the
-          // guest is at the table and this order is theirs.
-          await this.assertNoReservationOverlap(
-            tenantId,
-            createOrderDto.tableId,
-          );
+          // guest is at the table and this order is theirs. Nor is a party
+          // that already sits there refused its next round because a booking
+          // is coming up; the host has to find that one another table.
+          if (table.status !== TableStatus.OCCUPIED) {
+            await this.assertNoReservationOverlap(
+              tenantId,
+              createOrderDto.tableId,
+            );
+          }
         }
 
         // Validate against the catalog and price from the DB (client prices
@@ -1137,7 +1135,7 @@ export class OrdersService {
         if (createdOrder.tableId) {
           await this.prisma.table.update({
             where: { id: createdOrder.tableId },
-            data: { status: TableStatus.OCCUPIED },
+            data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
           });
         }
 
@@ -2203,8 +2201,21 @@ export class OrdersService {
       );
     }
     // İptal: reason + permission (or a manager's approval PIN) first.
+    // Turning down a guest's order nobody accepted yet is not a cancelled
+    // sale: it needs neither.
+    const rejecting =
+      updateStatusDto.status === OrderStatus.CANCELLED &&
+      (await this.prisma.order.count({
+        where: {
+          id,
+          ...branchScope(scope),
+          status: OrderStatus.PENDING_APPROVAL,
+        },
+      })) > 0;
     const cancelDecision: ControlDecision | null =
-      updateStatusDto.status === OrderStatus.CANCELLED && this.orderControls
+      updateStatusDto.status === OrderStatus.CANCELLED &&
+      !rejecting &&
+      this.orderControls
         ? await this.orderControls.authorize(
             scope,
             [{ permission: OrderPermission.ORDER_CANCEL, needsReason: true }],
@@ -2237,8 +2248,15 @@ export class OrdersService {
         throw new NotFoundException("Adisyon bulunamadı.");
       }
 
-      // Prevent status updates for orders awaiting approval (must use approve endpoint)
+      if (rejecting && order.status !== OrderStatus.PENDING_APPROVAL) {
+        throw new BadRequestException(
+          "Siparişin durumu bu arada değişti. Ekranı yenileyip tekrar deneyin.",
+        );
+      }
+      // An order awaiting approval is accepted by the approve endpoint only;
+      // here it can just be turned down.
       if (
+        !rejecting &&
         order.requiresApproval &&
         order.status === OrderStatus.PENDING_APPROVAL
       ) {
@@ -2273,6 +2291,8 @@ export class OrdersService {
         if (cancelDecision) {
           statusUpdateData.cancelledById = cancelDecision.actor.id;
           statusUpdateData.cancelReason = cancelDecision.reason;
+        } else if (rejecting) {
+          statusUpdateData.cancelledById = scope.userId;
         }
         cancelledFrom = {
           status: order.status,
@@ -2314,10 +2334,10 @@ export class OrdersService {
         if (activeStatuses.includes(updateStatusDto.status as OrderStatus)) {
           await tx.table.update({
             where: { id: updated.tableId },
-            data: { status: TableStatus.OCCUPIED },
+            data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
           });
         } else if (updateStatusDto.status === OrderStatus.CANCELLED) {
-          await this.releaseTableIfIdle(tx, updated.tableId, id);
+          await settleTable(tx, updated.tableId, scope.tenantId);
         }
       }
 
@@ -2501,7 +2521,7 @@ export class OrdersService {
         },
       });
       if (deleted.count > 0 && order.tableId) {
-        await this.releaseTableIfIdle(tx, order.tableId, id);
+        await settleTable(tx, order.tableId, scope.tenantId);
       }
       return deleted;
     });
@@ -2542,34 +2562,6 @@ export class OrdersService {
       this.emitOrderEvent("order.cancelled.v1", order);
     }
     return { id };
-  }
-
-  /** Free the table when no other open bill sits on it. */
-  private async releaseTableIfIdle(
-    tx: Prisma.TransactionClient,
-    tableId: string,
-    exceptOrderId: string,
-  ) {
-    const others = await tx.order.count({
-      where: {
-        tableId,
-        id: { not: exceptOrderId },
-        status: {
-          in: [
-            OrderStatus.PENDING,
-            OrderStatus.PREPARING,
-            OrderStatus.READY,
-            OrderStatus.SERVED,
-          ],
-        },
-      },
-    });
-    if (others === 0) {
-      await tx.table.update({
-        where: { id: tableId },
-        data: { status: TableStatus.AVAILABLE },
-      });
-    }
   }
 
   /** Give back all product and ingredient stock an order holds. */
@@ -3012,7 +3004,7 @@ export class OrdersService {
     if (updatedOrder.tableId) {
       await this.prisma.table.update({
         where: { id: updatedOrder.tableId },
-        data: { status: TableStatus.OCCUPIED },
+        data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
       });
     }
 
@@ -3080,7 +3072,8 @@ export class OrdersService {
 
   /**
    * Sync all table statuses based on their active orders.
-   * Tables with active orders (PENDING, PREPARING, READY, SERVED) should be OCCUPIED.
+   * Tables with active orders (PENDING, PREPARING, READY, SERVED) or a seated
+   * reservation should be OCCUPIED.
    * Tables with no active orders should be AVAILABLE (unless RESERVED).
    */
   async syncTableStatuses(scope: BranchScope) {
@@ -3112,6 +3105,20 @@ export class OrdersService {
       _count: { id: true },
     });
 
+    // A party seated from a reservation sits there before it orders.
+    const seatedAt = new Set(
+      (
+        await this.prisma.reservation.findMany({
+          where: {
+            ...branchScope(scope),
+            ...seatedNow(),
+            tableId: { not: null },
+          },
+          select: { tableId: true },
+        })
+      ).map((r) => r.tableId),
+    );
+
     const activeCountMap = new Map(
       activeOrderCounts.map((r) => [r.tableId, r._count.id]),
     );
@@ -3124,19 +3131,17 @@ export class OrdersService {
     }[] = [];
 
     for (const table of tables) {
-      // Skip reserved tables
-      if (table.status === TableStatus.RESERVED) {
-        continue;
-      }
-
       const activeCount = activeCountMap.get(table.id) || 0;
-      const expectedStatus =
-        activeCount > 0 ? TableStatus.OCCUPIED : TableStatus.AVAILABLE;
+      const taken = activeCount > 0 || seatedAt.has(table.id);
+      if (!taken && table.status === TableStatus.RESERVED) continue;
+      const expectedStatus = taken
+        ? TableStatus.OCCUPIED
+        : TableStatus.AVAILABLE;
 
       if (table.status !== expectedStatus) {
         await this.prisma.table.update({
           where: { id: table.id },
-          data: { status: expectedStatus },
+          data: { status: expectedStatus, reservationHoldId: null },
         });
 
         updates.push({
@@ -3155,74 +3160,19 @@ export class OrdersService {
   }
 
   /**
-   * Refuses to open a walk-in order on a table whose next reservation
-   * (CONFIRMED) is either active right now or starts within
-   * the next {@link RESERVATION_HOLD_WINDOW_MINUTES} minutes.
-   *
-   * Date math note: reservations store `date` as a Postgres DATE and
-   * `startTime`/`endTime` as HH:mm strings. We can't filter the
-   * combined timestamp at the DB layer without a join+cast, so the
-   * query pulls today's + tomorrow's CONFIRMED rows for the
-   * table and the comparison happens in JS. The result set is tiny
-   * (one table × at most a handful of bookings per day) so this stays
-   * O(small) regardless of overall reservation volume.
+   * Refuses to open a walk-in bill while a confirmed reservation holds the
+   * table: the very window in which the floor plan shows it as reserved.
    */
   private async assertNoReservationOverlap(
     tenantId: string,
     tableId: string,
   ): Promise<void> {
-    const now = new Date();
-    // DATE columns compare as UTC midnight of the local calendar day.
-    const today = new Date(
-      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
-    );
-    const tomorrow = new Date(today.getTime() + 86_400_000);
-
-    const candidates = await this.prisma.reservation.findMany({
-      where: {
-        tenantId,
-        tableId,
-        date: { in: [today, tomorrow] },
-        status: ReservationStatus.CONFIRMED,
-      },
-      select: {
-        id: true,
-        date: true,
-        startTime: true,
-        endTime: true,
-        customerName: true,
-      },
-    });
-
-    const windowEnd = new Date(
-      now.getTime() + RESERVATION_HOLD_WINDOW_MINUTES * 60_000,
-    );
-    for (const r of candidates) {
-      const [sh, sm] = r.startTime.split(":").map(Number);
-      const [eh, em] = r.endTime.split(":").map(Number);
-      const at = (h: number, m: number) =>
-        new Date(
-          r.date.getUTCFullYear(),
-          r.date.getUTCMonth(),
-          r.date.getUTCDate(),
-          h,
-          m,
-        );
-      const start = at(sh, sm);
-      const end = at(eh, em);
-      // 22:00-01:00 ends the next day.
-      if (end <= start) end.setDate(end.getDate() + 1);
-
-      // Currently in-window OR starts soon. The "ends after now" guard
-      // skips reservations whose window has already closed but the
-      // status hasn't been bumped to NO_SHOW yet — a stale CONFIRMED
-      // shouldn't block service for the next sitting.
-      if (end > now && start <= windowEnd) {
-        throw new BadRequestException(
-          `Bu masa için ${r.startTime} saatinde ${r.customerName} adına rezervasyon var. ` +
-            `Sipariş açmadan önce rezervasyonu "seat" edin ya da iptal edin.`,
-        );
-      }
+    const r = await currentHold(this.prisma, tableId, tenantId);
+    if (r) {
+      throw new BadRequestException(
+        `Bu masa için ${r.startTime} saatinde ${r.customerName} adına rezervasyon var. ` +
+          "Sipariş açmadan önce misafiri masaya oturtun ya da rezervasyonu iptal edin.",
+      );
     }
   }
 }

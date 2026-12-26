@@ -389,8 +389,9 @@
   "seatDialog": {
     "title": "Which table for {{name}}?",
     "pick": "Pick one of the free tables ({{guests}}).",
-    "plannedBusy": "Their table {{number}} is taken right now. Pick a free one.",
-    "none": "No table is free right now."
+    "plannedBusy": "Their table {{number}} is taken right now. If it is not them sitting there, pick a free one.",
+    "none": "No table is free right now.",
+    "alreadyThere": "This party already sits at table {{number}}"
   },
   "search": {
     "empty": "No matching booking",
@@ -405,6 +406,7 @@
     "endBeforeStart": "The end must be after the start.",
     "slotFull": "This time is fully booked. Pick another.",
     "stale": "This booking has just changed. Check the list again.",
-    "duplicate": "This phone already has a booking at that time."
+    "duplicate": "This phone already has a booking at that time.",
+    "openBill": "This party has an open bill. Move the table on the till and the booking moves too."
   }
 }

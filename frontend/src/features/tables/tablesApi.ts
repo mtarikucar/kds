@@ -15,6 +15,8 @@ export const useTables = () => {
       const response = await api.get<Table[]>('/tables');
       return response.data;
     },
+    // Other screens and devices take and free tables while nobody listens here.
+    refetchOnMount: 'always',
   });
 };
 

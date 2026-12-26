@@ -44,6 +44,11 @@ export function SeatDialog({
             ? t('seatDialog.plannedBusy', { number: planned.number })
             : t('seatDialog.pick', { guests: t('public.guestsCount', { count: r.guestCount }) })}
         </p>
+        {planned?.status === TableStatus.OCCUPIED && (
+          <Button variant="outline" className="w-full" disabled={isSeating} onClick={() => onSeat(planned.id)}>
+            {t('seatDialog.alreadyThere', { number: planned.number })}
+          </Button>
+        )}
         {free.length === 0 ? (
           <p className="rounded-xl bg-slate-100 px-4 py-3">{t('seatDialog.none')}</p>
         ) : (

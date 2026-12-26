@@ -1065,7 +1065,7 @@ export class PaymentsService {
         if (!cancel && locked.tableId) {
           await tx.table.updateMany({
             where: { id: locked.tableId, tenantId: locked.tenantId },
-            data: { status: TableStatus.OCCUPIED },
+            data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
           });
         }
         if (cancel) await reverseEarnedPoints(tx, tenantId, payment.orderId);

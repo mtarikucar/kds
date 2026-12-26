@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import api from '../../lib/api';
 import { getApiErrorMessage } from '../../lib/api-error';
 import { useBranchScopeStore } from '../../store/branchScopeStore';
@@ -52,6 +52,7 @@ const STAFF_ERRORS: [string, string][] = [
   ['after start time', 'reservations:errors.endBeforeStart'],
   ['fully booked', 'reservations:errors.slotFull'],
   ['already have a reservation', 'reservations:errors.duplicate'],
+  ['open bill', 'reservations:errors.openBill'],
   ['already updated', 'reservations:errors.stale'],
 ];
 
@@ -87,6 +88,8 @@ export const useReservations = (params?: ReservationListParams, options?: { enab
       const response = await api.get('/reservations', { params });
       return response.data;
     },
+    // The till completes and moves bookings while this page is closed.
+    refetchOnMount: 'always',
     enabled: options?.enabled ?? true,
   });
 };
@@ -131,7 +134,19 @@ export const useReservationStats = (date?: string) => {
       const response = await api.get('/reservations/stats', { params: { date } });
       return response.data;
     },
+    refetchOnMount: 'always',
   });
+};
+
+/**
+ * A booking's step can take or free a table, and a refused one means this
+ * screen was behind: either way the lists, the tables and the floor plan are
+ * asked again.
+ */
+const refreshSeating = (queryClient: QueryClient) => {
+  for (const key of ['reservations', 'reservationStats', 'tables', 'floorPlan']) {
+    queryClient.invalidateQueries({ queryKey: [key] });
+  }
 };
 
 // Reservation mutations
@@ -156,15 +171,11 @@ export const useCreateReservation = () => {
       return response.data as Reservation;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // A WALKIN with autoSeat immediately flips its table → OCCUPIED, so
-      // the floor plan / POS need the fresh table state; harmless for a
-      // plain PHONE create.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.created'));
     },
     onError: (error: any) => {
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -178,11 +189,11 @@ export const useUpdateReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.updated'));
     },
     onError: (error: any) => {
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -196,21 +207,11 @@ export const useConfirmReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // confirm flips the reservation to CONFIRMED — table status
-      // doesn't move yet, but GET /tables annotates each row with
-      // `upcomingReservation` based on the reservation list, so the
-      // floor plan badge needs a fresh read.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.confirmed'));
     },
     onError: (error: any) => {
-      // 4xx on a lifecycle transition usually means the row already
-      // moved (another terminal confirmed/cancelled it) — refetch so
-      // the floor plan and reservation list reflect reality.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -224,19 +225,11 @@ export const useRejectReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // reject releases any auto-hold on the table (lifecycle hook in
-      // ReservationsService.reject), so the floor plan / POS need
-      // fresh table state.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.rejected'));
     },
     onError: (error: any) => {
-      // Same conflict-class refetch as confirm; covers "already
-      // rejected by another terminal" 409s.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -254,24 +247,11 @@ export const useSeatReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // seat flips the table → OCCUPIED in lock step with the
-      // reservation row; the POS reservation modal expects this
-      // invalidation so the just-seated table appears OCCUPIED on the
-      // next render (otherwise the stale cache still shows RESERVED
-      // and the modal would re-open on a re-click).
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.seated'));
     },
     onError: (error: any) => {
-      // 404 (reservation gone) and 409 (already SEATED/COMPLETED, or
-      // table state mismatch) almost always mean our local cache is
-      // stale — refetch so the caller sees the real state instead of
-      // looping on the same error. Cheap: ['tables'] is a single
-      // tenant-scoped list.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -285,17 +265,11 @@ export const useCompleteReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // complete frees the table → AVAILABLE.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.completed'));
     },
     onError: (error: any) => {
-      // 409 if the reservation moved off SEATED before complete
-      // landed — refetch so the user sees current state.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -309,18 +283,11 @@ export const useNoShowReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // no-show releases the auto-hold and clears the upcoming-reservation
-      // annotation — tables list needs the fresh state.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.noShow'));
     },
     onError: (error: any) => {
-      // Same conflict-class refetch; another terminal may have
-      // already marked the row or the guest may have arrived.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -334,19 +301,11 @@ export const useCancelReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
-      // cancel releases the auto-hold (lifecycle hook in
-      // ReservationsService.cancel) — refresh tables so the formerly
-      // RESERVED row drops back to AVAILABLE on the floor plan.
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.cancelled'));
     },
     onError: (error: any) => {
-      // 409 if the reservation can no longer be cancelled (already
-      // SEATED/COMPLETED). Refetch so the user sees the final state.
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['tables'] });
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });
@@ -360,11 +319,11 @@ export const useDeleteReservation = () => {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['reservations'] });
-      queryClient.invalidateQueries({ queryKey: ['reservationStats'] });
+      refreshSeating(queryClient);
       toast.success(i18n.t('reservations:notifications.deleted'));
     },
     onError: (error: any) => {
+      refreshSeating(queryClient);
       toast.error(staffErrorMessage(error));
     },
   });

@@ -41,6 +41,8 @@ describe("ReservationsService.update — tableId branch-scope guard (M22)", () =
       { resolvePublicBranchId: jest.fn() } as any,
     );
 
+    (prisma.table.findMany as any).mockResolvedValue([]);
+    (prisma.order.findMany as any).mockResolvedValue([]);
     // findOne()
     (prisma.reservation.findFirst as any).mockResolvedValue(existingReservation);
     (prisma.reservation.update as any).mockResolvedValue({
@@ -95,8 +97,11 @@ describe("ReservationsService.update — tableId branch-scope guard (M22)", () =
 
     await svc.update(scope, "r-1", { tableId: "table-a" } as any);
 
-    // Same tableId => no scoped table lookup, just the overlap read.
-    expect(prisma.table.findFirst).not.toHaveBeenCalled();
+    // Same tableId => no capacity lookup, just the overlap read (and whether
+    // the table is due to be held).
+    for (const [args] of (prisma.table.findFirst as any).mock.calls) {
+      expect(args.where.status).toBe("AVAILABLE");
+    }
     expect(prisma.reservation.update).toHaveBeenCalledTimes(1);
   });
 });
