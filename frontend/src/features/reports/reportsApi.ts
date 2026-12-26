@@ -12,6 +12,8 @@ export const useSalesReport = (params: SalesReportDto) => {
       const response = await api.get('/reports/sales', { params });
       return response.data;
     },
+    // Today's figure moves with every payment.
+    refetchOnMount: 'always',
     enabled: !!params.startDate && !!params.endDate,
   });
 };
@@ -53,6 +55,8 @@ export const useSalesComparison = (params: SalesReportDto) => {
       const response = await api.get('/reports/sales-comparison', { params });
       return response.data;
     },
+    // Today's figure moves with every payment.
+    refetchOnMount: 'always',
     enabled: !!params.startDate && !!params.endDate,
   });
 };

@@ -40,6 +40,9 @@ export const useFloorPlan = () => {
       const res = await api.get<FloorPlan>('/floor-plan');
       return res.data;
     },
+    // Nobody listens for payments and orders while no plan is on screen, so a
+    // kept plan may still show a paid table as taken: ask again on every visit.
+    refetchOnMount: 'always',
   });
 };
 
