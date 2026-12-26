@@ -7,6 +7,7 @@ import type {
   AvailableTable,
   CreateReservationDto,
 } from '../../types';
+import type { GuestVenue } from '../venue-view/types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
@@ -124,6 +125,8 @@ export function classifyLookupError(error: unknown): 'notFound' | 'temporary' {
 /** What the public page needs: the booking rules plus the restaurant's look. */
 export interface PublicReservationSettings extends Partial<ReservationSettings> {
   needsApproval?: boolean;
+  /** Guests may pick their table in 3D. */
+  tablePicker3d?: boolean;
   /** `YYYY-MM-DD` at the restaurant. */
   today?: string;
   restaurant?: {
@@ -228,6 +231,16 @@ export const useAvailableTables = (
     enabled: !!tenantId && !!date && !!startTime && !!endTime,
   });
 };
+
+/** What there is to see of a branch while picking a table. */
+export const usePublicVenue = (tenantId: string, branchId: string | undefined, enabled: boolean) =>
+  useQuery<GuestVenue>({
+    queryKey: ['publicVenue', tenantId, branchId],
+    queryFn: async () =>
+      (await publicApi.get(`/public/reservations/${tenantId}/venue`, { params: { branchId } })).data,
+    enabled: enabled && !!tenantId,
+    staleTime: 5 * 60_000,
+  });
 
 export const useCreatePublicReservation = () => {
   // No toast: the page shows the failure where the guest is looking, with the

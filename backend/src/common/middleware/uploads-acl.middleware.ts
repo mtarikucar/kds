@@ -49,6 +49,8 @@ import * as path from "path";
  *  - models: Meshy-generated GLB/USDZ 3D models (public QR-menu AR viewer).
  *  - reservation-photos: the photo a restaurant puts at the top of its public
  *    reservation page. Only that photo; nothing about a booking goes there.
+ *  - venue-scans / table-views: the 3D scan of a restaurant and the photos of
+ *    the view from its tables, shown on its public reservation page.
  * All of these are rendered by plain <img>/<video>/<model-viewer> tags that carry
  * no JWT, so they MUST be reachable unauthenticated.
  */
@@ -58,6 +60,8 @@ export const PUBLIC_UPLOAD_CATEGORIES = [
   "media",
   "models",
   "reservation-photos",
+  "venue-scans",
+  "table-views",
 ] as const;
 
 export interface UploadsAclOptions {
@@ -142,6 +146,12 @@ export function createUploadsAclMiddleware(
     if (!publicCategories.has(firstSegment)) {
       res.status(404).end();
       return;
+    }
+
+    // Scans and 360 photos are read by script (WebGL), which needs CORS on a
+    // restaurant's own domain. The files are public and no cookie is involved.
+    if (firstSegment === "venue-scans" || firstSegment === "table-views") {
+      res.setHeader("Access-Control-Allow-Origin", "*");
     }
 
     // Public category → delegate to express.static for correct Content-Type,

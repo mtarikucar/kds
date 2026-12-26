@@ -128,6 +128,7 @@ model Tenant {
   modifiers           Modifier[]
   tables              Table[]
   floorZones          FloorZone[]
+  venueScans          VenueScan[]
   floorElements       FloorElement[]
   orders              Order[]
   stockMovements      StockMovement[]
@@ -938,14 +939,17 @@ model Table {
   // surfaces it in an "unplaced" tray). Seats are rendered from `capacity`.
   // The legacy free-text `section` above is retained for now and dropped in
   // a later phase once the admin page is rebuilt around zones.
-  zoneId   String?
-  zone     FloorZone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
-  posX     Float      @default(0)
-  posY     Float      @default(0)
-  width    Float      @default(80)
-  height   Float      @default(80)
-  rotation Float      @default(0)
-  shape    String     @default("ROUND") // ROUND, SQUARE, RECT
+  zoneId       String?
+  zone         FloorZone? @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  posX         Float      @default(0)
+  posY         Float      @default(0)
+  width        Float      @default(80)
+  height       Float      @default(80)
+  rotation     Float      @default(0)
+  shape        String     @default("ROUND") // ROUND, SQUARE, RECT
+  // What a guest sees from this table (photo, panorama or 360 photo), shown
+  // while they pick a table on the public reservation page.
+  viewPhotoUrl String?
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -1039,6 +1043,35 @@ model FloorZone {
   @@unique([tenantId, branchId, name])
   @@index([tenantId, branchId])
   @@map("floor_zones")
+}
+
+// A 3D scan (Gaussian splats, .spz) of the real venue, one per branch. Guests
+// walk through it on the reservation page and tap the table they want.
+model VenueScan {
+  id          String  @id @default(uuid())
+  // Relative path under /uploads/venue-scans.
+  fileUrl     String
+  sizeBytes   Int
+  splats      Int
+  // Some tools save scans upside down; true turns this one the right way up.
+  flipped     Boolean @default(false)
+  // Where the visit starts: { eye: [x, y, z], aim: [x, y, z] }.
+  start       Json?
+  // Tables in the scan: [{ tableId, at: [x, y, z], view?: { eye, aim } }].
+  spots       Json    @default("[]")
+  // Guests see it only once the restaurant has published it.
+  isPublished Boolean @default(false)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branchId String @unique
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, branchId])
+  @@map("venue_scans")
 }
 
 // A non-table item on a zone's canvas: walls, doors, the bar, the kitchen
@@ -1956,6 +1989,9 @@ model ReservationSettings {
   /// the seat-on-tap UX is built for last-30-minute prep, not 2h-ahead
   /// blockade. Tenants can widen for banquets or large parties.
   holdOffsetMinutes Int @default(30)
+
+  /// Guests may pick their table in 3D (floor plan, scan, view photos).
+  tablePicker3d Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -5721,6 +5757,7 @@ model Branch {
   orders                  Order[]
   tables                  Table[]
   floorZones              FloorZone[]
+  venueScan               VenueScan?
   floorElements           FloorElement[]
   deliveryPlatformConfigs DeliveryPlatformConfig[]
   // v3.0.0 — strict branch-scope inverse relations.

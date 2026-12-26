@@ -105,6 +105,8 @@ export default defineConfig({
           if (!id.includes('node_modules')) return;
           if (id.includes('@huggingface/transformers') || id.includes('onnxruntime')) return 'ml';
           if (id.includes('node_modules/three/')) return 'three';
+          // Only a venue with a 3D scan needs it, and it is a megabyte.
+          if (id.includes('@sparkjsdev')) return 'splats';
           if (id.includes('konva')) return 'konva';
           if (id.includes('leaflet')) return 'leaflet';
           if (id.includes('@sentry')) return 'sentry';

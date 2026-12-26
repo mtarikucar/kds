@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+import { Box, Loader2 } from 'lucide-react';
 import type { AvailableTable } from '../../../types';
 import PhoneInput from '../../../components/ui/PhoneInput';
-import { fieldClass, mainButton } from './GuestShell';
+import { fieldClass, mainButton, quietButton } from './GuestShell';
 
 export interface GuestDetails {
   customerName: string;
@@ -66,6 +66,7 @@ export function DetailsForm({
   value,
   onChange,
   tables,
+  onSee3d,
   submitLabel,
   isSubmitting,
   footnote,
@@ -75,6 +76,8 @@ export function DetailsForm({
   value: GuestDetails;
   onChange: (next: GuestDetails) => void;
   tables: AvailableTable[];
+  /** Opens the venue in 3D to pick a table there; absent when there is nothing to see. */
+  onSee3d?: () => void;
   submitLabel: string;
   isSubmitting: boolean;
   footnote?: string;
@@ -167,6 +170,12 @@ export function DetailsForm({
               </option>
             ))}
           </select>
+          {onSee3d && (
+            <button type="button" onClick={onSee3d} className={`${quietButton} mt-2 w-full`}>
+              <Box className="h-5 w-5 text-qr-accent" aria-hidden="true" />
+              {t('picker.open')}
+            </button>
+          )}
         </Field>
       )}
       <Field id="guest-notes" label={t('public.notes')}>

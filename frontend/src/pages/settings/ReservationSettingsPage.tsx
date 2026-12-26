@@ -6,6 +6,7 @@ import {
   Clock,
   Users,
   Ban,
+  Box,
   Image,
   Settings,
   Link,
@@ -32,6 +33,7 @@ import {
   SettingsSelect,
   SettingsInput,
 } from '../../components/settings/SettingsToggle';
+import VenueViewSettings from '../../features/venue-view/VenueViewSettings';
 import FeatureGate from '../../components/subscriptions/FeatureGate';
 import type { UpdateReservationSettingsDto } from '../../types';
 import { PageTitle } from '../../components/layout/PageTitle';
@@ -47,6 +49,7 @@ interface ReservationSettingsState {
   maxGuestsPerReservation: number;
   maxReservationsPerSlot: number | null;
   allowCancellation: boolean;
+  tablePicker3d: boolean;
   cancellationDeadline: number;
   holdOffsetMinutes: number;
   operatingHours: Record<string, { open: string; close: string; closed: boolean }>;
@@ -147,6 +150,7 @@ const ReservationSettingsPage = () => {
     maxGuestsPerReservation: 10,
     maxReservationsPerSlot: null,
     allowCancellation: true,
+    tablePicker3d: true,
     cancellationDeadline: 120,
     holdOffsetMinutes: 30,
     operatingHours: DEFAULT_OPERATING_HOURS,
@@ -231,6 +235,7 @@ const ReservationSettingsPage = () => {
         // the empty input with the "unlimited" placeholder.
         maxReservationsPerSlot: data.maxReservationsPerSlot || null,
         allowCancellation: data.allowCancellation,
+        tablePicker3d: data.tablePicker3d ?? true,
         cancellationDeadline: data.cancellationDeadline,
         holdOffsetMinutes: data.holdOffsetMinutes ?? 30,
         operatingHours: data.operatingHours ?? DEFAULT_OPERATING_HOURS,
@@ -518,6 +523,25 @@ const ReservationSettingsPage = () => {
                   : undefined
               }
             />
+          </SettingsGroup>
+        </SettingsSection>
+
+        {/* Picking a table in 3D */}
+        <SettingsSection
+          title={t('reservations:view3d.title')}
+          description={t('reservations:view3d.description')}
+          icon={<Box className="w-4 h-4" />}
+          saveStatus={saveStatus}
+          onRetry={retrySave}
+        >
+          <SettingsGroup>
+            <SettingsToggle
+              label={t('reservations:view3d.enabled')}
+              description={t('reservations:view3d.enabledDesc')}
+              checked={settings.tablePicker3d}
+              onChange={(checked) => handleToggleChange('tablePicker3d', checked)}
+            />
+            {settings.tablePicker3d && <VenueViewSettings />}
           </SettingsGroup>
         </SettingsSection>
 

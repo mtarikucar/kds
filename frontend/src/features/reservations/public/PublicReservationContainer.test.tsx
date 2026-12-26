@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   lookup: vi.fn(),
   cancel: vi.fn(),
   createError: null as unknown,
+  venue: undefined as any,
 }));
 
 vi.mock('../publicReservationsApi', async (original) => ({
@@ -18,7 +19,8 @@ vi.mock('../publicReservationsApi', async (original) => ({
   usePublicReservationSettings: () => ({ data: h.settings, isLoading: false, error: null }),
   usePublicBranches: () => ({ data: [{ id: 'b1', name: 'Karaköy', largestTable: 6 }] }),
   useAvailableSlots: () => ({ data: h.slots, isLoading: false, isFetching: false, refetch: vi.fn() }),
-  useAvailableTables: () => ({ data: [] }),
+  useAvailableTables: () => ({ data: [{ id: 'a', number: '7', capacity: 2 }, { id: 'b', number: '8', capacity: 4 }] }),
+  usePublicVenue: () => ({ data: h.venue }),
   useCreatePublicReservation: () => ({
     mutateAsync: h.create,
     isError: !!h.createError,
@@ -32,6 +34,10 @@ vi.mock('../publicReservationsApi', async (original) => ({
 
 vi.mock('../../../hooks/useCountryProfile', () => ({
   useCountryProfile: () => ({ countryCode: 'TR' }),
+}));
+
+vi.mock('./TablePicker3D', () => ({
+  default: ({ onPick }: { onPick: (id: string) => void }) => <button onClick={() => onPick('a')}>pick seven</button>,
 }));
 
 import PublicReservationContainer from './PublicReservationContainer';
@@ -111,6 +117,26 @@ describe('booking a table', () => {
       },
     });
     expect(readBooking('t1')).toEqual({ reservationNumber: 'R-1', contact: 'a@b.co' });
+  });
+
+  it('offers the table choice in 3D only where there is something to see', async () => {
+    h.venue = { zones: [], scan: null, photos: {} };
+    const { unmount } = show('/reserve/t1');
+    const go = () => {
+      fireEvent.click(screen.getByRole('button', { name: /19:00/ }));
+      fireEvent.click(screen.getByRole('button', { name: en.public.continue }));
+    };
+    go();
+    expect(screen.queryByRole('button', { name: en.picker.open })).toBeNull();
+    unmount();
+
+    h.venue = { zones: [{ id: 'z' }], scan: null, photos: {} };
+    show('/reserve/t1');
+    go();
+    fireEvent.click(screen.getByRole('button', { name: en.picker.open }));
+    fireEvent.click(await screen.findByText('pick seven'));
+    expect(screen.getByLabelText(en.public.selectTable)).toHaveValue('a');
+    expect(screen.queryByText('pick seven')).toBeNull();
   });
 
   it('says so when the restaurant takes no bookings', () => {

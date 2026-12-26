@@ -8,6 +8,8 @@ import { SmsSettingsModule } from "../sms-settings/sms-settings.module";
 import { KdsModule } from "../kds/kds.module";
 import { ReservationsController } from "./controllers/reservations.controller";
 import { PublicReservationsController } from "./controllers/public-reservations.controller";
+import { VenueViewController } from "./controllers/venue-view.controller";
+import { VenueViewService } from "./services/venue-view.service";
 import { ReservationsService } from "./services/reservations.service";
 import { ReservationAvailabilityService } from "./services/reservation-availability.service";
 import { ReservationSettingsService } from "./services/reservation-settings.service";
@@ -23,7 +25,11 @@ import { ReservationNotificationService } from "./services/reservation-notificat
     SmsSettingsModule,
     KdsModule,
   ],
-  controllers: [ReservationsController, PublicReservationsController],
+  controllers: [
+    ReservationsController,
+    PublicReservationsController,
+    VenueViewController,
+  ],
   providers: [
     ReservationsService,
     // Public-availability reads + shared public branch resolver, split out
@@ -32,6 +38,7 @@ import { ReservationNotificationService } from "./services/reservation-notificat
     ReservationAvailabilityService,
     ReservationSettingsService,
     ReservationDepositService,
+    VenueViewService,
     // Channel-aware (email-first, SMS-fallback) customer notifications
     // for the 4 reservation lifecycle events. EmailService is provided
     // by the global CommonModule; SmsSettingsModule re-exports the SMS

@@ -185,6 +185,18 @@ describe("uploads /uploads ACL", () => {
       ).toBe(404);
     });
 
+    it("SERVES venue scans and table views to any origin: a script reads them", async () => {
+      for (const folder of ["venue-scans", "table-views"]) {
+        fs.mkdirSync(path.join(uploadsRoot, folder), { recursive: true });
+        fs.writeFileSync(path.join(uploadsRoot, folder, "a.webp"), "x");
+        const res = await request(app).get(`/uploads/${folder}/a.webp`);
+        expect(res.status).toBe(200);
+        expect(res.headers["access-control-allow-origin"]).toBe("*");
+      }
+      const logo = await request(app).get(`/uploads/logos/${LOGO_FILE_B}`);
+      expect(logo.headers["access-control-allow-origin"]).toBeUndefined();
+    });
+
     it("returns 404 for a missing file inside a public category (not a 500/leak)", async () => {
       const res = await request(app).get(
         `/uploads/products/${TENANT_A}/does-not-exist.jpg`,

@@ -129,4 +129,12 @@ export class UpdateReservationSettingsDto {
   @Min(0)
   @Max(240)
   holdOffsetMinutes?: number;
+
+  @ApiPropertyOptional({
+    description: "Guests may pick their table in 3D on the reservation page",
+  })
+  @StringToBoolean()
+  @IsOptional()
+  @IsBoolean()
+  tablePicker3d?: boolean;
 }

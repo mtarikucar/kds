@@ -186,6 +186,7 @@ export class ReservationSettingsService {
       customMessage: settings.customMessage,
       allowCancellation: settings.allowCancellation,
       cancellationDeadline: settings.cancellationDeadline,
+      tablePicker3d: settings.tablePicker3d,
       // Whether the guest sends a request or gets the table at once: the
       // button and the confirmation have to say which.
       needsApproval: settings.requireApproval,
