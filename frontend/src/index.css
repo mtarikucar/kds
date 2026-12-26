@@ -799,3 +799,43 @@
 [dir="rtl"] .rtl\:border-r-0 {
   border-right-width: 0 !important;
 }
+
+/* Legal texts (privacy, terms, KVKK, contracts). Tailwind's reset strips
+   headings, bullets and tables, so running text needs its own styles. */
+@layer components {
+  .legal-prose {
+    @apply space-y-4 break-words leading-relaxed text-slate-700;
+  }
+  .legal-prose h1,
+  .legal-prose h2 {
+    @apply pt-6 font-heading text-xl font-bold text-slate-900;
+  }
+  .legal-prose h3 {
+    @apply pt-2 text-base font-semibold text-slate-900;
+  }
+  .legal-prose ul {
+    @apply list-disc space-y-1.5 ps-6;
+  }
+  .legal-prose ol {
+    @apply list-decimal space-y-1.5 ps-6;
+  }
+  .legal-prose strong {
+    @apply font-semibold text-slate-900;
+  }
+  .legal-prose a {
+    @apply text-primary-600 underline hover:text-primary-700;
+  }
+  .legal-prose hr {
+    @apply border-slate-200;
+  }
+  .legal-prose table {
+    @apply block w-full overflow-x-auto border-collapse text-sm;
+  }
+  .legal-prose th,
+  .legal-prose td {
+    @apply border border-slate-200 px-3 py-2 text-start align-top;
+  }
+  .legal-prose th {
+    @apply bg-slate-50 font-semibold text-slate-900;
+  }
+}

@@ -33,7 +33,7 @@ const TermsOfServicePage: React.FC = () => {
             {isEnglish ? 'Last updated: December 2026' : 'Son güncelleme: Aralık 2026'}
           </p>
 
-          <div className="prose prose-gray max-w-none">
+          <div className="legal-prose">
             {isEnglish ? (
               <>
                 <h2>1. Acceptance of Terms</h2>

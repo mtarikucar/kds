@@ -1,8 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
 import { ArrowLeft, ChefHat } from 'lucide-react';
+import LegalMarkdown from './LegalMarkdown';
 import {
   LegalDocumentKind,
   useGetCurrentLegalDocument,
@@ -69,16 +69,8 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({ kind }) => {
                 day: 'numeric',
               })}
             </p>
-            <div
-              className="prose prose-slate max-w-none
-                         prose-headings:text-slate-900
-                         prose-p:text-slate-700
-                         prose-strong:text-slate-900
-                         prose-a:text-primary-600 hover:prose-a:text-primary-700
-                         prose-li:text-slate-700"
-            >
-              <ReactMarkdown>{doc.bodyMarkdown}</ReactMarkdown>
-            </div>
+            {/* The page already shows the title above, so the body's own is dropped. */}
+            <LegalMarkdown>{doc.bodyMarkdown.replace(/^\s*# .*\n/, '')}</LegalMarkdown>
           </article>
         )}
       </main>
