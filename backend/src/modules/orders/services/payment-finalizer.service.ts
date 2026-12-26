@@ -14,7 +14,7 @@ import {
   PaymentStatus,
   OrderStatus,
 } from "../../../common/constants/order-status.enum";
-import { TableStatus } from "../../tables/dto/create-table.dto";
+import { settleTable } from "../../tables/table-occupancy";
 import { StampCardService } from "../../customers/stamp-card.service";
 import { LoyaltyService } from "../../customers/loyalty.service";
 import * as Sentry from "@sentry/node";
@@ -264,36 +264,10 @@ export class PaymentFinalizer {
       },
     });
 
-    // Release the table when no other active orders remain on it.
-    // v2.8.93 — table update uses updateMany with (id, tenantId) compound
-    // WHERE so a wrong/spoofed tableId can never mark another tenant's
-    // table AVAILABLE. The pre-fix used update() with id-only which would
-    // happily mutate any tenant's row that matched on id.
+    // The last open bill frees the table and ends the reservation that sat
+    // there; a booking that is about to start takes it over right away.
     if (order.tableId) {
-      const otherActiveOrders = await tx.order.count({
-        where: {
-          tableId: order.tableId,
-          id: { not: order.id },
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        },
-      });
-      if (otherActiveOrders === 0) {
-        await tx.table.updateMany({
-          where: { id: order.tableId, tenantId: order.tenantId },
-          data: { status: TableStatus.AVAILABLE },
-        });
-        // The party has paid and the table is free again, so the reservation
-        // that sat here is over. Left alone it stayed "seated" until someone
-        // remembered to close it by hand, and kept its slot blocked.
-        await tx.reservation.updateMany({
-          where: {
-            tableId: order.tableId,
-            tenantId: order.tenantId,
-            status: "SEATED",
-          },
-          data: { status: "COMPLETED", completedAt: new Date() },
-        });
-      }
+      await settleTable(tx, order.tableId, order.tenantId, { paid: true });
     }
 
     // Bump customer lifetime stats. Opt-out exists because the prior

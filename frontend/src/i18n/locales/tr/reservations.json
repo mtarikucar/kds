@@ -389,8 +389,9 @@
   "seatDialog": {
     "title": "{{name}} hangi masaya?",
     "pick": "Boş masalardan birini seçin ({{guests}}).",
-    "plannedBusy": "Ayrılan masa {{number}} şu an dolu. Boş bir masa seçin.",
-    "none": "Şu an boş masa yok."
+    "plannedBusy": "Ayrılan masa {{number}} şu an dolu. Orada bu misafir oturmuyorsa boş bir masa seçin.",
+    "none": "Şu an boş masa yok.",
+    "alreadyThere": "Bu misafir zaten orada oturuyor (masa {{number}})"
   },
   "search": {
     "empty": "Eşleşen rezervasyon yok",
@@ -405,6 +406,7 @@
     "endBeforeStart": "Bitiş saati başlangıçtan sonra olmalı.",
     "slotFull": "Bu saat dolu. Başka bir saat seçin.",
     "stale": "Bu rezervasyon az önce değişti. Listeye yeniden bakın.",
-    "duplicate": "Bu telefonla aynı saatte zaten bir rezervasyon var."
+    "duplicate": "Bu telefonla aynı saatte zaten bir rezervasyon var.",
+    "openBill": "Bu misafirin açık adisyonu var. Masayı kasadan taşıyın, rezervasyon da taşınır."
   }
 }

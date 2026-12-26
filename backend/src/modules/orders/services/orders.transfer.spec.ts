@@ -4,6 +4,14 @@ import { mockPrismaClient, MockPrismaClient } from '../../../common/test/prisma-
 import { TableStatus } from '../../../common/constants/order-status.enum';
 import { BranchScope } from '../../../common/scoping/branch-scope';
 import { UserRole } from '../../../common/constants/roles.enum';
+import { settleTable } from '../../tables/table-occupancy';
+
+// Which status a table gets is tables/table-occupancy's business, proven on a
+// real database in test/reservation-pos-sync.e2e-spec.ts.
+jest.mock('../../tables/table-occupancy', () => ({
+  ...jest.requireActual('../../tables/table-occupancy'),
+  settleTable: jest.fn().mockResolvedValue('AVAILABLE'),
+}));
 
 /**
  * Regression spec for the iter-12 defense-in-depth fix on
@@ -127,12 +135,14 @@ describe('OrderTransferService.transferTableOrders (iter-12 defense-in-depth + v
     });
     expect(updateManyCalls[0].data).toEqual({ tableId: 'tgt' });
 
-    // Load-bearing: BOTH table.updateMany calls include (tenantId, branchId)
-    // (one for each side of the transfer — source → AVAILABLE, target → OCCUPIED).
-    expect(tableUpdateCalls).toHaveLength(2);
-    expect(tableUpdateCalls[0].where).toEqual({ id: 'src', tenantId: 't1', branchId: 'b1' });
-    expect(tableUpdateCalls[0].data).toEqual({ status: TableStatus.AVAILABLE });
-    expect(tableUpdateCalls[1].where).toEqual({ id: 'tgt', tenantId: 't1', branchId: 'b1' });
-    expect(tableUpdateCalls[1].data).toEqual({ status: TableStatus.OCCUPIED });
+    // The emptied source table is settled by the shared rule; the target is
+    // taken, scoped by (tenantId, branchId).
+    expect(settleTable).toHaveBeenCalledWith(prisma, 'src', 't1');
+    expect(tableUpdateCalls).toEqual([
+      {
+        where: { id: 'tgt', tenantId: 't1', branchId: 'b1' },
+        data: { status: TableStatus.OCCUPIED, reservationHoldId: null },
+      },
+    ]);
   });
 });

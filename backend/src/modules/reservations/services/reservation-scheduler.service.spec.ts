@@ -1,6 +1,14 @@
 import { ReservationSchedulerService } from './reservation-scheduler.service';
 import { ReservationStatus } from '../constants/reservation-status.enum';
 import { TableStatus } from '../../tables/dto/create-table.dto';
+import { settleTable } from '../../tables/table-occupancy';
+
+// Which status a table gets is tables/table-occupancy's business, proven on a
+// real database in test/reservation-pos-sync.e2e-spec.ts.
+jest.mock('../../tables/table-occupancy', () => ({
+  ...jest.requireActual('../../tables/table-occupancy'),
+  settleTable: jest.fn().mockResolvedValue('AVAILABLE'),
+}));
 
 /**
  * Spec for the hold/release logic of ReservationSchedulerService. The cron
@@ -9,7 +17,7 @@ import { TableStatus } from '../../tables/dto/create-table.dto';
  * eligibility branches are covered without scheduling/lock machinery.
  */
 function makePrisma() {
-  return {
+  const prisma: any = {
     reservation: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     reservationSettings: { findMany: jest.fn().mockResolvedValue([]) },
     table: {
@@ -17,6 +25,8 @@ function makePrisma() {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
   };
+  prisma.$transaction = jest.fn((work: any) => work(prisma));
+  return prisma;
 }
 
 // Build an HH:mm string offset minutes from now (today's date row).
@@ -61,11 +71,10 @@ describe('ReservationSchedulerService.autoHoldUpcomingInner', () => {
     const svc = new ReservationSchedulerService(prisma as any);
     const res = await (svc as any).autoHoldUpcomingInner();
     expect(res.held).toBe(1);
-    // only flips an AVAILABLE, unheld table
-    expect(prisma.table.updateMany.mock.calls[0][0].where).toMatchObject({
-      id: 'tbl1',
-      status: TableStatus.AVAILABLE,
-      reservationHoldId: null,
+    // only flips an AVAILABLE table
+    expect(prisma.table.updateMany.mock.calls[0][0]).toEqual({
+      where: { id: 'tbl1', status: TableStatus.AVAILABLE },
+      data: { status: TableStatus.RESERVED, reservationHoldId: 'r1' },
     });
   });
 
@@ -81,9 +90,9 @@ describe('ReservationSchedulerService.autoHoldUpcomingInner', () => {
     expect(prisma.table.updateMany).not.toHaveBeenCalled();
   });
 
-  it('skips a reservation whose start already passed', async () => {
+  it('skips a reservation whose grace after the start is over', async () => {
     const prisma = makePrisma();
-    const { date, time } = hhmmFromNow(-30); // already started
+    const { date, time } = hhmmFromNow(-32); // 30 min grace
     prisma.reservation.findMany.mockResolvedValue([
       { id: 'r1', tenantId: 't1', date, startTime: time, tableId: 'tbl1' },
     ]);
@@ -119,6 +128,9 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
     prisma.table.findMany.mockResolvedValue([
       {
         id: 'tbl1',
+        status: TableStatus.RESERVED,
+        tenantId: 't1',
+        branchId: 'b1',
         reservationHoldId: 'r1',
         reservationHold: { id: 'r1', status: ReservationStatus.CANCELLED },
       },
@@ -127,17 +139,15 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
     const svc = new ReservationSchedulerService(prisma as any);
     const res = await (svc as any).releaseExpiredHoldsInner();
     expect(res.released).toBe(1);
-    expect(prisma.table.updateMany.mock.calls[0][0].where).toMatchObject({
-      id: 'tbl1',
-      status: TableStatus.RESERVED,
-      reservationHoldId: 'r1',
+    expect(settleTable).toHaveBeenCalledWith(prisma, 'tbl1', 't1', {
+      now: expect.any(Date),
     });
   });
 
   it('releases a dangling hold whose reservation row is gone', async () => {
     const prisma = makePrisma();
     prisma.table.findMany.mockResolvedValue([
-      { id: 'tbl1', reservationHoldId: 'r1', reservationHold: null },
+      { id: 'tbl1', status: TableStatus.RESERVED, tenantId: 't1', branchId: 'b1', reservationHoldId: 'r1', reservationHold: null },
     ]);
     prisma.table.updateMany.mockResolvedValue({ count: 1 });
     const svc = new ReservationSchedulerService(prisma as any);
@@ -147,7 +157,7 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
   it('emits floor:layout-updated once per branch for released tables (live-map recolor)', async () => {
     const prisma = makePrisma();
     prisma.table.findMany.mockResolvedValue([
-      { id: 'tbl1', tenantId: 't1', branchId: 'b1', reservationHoldId: 'r1', reservationHold: { id: 'r1', status: ReservationStatus.CANCELLED } },
+      { id: 'tbl1', status: TableStatus.RESERVED, tenantId: 't1', branchId: 'b1', reservationHoldId: 'r1', reservationHold: { id: 'r1', status: ReservationStatus.CANCELLED } },
     ]);
     prisma.table.updateMany.mockResolvedValue({ count: 1 });
     const gateway = { emitFloorLayoutUpdated: jest.fn() };
@@ -173,6 +183,9 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
       prisma.table.findMany.mockResolvedValue([
         {
           id: 'tbl1',
+          status: TableStatus.RESERVED,
+          tenantId: 't1',
+          branchId: 'b1',
           reservationHoldId: 'r1',
           reservationHold: {
             id: 'r1',
@@ -202,6 +215,9 @@ describe('ReservationSchedulerService.releaseExpiredHoldsInner', () => {
       prisma.table.findMany.mockResolvedValue([
         {
           id: 'tbl1',
+          status: TableStatus.RESERVED,
+          tenantId: 't1',
+          branchId: 'b1',
           reservationHoldId: 'r1',
           reservationHold: {
             id: 'r1',

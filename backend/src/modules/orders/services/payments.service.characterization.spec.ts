@@ -10,6 +10,14 @@ import {
   MockPrismaClient,
 } from '../../../common/test/prisma-mock.service';
 import { OrderStatus, PaymentStatus } from '../../../common/constants/order-status.enum';
+import { settleTable } from '../../tables/table-occupancy';
+
+// Which status a table gets is tables/table-occupancy's business, proven on a
+// real database in test/reservation-pos-sync.e2e-spec.ts.
+jest.mock('../../tables/table-occupancy', () => ({
+  ...jest.requireActual('../../tables/table-occupancy'),
+  settleTable: jest.fn().mockResolvedValue('AVAILABLE'),
+}));
 
 /**
  * CHARACTERIZATION TESTS — pin the CURRENT behaviour of the three payment
@@ -174,13 +182,9 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
           data: expect.objectContaining({ status: OrderStatus.PAID }),
         }),
       );
-      // Table released via compound (id, tenantId) updateMany.
-      expect(prisma.table.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: TABLE_ID, tenantId: TENANT_ID },
-          data: { status: 'AVAILABLE' },
-        }),
-      );
+      expect(settleTable).toHaveBeenCalledWith(prisma, TABLE_ID, TENANT_ID, {
+        paid: true,
+      });
       // Post-commit emit forwards the waiter userId.
       expect(kdsGateway.emitPaymentSuccess).toHaveBeenCalledTimes(1);
       const [emitTenantId, , , emitUserId] =
@@ -797,7 +801,7 @@ describe('PaymentsService — characterization (create / splitBill / updateStatu
       // Table kept OCCUPIED.
       expect(prisma.table.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: { status: 'OCCUPIED' },
+          data: { status: 'OCCUPIED', reservationHoldId: null },
         }),
       );
       // No stock reversal on the partial unwind.

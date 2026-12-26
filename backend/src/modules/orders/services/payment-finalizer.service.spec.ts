@@ -8,7 +8,14 @@ import {
   OrderStatus,
   PaymentStatus,
 } from '../../../common/constants/order-status.enum';
-import { TableStatus } from '../../tables/dto/create-table.dto';
+import { settleTable } from '../../tables/table-occupancy';
+
+// Which status a table gets is tables/table-occupancy's business, proven on a
+// real database in test/reservation-pos-sync.e2e-spec.ts.
+jest.mock('../../tables/table-occupancy', () => ({
+  ...jest.requireActual('../../tables/table-occupancy'),
+  settleTable: jest.fn().mockResolvedValue('AVAILABLE'),
+}));
 
 jest.mock('@sentry/node', () => ({
   captureException: jest.fn(),
@@ -197,10 +204,9 @@ describe('PaymentFinalizer', () => {
           }),
         }),
       );
-      // Table released via compound (id, tenantId) updateMany — never update().
-      expect(tx.table.updateMany).toHaveBeenCalledWith({
-        where: { id: TABLE_ID, tenantId: TENANT_ID },
-        data: { status: TableStatus.AVAILABLE },
+      // The table (and the party seated there) is settled in the same tx.
+      expect(settleTable).toHaveBeenCalledWith(tx, TABLE_ID, TENANT_ID, {
+        paid: true,
       });
       // Customer stats via ATOMIC increments: totalOrders +1, totalSpent +100
       // (closingAmount), then averageOrder derived from the returned totals
@@ -215,28 +221,14 @@ describe('PaymentFinalizer', () => {
       expect(tx.customer.updateMany).not.toHaveBeenCalled();
     });
 
-    it('does NOT release the table while other active orders remain on it', async () => {
-      const order = makeOrder({ customerId: null });
-      (tx.order.update as jest.Mock).mockResolvedValue({});
-      (tx.order.count as jest.Mock).mockResolvedValue(2); // siblings still open
-      (tx.table.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
-
+    it('leaves the tables alone for a bill without one', async () => {
       await finalizer.finalizeFullyPaid(
         tx,
-        order,
+        makeOrder({ tableId: null }),
         undefined,
         new Prisma.Decimal('100.00'),
       );
-
-      // count filters out PAID/CANCELLED siblings and excludes self.
-      expect(tx.order.count).toHaveBeenCalledWith({
-        where: {
-          tableId: TABLE_ID,
-          id: { not: ORDER_ID },
-          status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
-        },
-      });
-      expect(tx.table.updateMany).not.toHaveBeenCalled();
+      expect(settleTable).not.toHaveBeenCalled();
     });
 
     it('creates a new customer from customerPhone when the order is unlinked, and writes the phone onto the order', async () => {

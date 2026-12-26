@@ -42,6 +42,10 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
 
   beforeEach(() => {
     prisma = mockPrismaClient();
+    (prisma.$transaction as any).mockImplementation((work: any) =>
+      work(prisma),
+    );
+    (prisma.table.findMany as any).mockResolvedValue([]);
     svc = buildSvc();
   });
 
@@ -58,10 +62,9 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
 
       await svc.remove(scope, "r-1");
 
-      // The hold release is scoped to THIS reservation's id (releaseHoldIfOwned)
-      // so it only reverts a table we actually hold.
+      // Scoped to THIS reservation's id, so it only reverts a table we hold.
       const relWhere = (prisma.table.updateMany as any).mock.calls[0][0].where;
-      expect(relWhere).toEqual({ id: "tbl-1", reservationHoldId: "r-1" });
+      expect(relWhere).toEqual({ reservationHoldId: "r-1", tenantId: "t-1" });
       // And it happens before the delete.
       const relOrder = (prisma.table.updateMany as any).mock
         .invocationCallOrder[0];
@@ -70,7 +73,7 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
       expect(relOrder).toBeLessThan(delOrder);
     });
 
-    it("skips the table write for a table-less reservation but still deletes", async () => {
+    it("deletes a table-less reservation", async () => {
       (prisma.reservation.findFirst as any).mockResolvedValue({
         id: "r-2",
         tableId: null,
@@ -81,7 +84,6 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
 
       await svc.remove(scope, "r-2");
 
-      expect(prisma.table.updateMany).not.toHaveBeenCalled();
       expect(prisma.reservation.delete).toHaveBeenCalledTimes(1);
     });
   });
@@ -146,6 +148,12 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
         table: { id: "tbl-9" },
       });
 
+      (prisma.table.findFirst as any).mockResolvedValue({
+        id: "tbl-9",
+        status: "RESERVED",
+        reservationHoldId: "r-4",
+      });
+
       const res = await svc.seat(scope, "r-4");
 
       const claimWhere = (prisma.reservation.updateMany as any).mock.calls[0][0]
@@ -154,14 +162,29 @@ describe("ReservationsService — hold-lifecycle + @db.Date (loop review)", () =
       expect(claimWhere.tenantId).toBe("t-1");
       expect(claimWhere.branchId).toBe("b-1");
       expect(claimWhere.status).toBe(ReservationStatus.CONFIRMED);
-      // The occupy write must not steal a table held/occupied by another row.
-      const occWhere = (prisma.table.updateMany as any).mock.calls[0][0].where;
-      expect(occWhere.status).toEqual({ in: ["AVAILABLE", "RESERVED"] });
-      expect(occWhere.OR).toEqual([
-        { reservationHoldId: null },
-        { reservationHoldId: "r-4" },
-      ]);
+      expect((prisma.table.updateMany as any).mock.calls[0][0]).toEqual({
+        where: { id: "tbl-9", tenantId: "t-1", branchId: "b-1" },
+        data: { status: "OCCUPIED", reservationHoldId: null },
+      });
       expect((res as any).status).toBe(ReservationStatus.SEATED);
+    });
+
+    it("seat() does not take a table held for another booking", async () => {
+      (prisma.reservation.findFirst as any).mockResolvedValue({
+        id: "r-4",
+        status: ReservationStatus.CONFIRMED,
+        tableId: "tbl-9",
+        branchId: "b-1",
+        tenantId: "t-1",
+      });
+      (prisma.table.findFirst as any).mockResolvedValue({
+        id: "tbl-9",
+        status: "RESERVED",
+        reservationHoldId: "r-5",
+      });
+      await expect(svc.seat(scope, "r-4")).rejects.toThrow(/not free/);
+      expect(prisma.reservation.updateMany).not.toHaveBeenCalled();
+      expect(prisma.table.updateMany).not.toHaveBeenCalled();
     });
   });
 });

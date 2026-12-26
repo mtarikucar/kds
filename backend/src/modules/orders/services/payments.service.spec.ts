@@ -9,6 +9,14 @@ import {
   OrderStatus,
   PaymentStatus,
 } from "../../../common/constants/order-status.enum";
+import { settleTable } from "../../tables/table-occupancy";
+
+// Which status a table gets is tables/table-occupancy's business, proven on a
+// real database in test/reservation-pos-sync.e2e-spec.ts.
+jest.mock("../../tables/table-occupancy", () => ({
+  ...jest.requireActual("../../tables/table-occupancy"),
+  settleTable: jest.fn().mockResolvedValue("AVAILABLE"),
+}));
 
 /**
  * Unit tests for the progressive ("Dutch-style") per-item payment path
@@ -343,16 +351,9 @@ describe("PaymentsService — progressive per-item payments", () => {
           data: expect.objectContaining({ status: OrderStatus.PAID }),
         }),
       );
-      // v2.8.93 — table release uses updateMany with (id, tenantId)
-      // compound WHERE so a spoofed tableId can't mark another tenant's
-      // table AVAILABLE. The pre-fix `update({where:{id}})` shape is
-      // gone.
-      expect(prisma.table.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: TABLE_ID, tenantId: TENANT_ID },
-          data: { status: "AVAILABLE" },
-        }),
-      );
+      expect(settleTable).toHaveBeenCalledWith(prisma, TABLE_ID, TENANT_ID, {
+        paid: true,
+      });
       expect(result.orderFullyPaid).toBe(true);
     });
 
@@ -440,12 +441,9 @@ describe("PaymentsService — progressive per-item payments", () => {
           data: expect.objectContaining({ status: OrderStatus.PAID }),
         }),
       );
-      expect(prisma.table.updateMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: TABLE_ID, tenantId: TENANT_ID },
-          data: { status: "AVAILABLE" },
-        }),
-      );
+      expect(settleTable).toHaveBeenCalledWith(prisma, TABLE_ID, TENANT_ID, {
+        paid: true,
+      });
       expect(result.orderFullyPaid).toBe(true);
     });
 

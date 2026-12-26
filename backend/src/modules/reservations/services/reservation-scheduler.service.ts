@@ -2,8 +2,18 @@ import { Injectable, Logger, Optional } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReservationStatus } from "../constants/reservation-status.enum";
-import { reservationInstant, reservationToday } from "./reservation-time.util";
+import { reservationInstant } from "./reservation-time.util";
+import {
+  DEFAULT_HOLD_OFFSET_MINUTES,
+  GRACE_AFTER_START_MINUTES,
+  SEATED_AT_MOST_HOURS,
+  daysAround,
+  holdsTableNow,
+  lockTable,
+  settleTable,
+} from "../../tables/table-occupancy";
 import { TableStatus } from "../../tables/dto/create-table.dto";
+import { OrderStatus } from "../../../common/constants/order-status.enum";
 import { KdsGateway } from "../../kds/kds.gateway";
 // v2.8.95 — both autoHoldUpcoming and releaseExpiredHolds mutate
 // shared table state on a 5-minute tick. Without a per-replica lock
@@ -11,26 +21,10 @@ import { KdsGateway } from "../../kds/kds.gateway";
 import { withAdvisoryLock } from "../../../common/scheduling/advisory-lock";
 
 /**
- * Default pre-start hold window when a tenant has no ReservationSettings
- * row yet (cold seed / brand-new tenant). Once the row exists the per-
- * tenant `holdOffsetMinutes` overrides this. Matches the original
- * hard-coded value so behavior is unchanged for stock tenants.
- */
-const DEFAULT_HOLD_OFFSET_MINUTES = 30;
-
-/**
- * After a confirmed reservation's startTime, how long we wait before
- * auto-flipping it to NO_SHOW and releasing the table. Hardcoded — the
- * user-facing setting controls the pre-start hold only; the post-start
- * grace is fixed at 30 minutes by product decision.
- */
-const GRACE_AFTER_START_MINUTES = 30;
-
-/**
  * Manages table-level holds for upcoming reservations.
  *
  * Cron #1 (auto-hold): every 5 min, for each CONFIRMED reservation
- * starting within the next {@link HOLD_WINDOW_MINUTES}, if the assigned
+ * that holds its table now (see tables/table-occupancy), if the assigned
  * table is currently AVAILABLE, flip it to RESERVED and stamp
  * `reservationHoldId` so the release tick can later identify it.
  *
@@ -96,17 +90,10 @@ export class ReservationSchedulerService {
     // we pull a small candidate set per day and filter in memory.
     // Restaurants keep their own clocks, so take the days around the server's
     // today; the exact instant is compared per reservation below.
-    const today = new Date(`${reservationToday(null, now)}T00:00:00.000Z`);
-    const around = [-1, 0, 1].map((n) => {
-      const day = new Date(today);
-      day.setUTCDate(day.getUTCDate() + n);
-      return day;
-    });
-
     const candidates = await this.prisma.reservation.findMany({
       where: {
         status: ReservationStatus.CONFIRMED,
-        date: { in: around },
+        date: { in: daysAround(now) },
         tableId: { not: null },
       },
       select: {
@@ -132,15 +119,7 @@ export class ReservationSchedulerService {
     for (const r of candidates) {
       const offsetMin =
         offsetByTenant.get(r.tenantId) ?? DEFAULT_HOLD_OFFSET_MINUTES;
-      const windowEnd = new Date(now.getTime() + offsetMin * 60_000);
-
-      const startDt = reservationInstant(
-        r.date,
-        r.startTime,
-        r.tenant?.timezone,
-      );
-
-      if (startDt < now || startDt > windowEnd) continue;
+      if (!holdsTableNow(r, offsetMin, r.tenant?.timezone, now)) continue;
 
       // Only flip if the table is currently AVAILABLE. If it's OCCUPIED
       // (active service) leave it — the reservation will run into a
@@ -150,7 +129,6 @@ export class ReservationSchedulerService {
         where: {
           id: r.tableId!,
           status: TableStatus.AVAILABLE,
-          reservationHoldId: null,
         },
         data: {
           status: TableStatus.RESERVED,
@@ -197,91 +175,66 @@ export class ReservationSchedulerService {
       },
     });
 
-    if (heldTables.length === 0) return { released: 0 };
-
     const now = new Date();
     let released = 0;
     const touched = new Set<string>();
+    await this.closeForgottenParties(now, touched);
 
     for (const table of heldTables) {
+      if (table.status !== TableStatus.RESERVED) {
+        // Someone took the table meanwhile; a forgotten pointer would keep it
+        // from ever being held (or merged) again.
+        await this.prisma.table.updateMany({
+          where: {
+            id: table.id,
+            status: { not: TableStatus.RESERVED },
+            reservationHoldId: table.reservationHoldId,
+          },
+          data: { reservationHoldId: null },
+        });
+        continue;
+      }
+
       const r = table.reservationHold;
-      let shouldRelease = false;
-
-      if (!r) {
-        // Reservation was deleted (FK ON DELETE SET NULL would leave
-        // reservationHoldId null, so this branch is only reachable mid-
-        // race — but defensive cleanup never hurts).
-        shouldRelease = true;
-      } else if (
-        r.status === ReservationStatus.CANCELLED ||
-        r.status === ReservationStatus.NO_SHOW ||
-        r.status === ReservationStatus.REJECTED ||
-        r.status === ReservationStatus.COMPLETED
+      if (
+        r &&
+        [ReservationStatus.CONFIRMED, ReservationStatus.PENDING].includes(
+          r.status as ReservationStatus,
+        )
       ) {
-        shouldRelease = true;
-      } else if (r.status === ReservationStatus.SEATED) {
-        // SEAT path should already have flipped table → OCCUPIED and
-        // cleared the hold. If we see a still-held SEATED row,
-        // something raced — drop the hold to converge.
-        shouldRelease = true;
-      } else {
-        // Still PENDING/CONFIRMED. Two release triggers:
-        //   (a) end of the reservation window has passed (legacy no-show).
-        //   (b) start + GRACE_AFTER_START_MINUTES has passed without
-        //       seating — auto-mark NO_SHOW and release the table so the
-        //       waiter can use it for a walk-in. The dialog UX only
-        //       exposes "seat" within this grace, after which the row
-        //       has no actionable path anyway.
-        const timezone = table.tenant?.timezone;
-        const endDt = reservationInstant(r.date, r.endTime, timezone);
-        const startDt = reservationInstant(r.date, r.startTime, timezone);
-        const graceEnd = new Date(
-          startDt.getTime() + GRACE_AFTER_START_MINUTES * 60_000,
+        const start = reservationInstant(
+          r.date,
+          r.startTime,
+          table.tenant?.timezone,
         );
-
-        if (endDt < now) {
-          shouldRelease = true;
-        } else if (graceEnd < now) {
-          // Mark the reservation as NO_SHOW so the customer report and
-          // history reflect what happened. Guarded by status filter so
-          // a concurrent SEAT/CANCEL can't be overwritten.
-          const marked = await this.prisma.reservation.updateMany({
-            where: {
-              id: r.id,
-              status: {
-                in: [ReservationStatus.CONFIRMED, ReservationStatus.PENDING],
-              },
+        const graceEnd = new Date(
+          start.getTime() + GRACE_AFTER_START_MINUTES * 60_000,
+        );
+        if (graceEnd >= now) continue;
+        // Nobody came. Guarded by status so a concurrent SEAT/CANCEL can't be
+        // overwritten.
+        const marked = await this.prisma.reservation.updateMany({
+          where: {
+            id: r.id,
+            status: {
+              in: [ReservationStatus.CONFIRMED, ReservationStatus.PENDING],
             },
-            data: { status: ReservationStatus.NO_SHOW },
+          },
+          data: { status: ReservationStatus.NO_SHOW },
+        });
+        // Same as marking it by hand: the deposit is kept.
+        if (marked?.count && r.depositStatus === "HELD") {
+          await this.prisma.reservation.updateMany({
+            where: { id: r.id, depositStatus: "HELD" },
+            data: { depositStatus: "FORFEITED", depositSettledAt: now },
           });
-          // Same as marking it by hand: the deposit is kept.
-          if (marked?.count && r.depositStatus === "HELD") {
-            await this.prisma.reservation.updateMany({
-              where: { id: r.id, depositStatus: "HELD" },
-              data: { depositStatus: "FORFEITED", depositSettledAt: now },
-            });
-          }
-          shouldRelease = true;
         }
       }
 
-      if (!shouldRelease) continue;
-
-      // Only revert if we still own the hold (status === RESERVED).
-      // Defensive: if a transaction elsewhere already moved the table
-      // (e.g. SEAT → OCCUPIED) we shouldn't stomp on it.
-      const updated = await this.prisma.table.updateMany({
-        where: {
-          id: table.id,
-          status: TableStatus.RESERVED,
-          reservationHoldId: table.reservationHoldId,
-        },
-        data: {
-          status: TableStatus.AVAILABLE,
-          reservationHoldId: null,
-        },
-      });
-      if (updated.count > 0) {
+      const status = await this.prisma.$transaction((tx) =>
+        settleTable(tx, table.id, table.tenantId, { now }),
+      );
+      if (status !== TableStatus.RESERVED) {
         released += 1;
         touched.add(`${table.tenantId}|${table.branchId}`);
       }
@@ -294,6 +247,45 @@ export class ReservationSchedulerService {
     }
     this.emitTouchedBranches(touched);
     return { released };
+  }
+
+  /**
+   * A party seated in the reservations but never billed at its table (it paid
+   * elsewhere, or left) keeps the table taken until someone completes it. Half
+   * a day later nobody will.
+   */
+  private async closeForgottenParties(now: Date, touched: Set<string>) {
+    const forgotten = await this.prisma.reservation.findMany({
+      where: {
+        status: ReservationStatus.SEATED,
+        seatedAt: {
+          lt: new Date(now.getTime() - SEATED_AT_MOST_HOURS * 3_600_000),
+        },
+      },
+      select: { id: true, tenantId: true, branchId: true, tableId: true },
+    });
+    for (const r of forgotten) {
+      await this.prisma.$transaction(async (tx) => {
+        if (r.tableId) {
+          await lockTable(tx, r.tableId, r.tenantId);
+          const bills = await tx.order.count({
+            where: {
+              tableId: r.tableId,
+              tenantId: r.tenantId,
+              status: { notIn: [OrderStatus.PAID, OrderStatus.CANCELLED] },
+            },
+          });
+          if (bills > 0) return;
+        }
+        const closed = await tx.reservation.updateMany({
+          where: { id: r.id, status: ReservationStatus.SEATED },
+          data: { status: ReservationStatus.COMPLETED, completedAt: now },
+        });
+        if (closed.count === 0) return;
+        if (r.tableId) await settleTable(tx, r.tableId, r.tenantId, { now });
+        touched.add(`${r.tenantId}|${r.branchId}`);
+      });
+    }
   }
 
   /**

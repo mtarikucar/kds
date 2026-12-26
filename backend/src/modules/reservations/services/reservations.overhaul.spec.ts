@@ -380,7 +380,9 @@ describe("ReservationsService — overhaul B1/B2/B4", () => {
         tenantId: "t-1",
         branchId: "b-1",
         capacity: 4,
+        status: "AVAILABLE",
       });
+      (prisma.table.findMany as any).mockResolvedValue([]);
       // Table-path overlap read + number alloc both empty.
       (prisma.reservation.findMany as any).mockResolvedValue([]);
       const createdConfirmed = {
