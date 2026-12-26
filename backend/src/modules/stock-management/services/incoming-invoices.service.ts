@@ -117,6 +117,8 @@ export class IncomingInvoicesService {
       where: { tenantId, supplierId, invoiceNumber: invoice.invoiceNumber },
     });
     if (typed) {
+      // This very e-Fatura, taken in by a second tap a moment ago.
+      if (typed.externalUuid === uuid) return typed;
       if (typed.externalUuid || !typed.total.equals(invoice.total)) {
         throw new ConflictException({
           code: "BILL_ALREADY_ENTERED",
