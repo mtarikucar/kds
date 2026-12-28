@@ -72,12 +72,12 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-2 lg:flex">
           <a
-            href="tel:+908508407303"
+            href="tel:+908503033877"
             dir="ltr"
             className="hidden items-center gap-1.5 px-3 text-sm font-medium text-[#6b5163] hover:text-[#2c1226] xl:flex"
           >
             <Phone className="h-4 w-4" />
-            +90 850 840 73 03
+            +90 850 303 38 77
           </a>
           <LanguageSwitcher />
           <a
@@ -108,9 +108,9 @@ export default function Navbar() {
         <div className="max-h-[75vh] space-y-1 overflow-y-auto border-t border-[#ecdccd] bg-[#fffaf4] px-5 py-4 lg:hidden">
           {navLinks.map((link) => renderLink(link, mobileLink))}
           <div className="mt-3 space-y-2 border-t border-[#ecdccd] pt-3">
-            <a href="tel:+908508407303" dir="ltr" className={`flex items-center gap-2 ${mobileLink}`}>
+            <a href="tel:+908503033877" dir="ltr" className={`flex items-center gap-2 ${mobileLink}`}>
               <Phone className="h-4 w-4 text-[#d4490a]" />
-              +90 850 840 73 03
+              +90 850 303 38 77
             </a>
             <LanguageSwitcher />
             <a href={appHref('/login')} className={mobileLink}>

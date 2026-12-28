@@ -79,11 +79,11 @@ export default function LandingPage() {
               Menünüzü girmek, masaları ve mutfak ekranını hazırlamak için telefonda yanınızdayız. Ücret almıyoruz.
             </p>
             <a
-              href="tel:+908508407303"
+              href="tel:+908503033877"
               style={display}
               className="mt-6 inline-flex min-h-[44px] items-center gap-3 text-3xl font-bold hover:underline"
             >
-              <Phone className="h-7 w-7" /> 0850 840 73 03
+              <Phone className="h-7 w-7" /> 0850 303 38 77
             </a>
           </div>
           <CallbackForm />

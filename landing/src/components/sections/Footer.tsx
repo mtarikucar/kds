@@ -87,7 +87,7 @@ export default function Footer() {
           <p className="mt-3 text-sm leading-relaxed text-[#6b5163]">{t('description')}</p>
           <p className="mt-4 text-sm text-[#6b5163]">{t('address')}</p>
           <a
-            href="tel:+908508407303"
+            href="tel:+908503033877"
             className="mt-2 flex items-center gap-2 text-sm text-[#6b5163] hover:text-[#2c1226]"
           >
             <Phone className="h-4 w-4 shrink-0 text-[#d4490a]" />

@@ -2,11 +2,11 @@
 
 ## HummyTummy — İade, İptal ve Cayma Hakkı Politikası
 
-**Son Güncelleme:** 27 Aralık 2026 | **Sürüm:** 3.1
+**Son Güncelleme:** 28 Aralık 2026 | **Sürüm:** 3.2
 
 Bu politika, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği kapsamında, HummyTummy platformundan satın alınan hizmet ve ürünlerin iadesi, iptali ve cayma hakkının kullanımına ilişkin esasları belirler.
 
-**Satıcı:** Beyza Uçar (şahıs işletmesi, HummyTummy markası ile faaliyet gösterir) — Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya — Ereğli Vergi Dairesi, VKN 8841014310 — contact@hummytummy.com — +90 850 840 73 03
+**Satıcı:** Beyza Uçar (şahıs işletmesi, HummyTummy markası ile faaliyet gösterir) — Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya — Ereğli Vergi Dairesi, VKN 8841014310 — contact@hummytummy.com — +90 850 303 38 77
 
 ---
 
@@ -112,7 +112,7 @@ Aşağıdaki durumlarda cayma hakkı kullanılamaz:
 | Kanal | Bilgi |
 |-------|-------|
 | E-posta | contact@hummytummy.com |
-| Telefon | +90 850 840 73 03 |
+| Telefon | +90 850 303 38 77 |
 | Platform içi | Ayarlar > Destek |
 
 Talepleriniz en geç **1 iş günü** içinde yanıtlanır.

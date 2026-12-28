@@ -39,7 +39,7 @@ describe('LandingPage (marketing homepage)', () => {
     renderAt();
     expect(screen.getByText('Üç paket, tek sistem')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Beni arayın' })).toBeInTheDocument();
-    expect(screen.getAllByText(/0850 840 73 03/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/0850 303 38 77/).length).toBeGreaterThan(0);
     expect(screen.getByText('Sıkça sorulan sorular')).toBeInTheDocument();
     expect(screen.getByText('Yemeksepeti')).toBeInTheDocument();
     expect(screen.getByText('Migros Yemek')).toBeInTheDocument();

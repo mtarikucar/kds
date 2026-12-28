@@ -41,7 +41,7 @@ export interface RegistrationResult {
 /** Seller of record (refund-policy.tr.md), mail to the business inbox. */
 export const HUMMYTUMMY_REGISTRANT = {
   email: "admin@hummytummy.com",
-  phone: "+90.8508407303",
+  phone: "+90.8503033877",
   postal_info: {
     name: "Beyza Uçar",
     organization: "HummyTummy",
