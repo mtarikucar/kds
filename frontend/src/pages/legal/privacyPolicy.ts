@@ -65,6 +65,7 @@ Verileri yalnızca hizmetin çalışması için gereken sağlayıcılarla ve ger
 | PayTR | Bize yaptığınız paket, ek ve kontör ödemeleri |
 | Restoranın kendi ödeme kuruluşu veya bankası | Misafirin masadan yaptığı kart ödemesi; ödeme doğrudan restoranın hesabına geçer |
 | E-posta ve SMS sağlayıcıları | Bildirim ve doğrulama mesajları |
+| WhatsApp (Meta) | Yalnızca bize WhatsApp'tan yazarsanız: destek yazışması |
 | Sentry | Hata tespiti; hata anındaki ekran kaydında yazılar ve görseller gizlenir |
 | Apple ve Google | Telefon bildirimlerinin iletilmesi, Google ile giriş |
 | ip-api.com | Site istatistikleri için IP adresinden yaklaşık şehrin bulunması |
@@ -174,6 +175,7 @@ We share data only with the providers the service needs to run, and only as much
 | PayTR | The package, add-on and credit payments you make to us |
 | The restaurant's own payment provider or bank | A guest's card payment at the table; the money goes straight to the restaurant |
 | Email and SMS providers | Notification and verification messages |
+| WhatsApp (Meta) | Only if you write to us on WhatsApp: the support conversation |
 | Sentry | Finding errors; text and images are hidden in the screen recording made when an error happens |
 | Apple and Google | Delivering phone notifications, signing in with Google |
 | ip-api.com | Finding the approximate city from an IP address for site statistics |

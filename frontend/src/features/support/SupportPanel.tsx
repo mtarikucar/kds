@@ -20,8 +20,8 @@ interface Props {
 }
 
 /**
- * "Talk to a person" — phone, a call-back request, WhatsApp (when
- * configured), help center and e-mail. The call-back request reuses the
+ * "Talk to a person" — phone, a call-back request, WhatsApp, help center
+ * and e-mail. The call-back request reuses the
  * public contact form endpoint, filled from the signed-in account, so the
  * team gets the owner's name, phone and restaurant without a form.
  */
@@ -83,12 +83,10 @@ export default function SupportPanel({ context, compact = false }: Props) {
           </span>
         </button>
       )}
-      {whatsapp && (
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={row}>
-          <MessageCircle className="h-4 w-4 text-green-600" aria-hidden />
-          <span className="flex-1">WhatsApp</span>
-        </a>
-      )}
+      <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={row}>
+        <MessageCircle className="h-4 w-4 text-green-600" aria-hidden />
+        <span className="flex-1">WhatsApp</span>
+      </a>
       <a href={HELP_CENTER_URL} target="_blank" rel="noopener noreferrer" className={row}>
         <BookOpen className="h-4 w-4 text-slate-500" aria-hidden />
         <span className="flex-1">{t('support.helpCenter', 'Help center')}</span>
