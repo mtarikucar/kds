@@ -40,4 +40,21 @@ describe('public pages', () => {
     expect(robotsTag('demo.hummytummy.com:/anything')).toBe('');
     expect(robotsTag('menu.example.com:/')).toBe('');
   });
+
+  it('sends a content address without a language to its Turkish page', () => {
+    const pattern = nginx.match(/location ~ (\S+store\S+) \{\s*if \(\$content_pages = 0\)/)?.[1];
+    const moved = new RegExp(pattern ?? '(?!)');
+    const guides = readFileSync(
+      resolve(__dirname, '../../../landing/src/content/guide-index.ts'),
+      'utf8',
+    );
+    const slugs = [...guides.matchAll(/slug: '([^']+)'/g)].map((m) => `/${m[1]}`);
+    expect(slugs.length).toBeGreaterThan(5);
+    for (const path of [...slugs, '/rehber', '/qr-menu', '/bulut-mutfak', '/contact', '/store', '/store/HW-KDS-001']) {
+      expect(path).toMatch(moved);
+    }
+    for (const path of ['/qr-menu/abc', '/qr-menu/abc/cart', '/', '/login', '/fiyatlandirma']) {
+      expect(path).not.toMatch(moved);
+    }
+  });
 });
