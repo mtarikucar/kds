@@ -35,7 +35,7 @@ export default function CallbackForm() {
       {
         onSuccess: () => setDone(true),
         onError: () =>
-          setError("Gönderilemedi. Bizi 0850 840 73 03'ten arayabilirsiniz."),
+          setError("Gönderilemedi. Bizi 0850 303 38 77'den arayabilirsiniz."),
       },
     );
   };
@@ -47,8 +47,8 @@ export default function CallbackForm() {
         <p>
           Teşekkürler! Mesai saatleri içinde sizi arayacağız. Beklemek
           istemezseniz:{" "}
-          <a href="tel:+908508407303" className="font-semibold underline">
-            0850 840 73 03
+          <a href="tel:+908503033877" className="font-semibold underline">
+            0850 303 38 77
           </a>
         </p>
       </div>

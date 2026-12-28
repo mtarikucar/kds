@@ -64,7 +64,7 @@ export class PlatformEDocumentService {
       address:
         e.PLATFORM_SELLER_ADDRESS ||
         "Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya",
-      phone: e.PLATFORM_SELLER_PHONE || "+90 850 840 73 03",
+      phone: e.PLATFORM_SELLER_PHONE || "+90 850 303 38 77",
       email: e.PLATFORM_SELLER_EMAIL || "admin@hummytummy.com",
     };
   }

@@ -2,7 +2,7 @@
 
 ## HummyTummy — Mesafeli Hizmet Satış Sözleşmesi
 
-**Son Güncelleme:** 18 Aralık 2026 | **Sürüm:** 3.3
+**Son Güncelleme:** 28 Aralık 2026 | **Sürüm:** 3.4
 
 İşbu sözleşme, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği hükümleri uyarınca düzenlenmiştir.
 
@@ -16,7 +16,7 @@
 - Vergi Kimlik No: 8841014310
 - Adres: Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1 Ereğli / Konya
 - E-posta: contact@hummytummy.com
-- Telefon: +90 850 840 73 03
+- Telefon: +90 850 303 38 77
 - Web: https://hummytummy.com
 
 **ALICI (Abone):**

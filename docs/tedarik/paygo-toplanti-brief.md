@@ -45,7 +45,7 @@ teslimat listesi çıkarma toplantısı.
 ## Verilecek firma bilgileri (el altında)
 - Ünvan: **Beyza Uçar** (şahıs işletmesi) · VKN **8841014310** · Ereğli VD
 - Ürün: HummyTummy — bulut restoran POS/adisyon SaaS (hummytummy.com)
-- Teknik irtibat: Muhammed Tarık Uçar · admin@hummytummy.com · 0850 840 73 03
+- Teknik irtibat: Muhammed Tarık Uçar · admin@hummytummy.com · 0850 303 38 77
 
 ## Kırmızı çizgiler
 - ❌ "Müşterinin canlı cihazında test edin" → kabul etme (test ünitesi şart).

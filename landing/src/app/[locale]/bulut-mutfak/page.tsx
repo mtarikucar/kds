@@ -238,11 +238,11 @@ export default async function CloudKitchenPage({ params }: Props) {
               </Link>
             </div>
             <a
-              href="tel:+908508407303"
+              href="tel:+908503033877"
               className="mt-6 inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white transition-colors"
             >
               <Phone className="h-4 w-4 text-orange-400" />
-              {t('cta.callUs')}: <span dir="ltr">+90 850 840 73 03</span>
+              {t('cta.callUs')}: <span dir="ltr">+90 850 303 38 77</span>
             </a>
           </div>
         </section>

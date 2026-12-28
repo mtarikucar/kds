@@ -89,7 +89,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     url: baseUrl,
     logo: `${baseUrl}/logo.webp`,
     email: 'contact@hummytummy.com',
-    telephone: '+90-850-840-73-03',
+    telephone: '+90-850-303-38-77',
     address: {
       '@type': 'PostalAddress',
       streetAddress: 'Türbe Mah. 92236 Sk. İnan Apt. No: 14 İç Kapı No: 1',
@@ -108,7 +108,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     contactPoint: [
       {
         '@type': 'ContactPoint',
-        telephone: '+90-850-840-73-03',
+        telephone: '+90-850-303-38-77',
         contactType: 'customer support',
         areaServed: ['TR', 'UZ'],
         availableLanguage: ['Turkish', 'English', 'Russian', 'Uzbek', 'Arabic'],

@@ -5,8 +5,8 @@
  * WhatsApp is optional: set VITE_SUPPORT_WHATSAPP (digits, country code
  * first, e.g. 905xxxxxxxxx) at build time and the button appears.
  */
-export const SUPPORT_PHONE_E164 = '+908508407303';
-export const SUPPORT_PHONE_DISPLAY = '0850 840 73 03';
+export const SUPPORT_PHONE_E164 = '+908503033877';
+export const SUPPORT_PHONE_DISPLAY = '0850 303 38 77';
 export const SUPPORT_EMAIL = 'contact@hummytummy.com';
 export const HELP_CENTER_URL = 'https://help.hummytummy.com/tr';
 

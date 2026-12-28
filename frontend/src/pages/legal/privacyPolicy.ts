@@ -4,7 +4,7 @@
  * kind of data, permission or outside service is added, add it here too, in
  * both languages, and move the date.
  */
-export const PRIVACY_UPDATED = { tr: '27 Aralık 2026', en: '27 December 2026' };
+export const PRIVACY_UPDATED = { tr: '28 Aralık 2026', en: '28 December 2026' };
 
 export const PRIVACY_POLICY = {
   tr: `
@@ -112,7 +112,7 @@ Bu politikayı değiştirdiğimizde yeni metni bu sayfada yayınlar ve yukarıda
 
 **E-posta:** contact@hummytummy.com
 
-**Telefon:** +90 850 840 73 03
+**Telefon:** +90 850 303 38 77
 
 **Web sitesi:** https://hummytummy.com
 `,
@@ -221,7 +221,7 @@ When we change this policy we publish the new text on this page and update the d
 
 **Email:** contact@hummytummy.com
 
-**Phone:** +90 850 840 73 03
+**Phone:** +90 850 303 38 77
 
 **Website:** https://hummytummy.com
 `,

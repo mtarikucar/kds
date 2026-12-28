@@ -42,7 +42,7 @@ export default async function ContactPage({ params }: Props) {
           {/* Prominent contact methods — call or email directly */}
           <div className="grid gap-4 sm:grid-cols-2 mb-12">
             <a
-              href="tel:+908508407303"
+              href="tel:+908503033877"
               className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-orange-300 hover:shadow-md"
             >
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
@@ -98,7 +98,7 @@ export default async function ContactPage({ params }: Props) {
               <p className="mt-2 text-slate-800">
                 <strong>{t('labels.phone')}:</strong>{' '}
                 <a
-                  href="tel:+908508407303"
+                  href="tel:+908503033877"
                   className="text-primary-600 hover:text-primary-700"
                   dir="ltr"
                 >
@@ -126,7 +126,7 @@ export default async function ContactPage({ params }: Props) {
               <p className="mt-2 text-slate-800">
                 <strong>{t('labels.phone')}:</strong>{' '}
                 <a
-                  href="tel:+908508407303"
+                  href="tel:+908503033877"
                   className="text-primary-600 hover:text-primary-700"
                   dir="ltr"
                 >
