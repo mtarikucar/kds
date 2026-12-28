@@ -71,7 +71,7 @@ export class TenantMarketplaceService {
         where: { status: "published", ...(kind ? { kind } : {}) },
         orderBy: [{ kind: "asc" }, { name: "asc" }],
       }),
-      this.entitlements.getForTenant(tenantId),
+      this.entitlements.getForTenant(tenantId, null, { excludeTrial: true }),
     ]);
     return rows.map((r) => ({
       code: r.code,

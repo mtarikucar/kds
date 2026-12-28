@@ -88,6 +88,24 @@ describe("LicensingController — licence state and purchasability", () => {
     (prisma.marketplaceAddOn.findMany as any).mockResolvedValue([catalogRow()]);
   });
 
+  it("offers what the trial only lends: the store reads the set without the trial", async () => {
+    entitlements.getForTenant.mockImplementation(
+      async (_t: string, _b: unknown, opts?: { excludeTrial?: boolean }) =>
+        ent({
+          features: opts?.excludeTrial
+            ? {}
+            : { "feature.personnelManagement": true },
+        }),
+    );
+    (prisma.marketplaceAddOn.findMany as any).mockResolvedValue([
+      catalogRow({ requiresLicense: false }),
+    ]);
+    const res = await ctrl.me(req as any);
+    expect(res.purchasability.module_personnel.ok).toBe(true);
+    // The panel itself still sees the trial's features.
+    expect(res.entitlements.features["feature.personnelManagement"]).toBe(true);
+  });
+
   describe("licence state", () => {
     it("reports a live licence as active even with no anniversary anchor", async () => {
       // THE BUG: state started with `!anchorAt ? "none"`. A tenant holding a

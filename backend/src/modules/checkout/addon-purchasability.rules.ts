@@ -28,7 +28,10 @@ export interface PurchasabilityFacts {
     requiresLicense: boolean;
     maxQuantity: number | null;
   };
-  /** The tenant's EFFECTIVE entitlements, from any source. */
+  /**
+   * The tenant's entitlements from any source EXCEPT the 14-day Pro trial
+   * (getForTenant with `excludeTrial`): a trial is not ownership.
+   */
   entitlements: EntitlementSet;
   /** Units of this exact product already held on an active row. */
   ownedQuantity: number;

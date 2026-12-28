@@ -70,7 +70,10 @@ export class AddonPurchasabilityService {
     ctx: CartContext = {},
   ): Promise<void> {
     const addOn = await this.catalog.findByCodeOrThrow(input.addOnCode);
-    const ent = await this.entitlements.getForTenant(tenantId);
+    // Without the trial: a tenant trying Pro for free must be able to buy it.
+    const ent = await this.entitlements.getForTenant(tenantId, null, {
+      excludeTrial: true,
+    });
     const cartCodes = ctx.cartCodes ?? new Set<string>();
 
     const facts = {
