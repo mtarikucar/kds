@@ -8,6 +8,7 @@ import {
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { fold } from "./entitlement-engine";
+import { PRO_TRIAL_SOURCE } from "./pro-trial";
 import {
   EMPTY_ENTITLEMENT_SET,
   EntitlementGrant,
@@ -138,14 +139,24 @@ export class EntitlementService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Read the effective entitlement set for a tenant. Cached. */
+  /**
+   * Read the effective entitlement set for a tenant. Cached.
+   *
+   * `excludeTrial` leaves out the 14-day Pro trial: what the tenant holds for
+   * good, not what it may use today. Selling decisions must ask for this one.
+   * The trial grants everything in plan_pro, so judged by the plain set a
+   * trial tenant "already has" Pro and can never buy it.
+   */
   async getForTenant(
     tenantId: string,
     branchId: string | null = null,
+    opts: { excludeTrial?: boolean } = {},
   ): Promise<EntitlementSet> {
     if (!tenantId) return EMPTY_ENTITLEMENT_SET;
 
-    const cacheKey = `${tenantId}::${branchId ?? "-"}`;
+    const cacheKey = `${tenantId}::${branchId ?? "-"}${
+      opts.excludeTrial ? "::no-trial" : ""
+    }`;
     const hit = this.cache.get(cacheKey);
     if (hit && hit.expiresAt > Date.now()) {
       // v2.8.95 — true LRU on cache hit. JS Map preserves insertion
@@ -179,6 +190,7 @@ export class EntitlementService implements OnModuleInit, OnModuleDestroy {
     const now = new Date();
     const grants: EntitlementGrant[] = rows
       .filter((r) => !r.validUntil || r.validUntil > now)
+      .filter((r) => !opts.excludeTrial || r.source !== PRO_TRIAL_SOURCE)
       .map((r) => ({
         tenantId: r.tenantId,
         branchId: r.branchId,

@@ -63,48 +63,58 @@ export class LicensingController {
     const tenantId = req.user.tenantId;
     const now = new Date();
 
-    const [ent, ctx, balances, owned, renewal, catalog, renewalCoupon] =
-      await Promise.all([
-        this.entitlements.getForTenant(tenantId, null),
-        this.licensing.loadContext(tenantId, now),
-        this.credits.balances(tenantId),
-        this.prisma.tenantAddOn.findMany({
-          where: { tenantId, status: { in: ["active", "past_due"] } },
-          include: {
-            addOn: {
-              select: {
-                code: true,
-                name: true,
-                kind: true,
-                billing: true,
-                priceCents: true,
-                monthlyPriceCents: true,
-                currency: true,
-                i18n: true,
-              },
+    const [
+      ent,
+      heldEnt,
+      ctx,
+      balances,
+      owned,
+      renewal,
+      catalog,
+      renewalCoupon,
+    ] = await Promise.all([
+      this.entitlements.getForTenant(tenantId, null),
+      // Without the trial, as the pre-payment guard reads it.
+      this.entitlements.getForTenant(tenantId, null, { excludeTrial: true }),
+      this.licensing.loadContext(tenantId, now),
+      this.credits.balances(tenantId),
+      this.prisma.tenantAddOn.findMany({
+        where: { tenantId, status: { in: ["active", "past_due"] } },
+        include: {
+          addOn: {
+            select: {
+              code: true,
+              name: true,
+              kind: true,
+              billing: true,
+              priceCents: true,
+              monthlyPriceCents: true,
+              currency: true,
+              i18n: true,
             },
           },
-          orderBy: { activatedAt: "asc" },
-        }),
-        this.renewals.openFor(tenantId),
-        this.prisma.marketplaceAddOn.findMany({
-          where: { status: "published" },
-          select: {
-            code: true,
-            name: true,
-            kind: true,
-            billing: true,
-            priceCents: true,
-            monthlyPriceCents: true,
-            currency: true,
-            grants: true,
-            requiresLicense: true,
-            maxQuantity: true,
-            i18n: true,
-          },
-        }),
-        this.renewals.renewalCouponFor(tenantId),
-      ]);
+        },
+        orderBy: { activatedAt: "asc" },
+      }),
+      this.renewals.openFor(tenantId),
+      this.prisma.marketplaceAddOn.findMany({
+        where: { status: "published" },
+        select: {
+          code: true,
+          name: true,
+          kind: true,
+          billing: true,
+          priceCents: true,
+          monthlyPriceCents: true,
+          currency: true,
+          grants: true,
+          requiresLicense: true,
+          maxQuantity: true,
+          i18n: true,
+        },
+      }),
+      this.renewals.renewalCouponFor(tenantId),
+    ]);
 
     // What a line costs at the next renewal is priced in the interval the
     // NEXT period is bought in (a pending switch included).
@@ -219,7 +229,7 @@ export class LicensingController {
       // tenant has — showed a Buy button that checkout refuses. A rejected
       // line fails the entire cart, so the customer could not buy the product
       // they DID want either.
-      purchasability: this.buildPurchasability(catalog, ent, owned),
+      purchasability: this.buildPurchasability(catalog, heldEnt, owned),
     };
   }
 

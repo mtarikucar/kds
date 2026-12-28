@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
-import { formatCents, useCatalogPricing } from "../../features/licensing/licensingApi";
+import { formatCents, useCatalogPricing, useFounderOffer } from "../../features/licensing/licensingApi";
 import { LICENCE_CODE, PRO_CODE, STANDARD_CODE } from "../../features/licensing/PackageCards";
 import { display } from "../theme";
 
@@ -33,18 +33,34 @@ const PACKAGES = [
   },
 ];
 
+const short = (cents: number, currency = "TRY") =>
+  formatCents(cents, currency).replace(/[.,]00$/, "");
+
+/** `validUntil` is exclusive, so the last day is the instant before it. */
+const lastDay = (validUntil: string) =>
+  new Date(new Date(validUntil).getTime() - 1).toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Istanbul",
+  });
+
 export default function Packages() {
   const { data: products } = useCatalogPricing();
+  // Null once the offer is over or full; the card then shows the list price.
+  const { data: founder } = useFounderOffer();
   const priceOf = (codes: string[]) => {
     const rows = codes.map((c) => products?.find((p) => p.code === c));
     if (rows.some((r) => !r)) return null;
     const total = rows.reduce((sum, r) => sum + r!.priceCents, 0);
-    return formatCents(total, rows[0]!.currency).replace(/[.,]00$/, "");
+    return short(total, rows[0]!.currency);
   };
   return (
     <div className="mt-10 grid gap-4 lg:grid-cols-3">
       {PACKAGES.map((p) => {
         const price = priceOf(p.codes);
+        const offer =
+          price && founder && founder.remaining > 0 && p.codes.includes(PRO_CODE) ? founder : null;
         return (
           <article key={p.name} className={`flex flex-col rounded-3xl p-7 ${p.look}`}>
             <h3 style={display} className="text-3xl font-bold">
@@ -54,9 +70,16 @@ export default function Packages() {
             {price && (
               <p className="mt-6">
                 <span style={display} className="text-5xl font-extrabold tabular-nums tracking-tight">
-                  {price}
+                  {offer ? short(offer.bundleCents) : price}
                 </span>{" "}
-                / yıl
+                / {offer ? "ilk yıl" : "yıl"}
+              </p>
+            )}
+            {offer && (
+              <p data-testid="home-founder" className="mt-2">
+                <s>{price}</s> Kurucu fiyatı, KURUCU koduyla: ilk {offer.maxRedemptions} işletmeye,{" "}
+                {lastDay(offer.validUntil)} gününe kadar, yıllık ödemede.
+                {offer.renewalBundleCents ? ` İkinci yıl ${short(offer.renewalBundleCents)}.` : ""}
               </p>
             )}
             <ul className="mt-6 space-y-2.5">
@@ -74,7 +97,7 @@ export default function Packages() {
         <Link to="/fiyatlandirma" className="font-semibold underline decoration-2 underline-offset-4">
           bütün fiyatlar
         </Link>
-        . Paketi 14 günlük denemeden sonra seçersiniz.
+        . Paketi 14 günlük deneme sürerken ya da bitince seçersiniz.
       </p>
     </div>
   );
