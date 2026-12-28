@@ -119,8 +119,11 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} dir={dir} className={inter.className}>
       <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        {/* The app's own icon files, on the same host. The server in front
+            answers 404 for /favicon.ico and /apple-touch-icon.png, so search
+            results had no icon to show for these pages. */}
+        <link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png" />
+        <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
