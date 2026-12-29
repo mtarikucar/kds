@@ -30,7 +30,10 @@ describe('encryption.helper', () => {
 
   it('throws DecryptionError on tampered ciphertext (auth tag mismatch)', () => {
     const encrypted = encryptJson({ secret: 'hello' });
-    const tampered = { ...encrypted, ciphertext: encrypted.ciphertext.slice(0, -2) + 'AA' };
+    // Flip a bit: a fixed ending is now and then what the ciphertext already had.
+    const bytes = Buffer.from(encrypted.ciphertext, 'base64');
+    bytes[0] ^= 1;
+    const tampered = { ...encrypted, ciphertext: bytes.toString('base64') };
     expect(() => decryptJson(tampered)).toThrow(DecryptionError);
   });
 
