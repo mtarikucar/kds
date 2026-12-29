@@ -26,6 +26,8 @@ export interface VenueState {
   /** People move about; otherwise only guests who sit still. */
   alive: boolean;
   name?: string;
+  /** How tall that name may stand, metres; as in the panel when left out. */
+  nameHeight?: number;
   selectedIds?: ReadonlySet<string>;
   alerts?: ReadonlyMap<string, AlertKind>;
   /** What a calling table wants, in a word. */
@@ -344,7 +346,7 @@ export class VenueScene {
       const { at: [x, y, z], along, width, wall } = main.r.model.name!;
       const { placed } = main.r.shown;
       const picture = drawName(text, 'day');
-      const height = Math.min(NAME_HEIGHT, (width * picture.height) / picture.width);
+      const height = Math.min(this.state?.nameHeight ?? NAME_HEIGHT, (width * picture.height) / picture.width);
       v.letters = lettering(picture, drawName(text, 'lit'), [placed.x + x, y + height / 2, placed.y + z], [along[0], 0, along[1]], height, this.wallNumber(v, main.r) + wall, v.storey.material.uniforms.uOpen);
       v.storey.group.add(v.letters);
     }

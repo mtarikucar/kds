@@ -16,6 +16,7 @@ import {
 } from "../dto/tenant-filter.dto";
 import { UpdateTenantOverridesDto } from "../dto/update-tenant-overrides.dto";
 import { UpdateTenantCountryDto } from "../dto/update-tenant-country.dto";
+import { UpdateFounderSignDto } from "../dto/update-founder-sign.dto";
 import { SuperAdminGuard } from "../guards/superadmin.guard";
 import { SuperAdminRoute } from "../decorators/superadmin.decorator";
 import { CurrentSuperAdmin } from "../decorators/current-superadmin.decorator";
@@ -63,6 +64,20 @@ export class SuperAdminTenantsController {
     @CurrentSuperAdmin("email") actorEmail: string,
   ) {
     return this.tenantsService.updateCountry(id, dto, actorId, actorEmail);
+  }
+
+  @Patch(":id/founder-sign")
+  @ApiOperation({
+    summary:
+      "Put a founding business's name on the homepage restaurant's sign (needs its consent), or take it down",
+  })
+  async updateFounderSign(
+    @Param("id") id: string,
+    @Body() dto: UpdateFounderSignDto,
+    @CurrentSuperAdmin("id") actorId: string,
+    @CurrentSuperAdmin("email") actorEmail: string,
+  ) {
+    return this.tenantsService.updateFounderSign(id, dto, actorId, actorEmail);
   }
 
   @Get(":id/users")

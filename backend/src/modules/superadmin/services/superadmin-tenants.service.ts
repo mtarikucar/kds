@@ -8,6 +8,7 @@ import {
 } from "../dto/tenant-filter.dto";
 import { UpdateTenantOverridesDto } from "../dto/update-tenant-overrides.dto";
 import { UpdateTenantCountryDto } from "../dto/update-tenant-country.dto";
+import { UpdateFounderSignDto } from "../dto/update-founder-sign.dto";
 import { SuperAdminAuditService } from "./superadmin-audit.service";
 import { AuditAction, EntityType } from "../dto/audit-filter.dto";
 import { NotificationsService } from "../../notifications/notifications.service";
@@ -462,6 +463,48 @@ export class SuperAdminTenantsService {
     });
 
     return { countryCode: updated.countryCode, currency: updated.currency };
+  }
+
+  /** The name on the homepage restaurant's sign; an empty one takes it down. */
+  async updateFounderSign(
+    tenantId: string,
+    dto: UpdateFounderSignDto,
+    actorId: string,
+    actorEmail: string,
+  ) {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { name: true, founderSign: true, founderSignAt: true },
+    });
+    if (!tenant) {
+      throw new NotFoundException("Tenant not found");
+    }
+
+    const founderSign = dto.name || null;
+    if (founderSign === tenant.founderSign) return { founderSign };
+
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        founderSign,
+        // A corrected spelling keeps its place in the row.
+        founderSignAt: founderSign
+          ? (tenant.founderSignAt ?? new Date())
+          : null,
+      },
+    });
+    await this.auditService.log({
+      action: AuditAction.UPDATE,
+      entityType: EntityType.TENANT,
+      entityId: tenantId,
+      actorId,
+      actorEmail,
+      previousData: { founderSign: tenant.founderSign },
+      newData: { founderSign },
+      targetTenantId: tenantId,
+      targetTenantName: tenant.name,
+    });
+    return { founderSign };
   }
 
   async getTenantUsers(tenantId: string, page: number = 1, limit: number = 20) {

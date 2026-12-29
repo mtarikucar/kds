@@ -11,6 +11,7 @@ import { CreateReviewDto } from "./dto/create-review.dto";
 // proportional to the replica count.
 import { withAdvisoryLock } from "../../common/scheduling/advisory-lock";
 import * as crypto from "crypto";
+import { FOUNDER_COUPON } from "../checkout/coupons";
 
 @Injectable()
 export class PublicStatsService {
@@ -220,6 +221,17 @@ export class PublicStatsService {
         status: "PENDING", // Requires approval
       },
     });
+  }
+
+  /** Founding businesses that agreed to be named on the homepage, oldest first. */
+  async getFounderSigns(): Promise<string[]> {
+    const rows = await this.prisma.tenant.findMany({
+      where: { founderSign: { not: null }, status: "ACTIVE" },
+      orderBy: { founderSignAt: "asc" },
+      take: FOUNDER_COUPON.maxRedemptions,
+      select: { founderSign: true },
+    });
+    return rows.map((r) => r.founderSign!);
   }
 
   async getApprovedReviews(limit = 10) {

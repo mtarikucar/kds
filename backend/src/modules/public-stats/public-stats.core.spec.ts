@@ -23,11 +23,15 @@ describe("PublicStatsService core logic", () => {
         groupBy: jest.fn().mockResolvedValue([]),
       },
       publicReview: {
-        aggregate: jest.fn().mockResolvedValue({ _count: 0, _avg: { rating: null } }),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _count: 0, _avg: { rating: null } }),
       },
       tenant: { count: jest.fn().mockResolvedValue(0) },
       order: {
-        aggregate: jest.fn().mockResolvedValue({ _count: 0, _sum: { finalAmount: null } }),
+        aggregate: jest
+          .fn()
+          .mockResolvedValue({ _count: 0, _sum: { finalAmount: null } }),
       },
       publicStatsCache: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -35,7 +39,10 @@ describe("PublicStatsService core logic", () => {
       },
       $queryRaw: jest.fn().mockResolvedValue([{ count: 0n }]),
     };
-    const geo: any = { lookup: jest.fn().mockResolvedValue(null), cleanCache: jest.fn() };
+    const geo: any = {
+      lookup: jest.fn().mockResolvedValue(null),
+      cleanCache: jest.fn(),
+    };
     const svc = new PublicStatsService(prisma, geo);
     return { svc, prisma, geo };
   }
@@ -72,7 +79,11 @@ describe("PublicStatsService core logic", () => {
         .digest("hex")
         .substring(0, 32);
 
-      await svc.trackPageView({ page: "landing", path: "/" } as any, rawIp, "ua");
+      await svc.trackPageView(
+        { page: "landing", path: "/" } as any,
+        rawIp,
+        "ua",
+      );
 
       const data = prisma.pageView.create.mock.calls[0][0].data;
       expect(data.ipHash).toBe(expected);
@@ -89,7 +100,12 @@ describe("PublicStatsService core logic", () => {
       });
 
       await svc.trackPageView(
-        { page: "landing", path: "/", referrer: "g.com", sessionId: "s1" } as any,
+        {
+          page: "landing",
+          path: "/",
+          referrer: "g.com",
+          sessionId: "s1",
+        } as any,
         "8.8.8.8",
         "Mozilla/5.0 (iPhone) Safari",
       );
@@ -130,10 +146,7 @@ describe("PublicStatsService core logic", () => {
           "Safari",
         ],
         // Legacy EdgeHTML "Edge/" still maps to Edge.
-        [
-          "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Edge/18.0",
-          "Edge",
-        ],
+        ["Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Edge/18.0", "Edge"],
       ];
       for (const [ua, expected] of cases) {
         const { svc, prisma } = build();
@@ -151,6 +164,23 @@ describe("PublicStatsService core logic", () => {
         svc.trackPageView({ page: "p", path: "/" } as any, "8.8.8.8", "ua"),
       ).resolves.toBeUndefined();
     });
+  });
+
+  // ---- founders on the homepage's sign -----------------------------------
+
+  it("names only active businesses that are on the sign, ten at most", async () => {
+    const { svc, prisma } = build();
+    prisma.tenant.findMany = jest
+      .fn()
+      .mockResolvedValue([{ founderSign: "A" }, { founderSign: "B" }]);
+    expect(await svc.getFounderSigns()).toEqual(["A", "B"]);
+    expect(prisma.tenant.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { founderSign: { not: null }, status: "ACTIVE" },
+        take: 10,
+        select: { founderSign: true },
+      }),
+    );
   });
 
   // ---- IP hashing salt policy --------------------------------------------

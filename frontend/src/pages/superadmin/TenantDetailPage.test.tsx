@@ -27,6 +27,9 @@ vi.mock('../../features/superadmin/api/superAdminApi', () => ({
   useResetTenantOverrides: () => ({ mutate: resetOverridesMutate, isPending: false }),
 }));
 
+// Has its own spec.
+vi.mock('./FounderSignCard', () => ({ default: () => null }));
+
 vi.mock('../../features/superadmin/api/superadminMarketplaceApi', () => ({
   useSaTenantLicensing: () => ({ data: licensing }),
   useSaListAddOns: () => ({ data: catalogAddOns ?? [] }),

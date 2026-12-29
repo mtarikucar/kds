@@ -370,6 +370,20 @@ export const useUpdateTenantStatus = () => {
   });
 };
 
+/** The name on the homepage restaurant's sign; an empty one takes it down. */
+export const useUpdateFounderSign = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, name }: { id: string; name: string }) =>
+      (await superAdminApi.patch(`/superadmin/tenants/${id}/founder-sign`, { name })).data,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['superadmin', 'tenants'] });
+    },
+    onError: (e) => toast.error(getApiErrorMessage(e, i18n.t('superadmin:tenantDetail.founderSign.failed'))),
+  });
+};
+
 export const useTenantUsers = (tenantId: string, page: number = 1, limit: number = 20) => {
   return useQuery({
     queryKey: ['superadmin', 'tenants', tenantId, 'users', page, limit],
