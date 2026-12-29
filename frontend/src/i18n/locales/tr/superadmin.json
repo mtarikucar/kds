@@ -122,6 +122,15 @@
     "usage": "{{users}} kullanıcı · {{orders}} sipariş"
   },
   "tenantDetail": {
+    "founderSign": {
+      "title": "Kurucu tabelası",
+      "hint": "Bu ad, ana sayfadaki örnek restoranın tabelasında öbür kurucularla sırayla görünür. Boş kaydederseniz iner.",
+      "label": "Tabeladaki ad",
+      "consent": "İşletme, adının ana sayfada görünmesine izin verdi",
+      "save": "Kaydet",
+      "saved": "Tabela kaydedildi",
+      "failed": "Tabela kaydedilemedi"
+    },
     "notFound": "Kiracı bulunamadı",
     "backToTenants": "Kiracılara dön",
     "confirmStatusChange": "Durum {{status}} olarak değiştirilsin mi?",

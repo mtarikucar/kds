@@ -29,6 +29,7 @@ import {
   initFeatureStates,
   initLimitValues,
 } from './tenantOverrides.helpers';
+import FounderSignCard from './FounderSignCard';
 import { getApiErrorMessage } from '../../lib/api-error';
 
 const statusStyles = {
@@ -460,6 +461,8 @@ export default function TenantDetailPage() {
           </div>
         )}
       </div>
+
+      <FounderSignCard key={tenant.id} tenantId={tenant.id} sign={tenant.founderSign ?? ''} name={tenant.name} />
 
       {/* Actions */}
       <div className="bg-white rounded-xl border border-zinc-200 p-5">

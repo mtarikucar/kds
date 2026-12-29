@@ -210,6 +210,38 @@ describe("SuperAdminTenantsService", () => {
     });
   });
 
+  describe("updateFounderSign", () => {
+    const set = (name: string) =>
+      svc.updateFounderSign(TENANT_ID, { name }, ACTOR_ID, ACTOR_EMAIL);
+
+    it("puts the name up with the date, and audits it", async () => {
+      prisma.tenant.findUnique.mockResolvedValue({
+        name: "Acme",
+        founderSign: null,
+        founderSignAt: null,
+      } as any);
+      expect(await set("Acme Kahve")).toEqual({ founderSign: "Acme Kahve" });
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: TENANT_ID },
+        data: { founderSign: "Acme Kahve", founderSignAt: expect.any(Date) },
+      });
+      expect(audit.log).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes the name down when it is empty", async () => {
+      prisma.tenant.findUnique.mockResolvedValue({
+        name: "Acme",
+        founderSign: "Acme",
+        founderSignAt: new Date(),
+      } as any);
+      expect(await set("")).toEqual({ founderSign: null });
+      expect(prisma.tenant.update).toHaveBeenCalledWith({
+        where: { id: TENANT_ID },
+        data: { founderSign: null, founderSignAt: null },
+      });
+    });
+  });
+
   describe("updateCountry", () => {
     it("throws NotFound for a missing tenant and writes no audit", async () => {
       prisma.tenant.findUnique.mockResolvedValue(null as any);
@@ -384,7 +416,11 @@ describe("SuperAdminTenantsService", () => {
       prisma.featureEntitlement.findMany.mockResolvedValue([
         { key: "feature.posAccess", value: true, source: "free:baseline" },
         { key: "limit.maxBranches", value: 1, source: "free:baseline" },
-        { key: "limit.maxBranches", value: 2, source: "addon:extra_branch:ta-1" },
+        {
+          key: "limit.maxBranches",
+          value: 2,
+          source: "addon:extra_branch:ta-1",
+        },
         { key: "feature.apiAccess", value: true, source: "override:admin" },
       ] as any);
 

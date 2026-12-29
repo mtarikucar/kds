@@ -30,6 +30,8 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   "/v1/catalog/pricing",
   // Founder package card (public price list + store), same reason.
   "/v1/catalog/founder-offer",
+  // Names on the homepage restaurant's sign, same reason.
+  "/public-stats/founders",
   "/branches",
   "/me",
   // Subscriptions, plan usage and invoices are tenant-level (one per tenant,

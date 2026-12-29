@@ -122,6 +122,15 @@
     "usage": "{{users}} users · {{orders}} orders"
   },
   "tenantDetail": {
+    "founderSign": {
+      "title": "Founder sign",
+      "hint": "This name takes turns with the other founders on the sign of the homepage's sample restaurant. Save it empty to take it down.",
+      "label": "Name on the sign",
+      "consent": "The business agreed to have its name on the homepage",
+      "save": "Save",
+      "saved": "Sign saved",
+      "failed": "The sign could not be saved"
+    },
     "notFound": "Tenant not found",
     "backToTenants": "Back to Tenants",
     "confirmStatusChange": "Change status to {{status}}?",

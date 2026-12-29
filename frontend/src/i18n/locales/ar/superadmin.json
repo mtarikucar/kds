@@ -122,6 +122,15 @@
     "usage": "{{users}} users · {{orders}} orders"
   },
   "tenantDetail": {
+    "founderSign": {
+      "title": "لافتة المؤسسين",
+      "hint": "يظهر هذا الاسم بالتناوب مع بقية المؤسسين على لافتة المطعم النموذجي في الصفحة الرئيسية. احفظه فارغًا لإزالته.",
+      "label": "الاسم على اللافتة",
+      "consent": "وافقت المنشأة على ظهور اسمها في الصفحة الرئيسية",
+      "save": "حفظ",
+      "saved": "تم حفظ اللافتة",
+      "failed": "تعذر حفظ اللافتة"
+    },
     "notFound": "Tenant not found",
     "backToTenants": "Back to Tenants",
     "confirmStatusChange": "Change status to {{status}}?",

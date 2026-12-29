@@ -91,6 +91,8 @@ export interface TenantListItem {
 }
 
 export interface TenantDetail extends TenantListItem {
+  /** Name on the homepage restaurant's sign. */
+  founderSign?: string | null;
   email?: string;
   phone?: string;
   currency: string;

@@ -28,6 +28,8 @@ export interface EngineOptions {
   canvas: HTMLCanvasElement;
   shot: Shot;
   sign: string;
+  /** Metres the sign may be tall. */
+  signHeight?: number;
   /** 0 = bare room … 1 = open for service. Omit for a restaurant in service. */
   build?: number;
   /** One element per table, moved along with it. */
@@ -112,7 +114,7 @@ export function createEngine(options: EngineOptions): Engine {
       if (onPick && waiting(t)) alerts.set(spot.id, t.state === 'bill' ? 'bill' : 'order');
     }
     scene.set({
-      placed, arrangement, alive: !calm, name: sign, alerts, mute: true, built, onNews,
+      placed, arrangement, alive: !calm, name: sign, nameHeight: options.signHeight, alerts, mute: true, built, onNews,
       selectedIds: new Set(chosen ? [tableId(chosen)] : []),
     });
     dirty = true;

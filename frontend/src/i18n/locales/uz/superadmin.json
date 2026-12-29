@@ -122,6 +122,15 @@
     "usage": "{{users}} users · {{orders}} orders"
   },
   "tenantDetail": {
+    "founderSign": {
+      "title": "Asoschi peshtaxtasi",
+      "hint": "Bu nom bosh sahifadagi namunaviy restoran peshtaxtasida boshqa asoschilar bilan navbatma-navbat ko'rinadi. Olib tashlash uchun bo'sh holda saqlang.",
+      "label": "Peshtaxtadagi nom",
+      "consent": "Korxona nomi bosh sahifada ko'rinishiga rozilik berdi",
+      "save": "Saqlash",
+      "saved": "Peshtaxta saqlandi",
+      "failed": "Peshtaxtani saqlab bo'lmadi"
+    },
     "notFound": "Tenant not found",
     "backToTenants": "Back to Tenants",
     "confirmStatusChange": "Change status to {{status}}?",

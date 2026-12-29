@@ -104,6 +104,16 @@ export class PublicStatsController {
     return this.statsService.getApprovedReviews(Math.min(limit, 50));
   }
 
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Get("founders")
+  @ApiOperation({
+    summary: "Names on the homepage restaurant's sign (Public)",
+  })
+  async getFounders() {
+    return { names: await this.statsService.getFounderSigns() };
+  }
+
   // Review moderation endpoints — SuperAdmin only.
   //
   // PublicReview is a PLATFORM-LEVEL model (it has no tenantId; reviews

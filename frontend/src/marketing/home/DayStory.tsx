@@ -4,6 +4,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import LiveRestaurant, { type LiveRestaurantHandle } from "../scene/LiveRestaurant";
 import { formatTl, seated, totalOf, type OrderLine, type Restaurant, type SceneTable } from "../scene/model";
 import { SHOTS, type Shot } from "../scene/shots";
+import { useFounderSign } from "../scene/useFounderSign";
 import Studio from "../scene/Studio";
 import { display } from "../theme";
 
@@ -20,6 +21,9 @@ type Chapter = (typeof CHAPTERS)[number];
 /** Tables the story uses: seated and well in view of that camera. */
 const PHONE_TABLE = 3;
 const KITCHEN_TABLE = 6;
+
+/** The founders are named here, so it is taller than a sign in the product. */
+const SIGN_HEIGHT = 1.3;
 
 const PHONE_MENU: OrderLine[] = [
   { qty: 1, name: "Fırın pide", price: 340 },
@@ -231,6 +235,7 @@ export default function DayStory() {
     setPlayed(true);
   };
 
+  const sign = useFounderSign();
   const playing = chapter === "open";
   const table = picked ? day.tables[picked - 1] : undefined;
   const busy = day.tables.filter(seated).length;
@@ -244,6 +249,8 @@ export default function DayStory() {
         <LiveRestaurant
           ref={scene}
           shot={shot}
+          sign={sign}
+          signHeight={SIGN_HEIGHT}
           poster="open"
           service={chapter !== "closed"}
           selected={picked}

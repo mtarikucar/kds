@@ -36,6 +36,8 @@ interface Props {
   shot: Shot;
   /** Name on the sign over the back wall. */
   sign?: string;
+  /** Metres it may be tall; fixed for as long as the scene stands. */
+  signHeight?: number;
   /** Furnish the room step by step (0..1) instead of running a service. */
   build?: number;
   /** `false`: the guests have gone home. */
@@ -56,7 +58,7 @@ interface Props {
  * and a device without WebGL simply keeps the picture.
  */
 const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRestaurant(
-  { shot, sign = 'HummyTummy', build, service = true, selected = null, onPick, showLabels = !!onPick, onChange, poster, className = '' },
+  { shot, sign = 'HummyTummy', signHeight, build, service = true, selected = null, onPick, showLabels = !!onPick, onChange, poster, className = '' },
   ref,
 ) {
   const root = useRef<HTMLDivElement>(null);
@@ -88,6 +90,7 @@ const LiveRestaurant = forwardRef<LiveRestaurantHandle, Props>(function LiveRest
             canvas: canvas.current,
             shot: now.shot,
             sign: now.sign,
+            signHeight,
             build: now.build,
             labels: labels.current,
             calm: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
