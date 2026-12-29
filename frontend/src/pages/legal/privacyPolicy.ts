@@ -4,7 +4,7 @@
  * kind of data, permission or outside service is added, add it here too, in
  * both languages, and move the date.
  */
-export const PRIVACY_UPDATED = { tr: '28 Aralık 2026', en: '28 December 2026' };
+export const PRIVACY_UPDATED = { tr: '29 Aralık 2026', en: '29 December 2026' };
 
 export const PRIVACY_POLICY = {
   tr: `
@@ -71,6 +71,7 @@ Verileri yalnızca hizmetin çalışması için gereken sağlayıcılarla ve ger
 | ip-api.com | Site istatistikleri için IP adresinden yaklaşık şehrin bulunması |
 | Yapay zekâ sağlayıcıları (Anthropic, fal.ai, Meshy) | Yalnızca restoran bu özelliği kullandığında: menü aktarma, menü çevirisi, ürün görseli |
 | Restoranın bağladığı hizmetler | Teslimat platformu, e-Fatura entegratörü, yazarkasa gibi bağlantıları restoran kendisi açar |
+| Restoranın bağladığı yapay zekâ asistanı (Claude, ChatGPT gibi) | Yalnızca yönetici veya müdür izin verirse: satış, sipariş, menü, stok, rezervasyon, gider ve ekip bilgileri; misafirlerin adı görünebilir, telefon, e-posta ve adresi gönderilmez. Bağlantı Ayarlar'dan istenen an kesilir |
 | Yetkili kamu kurumları | Yasa gerektirdiğinde |
 
 Kart numaranız ve güvenlik kodunuz bizim sunucularımızda saklanmaz. Sağlayıcıların bir kısmı Türkiye dışındadır.
@@ -181,6 +182,7 @@ We share data only with the providers the service needs to run, and only as much
 | ip-api.com | Finding the approximate city from an IP address for site statistics |
 | AI providers (Anthropic, fal.ai, Meshy) | Only when the restaurant uses the feature: menu import, menu translation, product images |
 | Services the restaurant connects | Delivery platforms, e-invoice providers and cash registers are connected by the restaurant itself |
+| The AI assistant the restaurant connects (such as Claude or ChatGPT) | Only if an admin or manager allows it: sales, orders, menu, stock, reservations, expenses and team information; guests' names may appear, their phone, email and address are not sent. The connection can be cut at any time in Settings |
 | Public authorities | When the law requires it |
 
 Your card number and security code are never stored on our servers. Some of these providers are outside Türkiye.

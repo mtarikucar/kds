@@ -103,6 +103,6 @@ import { NotificationsModule } from "../notifications/notifications.module";
       useClass: PackageAccessGuard,
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, TokenService],
 })
 export class AuthModule {}

@@ -35,6 +35,7 @@ import enDeliveryOrders from './locales/en/deliveryOrders.json';
 import enBranch from './locales/en/branch.json';
 import enGrow from './locales/en/grow.json';
 import enMobile from './locales/en/mobile.json';
+import enAssistants from './locales/en/assistants.json';
 
 import trCommon from './locales/tr/common.json';
 import trAuth from './locales/tr/auth.json';
@@ -66,6 +67,7 @@ import trDeliveryOrders from './locales/tr/deliveryOrders.json';
 import trBranch from './locales/tr/branch.json';
 import trGrow from './locales/tr/grow.json';
 import trMobile from './locales/tr/mobile.json';
+import trAssistants from './locales/tr/assistants.json';
 
 import ruCommon from './locales/ru/common.json';
 import ruAuth from './locales/ru/auth.json';
@@ -97,6 +99,7 @@ import ruDeliveryOrders from './locales/ru/deliveryOrders.json';
 import ruBranch from './locales/ru/branch.json';
 import ruGrow from './locales/ru/grow.json';
 import ruMobile from './locales/ru/mobile.json';
+import ruAssistants from './locales/ru/assistants.json';
 
 import uzCommon from './locales/uz/common.json';
 import uzAuth from './locales/uz/auth.json';
@@ -128,6 +131,7 @@ import uzDeliveryOrders from './locales/uz/deliveryOrders.json';
 import uzBranch from './locales/uz/branch.json';
 import uzGrow from './locales/uz/grow.json';
 import uzMobile from './locales/uz/mobile.json';
+import uzAssistants from './locales/uz/assistants.json';
 
 import arCommon from './locales/ar/common.json';
 import arAuth from './locales/ar/auth.json';
@@ -159,6 +163,7 @@ import arDeliveryOrders from './locales/ar/deliveryOrders.json';
 import arBranch from './locales/ar/branch.json';
 import arGrow from './locales/ar/grow.json';
 import arMobile from './locales/ar/mobile.json';
+import arAssistants from './locales/ar/assistants.json';
 
 // Define resources
 const resources = {
@@ -193,6 +198,7 @@ const resources = {
     branch: enBranch,
     grow: enGrow,
     mobile: enMobile,
+    assistants: enAssistants,
   },
   tr: {
     common: trCommon,
@@ -225,6 +231,7 @@ const resources = {
     branch: trBranch,
     grow: trGrow,
     mobile: trMobile,
+    assistants: trAssistants,
   },
   ru: {
     common: ruCommon,
@@ -257,6 +264,7 @@ const resources = {
     branch: ruBranch,
     grow: ruGrow,
     mobile: ruMobile,
+    assistants: ruAssistants,
   },
   uz: {
     common: uzCommon,
@@ -289,6 +297,7 @@ const resources = {
     branch: uzBranch,
     grow: uzGrow,
     mobile: uzMobile,
+    assistants: uzAssistants,
   },
   ar: {
     common: arCommon,
@@ -321,6 +330,7 @@ const resources = {
     branch: arBranch,
     grow: arGrow,
     mobile: arMobile,
+    assistants: arAssistants,
   },
 };
 
@@ -419,7 +429,7 @@ i18next
     lng: getInitialLanguage(),
     fallbackLng: 'en',
     defaultNS: 'common',
-    ns: ['common', 'auth', 'pos', 'kitchen', 'menu', 'orders', 'customers', 'settings', 'subscriptions', 'reports', 'validation', 'errors', 'onboarding', 'reservations', 'floorPlan', 'personnel', 'stock', 'help', 'webhooks', 'partnerKeys', 'bridges', 'superadmin', 'hardware', 'analytics', 'deliveryOrders', 'branch', 'grow', 'mobile'],
+    ns: ['common', 'auth', 'pos', 'kitchen', 'menu', 'orders', 'customers', 'settings', 'subscriptions', 'reports', 'validation', 'errors', 'onboarding', 'reservations', 'floorPlan', 'personnel', 'stock', 'help', 'webhooks', 'partnerKeys', 'bridges', 'superadmin', 'hardware', 'analytics', 'deliveryOrders', 'branch', 'grow', 'mobile', 'assistants'],
     interpolation: {
       escapeValue: false, // React already escapes values
     },

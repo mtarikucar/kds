@@ -12,7 +12,8 @@
     "paymentTerminals": "Karta terminallari",
     "shifts": "Smena shablonlari",
     "schedule": "Jadval",
-    "accountData": "Hisob va ma'lumotlar"
+    "accountData": "Hisob va ma'lumotlar",
+    "assistants": "Sun'iy intellekt yordamchisi"
   },
   "paymentTerminals": {
     "title": "Karta terminallari",

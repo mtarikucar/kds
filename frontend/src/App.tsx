@@ -182,6 +182,12 @@ const SettingsLayout = lazyWithReload(
 const AccountDataSettingsPage = lazyWithReload(
   () => import("./pages/settings/AccountDataSettingsPage"),
 );
+const AssistantsSettingsPage = lazyWithReload(
+  () => import("./pages/settings/AssistantsSettingsPage"),
+);
+const ConnectAssistantPage = lazyWithReload(
+  () => import("./pages/onboarding/ConnectAssistantPage"),
+);
 const POSSettingsPage = lazyWithReload(
   () => import("./pages/settings/POSSettingsPage"),
 );
@@ -432,6 +438,16 @@ function App() {
             element={
               <ProtectedRoute>
                 <QuickSetupPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Where an AI assistant sends its user to allow access. */}
+          <Route
+            path="/connect-assistant"
+            element={
+              <ProtectedRoute>
+                <ConnectAssistantPage />
               </ProtectedRoute>
             }
           />
@@ -693,6 +709,7 @@ function App() {
               />
               <Route path="pos" element={<POSSettingsPage />} />
               <Route path="account" element={<AccountDataSettingsPage />} />
+              <Route path="assistants" element={<AssistantsSettingsPage />} />
               <Route path="qr-menu" element={<QRMenuSettingsPage />} />
               <Route path="reports" element={<ReportsSettingsPage />} />
               {/* Özel marka + alan adı ücretsiz çekirdeğe dahildir
