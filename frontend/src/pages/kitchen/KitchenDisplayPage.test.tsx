@@ -102,6 +102,23 @@ describe('KitchenDisplayPage', () => {
     expect(screen.getAllByText('Burger').length).toBeGreaterThan(0);
   });
 
+  it('kiosk mode: the open status tab is light text, never the dark default', () => {
+    localStorage.setItem('kds-kiosk', 'true');
+    try {
+      render(<KitchenDisplayPage />);
+      const [pending, preparing] = screen.getAllByRole('tab');
+      expect(pending).toHaveClass('text-white');
+      expect(pending).not.toHaveClass('text-slate-900');
+
+      fireEvent.click(preparing);
+      expect(preparing).toHaveClass('text-white');
+      expect(preparing).not.toHaveClass('text-slate-900');
+      expect(pending).not.toHaveClass('hover:text-slate-900');
+    } finally {
+      localStorage.removeItem('kds-kiosk');
+    }
+  });
+
   it('advances a PENDING order to PREPARING with the exact mutation shape', () => {
     ordersData.push(
       makeOrder({ id: 'pend-1', orderNumber: '1001', status: OrderStatus.PENDING }),

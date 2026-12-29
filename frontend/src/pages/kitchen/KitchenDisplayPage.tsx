@@ -12,7 +12,7 @@ import KitchenStatsHeader from '../../components/kitchen/KitchenStatsHeader';
 import { OrderStatus } from '../../types';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/tabs';
 import { countUrgentOrders, sortOrdersByAge, cn } from '../../lib/utils';
-import { kioskPage } from '../../components/kitchen/kioskTheme';
+import { kioskPage, kioskTab, kioskTabsList } from '../../components/kitchen/kioskTheme';
 
 const KitchenDisplayPage = () => {
   const brandMap = useCategoryBrandMap();
@@ -222,12 +222,12 @@ const KitchenDisplayPage = () => {
         data-tour="order-queues"
       >
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className={cn('grid w-full grid-cols-3', kioskTabsList(kiosk))}>
             {tabConfig.map((tab) => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="relative justify-center gap-1.5"
+                className={cn('relative justify-center gap-1.5', kioskTab(kiosk, activeTab === tab.value))}
               >
                 {tab.label}
                 <span className="tabular-nums opacity-70">{tab.count}</span>
