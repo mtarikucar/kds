@@ -24,6 +24,19 @@ export function kioskColumnHeader(kiosk: boolean): string {
   return `flex items-center justify-between px-4 pb-1 pt-4 ${kiosk ? 'text-white' : 'text-slate-900'}`;
 }
 
+/** Line under the status tabs of a narrow screen, and the tabs that are not open. */
+export function kioskTabsList(kiosk: boolean): string {
+  return kiosk ? 'border-neutral-700 text-neutral-300' : '';
+}
+
+/** One status tab: the tab defaults are dark ink, made for a white page. */
+export function kioskTab(kiosk: boolean, active: boolean): string {
+  if (!kiosk) return '';
+  return active
+    ? 'text-white shadow-[inset_0_-2px_#fff]'
+    : 'hover:text-white';
+}
+
 /** Order card shell. */
 export function kioskCardShell(kiosk: boolean): string {
   return kiosk
