@@ -105,7 +105,8 @@
   "overrides": {
     "engine.io-client": {
       "ws": "^8.23.1"
-    }
+    },
+    "mdast-util-gfm-autolink-literal": "2.0.0"
   },
   "allowScripts": {
     "@sentry/cli": true,

@@ -4,7 +4,11 @@
   "webDir": "www",
   "backgroundColor": "#234832",
   "server": {
-    "hostname": "app.hummytummy.com"
+    "hostname": "app.hummytummy.com",
+    "errorPath": "too-old.html"
+  },
+  "android": {
+    "minWebViewVersion": 88
   },
   "ios": {
     "contentInset": "never",

@@ -7,7 +7,7 @@
  * APP_API=http://10.0.2.2:50080 builds one that talks to a server on this computer.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,6 +61,31 @@ const code = files(join(out, 'assets'))
 for (const name of readdirSync(join(frontend, 'public'))) {
   if (!code.includes(`/${name}`)) rmSync(join(out, name), { recursive: true, force: true });
 }
+
+// The browser inside an older phone. Our build turns new syntax into old, but not
+// new functions: fill them in frontend/src/lib/native/webGaps.ts, then drop them here.
+// The last one stops the whole app from starting on iOS 16.0 to 16.3.
+const tooNew = {
+  'Array.findLast': /\.findLast(Index)?\(/,
+  'Array.toSorted and the like': /\.(toSorted|toReversed|toSpliced)\(/,
+  'groupBy': /\b(Object|Map)\.groupBy\b/,
+  'Promise.withResolvers': /\bPromise\.withResolvers\b/,
+  'Array.fromAsync': /\bArray\.fromAsync\b/,
+  'AbortSignal.timeout': /\bAbortSignal\.timeout\(/,
+  'a look-behind in a regular expression': /\(\?<[=!]/,
+};
+const found = files(join(out, 'assets'))
+  .filter((file) => file.endsWith('.js'))
+  .flatMap((file) => {
+    const text = readFileSync(file, 'utf8');
+    return Object.keys(tooNew)
+      .filter((name) => tooNew[name].test(text))
+      .map((name) => `${relative(out, file)}: ${name}`);
+  });
+if (found.length) throw new Error(`Older phones do not have these:\n${found.join('\n')}`);
+
+// What a phone shows whose browser is older than android.minWebViewVersion.
+copyFileSync(join(app, 'scripts/too-old.html'), join(out, 'too-old.html'));
 
 const size = files(out).reduce((sum, file) => sum + statSync(file).size, 0);
 console.log(`${relative(process.cwd(), out) || out}: ${(size / 1024 / 1024).toFixed(1)} MB`);
