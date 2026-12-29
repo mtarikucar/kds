@@ -105,4 +105,74 @@ describe("MenuTranslationService", () => {
     const { svc } = makeService();
     await expect(svc.translateMenu("t1")).rejects.toThrow(/try again/);
   });
+
+  describe("backup model", () => {
+    const cf = {
+      key: "k",
+      CLOUDFLARE_AI_API_TOKEN: "cf",
+      CLOUDFLARE_ACCOUNT_ID: "a".repeat(32),
+    };
+    const menu = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `prod-${i}`,
+        name: `Ürün ${i}`,
+        description: null,
+        translations: null,
+      }));
+    /** Answers every item it was asked for, except when `broken` says so. */
+    const backup = (broken: (ids: string[]) => boolean) =>
+      mockedPost.mockImplementation(async (url: string, body: any) => {
+        if (url.includes("anthropic")) throw new Error("credit too low");
+        const text = body.messages[0].content[0].text as string;
+        const ids = JSON.parse(text.slice(text.lastIndexOf("Items:\n") + 7)).map(
+          (x: any) => x.id,
+        );
+        const items = ids.map((id: string) => ({ id, t: { en: { name: id } } }));
+        // What the live model did on 29 Dec 2026: one closing brace too many.
+        const content = broken(ids)
+          ? JSON.stringify({ items }).replace("}}}", "}}}}")
+          : JSON.stringify({ items });
+        return { data: { result: { choices: [{ message: { content } }] } } };
+      });
+
+    it("asks for strict JSON, in pieces small enough to finish in time", async () => {
+      backup(() => false);
+      const { svc, prisma } = makeService(cf);
+      prisma.product.findMany.mockResolvedValue(menu(40));
+      const res = await svc.translateMenu("t1", { languages: ["en"] });
+      expect(res.productsUpdated).toBe(40);
+      const asked = mockedPost.mock.calls.filter(([url]) => url.includes("cloudflare"));
+      expect(asked).toHaveLength(3);
+      for (const [, body] of asked) {
+        expect(body.response_format).toEqual({ type: "json_object" });
+      }
+    });
+
+    it("keeps what was translated when one piece fails", async () => {
+      backup((ids) => ids.includes("p20"));
+      const { svc, prisma } = makeService(cf);
+      prisma.product.findMany.mockResolvedValue(menu(40));
+      const res = await svc.translateMenu("t1", { languages: ["en"] });
+      expect(res.productsUpdated).toBe(25);
+    });
+
+    it("reports an error when nothing could be translated", async () => {
+      backup(() => true);
+      const { svc } = makeService(cf);
+      await expect(svc.translateMenu("t1", { languages: ["en"] })).rejects.toThrow(/try again/);
+    });
+
+    it("steps in when Claude's answer cannot be read", async () => {
+      backup(() => false);
+      const answer = mockedPost.getMockImplementation()!;
+      mockedPost.mockImplementation(async (url: string, body: any) =>
+        url.includes("anthropic")
+          ? { data: { content: [{ type: "text", text: "sorry" }] } }
+          : answer(url, body),
+      );
+      const { svc } = makeService(cf);
+      const res = await svc.translateMenu("t1", { languages: ["en"] });
+      expect(res.categoriesUpdated).toBe(1);
+    });
+  });
 });
