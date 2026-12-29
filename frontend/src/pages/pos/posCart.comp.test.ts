@@ -5,7 +5,12 @@ import {
   mapOrderItemsToCart,
   mergeCartItem,
   setLineComplimentary,
+  setLineHold,
+  setLineNote,
+  splitLine,
 } from './posCart';
+import { splitBill } from './billLines';
+import { rebaseCart } from './billSync';
 import { buildOrderData } from './buildOrderData';
 import type { CartItem } from './posTypes';
 import type { Order, Product } from '../../types';
@@ -69,5 +74,44 @@ describe('ikram (complimentary) cart lines', () => {
     expect(item.complimentary).toBe(true);
     expect(item.price).toBe(55);
     expect(calculateSubtotal([item])).toBe(0);
+  });
+
+  describe('a line of which a part was saved before', () => {
+    const saved = mergeCartItem([], product('tea', 20), 2, []);
+    const cart = mergeCartItem(saved, product('tea', 20), 1, []);
+    const id = getCartLineId(cart[0]);
+    const seen = (rows: { line: CartItem; quantity: number }[]) =>
+      rows.map((r) => [r.quantity, !!r.line.complimentary, !!r.line.held, r.line.notes ?? '']);
+
+    it('only gives the new tea free', () => {
+      const comped = setLineComplimentary(splitLine(cart, id, 2), id, true);
+      expect(calculateSubtotal(comped)).toBe(40);
+      const bill = splitBill(saved, comped);
+      expect(seen(bill.fresh)).toEqual([[1, true, false, '']]);
+      expect(seen(bill.sent)).toEqual([[2, false, false, '']]);
+      expect(bill.removed).toEqual([]);
+      expect(new Set(comped.map(getCartLineId)).size).toBe(2);
+    });
+
+    it('only holds or notes the new tea', () => {
+      const held = splitBill(saved, setLineHold(splitLine(cart, id, 2), id, true, 2));
+      expect(seen(held.fresh)).toEqual([[1, false, true, '']]);
+      expect(seen(held.sent)).toEqual([[2, false, false, '']]);
+      const noted = splitBill(saved, setLineNote(splitLine(cart, id, 2), id, 'açık'));
+      expect(seen(noted.fresh)).toEqual([[1, false, false, 'açık']]);
+      expect(seen(noted.sent)).toEqual([[2, false, false, '']]);
+    });
+
+    it('keeps the free tea when another device adds to the bill', () => {
+      const comped = setLineComplimentary(splitLine(cart, id, 2), id, true);
+      const next = mergeCartItem(saved, product('cake', 50), 1, []);
+      expect(calculateSubtotal(rebaseCart(saved, comped, next))).toBe(90);
+    });
+
+    it('leaves a line alone that is all new, or all saved', () => {
+      expect(splitLine(cart, id, 0)).toBe(cart);
+      expect(splitLine(cart, id, 3)).toBe(cart);
+      expect(splitLine(cart, 'other', 1)).toBe(cart);
+    });
   });
 });

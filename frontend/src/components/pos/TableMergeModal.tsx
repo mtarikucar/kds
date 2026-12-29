@@ -177,7 +177,7 @@ const TableMergeModal = ({
                     <div className={`text-xs mt-1 ${
                       isOccupied ? 'text-red-500' : 'text-green-500'
                     }`}>
-                      {isOccupied ? t('tableStatuses.occupied') : t('tableStatuses.available')}
+                      {isOccupied ? t('common:admin.occupied') : t('common:admin.available')}
                     </div>
                     {table.groupId && (
                       <div className="text-xs text-indigo-500 mt-0.5">
