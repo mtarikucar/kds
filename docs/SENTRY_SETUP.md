@@ -43,7 +43,7 @@ Add these variables to your `frontend/.env` file:
 VITE_SENTRY_DSN=https://your-dsn@sentry.io/your-project-id
 VITE_SENTRY_ENVIRONMENT=production
 VITE_SENTRY_TRACES_SAMPLE_RATE=0.1  # 10% of transactions
-VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.1  # 10% of sessions
+VITE_SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0  # only errors are recorded, as the privacy policy says
 VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0  # 100% when error occurs
 ```
 
