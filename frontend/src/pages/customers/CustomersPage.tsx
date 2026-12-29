@@ -19,6 +19,7 @@ import { Tally } from '../../components/ui/Tally';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { PageTitle, PageActions } from '../../components/layout/PageTitle';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 const CustomersPage = () => {
   const { t } = useTranslation('customers');
@@ -43,9 +44,9 @@ const CustomersPage = () => {
   useEffect(() => {
     if (!wanted) return;
     if (isAdmin) {
-      if (wanted === 'loyalty') setLoyaltyOpen(true);
-      if (wanted === 'stamp') setStampOpen(true);
-      if (wanted === 'wheel') setWheelOpen(true);
+      if (wanted === 'loyalty' && rewardsHere()) setLoyaltyOpen(true);
+      if (wanted === 'stamp' && rewardsHere()) setStampOpen(true);
+      if (wanted === 'wheel' && rewardsHere()) setWheelOpen(true);
       if (wanted === 'push') setPushOpen(true);
     }
     setSearchParams({}, { replace: true });
@@ -131,18 +132,22 @@ const CustomersPage = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setLoyaltyOpen(true)}>
-                <Gift className="h-4 w-4 mr-2" />
-                {t('loyaltySettings.open')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStampOpen(true)}>
-                <Stamp className="h-4 w-4 mr-2" />
-                {t('stampCard.open')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setWheelOpen(true)}>
-                <Disc3 className="h-4 w-4 mr-2" />
-                {t('wheel.open')}
-              </DropdownMenuItem>
+              {rewardsHere() && (
+                <>
+                  <DropdownMenuItem onClick={() => setLoyaltyOpen(true)}>
+                    <Gift className="h-4 w-4 mr-2" />
+                    {t('loyaltySettings.open')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStampOpen(true)}>
+                    <Stamp className="h-4 w-4 mr-2" />
+                    {t('stampCard.open')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setWheelOpen(true)}>
+                    <Disc3 className="h-4 w-4 mr-2" />
+                    {t('wheel.open')}
+                  </DropdownMenuItem>
+                </>
+              )}
               <DropdownMenuItem onClick={() => setPushOpen(true)}>
                 <BellRing className="h-4 w-4 mr-2" />
                 {t('push.open')}
@@ -159,7 +164,7 @@ const CustomersPage = () => {
               { label: t('customers.title'), value: stats.totalCustomers },
               { label: t('customers.totalSpent'), value: formatCurrency(stats.totalSpent) },
               { label: t('customers.totalOrders'), value: stats.totalOrders },
-              { label: t('customers.loyaltyPoints'), value: stats.totalPoints },
+              ...(rewardsHere() ? [{ label: t('customers.loyaltyPoints'), value: stats.totalPoints }] : []),
             ]}
           />
           <input
@@ -214,11 +219,13 @@ const CustomersPage = () => {
                       <Wallet className="w-4 h-4 text-slate-400" />
                       <span className="text-slate-600 font-medium">{formatCurrency(Number(customer.totalSpent) || 0)}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <Star className="w-4 h-4 text-slate-400" />
-                      <span className="text-slate-600">{customer.loyaltyPoints || 0}</span>
-                      <span className="text-slate-400">{t('customers.points')}</span>
-                    </div>
+                    {rewardsHere() && (
+                      <div className="flex items-center gap-1.5">
+                        <Star className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-600">{customer.loyaltyPoints || 0}</span>
+                        <span className="text-slate-400">{t('customers.points')}</span>
+                      </div>
+                    )}
                     {Number(customer.accountBalance ?? 0) > 0 && (
                       <span className="rounded-chip bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
                         {t('customers.account.owes', { amount: formatCurrency(Number(customer.accountBalance)) })}

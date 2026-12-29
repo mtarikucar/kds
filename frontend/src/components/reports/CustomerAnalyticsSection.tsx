@@ -5,6 +5,7 @@ import { ErrorState } from '../ui/ErrorState';
 import { useCustomerAnalytics } from '../../api/enhancedReportsApi';
 import { useFormatCurrency } from '../../hooks/useFormatCurrency';
 import { Users, UserPlus, UserCheck, Award, Star, Wallet } from 'lucide-react';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 interface CustomerAnalyticsSectionProps {
   startDate?: string;
@@ -103,17 +104,19 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-slate-600">{t('customerAnalytics.totalLoyaltyPoints')}</p>
-                <p className="text-2xl font-bold">{data.totalLoyaltyPoints.toLocaleString()}</p>
+        {rewardsHere() && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-600">{t('customerAnalytics.totalLoyaltyPoints')}</p>
+                  <p className="text-2xl font-bold">{data.totalLoyaltyPoints.toLocaleString()}</p>
+                </div>
+                <Star className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
               </div>
-              <Star className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Tier Distribution */}
@@ -162,10 +165,10 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                   <tr className="border-b">
                     <th className="text-left py-3 px-4">#</th>
                     <th className="text-left py-3 px-4">{t('customerAnalytics.colName')}</th>
-                    <th className="text-left py-3 px-4">{t('customerAnalytics.colTier')}</th>
+                    {rewardsHere() && <th className="text-left py-3 px-4">{t('customerAnalytics.colTier')}</th>}
                     <th className="text-right py-3 px-4">{t('customerAnalytics.colOrders')}</th>
                     <th className="text-right py-3 px-4">{t('customerAnalytics.colTotalSpent')}</th>
-                    <th className="text-right py-3 px-4">{t('customerAnalytics.colPoints')}</th>
+                    {rewardsHere() && <th className="text-right py-3 px-4">{t('customerAnalytics.colPoints')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -182,20 +185,24 @@ const CustomerAnalyticsSection = ({ startDate, endDate }: CustomerAnalyticsSecti
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium text-white ${
-                            tierColors[customer.loyaltyTier] || 'bg-slate-400'
-                          }`}
-                        >
-                          {customer.loyaltyTier}
-                        </span>
-                      </td>
+                      {rewardsHere() && (
+                        <td className="py-3 px-4">
+                          <span
+                            className={`inline-flex items-center px-2 py-1 rounded-chip text-xs font-medium text-white ${
+                              tierColors[customer.loyaltyTier] || 'bg-slate-400'
+                            }`}
+                          >
+                            {customer.loyaltyTier}
+                          </span>
+                        </td>
+                      )}
                       <td className="py-3 px-4 text-right">{customer.totalOrders}</td>
                       <td className="py-3 px-4 text-right font-semibold text-green-600">
                         {formatCurrency(customer.totalSpent)}
                       </td>
-                      <td className="py-3 px-4 text-right">{customer.loyaltyPoints.toLocaleString()}</td>
+                      {rewardsHere() && (
+                        <td className="py-3 px-4 text-right">{customer.loyaltyPoints.toLocaleString()}</td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

@@ -4,6 +4,7 @@ import { Disc3, X } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { fetchWheel } from '../../features/stampCard/guestStampCard';
 import SpinWheel from './SpinWheel';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 /** Menu-page invite: "Çarkı çevir, hediye kazan" → the wheel in a sheet. */
 export default function WheelBanner({ tenantId, color }: { tenantId: string; color: string }) {
@@ -22,7 +23,7 @@ export default function WheelBanner({ tenantId, color }: { tenantId: string; col
     };
   }, [tenantId]);
 
-  if (!enabled) return null;
+  if (!enabled || !rewardsHere()) return null;
 
   return (
     <>

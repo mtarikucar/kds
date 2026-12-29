@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Banknote, CreditCard, Gift } from 'lucide-react';
 import type { BillPaymentMethod } from '../../features/qr-menu/useTableService';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 /** "How will you pay?": decides what the waiter brings to the table. */
 export default function BillMethodPicker({
@@ -35,7 +36,7 @@ export default function BillMethodPicker({
     <div role="group" aria-label={t('bill.howToPay', 'How will you pay?')}>
       <p className="mb-1 font-semibold">{t('bill.howToPay', 'How will you pay?')}</p>
       <div className="divide-y divide-qr-line">
-        {options.map(({ method, Icon, label, hint }) => (
+        {options.filter((o) => o.method !== 'POINTS' || rewardsHere()).map(({ method, Icon, label, hint }) => (
           <button
             key={method}
             type="button"

@@ -17,11 +17,12 @@ import {
   type WheelPrize,
 } from '../../features/stampCard/stampCardApi';
 import StampDots from './StampDots';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 function useStampCardEnabled() {
   const { data: settings } = useStampCardSettings();
   const { data: wheel } = useWheelSettings();
-  return !!settings?.enabled || !!wheel?.enabled;
+  return rewardsHere() && (!!settings?.enabled || !!wheel?.enabled);
 }
 
 /** Opens the dialog below. Hidden when the business has no stamp card. */

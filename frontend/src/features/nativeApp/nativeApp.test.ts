@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  platform: 'ios' as 'ios' | 'android',
+  platform: 'ios' as 'ios' | 'android' | null,
   receive: 'prompt',
   on: {} as Record<string, (data: unknown) => unknown>,
   register: vi.fn(),
@@ -26,7 +26,7 @@ vi.mock('../../lib/native/plugins', () => ({
 }));
 
 import { NoPrinterError, printOnPhone, savePrinter } from '../../lib/native/printer';
-import { canSignUpHere, isMissingInApp } from './appPages';
+import { canSignUpHere, isMissingInApp, rewardsHere } from './appPages';
 import { allowPush, setMuted, startPush, stopPush, tapPath, usePush } from './push';
 import { isOlder } from './version';
 
@@ -52,6 +52,18 @@ describe('pages the app does not have', () => {
     expect([isMissingInApp('/register'), canSignUpHere()]).toEqual([true, false]);
     h.platform = 'android';
     expect([isMissingInApp('/register'), canSignUpHere()]).toEqual([false, true]);
+  });
+  it('shows points, stamps and the wheel everywhere but in the Android app', () => {
+    const page = '/qr-menu/t1/loyalty';
+    expect([rewardsHere(), isMissingInApp(page)]).toEqual([true, false]);
+    h.platform = 'android';
+    expect([rewardsHere(), isMissingInApp(page)]).toEqual([false, true]);
+    // The menu preview is a frame: only the page around it knows it is the app.
+    h.platform = null;
+    vi.stubGlobal('parent', { Capacitor: { getPlatform: () => 'android' } });
+    expect(rewardsHere()).toBe(false);
+    vi.unstubAllGlobals();
+    expect(rewardsHere()).toBe(true);
   });
 });
 

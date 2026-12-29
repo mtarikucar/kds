@@ -3,6 +3,7 @@ import { useBillRequests, useAcknowledgeBillRequest, useCompleteBillRequest } fr
 import { BillRequest } from '../../types';
 import Spinner from '../ui/Spinner';
 import { useTranslation } from 'react-i18next';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 interface BillRequestsPanelProps {
   isOpen: boolean;
@@ -147,9 +148,9 @@ const BillRequestsPanel = ({ isOpen, onClose }: BillRequestsPanelProps) => {
                       <div className="mb-3 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900 ring-1 ring-inset ring-violet-200/60">
                         <div className="flex items-center gap-2 font-semibold">
                           <Gift className="h-4 w-4" />
-                          {t('billRequests.payingPoints')}
+                          {t(rewardsHere() ? 'billRequests.payingPoints' : 'billRequests.closeOnComputer')}
                         </div>
-                        {request.pointsCustomer && (
+                        {rewardsHere() && request.pointsCustomer && (
                           <div className="mt-1 text-xs">
                             {t('billRequests.pointsCustomer', {
                               name: request.pointsCustomer.name,
