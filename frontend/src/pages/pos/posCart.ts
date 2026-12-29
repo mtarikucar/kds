@@ -218,6 +218,26 @@ function holdOf(
 }
 
 /**
+ * Leaves the first `keep` units of a line as they are, on a line of their own,
+ * so that a change made to the new part of a line (ikram, hold, note) never
+ * reaches the units that were saved before. The new part keeps the line's id.
+ */
+export function splitLine(prev: CartItem[], lineId: string, keep: number): CartItem[] {
+  const i = prev.findIndex((item) => getCartLineId(item) === lineId);
+  if (i < 0 || keep <= 0 || keep >= prev[i].quantity) return prev;
+  const line = prev[i];
+  const taken = new Set(prev.map(getCartLineId));
+  let n = 2;
+  while (taken.has(`${lineId}::${n}`)) n++;
+  return [
+    ...prev.slice(0, i),
+    { ...line, quantity: keep, lineId: `${lineId}::${n}` },
+    { ...line, quantity: line.quantity - keep, lineId },
+    ...prev.slice(i + 1),
+  ];
+}
+
+/**
  * Marş / bekletme: hold a line back from the kitchen (optionally in a
  * course), or release it. Releasing clears the course too.
  */

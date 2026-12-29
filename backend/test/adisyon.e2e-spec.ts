@@ -397,6 +397,21 @@ describe("Adisyon (HTTP, real DB)", () => {
         .expect(200);
       expect(Number((await f.assertConsistent(o.id)).finalAmount)).toBe(140);
     });
+
+    it("aynı üründen sonradan eklenen ikram, gönderilmiş olanın fiyatına dokunmaz", async () => {
+      const o = await f.open([f.line("cay", 2)]);
+      await f
+        .edit(o.id, {
+          items: [f.line("cay", 2), f.line("cay", 1, { complimentary: true })],
+        })
+        .expect(200);
+      const saved = await f.assertConsistent(o.id);
+      expect(Number(saved.finalAmount)).toBe(40);
+      const events = await prisma.orderAuditEvent.findMany();
+      expect(events.map((e) => [e.type, Number(e.amount)])).toEqual([
+        ["COMP", 20],
+      ]);
+    });
   });
 
   describe("stok", () => {

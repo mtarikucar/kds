@@ -593,9 +593,11 @@ const PaymentScreen = ({
       {/* How */}
       <section
         aria-label={t("payment.method")}
-        className="flex min-h-0 flex-1 shrink-0 flex-col md:shrink"
+        // On a phone its parts sit straight in the scrolling page, so that the bar
+        // at the bottom stays in sight and never lies over the methods for good.
+        className="contents md:flex md:min-h-0 md:flex-col"
       >
-        <div className="grid min-h-0 flex-1 content-start gap-3 p-3 md:overflow-y-auto">
+        <div className="grid shrink-0 grow content-start gap-3 p-3 md:min-h-0 md:shrink md:basis-0 md:overflow-y-auto">
           <div
             className="grid grid-cols-3 gap-2"
             role="group"

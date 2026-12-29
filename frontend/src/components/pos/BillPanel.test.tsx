@@ -77,6 +77,20 @@ describe("BillPanel", () => {
     expect(lines.onRemoveItem).not.toHaveBeenCalled();
   });
 
+  it("says how much of the line was saved when the new tea is given free", () => {
+    show(add(saved, "tea", 1), saved);
+    fireEvent.click(part("fresh").getByText("tea"));
+    fireEvent.click(screen.getByText("screen.line.comp"));
+    expect(lines.onToggleComp).toHaveBeenCalledWith(saved[0].lineId, 2);
+  });
+
+  it("gives the whole line free when nothing on it is new", () => {
+    show(saved, saved);
+    fireEvent.click(screen.getByText("tea"));
+    fireEvent.click(screen.getByText("screen.line.comp"));
+    expect(lines.onToggleComp).toHaveBeenCalledWith(saved[0].lineId, 0);
+  });
+
   it("saves a kitchen note on a line", () => {
     show(add([], "tea", 1), null);
     fireEvent.click(screen.getByText("tea"));
@@ -85,7 +99,11 @@ describe("BillPanel", () => {
       target: { value: "az şekerli" },
     });
     fireEvent.click(screen.getByText("screen.ok"));
-    expect(lines.onNote).toHaveBeenCalledWith(saved[0].lineId, "az şekerli");
+    expect(lines.onNote).toHaveBeenCalledWith(
+      saved[0].lineId,
+      "az şekerli",
+      0,
+    );
   });
 
   it("shows what is left on a partly paid bill, not the full total", () => {

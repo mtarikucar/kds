@@ -17,10 +17,12 @@ import BillMainButton, { type BillMainButtonProps } from "./BillMainButton";
 export interface BillLineActions {
   onUpdateQuantity: (lineId: string, quantity: number) => void;
   onRemoveItem: (lineId: string) => void;
-  onToggleComp: (lineId: string) => void;
-  onToggleHold: (lineId: string) => void;
-  onCycleCourse: (lineId: string) => void;
-  onNote: (lineId: string, note: string) => void;
+  // `savedUnits`: how many units of the line were saved before. They are not
+  // part of the change.
+  onToggleComp: (lineId: string, savedUnits: number) => void;
+  onToggleHold: (lineId: string, savedUnits: number) => void;
+  onCycleCourse: (lineId: string, savedUnits: number) => void;
+  onNote: (lineId: string, note: string, savedUnits: number) => void;
 }
 
 interface BillPanelProps {
@@ -117,7 +119,7 @@ const BillPanel = ({
     const { line, lineId } = row;
     const savedPart = line.quantity - row.quantity;
     const saveNote = () => {
-      lines.onNote(lineId, noteText);
+      lines.onNote(lineId, noteText, savedPart);
       setNoteFor(null);
     };
     return (
@@ -148,7 +150,7 @@ const BillPanel = ({
             className={lineAction}
             aria-pressed={!!line.complimentary}
             onClick={() => {
-              lines.onToggleComp(lineId);
+              lines.onToggleComp(lineId, savedPart);
               openEditor(null);
             }}
           >
@@ -162,7 +164,7 @@ const BillPanel = ({
             type="button"
             className={lineAction}
             aria-pressed={!!line.held}
-            onClick={() => lines.onToggleHold(lineId)}
+            onClick={() => lines.onToggleHold(lineId, savedPart)}
           >
             {line.held ? t("screen.line.release") : t("screen.line.hold")}
           </button>
@@ -172,7 +174,7 @@ const BillPanel = ({
             type="button"
             className={lineAction}
             title={t("hold.courseHint")}
-            onClick={() => lines.onCycleCourse(lineId)}
+            onClick={() => lines.onCycleCourse(lineId, savedPart)}
           >
             {t("screen.line.course", { n: line.course ?? 1 })}
           </button>

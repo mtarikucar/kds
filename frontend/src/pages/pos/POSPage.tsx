@@ -68,6 +68,7 @@ import {
   setLineHold,
   setLineComplimentary,
   setLineNote,
+  splitLine,
   updateLineQuantity,
   computeCartCharges,
 } from './posCart';
@@ -539,34 +540,36 @@ const POSPage = () => {
   // Marş / bekletme. A held line is saved with the order but kept off the
   // kitchen ticket until fired. New holds start in course 2 (mains after
   // the starters that go straight away); tapping the chip steps 2→5→2.
-  const handleToggleHold = (lineId: string) => {
+  // `savedUnits` of the line were saved before and stay as they are: only the
+  // new part is held, given free or noted.
+  const handleToggleHold = (lineId: string, savedUnits: number) => {
     setCartItems((prev) => {
       const line = prev.find((it) => getCartLineId(it) === lineId);
-      return setLineHold(prev, lineId, !line?.held, line?.held ? undefined : 2);
+      return setLineHold(splitLine(prev, lineId, savedUnits), lineId, !line?.held, line?.held ? undefined : 2);
     });
   };
 
   // İkram: give a line free. The server checks the ITEM_COMP permission and
   // asks for a manager PIN + reason through the order-control dialog.
-  const handleToggleComp = (lineId: string) => {
+  const handleToggleComp = (lineId: string, savedUnits: number) => {
     setCartItems((prev) => {
       const line = prev.find((it) => getCartLineId(it) === lineId);
       if (!line || (line.comboSelections && line.comboSelections.length > 0)) return prev;
-      return setLineComplimentary(prev, lineId, !line.complimentary);
+      return setLineComplimentary(splitLine(prev, lineId, savedUnits), lineId, !line.complimentary);
     });
   };
 
-  const handleCycleCourse = (lineId: string) => {
+  const handleCycleCourse = (lineId: string, savedUnits: number) => {
     setCartItems((prev) => {
       const line = prev.find((it) => getCartLineId(it) === lineId);
       if (!line?.held) return prev;
       const next = !line.course || line.course >= 5 ? 2 : line.course + 1;
-      return setLineHold(prev, lineId, true, next);
+      return setLineHold(splitLine(prev, lineId, savedUnits), lineId, true, next);
     });
   };
 
-  const handleNote = (lineId: string, note: string) =>
-    setCartItems((prev) => setLineNote(prev, lineId, note));
+  const handleNote = (lineId: string, note: string, savedUnits: number) =>
+    setCartItems((prev) => setLineNote(splitLine(prev, lineId, savedUnits), lineId, note));
 
   // What is new on the bill, and how much of it goes to the kitchen on saving.
   const savedItems = currentOrderId ? (billBase?.cart ?? null) : null;
