@@ -59,11 +59,14 @@ async function toDataUri(b64: string, mediaType: string): Promise<string> {
  * Ask Workers AI with Anthropic-shaped content blocks (text / image /
  * document) and return the answer text. A document is turned into Markdown
  * first, since the model takes no PDFs. Throws on any failure.
+ *
+ * Set `json` whenever the answer is parsed: left to itself the model closes
+ * nested objects with one brace too many, and the whole answer is lost.
  */
 export async function askWorkersAi(
   config: ConfigService,
   blocks: any[],
-  opts: { maxTokens: number; timeoutMs: number },
+  opts: { maxTokens: number; timeoutMs: number; json?: boolean },
 ): Promise<string> {
   const creds = credentials(config);
   if (!creds) throw new Error("Workers AI is not configured");
@@ -111,6 +114,7 @@ export async function askWorkersAi(
       // Reading a menu needs no reasoning, and thinking tokens would eat the
       // answer budget.
       chat_template_kwargs: { enable_thinking: false },
+      ...(opts.json ? { response_format: { type: "json_object" } } : {}),
     },
     { headers, timeout: timeLeft() },
   );

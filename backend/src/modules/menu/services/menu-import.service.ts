@@ -277,6 +277,7 @@ export class MenuImportService {
       askWorkersAi(this.config, [...part, { type: "text", text: prompt }], {
         maxTokens: 8000,
         timeoutMs,
+        json: true,
       });
 
     const photos = blocks.filter((b: any) => b?.type === "image");
