@@ -122,6 +122,15 @@
     "usage": "{{users}} users · {{orders}} orders"
   },
   "tenantDetail": {
+    "founderSign": {
+      "title": "Вывеска основателя",
+      "hint": "Это название появляется на вывеске ресторана-примера на главной странице по очереди с другими основателями. Чтобы снять его, сохраните пустое поле.",
+      "label": "Название на вывеске",
+      "consent": "Заведение согласилось на показ своего названия на главной странице",
+      "save": "Сохранить",
+      "saved": "Вывеска сохранена",
+      "failed": "Не удалось сохранить вывеску"
+    },
     "notFound": "Tenant not found",
     "backToTenants": "Back to Tenants",
     "confirmStatusChange": "Change status to {{status}}?",
