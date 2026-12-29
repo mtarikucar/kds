@@ -12,7 +12,8 @@
     "paymentTerminals": "أجهزة البطاقات",
     "shifts": "قوالب الورديات",
     "schedule": "الجدول",
-    "accountData": "الحساب والبيانات"
+    "accountData": "الحساب والبيانات",
+    "assistants": "مساعد الذكاء الاصطناعي"
   },
   "paymentTerminals": {
     "title": "أجهزة البطاقات",

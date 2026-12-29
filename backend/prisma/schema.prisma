@@ -191,18 +191,19 @@ model Tenant {
 
   // Previously-orphaned relations (migration 20260420180000 adds the FKs).
   // Listed here so Prisma keeps the TS-side relation graph in sync.
-  payments            Payment[]
-  orderItemPayments   OrderItemPayment[]
-  pendingSelfPayments PendingSelfPayment[]
-  customerSessions    CustomerSession[]
-  partnerApiKeys      PartnerApiKey[]
-  screenSessions      ScreenSession[]
-  phoneVerifications  PhoneVerification[]
-  waiterRequests      WaiterRequest[]
-  billRequests        BillRequest[]
-  cashDrawerMovements CashDrawerMovement[]
-  userActivities      UserActivity[]
-  loyaltyTransactions LoyaltyTransaction[]
+  payments             Payment[]
+  orderItemPayments    OrderItemPayment[]
+  pendingSelfPayments  PendingSelfPayment[]
+  customerSessions     CustomerSession[]
+  partnerApiKeys       PartnerApiKey[]
+  assistantConnections AssistantConnection[]
+  screenSessions       ScreenSession[]
+  phoneVerifications   PhoneVerification[]
+  waiterRequests       WaiterRequest[]
+  billRequests         BillRequest[]
+  cashDrawerMovements  CashDrawerMovement[]
+  userActivities       UserActivity[]
+  loyaltyTransactions  LoyaltyTransaction[]
 
   // v2.8.92: explicit FK + cascade for the entitlement engine. Pre-v2.8.92
   // FeatureEntitlement.tenantId was a free-form String — no FK, no cascade.
@@ -398,6 +399,7 @@ model User {
   // Relations
   mobileDevices               MobileDevice[]
   refreshTokens               RefreshToken[]
+  assistantConnections        AssistantConnection[]
   screenDevice                Device?
   orders                      Order[]
   approvedOrders              Order[]                @relation("ApprovedOrders")
@@ -6964,4 +6966,89 @@ model TownMap {
   createdAt DateTime  @default(now())
 
   @@map("town_maps")
+}
+
+// ── AI assistant connections (MCP) ─────────────────────────────────────────
+// A restaurant's admin or manager lets an assistant (Claude, ChatGPT...) work
+// with their restaurant over /api/mcp. OAuth 2.1 with PKCE; every secret is
+// stored as sha256 only. See src/modules/mcp.
+
+/// An assistant app that may ask for access. Holds no restaurant data: anyone
+/// can register one, and it can do nothing until a user approves it.
+model AssistantClient {
+  id           String                   @id @default(uuid())
+  /// Our own id for a registered app, or the https address of its metadata.
+  clientId     String                   @unique @db.VarChar(2048)
+  name         String                   @db.VarChar(100)
+  redirectUris String[]
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  requests     AssistantAccessRequest[]
+  connections  AssistantConnection[]
+
+  @@index([createdAt])
+  @@map("assistant_clients")
+}
+
+/// One trip through the consent page: the request, then its one-time code.
+model AssistantAccessRequest {
+  id            String          @id
+  clientRef     String
+  client        AssistantClient @relation(fields: [clientRef], references: [id], onDelete: Cascade)
+  redirectUri   String          @db.VarChar(2048)
+  state         String?
+  codeChallenge String          @db.VarChar(128)
+  /// "read" or "write": the most the app asked for, then what the user gave.
+  access        String          @db.VarChar(10)
+  expiresAt     DateTime
+  decidedAt     DateTime?
+  userId        String?
+  codeHash      String?         @unique
+  codeExpiresAt DateTime?
+  codeUsedAt    DateTime?
+  /// Filled when the code is exchanged, so a replayed code closes it.
+  connectionId  String?
+  createdAt     DateTime        @default(now())
+
+  @@index([expiresAt])
+  @@map("assistant_access_requests")
+}
+
+model AssistantConnection {
+  id           String           @id @default(uuid())
+  tenantId     String
+  tenant       Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientRef    String
+  client       AssistantClient  @relation(fields: [clientRef], references: [id], onDelete: Cascade)
+  access       String           @db.VarChar(10) // read | write
+  /// User.tokenVersion when approved: a password or role change ends it.
+  tokenVersion Int
+  createdAt    DateTime         @default(now())
+  lastUsedAt   DateTime?
+  /// Moves forward with every refresh; past it the connection is dead.
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  tokens       AssistantToken[]
+
+  @@index([tenantId, revokedAt])
+  @@index([userId])
+  @@map("assistant_connections")
+}
+
+model AssistantToken {
+  id           String              @id @default(uuid())
+  connectionId String
+  connection   AssistantConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  kind         String              @db.VarChar(10) // access | refresh
+  tokenHash    String              @unique
+  expiresAt    DateTime
+  /// A refresh token works once; when it was exchanged.
+  usedAt       DateTime?
+  createdAt    DateTime            @default(now())
+
+  @@index([connectionId])
+  @@index([expiresAt])
+  @@map("assistant_tokens")
 }

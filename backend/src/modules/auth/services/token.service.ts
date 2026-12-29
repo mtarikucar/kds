@@ -171,6 +171,46 @@ export class TokenService {
   }
 
   /**
+   * A one-minute token for the server to call its own API as this user (the
+   * assistant connection, src/modules/mcp). Same claims as a login, so every
+   * guard decides as it does for the panel. Never leaves the process.
+   */
+  async issueInternalAccessToken(user: {
+    id: string;
+    email: string;
+    role: string;
+    tenantId: string;
+    tokenVersion: number;
+    primaryBranchId: string | null;
+    branchAssignments: { branchId: string }[];
+  }): Promise<{ accessToken: string; primaryBranchId: string | null }> {
+    const primaryBranchId = await resolvePrimaryBranchId(
+      this.prisma,
+      user.tenantId,
+      user.primaryBranchId,
+    );
+    const accessToken = this.jwtService.sign(
+      {
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+        type: "user" as const,
+        ver: user.tokenVersion,
+        primaryBranchId,
+        activeBranchId: primaryBranchId,
+        allowedBranchIds: user.branchAssignments.map((a) => a.branchId),
+      },
+      {
+        secret: this.configService.get<string>("JWT_SECRET"),
+        expiresIn: "60s",
+        algorithm: "HS256",
+      },
+    );
+    return { accessToken, primaryBranchId };
+  }
+
+  /**
    * Rotate the refresh token. Verifies the signed JWT, looks it up in the
    * DB by its hash, revokes it, and issues a fresh access+refresh pair.
    *

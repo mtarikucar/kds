@@ -12,7 +12,8 @@
     "paymentTerminals": "Карт-терминалы",
     "shifts": "Шаблоны смен",
     "schedule": "Расписание",
-    "accountData": "Аккаунт и данные"
+    "accountData": "Аккаунт и данные",
+    "assistants": "ИИ-ассистент"
   },
   "paymentTerminals": {
     "title": "Карт-терминалы",

@@ -75,6 +75,8 @@ export const TENANT_WIDE_PATH_PREFIXES = [
   // matches /v1/partner/api-keys without a branch header. (The /v1/display/*
   // surface is machine-auth, called by external apps — not the SPA.)
   "/v1/partner",
+  // Connected AI assistants belong to the restaurant and the person, not a branch.
+  "/v1/assistants",
   // The neighbourhood around a venue of the tenant: the flight to another
   // branch asks for it before that branch is the current one.
   "/v1/town-maps",

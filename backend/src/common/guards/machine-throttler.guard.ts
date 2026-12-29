@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { Injectable } from "@nestjs/common";
 import { ThrottlerGuard } from "@nestjs/throttler";
+import { ASSISTANT_ACCESS_PREFIX } from "../../modules/mcp/mcp.constants";
 
 /**
  * Rate-limit tracker that keys machine traffic by PRINCIPAL instead of IP, so
@@ -70,11 +71,15 @@ export class MachineThrottlerGuard extends ThrottlerGuard {
       // 10-device venue exhausts the shared IP bucket and the whole fleet
       // 429s. The raw token is 100% secret — hash it before it becomes a
       // tracker key.
+      // An AI assistant's servers call for all of their users from a few IPs,
+      // so each connection's token gets its own bucket.
       const machine = auth.startsWith("Device ")
         ? ["device", auth.slice("Device ".length)]
         : auth.startsWith("Bridge ")
           ? ["bridge", auth.slice("Bridge ".length)]
-          : null;
+          : auth.startsWith(`Bearer ${ASSISTANT_ACCESS_PREFIX}`)
+            ? ["assistant", auth.slice("Bearer ".length)]
+            : null;
       if (machine && machine[1]) {
         const digest = createHash("sha256")
           .update(machine[1])

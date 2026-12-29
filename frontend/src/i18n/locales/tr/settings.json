@@ -12,7 +12,8 @@
     "paymentTerminals": "Kart Terminalleri",
     "shifts": "Vardiya Şablonları",
     "schedule": "Program",
-    "accountData": "Hesap ve veriler"
+    "accountData": "Hesap ve veriler",
+    "assistants": "Yapay zekâ asistanı"
   },
   "paymentTerminals": {
     "title": "Kart Terminalleri",

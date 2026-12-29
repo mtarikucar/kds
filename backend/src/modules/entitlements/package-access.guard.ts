@@ -40,6 +40,9 @@ export const PACKAGE_ACCESS_WRITE_ALLOWLIST: readonly string[] = [
   "/api/v1/payments",
   "/api/v1/marketplace",
   "/api/v1/hardware-orders",
+  // Closing an assistant connection must always work. What a connected
+  // assistant tries to change still meets this lock on its own request.
+  "/api/v1/assistants",
   "/api/webhooks",
   "/api/v1/webhooks",
 ];

@@ -12,7 +12,8 @@
     "paymentTerminals": "Card Terminals",
     "shifts": "Shift Templates",
     "schedule": "Schedule",
-    "accountData": "Account & data"
+    "accountData": "Account & data",
+    "assistants": "AI assistant"
   },
   "paymentTerminals": {
     "title": "Card Terminals",
