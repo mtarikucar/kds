@@ -238,6 +238,7 @@
     "bringCardTerminal": "Оплата картой: принесите терминал",
     "payingCash": "Оплата наличными",
     "payingPoints": "Хочет оплатить баллами",
+    "closeOnComputer": "Закройте этот счёт в панели на компьютере",
     "pointsCustomer": "{{name}} {{phone}} · {{points}} балл. Используйте «Оплатить баллами клиента» на экране оплаты."
   },
   "tableSelection": {

@@ -40,6 +40,7 @@ import LoyaltySection from "./LoyaltySection";
 import MealCardPicker from "./MealCardPicker";
 import NumericKeypad from "./NumericKeypad";
 import RoomGuestPicker from "./RoomGuestPicker";
+import { rewardsHere } from "../../features/nativeApp/appPages";
 
 /** A bill that can be paid on this screen. */
 export interface PayBill {
@@ -704,7 +705,7 @@ const PaymentScreen = ({
           )}
 
           <DepositSection orderId={activeId} onApplied={onDepositApplied} />
-          {payable && (
+          {payable && rewardsHere() && (
             <LoyaltySection
               orderId={activeId}
               total={bill.due}

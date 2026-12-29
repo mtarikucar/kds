@@ -14,6 +14,7 @@ import {
   useSaveCustomerApp,
   useUploadAppIcon,
 } from '../../features/customerApp/customerAppApi';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 /**
  * Settings > QR Menü > "Müşteri uygulaması": the restaurant's own app on the
@@ -152,14 +153,16 @@ export default function CustomerAppSettings() {
                   />
                   {t('customerApp.shortcutOrders')}
                 </label>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.shortcuts.loyalty}
-                    onChange={(e) => setForm({ ...form, shortcuts: { ...form.shortcuts, loyalty: e.target.checked } })}
-                  />
-                  {t('customerApp.shortcutLoyalty')}
-                </label>
+                {rewardsHere() && (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={form.shortcuts.loyalty}
+                      onChange={(e) => setForm({ ...form, shortcuts: { ...form.shortcuts, loyalty: e.target.checked } })}
+                    />
+                    {t('customerApp.shortcutLoyalty')}
+                  </label>
+                )}
               </fieldset>
             </div>
 

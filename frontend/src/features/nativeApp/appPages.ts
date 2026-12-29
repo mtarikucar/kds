@@ -13,9 +13,27 @@ const NOT_IN_APP =
 
 export function isMissingInApp(pathname: string): boolean {
   if (NOT_IN_APP.test(pathname)) return true;
+  if (!rewardsHere() && /^\/qr-menu\/[^/]+\/loyalty(\/|$)/.test(pathname)) return true;
   // Apple counts opening an account for a paid service as selling it.
   return nativePlatform() === 'ios' && /^\/register(\/|$)/.test(pathname);
 }
 
 /** Android may offer to open an account; the iPhone app is for those who have one. */
 export const canSignUpHere = (): boolean => nativePlatform() !== 'ios';
+
+/**
+ * Points, stamps and the prize wheel are not in the Android app. Google Play
+ * files "rewards and points" under financial features, and takes those only
+ * from an organization account, which ours is not. The app tells Google it has
+ * none, so every screen that shows or spends them must ask here first.
+ */
+export const rewardsHere = (): boolean => {
+  if (nativePlatform() === 'android') return false;
+  // The menu preview is a frame inside the app; the app's mark is on the page around it.
+  try {
+    const { Capacitor } = window.parent as unknown as { Capacitor?: { getPlatform?: () => string } };
+    return Capacitor?.getPlatform?.() !== 'android';
+  } catch {
+    return true; // Framed by someone else's site.
+  }
+};

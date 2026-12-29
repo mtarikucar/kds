@@ -13,6 +13,7 @@ import { Customer } from '../../types';
 import { useCurrency } from '../../hooks/useCurrency';
 import { formatCurrency } from '../../lib/utils';
 import { PageTitle } from '../../components/layout/PageTitle';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 const CustomerDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -60,7 +61,7 @@ const CustomerDetailPage = () => {
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <PageTitle>{typedCustomer.name}</PageTitle>
-          {typedCustomer.loyaltyTier && (
+          {rewardsHere() && typedCustomer.loyaltyTier && (
             <span className="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded font-medium">
               {typedCustomer.loyaltyTier}
             </span>
@@ -131,11 +132,13 @@ const CustomerDetailPage = () => {
                 </span>
                 <p className="text-xs text-slate-600">{t('customers.totalSpent')}</p>
               </div>
-              <div className="text-center p-3 bg-purple-50 rounded-lg">
-                <Award className="h-5 w-5 mx-auto mb-1 text-purple-600" />
-                <p className="text-xl font-bold text-purple-600">{typedCustomer.loyaltyPoints || 0}</p>
-                <p className="text-xs text-slate-600">{t('customers.loyaltyPoints', 'Loyalty Points')}</p>
-              </div>
+              {rewardsHere() && (
+                <div className="text-center p-3 bg-purple-50 rounded-lg">
+                  <Award className="h-5 w-5 mx-auto mb-1 text-purple-600" />
+                  <p className="text-xl font-bold text-purple-600">{typedCustomer.loyaltyPoints || 0}</p>
+                  <p className="text-xs text-slate-600">{t('customers.loyaltyPoints', 'Loyalty Points')}</p>
+                </div>
+              )}
               <div className="text-center p-3 bg-orange-50 rounded-lg">
                 <span className="text-xl font-bold text-orange-600">
                   {formatCurrency(parseFloat(String(typedCustomer.averageOrder || 0)), currencyCode)}

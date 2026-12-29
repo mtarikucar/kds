@@ -238,6 +238,7 @@
     "bringCardTerminal": "Kartla ödeyecek: POS cihazını götürün",
     "payingCash": "Nakit ödeyecek",
     "payingPoints": "Puanıyla ödemek istiyor",
+    "closeOnComputer": "Bu hesabı bilgisayardaki panelden kapatın",
     "pointsCustomer": "{{name}} {{phone}} · {{points}} puan. Ödeme ekranında \"Müşteri puanıyla öde\"yi kullanın."
   },
   "tableSelection": {

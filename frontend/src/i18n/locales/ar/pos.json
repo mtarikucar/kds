@@ -238,6 +238,7 @@
     "bringCardTerminal": "الدفع بالبطاقة: أحضر جهاز الدفع",
     "payingCash": "الدفع نقداً",
     "payingPoints": "يريد الدفع بالنقاط",
+    "closeOnComputer": "أغلق هذا الحساب من اللوحة على الكمبيوتر",
     "pointsCustomer": "{{name}} {{phone}} · {{points}} نقطة. استخدم \"الدفع بنقاط العميل\" في شاشة الدفع."
   },
   "tableSelection": {

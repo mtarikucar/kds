@@ -6,6 +6,7 @@ import type { WifiInfo, SocialMedia } from '../../pages/qr-menu/QRMenuLayout';
 import { buildQRMenuUrl } from '../../utils/subdomain';
 import BottomSheet from './BottomSheet';
 import WifiCard from './WifiCard';
+import { rewardsHere } from '../../features/nativeApp/appPages';
 
 // Social media icons type
 interface IconProps {
@@ -110,7 +111,7 @@ const MenuDrawer: React.FC<MenuDrawerProps> = ({
       <div className="space-y-5 px-5 pb-6">
         {showRestaurantInfo && tenant.wifi?.ssid && <WifiCard wifi={tenant.wifi} />}
 
-        {sessionId && (
+        {sessionId && rewardsHere() && (
           <button
             type="button"
             onClick={openRewards}
