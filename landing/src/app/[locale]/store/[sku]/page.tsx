@@ -3,6 +3,7 @@ import { appHref } from '@/lib/urls';
 import { getTranslations } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo';
+import { isIndexableProduct } from '@/lib/indexable';
 import { Link } from '@/i18n/routing';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/sections/Footer';
@@ -108,11 +109,14 @@ export async function generateMetadata(
   const image = product.images?.[0];
   // The layout appends ` | HummyTummy`, so the brand must not be in the title
   // string as well — these SKU pages were rendering `… — HummyTummy | HummyTummy`.
-  const base = buildPageMetadata({
-    locale,
-    path: `/store/${encodeURIComponent(sku)}`,
-    meta: { title: product.name, description },
-  });
+  const base: Metadata = {
+    ...buildPageMetadata({
+      locale,
+      path: `/store/${encodeURIComponent(sku)}`,
+      meta: { title: product.name, description },
+    }),
+    ...(isIndexableProduct(product) ? {} : { robots: { index: false, follow: true } }),
+  };
   return image
     ? { ...base, openGraph: { ...base.openGraph, images: [{ url: image }] } }
     : base;
@@ -211,6 +215,7 @@ export default async function ProductDetailPage(
                 remote: t('detail.remote'),
                 onsite: t('detail.onsite'),
                 consultation: t('detail.consultation'),
+                print3d: t('detail.print3d'),
                 buy: t('detail.buy'),
                 requiresBranch: t('detail.requiresBranch'),
                 oneTimeVatIncluded: t('detail.oneTimeVatIncluded'),

@@ -13,7 +13,7 @@ interface ServiceMeta {
   durationHours?: number;
   geoCoverage?: string[];
   requiresBranch?: boolean;
-  serviceType?: 'onsite' | 'remote' | 'consultation';
+  serviceType?: 'onsite' | 'remote' | 'consultation' | 'print3d';
 }
 
 interface Props {
@@ -32,6 +32,7 @@ interface Props {
     remote: string;
     onsite: string;
     consultation: string;
+    print3d: string;
     buy: string;
     requiresBranch: string;
     oneTimeVatIncluded: string;
@@ -44,6 +45,8 @@ function serviceTypeLabel(type: string | undefined, t: Props['t']): string {
       return t.remote;
     case 'consultation':
       return t.consultation;
+    case 'print3d':
+      return t.print3d;
     case 'onsite':
     default:
       return t.onsite;
