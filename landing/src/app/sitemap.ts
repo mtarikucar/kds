@@ -4,6 +4,7 @@ import { API_BASES, apiUrl } from '@/lib/api';
 import { MODULES, SECTORS } from '@/content/catalog';
 import { MODULE_CONTENT } from '@/content/modules';
 import { SECTOR_CONTENT } from '@/content/sectors';
+import { isIndexableProduct } from '@/lib/indexable';
 import { GUIDES, OTHER_GUIDES } from '@/content/guide-index';
 
 /**
@@ -34,14 +35,15 @@ async function fetchStoreSkus(): Promise<string[]> {
   // Sharing the list rather than restating it is the point: the divergence
   // existed because there were two copies of "where is the API".
   try {
-    let products: Array<{ sku?: string }> | null = null;
+    type Row = { sku?: string; category?: string; details?: Record<string, unknown> | null };
+    let products: Row[] | null = null;
     for (const base of API_BASES) {
       try {
         const res = await fetch(apiUrl(base, '/v1/catalog/products'), {
           next: { revalidate: 300 },
         });
         if (!res.ok) continue;
-        products = (await res.json()) as Array<{ sku?: string }>;
+        products = (await res.json()) as Row[];
         break;
       } catch {
         // Try the next base — an unreachable one is not a reason to give up.
@@ -49,6 +51,8 @@ async function fetchStoreSkus(): Promise<string[]> {
     }
     if (!products) return [];
     return products
+      // A page that asks not to be indexed must not be submitted either.
+      .filter(isIndexableProduct)
       .map((p) => p.sku)
       .filter((s): s is string => typeof s === 'string' && s.length > 0);
   } catch {
